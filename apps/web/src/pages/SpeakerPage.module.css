@@ -1,0 +1,110 @@
+.sectionLabel {
+  font-size: 0.7rem;
+  font-weight: var(--weight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-text-subtle);
+}
+
+.currentZone {
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.nextZone {
+  padding: var(--space-4) var(--space-5);
+  background-color: var(--color-surface-subtle);
+  border-top: 2px solid var(--color-ink);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.kickoff {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--color-ink);
+}
+
+.nextKickoff {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--color-primary-ink);
+}
+
+.matchupBlock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.teamsStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.teamName {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  color: var(--color-ink);
+  line-height: 1.25;
+}
+
+.nextTeamLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+}
+
+.teamButton {
+  align-self: flex-start;
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--color-primary-border);
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary-ink);
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+  text-align: left;
+  transition: background-color 110ms ease, color 110ms ease;
+}
+
+.teamButton:hover {
+  background-color: var(--color-primary);
+  color: var(--color-primary-text);
+}
+
+.scoreBox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 4.5rem;
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--color-ink);
+  color: var(--color-ink-inverse);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.scoreBoxLive {
+  background-color: var(--color-live);
+}

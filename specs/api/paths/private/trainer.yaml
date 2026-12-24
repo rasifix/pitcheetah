@@ -1,0 +1,335 @@
+# OpenAPI path items: private/trainer
+# Shared component references resolve through ../../openapi.yaml.
+paths:
+  /api/trainer/teams:
+    get:
+      tags: [Trainer]
+      summary: List signed-in user's saved teams & master squads (UI-07b)
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Saved teams collection
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '../../openapi.yaml#/components/schemas/TrainerTeam' }
+    post:
+      tags: [Trainer]
+      summary: Create a reusable saved team
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [clubName, sfvCategory]
+              properties:
+                clubName: { type: string, minLength: 1, maxLength: 120 }
+                teamSuffix: { type: string, maxLength: 40 }
+                sfvCategory: { $ref: '../../openapi.yaml#/components/schemas/SfvCategory' }
+      responses:
+        '201':
+          description: Saved team created
+          headers:
+            Location:
+              schema: { type: string, example: '/api/trainer/teams/team_123' }
+          content:
+            application/json:
+              schema: { $ref: '../../openapi.yaml#/components/schemas/TrainerTeam' }
+
+  /api/trainer/teams/{teamId}:
+    parameters:
+      - name: teamId
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      tags: [Trainer]
+      summary: Update saved team metadata
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                clubName: { type: string, minLength: 1, maxLength: 120 }
+                teamSuffix: { type: string, maxLength: 40 }
+                sfvCategory: { $ref: '../../openapi.yaml#/components/schemas/SfvCategory' }
+      responses:
+        '200':
+          description: Team updated
+          content:
+            application/json:
+              schema: { $ref: '../../openapi.yaml#/components/schemas/TrainerTeam' }
+        '404': { $ref: '../../openapi.yaml#/components/responses/NotFoundError' }
+    delete:
+      tags: [Trainer]
+      summary: Delete saved team
+      security: [{ sessionCookie: [] }]
+      responses:
+        '204': { description: Deleted }
+        '404': { $ref: '../../openapi.yaml#/components/responses/NotFoundError' }
+
+  /api/trainer/teams/{teamId}/players:
+    parameters:
+      - name: teamId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Trainer]
+      summary: Add a player to the team's master squad (Stammkader)
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../../openapi.yaml#/components/schemas/PlayerInput' }
+      responses:
+        '201':
+          description: Player added to master squad
+          headers:
+            Location:
+              schema: { type: string, example: '/api/trainer/teams/team_123/players/pl_456' }
+          content:
+            application/json:
+              schema: { $ref: '../../openapi.yaml#/components/schemas/PrivatePlayer' }
+
+  /api/trainer/teams/{teamId}/players/{playerId}:
+    parameters:
+      - name: teamId
+        in: path
+        required: true
+        schema: { type: string }
+      - name: playerId
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      tags: [Trainer]
+      summary: Update a player in the master squad
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                firstName: { type: string, minLength: 1, maxLength: 80 }
+                lastName: { type: string, minLength: 1, maxLength: 80 }
+                dateOfBirth: { type: string, format: date }
+                jerseyNumber: { type: integer, minimum: 1, maximum: 99 }
+      responses:
+        '200':
+          description: Player updated
+          content:
+            application/json:
+              schema: { $ref: '../../openapi.yaml#/components/schemas/PrivatePlayer' }
+        '404': { $ref: '../../openapi.yaml#/components/responses/NotFoundError' }
+    delete:
+      tags: [Trainer]
+      summary: Remove a player from the master squad
+      security: [{ sessionCookie: [] }]
+      responses:
+        '204': { description: Removed }
+        '404': { $ref: '../../openapi.yaml#/components/responses/NotFoundError' }
+
+  /api/events/{eventId}/registrations:
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Trainer]
+      summary: Create 1..N team registrations for a published Event (UC-08)
+      description: Requires Unified Account. Sets initial status to PENDING (spots available) or WAITLISTED (full), records activity log entries, sends Brevo confirmation emails, and refreshes public snapshots.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [trainerName, trainerEmail, trainerPhone, teams]
+              properties:
+                trainerName: { type: string, minLength: 2, maxLength: 120 }
+                trainerEmail: { type: string, format: email }
+                trainerPhone: { type: string, minLength: 5, maxLength: 40 }
+                teams:
+                  type: array
+                  minItems: 1
+                  maxItems: 10
+                  items:
+                    type: object
+                    required: [tournamentId, clubName]
+                    properties:
+                      tournamentId: { type: string }
+                      clubName: { type: string, minLength: 1, maxLength: 120 }
+                      teamSuffix: { type: string, maxLength: 40 }
+                      trainerName: { type: string, maxLength: 120 }
+                      trainerEmail: { type: string, format: email }
+                      trainerPhone: { type: string, maxLength: 40 }
+      responses:
+        '201':
+          description: Registration(s) created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '../../openapi.yaml#/components/schemas/TeamRegistration' }
+        '400': { $ref: '../../openapi.yaml#/components/responses/ValidationError' }
+        '401': { $ref: '../../openapi.yaml#/components/responses/UnauthorizedError' }
+        '409': { $ref: '../../openapi.yaml#/components/responses/ConflictError' }
+
+  /api/trainer/registrations:
+    get:
+      tags: [Trainer]
+      summary: List all tournament registrations for the signed-in Trainer (UI-07b)
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Registrations collection with Event & Tournament summaries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '../../openapi.yaml#/components/schemas/TrainerRegistrationEntry' }
+
+  /api/trainer/registrations/{registrationId}:
+    parameters:
+      - name: registrationId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Trainer]
+      summary: Retrieve a single team registration & private player list (UI-07)
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Registration detail
+          content:
+            application/json:
+              schema: { $ref: '../../openapi.yaml#/components/schemas/TrainerRegistrationEntry' }
+        '403': { $ref: '../../openapi.yaml#/components/responses/ForbiddenError' }
+        '404': { $ref: '../../openapi.yaml#/components/responses/NotFoundError' }
+    patch:
+      tags: [Trainer]
+      summary: Update Team Responsible Coach attributes before tournament kickoff (UC-11)
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../../openapi.yaml#/components/schemas/TeamCoachInput' }
+      responses:
+        '200':
+          description: Registration updated
+          content:
+            application/json:
+              schema: { $ref: '../../openapi.yaml#/components/schemas/TeamRegistration' }
+        '409': { $ref: '../../openapi.yaml#/components/responses/ConflictError' }
+
+  /api/trainer/registrations/{registrationId}/cancellation:
+    post:
+      tags: [Trainer]
+      summary: Cancel own registration under tournament cancellation policy (UC-11)
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - name: registrationId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [policyAccepted]
+              properties:
+                policyAccepted: { type: boolean }
+      responses:
+        '200':
+          description: Registration cancelled and Organizer notified
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [registration, chargePercent]
+                properties:
+                  registration: { $ref: '../../openapi.yaml#/components/schemas/TeamRegistration' }
+                  chargePercent: { type: integer, enum: [0, 50, 100] }
+        '403': { $ref: '../../openapi.yaml#/components/responses/ForbiddenError' }
+        '409': { $ref: '../../openapi.yaml#/components/responses/ConflictError' }
+
+  /api/trainer/registrations/{registrationId}/players:
+    parameters:
+      - name: registrationId
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      tags: [Trainer]
+      summary: Replace team's tournament player list before kickoff (UC-11)
+      description: Only CONFIRMED and PAID registrations allow player list writes. Other statuses return 409 (INVALID_STATE_TRANSITION). Blocked if tournament has started (KICKOFF_LOCKED) or playerListRequired is false (PLAYER_LIST_DISABLED).
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  items: { $ref: '../../openapi.yaml#/components/schemas/PrivatePlayer' }
+      responses:
+        '200':
+          description: Player list replaced
+          content:
+            application/json:
+              schema: { $ref: '../../openapi.yaml#/components/schemas/TeamRegistration' }
+        '409': { $ref: '../../openapi.yaml#/components/responses/ConflictError' }
+
+  /api/trainer/registrations/{registrationId}/receipt:
+    parameters:
+      - name: registrationId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Trainer]
+      summary: Retrieve post-tournament payment receipt / Quittung (UC-12b)
+      description: Available only when Tournament is FINISHED, registration is PAID, and entryFeeChf > 0. Never contains player data.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Payment receipt data
+          content:
+            application/json:
+              schema: { $ref: '../../openapi.yaml#/components/schemas/PaymentReceipt' }
+        '409': { $ref: '../../openapi.yaml#/components/responses/ConflictError' }
+
+  # ===========================================================================
+  # PHASE 2 — ORGANIZER EVENTS
+  # ===========================================================================

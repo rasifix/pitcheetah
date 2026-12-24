@@ -1,0 +1,169 @@
+/* ==========================================================================
+   GroupAssignmentBoard — Drag-and-Drop Group Assignment (UC-14)
+   Supports: assigning, reordering within a group, swapping across groups,
+   and unassigning with zero layout shift on dragstart.
+   ========================================================================== */
+
+.dropZone {
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.dropZoneActive {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.dropZoneHeader {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.dropZoneBody {
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 112px;
+  flex: 1;
+}
+
+.unassignedRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-2);
+}
+
+.teamCard {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  cursor: grab;
+  transition: box-shadow 120ms ease, opacity 120ms ease, background-color 120ms ease, border-color 120ms ease;
+}
+
+.teamCard:hover {
+  background: var(--color-bg);
+  border-color: var(--color-border-strong);
+  border-left-color: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.teamCard:active {
+  cursor: grabbing;
+}
+
+.teamCardLocked {
+  cursor: default;
+  border-left-color: var(--color-text-subtle);
+}
+
+.teamCardLocked:hover {
+  background: var(--color-surface);
+  box-shadow: none;
+}
+
+.teamCardDragging {
+  opacity: 0.4;
+}
+
+.teamCardClash {
+  border-left-color: var(--color-warning);
+  background: var(--color-warning-soft);
+}
+
+/* Reorder insertion cues (same group: up / down) */
+.teamCardInsertBefore {
+  box-shadow: inset 0 3px 0 var(--color-primary);
+}
+
+.teamCardInsertAfter {
+  box-shadow: inset 0 -3px 0 var(--color-primary);
+}
+
+/* Swap target highlight (drop onto a team in another group) */
+.teamCardSwapTarget {
+  border: 2px dashed var(--color-primary);
+  border-left: 4px solid var(--color-primary);
+  background: var(--color-primary-soft);
+  box-shadow: var(--shadow-sm);
+}
+
+.teamLeft {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.dragHandle {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--color-text-subtle);
+  line-height: 1;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.positionStamp {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  color: var(--color-text-muted);
+  min-width: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.emptyDropHint {
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-4);
+  text-align: center;
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+}
+
+.emptyDropHintActive {
+  border-color: var(--color-primary);
+  color: var(--color-primary-ink);
+  font-weight: var(--weight-semibold);
+}
+
+/* Fixed bottom unassign strip (prevents layout shift on dragstart when all teams are seated) */
+.unassignStrip {
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  text-align: center;
+  color: var(--color-text-subtle);
+  background: var(--color-surface-subtle);
+  font-size: var(--text-xs);
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.unassignStripActive {
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  font-weight: var(--weight-semibold);
+}

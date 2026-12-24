@@ -1,0 +1,206 @@
+# UI Specifications — Event Organizer Workspace (`UI-13` – `UI-20`)
+
+> **Release Status**: **MVP** *(aligned with [mvp-scope.md](../mvp-scope.md); `UI-16` Shift Plan is **Deferred — Release 3+**, and formal Event/Tournament Cancellation & Refund Tracking are **Deferred — Release 2**)*  
+> **Access Model**: Requires authenticated **Unified Pitcheetah Account** *(email + password)*. All co-organizers assigned to an Event have equal full access to `UI-15` – `UI-20`.
+
+---
+
+## `UI-13`: Organizer Auth & My Events Dashboard
+
+- **Linked Use Cases**: `UC-01`, `UC-02`
+- **Primary Device**: Desktop / Laptop
+- **Purpose**: Self-service Organizer sign-up/sign-in and home list of all Events the Organizer creates or co-manages.
+
+### Layout & Elements
+1. **Unified Auth Screens (`/login` & `/register`)**:
+   - **Sign-In Page (`/login`)**: Email + password sign-in, Forgot / Reset Password mode, and a clear link to `/register` *(preserving `?redirect=`)*. Unauthenticated visits to `/organizer/*` (including legacy `/organizer/login`) redirect to `/login?redirect=...`.
+   - **Registration Page (`/register`)**: Self-service Unified Account sign-up *(required separate **First Name** & **Last Name** — no club name in user name — email, single **Password** field with **Show/Hide toggle** and live strength meter aligned with NIST SP 800-63B-4: **15–128 characters**, all characters/spaces allowed, no character-class mandate, rejecting trivial patterns, personal context, and HIBP-breached passwords; plus optional default club & phone + email verification)* alongside a **side-by-side benefits overview** comparing **Benefits for Trainers** and **Benefits for Organizers**, plus a link back to `/login`. The same password policy & Show/Hide password field also apply on `/invitations` (new account) and `/reset-password`.
+2. **My Events Dashboard**:
+   - Prominent **"+ Create New Event"** button → `UI-14`
+   - List of Organizer's Events *(each Event is an independent entity)* showing Event Name, Dates, Status pill (`Draft` | `Published` | `Completed`), Tournament count, Registration summary, and *(Deferred — Release 3+)* Shift coverage summary (`e.g., 18/24 shifts filled`).
+   - Clicking an Event opens its Event Workspace (`UI-15`).
+
+---
+
+## `UI-14`: Separated Event Creation & Guided Tournament Creation Wizards
+
+- **Linked Use Cases**: `UC-01`, `UC-02`, `UC-03`, `UC-04`
+- **Primary Device**: Desktop / Laptop & Tablet
+- **Two Cleanly Separated Flows**:
+  1. **`UI-14a` — Create New Event (`/organizer/events/new`)**: Requires an authenticated, email-verified **Unified Pitcheetah Account** *(unauthenticated visitors redirect to `/login?redirect=/organizer/events/new`; unverified users are prompted to confirm their email first)*. Single-step form focused exclusively on creating the Event container so the Organizer can set up their Event in seconds before creating Tournaments:
+     - **Event Basics**: Event Name, Organizing Club Name *(pre-filled from account's default club if set)*, **SFV Regional Association (*Regionalverband*, required selector across all 13 SFV associations)**, Venue, Contact Email *(pre-filled from account email)*, optional multi-line **Description** *(venue details, catering, parking, tournament highlights)*, **Tournament Days** *(multi-day picker allowing 1..N discrete dates, contiguous or non-contiguous — e.g. two separate weekends — with quick-add helpers for next day / next week)*, **Daily Available Time Window** *(default `08:00` – `19:00`)*, and optional **Entry Fee (*Turniereinsatz* in CHF, numeric)** as Event default. Clearly states the Event starts **Private** and lands directly in the **Event Workspace (`UI-15`)** ready to add Tournaments.
+  2. **`UI-14b` — Guided Tournament Creation Wizard (`/organizer/events/:eventId/tournaments/new`)**: Streamlined, conversational **one-question-per-step Wizard** (**7–8 core steps**, skipping Groups when only 1 option is valid) with a clear progress bar, large visual **Choice Cards / quick-pick tiles**, instant live duration & match-count feedback, and **`Back` / `Next`** navigation. **Start time is left open by default** so all Tournaments can be scheduled together afterwards via drag-and-drop in the Event's **Day Planner (`UI-15`)**.
+     - **Optional Template Pre-Fill (`?template=:tournamentId` or Step 1 Selector)**: Whenever the Event already contains at least one Tournament, Step 1 displays a compact **"Use Existing Tournament as Template"** bar (defaulting to the most recently added Tournament) — and Organizers can also launch directly via `?template=:tournamentId` from a Tournament card's **"Duplicate"** button on `UI-15`. Applying a template copies all format, timing, mode, ruleset, and policy settings (keeping date/start time open) and opens a focused **Template Confirmation step** where the Organizer **must confirm (or adjust) the Strength Level(s) and pre-filled Tournament Name** before proceeding to the Review & Inline-Edit overview.
+     - **Core Wizard Steps**:
+       1. **SFV Category**: Official SFV Category grouped into **Junioren** (`G`, `F`, `E`, `D7`, `D9`, `C`, `B`, `A`) and **Juniorinnen** (`FF-7`, `FF-9`, `FF-11`, `FF-14`, `FF-17`, `FF-21`), with crisp category-name-only buttons *(no category preselected; `Next` remains disabled until a category is selected; allowed birth years displayed only on Player Lists `UI-07`/`UI-18` and Regulations `UI-04`)*. Selecting a category automatically pre-fills sensible SFV defaults for secondary settings (see below).
+       2. **Strength Level(s) (*Stärkeklassen*)**: Multi-select Choice Cards (`Promotion`, `1. Stärkeklasse`, `2. Stärkeklasse`, `3. Stärkeklasse` — allowing combinations like `1. & 2. Stärkeklasse` or `2. & 3. Stärkeklasse` — plus mutually exclusive `offen`), with **no option preselected by default** (`Next` remains disabled until at least one strength level is selected).
+       3. **Tournament Name *(pre-filled & confirmed)***: Text input pre-filled with the suggested `SFV Category · Strength Level(s)` name; the Organizer explicitly confirms or customizes it before proceeding (`Next` requires a non-empty name).
+       4. **Number of Teams**: Quick-pick 4×4 button grid for `1` – `16` teams (auto-selects a sensible recommended group count).
+       5. **Number of Groups *(automatically skipped when only 1 option is valid)***: Visual Choice Cards from `1, 2, 3, 4` groups showing **only** group counts where every group has **at least 3 teams** *(e.g., for 9 teams only `1, 2, 3` are shown)*, with live team distribution. **When `maxTeams <= 5` (so only `1` group is valid), this step is automatically skipped** so the Organizer proceeds directly to Playing Mode.
+       6. **Playing Mode**: Visual Choice Cards dynamically constrained to valid options for the chosen group count (`Group Phase Only`, `Group + Direct Placement`, `Group + Knockout`, `Group + Knockout & All Placement Matches`), showing live match count and total duration. Auto-defaults to `Group Phase Only` for *Kinderfussball* categories (`G`, `F`, `FF-7`, `FF-9`).
+       7. **Match Duration (Play Time)**: Quick-pick tiles (`8, 10, 11, 12, 15, 20 min`) + custom input, showing live **Total Tournament Duration** and 50 min / 3h guideline feedback.
+       8. **Overview, Direct Inline Editing & Collapsible Schedule Preview**: Displays **all** Tournament properties directly as **inline editable controls** right on the Overview card *(no jumping back into individual Wizard steps to change a property)* — plus live total duration & 50 min / 3h guideline feedback *(noting start time stays open for the Day Planner)* and a **collapsible placeholder match schedule preview** at the bottom *(collapsed by default; no separate group preview grid)*.
+          - **Pre-Filled Smart Defaults *(skipped in Wizard, directly editable inline on Overview)***:
+            - **Number of Fields**: **`1` field** by default for `D7`, `D9`, `C`, `B`, `A`, `FF-14`, `FF-17`, and `FF-21`; **`2` fields** by default for `G`, `F`, `E`, `FF-7`, `FF-9`, and `FF-11`.
+            - **Pause Between Matches**: **`2 min`** by default (skipped as a Wizard step).
+            - **Squad / Player List & Referee**: **Player list mandatory (`true`)** and **With referee (`true`)** are enabled by default (no Wizard steps).
+            - **Public Scores & Standings**: **Shown publicly (`true`)** by default (no Wizard step).
+            - **Rule Preset & Playing Format**: *Kinderfussball* (`G`/`F`/`FF-7`/`FF-9`) defaults to `KINDERFUSSBALL` / `4v4` / max. 7 squad; older categories default to inherited non-*Kinderfussball* preset (or `SFV_INDOOR_FUTSAL`) / `5v5` / max. 9 squad.
+          - Offers two primary completion actions:
+            - **Save & Add Another Tournament**: saves this Tournament to the Event (immediately available in the Step 1 template selector) and starts the next Tournament at Step 1 (`SFV Category`).
+            - **Save & Open Day Planner →**: saves this Tournament and navigates directly to the Event Workspace's **Day Planner (`UI-15`)** to drag and drop all Tournaments onto the available days.
+
+---
+
+## `UI-15`: Event Workspace — Overview, Regulations & Settings
+
+- **Linked Use Cases**: `UC-02`, `UC-04`, `UC-05`, `UC-06`, `UC-15`
+- **Primary Device**: Desktop / Laptop
+- **Purpose**: Central hub for managing an entire tournament weekend.
+
+### Persistent Workspace Navigation (Sidebar / Top Tabs)
+- **Overview & Tournaments** (`UI-15` → drills into `UI-17` – `UI-20` per Tournament)
+- **Registrations** *(Event-wide review queue; groups all teams by Tournament, shows pending counts and submission order, and lets Organizers select and confirm multiple pending teams across the Event in one batch. Capacity is evaluated per Tournament; rejected teams remain visible with a reason.)*
+- **Day Planner (Drag & Drop)** *(reuses the proportional day-slot planner from `UI-14` so Organizers can assign/rearrange unpublished Tournaments across Event days and inline-edit format/duration to make everything fit)*
+- **Activity Log (*Ereignisliste*)** *(reverse-chronological, filterable feed of Event & Tournament activities: registrations received, waitlist placements, confirmations sent, payments recorded, cancellations & refunds, player list updates, schedule/event publications, and co-organizer invitations — showing inline whenever an action-triggered email was dispatched)*
+- **Event Shift Plan** (`UI-16`) ***(Deferred — Release 3+)***
+- **Event Regulations** *(Event-level *Turnierreglement* editor)*
+- **Settings** *(Event Description, Tournament Days, Regional Association, Co-Organizers, Shared Desk Login)*
+
+### Key Panels on `UI-15`
+1. **Overview & Tournaments List**:
+   - **Empty State Onboarding**: Right after creating an Event (0 Tournaments), presents a focused prompt and primary **"+ Add First Tournament"** button (`UI-14b`).
+   - **Unscheduled Tournaments Callout**: Whenever one or more Tournaments still have an open start time, displays a prominent banner with a **"Open Day Planner →"** button to drag and drop them onto the available days.
+   - **Visibility & Publish Control**:
+     - Newly created Events display a prominent **`PRIVATE`** badge *(only visible to Organizers)*.
+     - Clicking **"Publish Event"** makes the Event publicly visible immediately and opens a dialog where the Organizer selects **when team registration opens**:
+       - Quick option: **"Open registration now"**
+       - Scheduled option: **Date + Time picker in the Organizer's local time zone** *(e.g. `2026-11-15 18:00` — Event becomes publicly visible immediately, registration unlocks automatically at that timestamp)*
+     - The **"Registration opens at"** header control is shown only before the configured opening time; it is removed once registration is open.
+     - Formal **Event Cancellation (`→ CANCELLED`)** with cascading mass emails & refund flags is **Deferred — Release 2**.
+   - Tournament cards with quick jumps to **Manage Tournament** (Registrations, Player Lists, Schedule, Matchday Control), a **"Duplicate"** shortcut (opens `UI-14b` pre-filled with that Tournament as a template via `?template=:tournamentId`), and **"+ Add Tournament"** *(launches the step-by-step Tournament Wizard, `UI-14b`)*.
+   - **Playing-Time & Presence-Time Guideline Flags**: Each Tournament card automatically evaluates the team minimum playing time (`>= 50 min`) and maximum presence time (`<= 3h / 180 min`). Any Tournament that fails either guideline is **visually highlighted** with explicit warning badges *(e.g., `Min. Spielzeit: 44 Min. (< 50 Min.)` and/or `Präsenzzeit: 3h 20m (> 3h)`)* so the Organizer can spot and fix format/timing issues immediately.
+2. **Drag-and-Drop Day Planner (`Tagesplaner` Tab)**:
+   - **Unscheduled Tournaments Tray**: Lists all unscheduled Tournaments with proportional duration bars, format summaries, quick-place day buttons, and **Edit** buttons; also acts as a drop target to unschedule placed Tournaments.
+   - **Day Columns** *(one column per defined Tournament Day on the Event, with inline controls to add or remove unused Tournament Days)* with a shared proportional vertical time axis *(configurable daily window, default `08:00` – `19:00`, 15-min snap grid)*.
+   - **Proportional Tournament Blocks**: Height is strictly proportional to calculated duration in minutes; drag from tray onto a day, drag vertically to change time, drag across days, or use ±15-min nudge controls.
+   - **Fit, Overlap & Guideline Feedback**: Real-time overlap & day-end overflow highlighting with a hatched overflow zone past the day cutoff line.
+   - **Inline Quick-Edit Modal**: Click **Edit** on any Tournament block to adjust teams, groups, fields, match duration, pause, or playing mode with live duration delta (`Old → New`), resizing the block proportionally immediately on save.
+3. **Activity Log (*Ereignisliste* Tab)**:
+   - Scoped strictly to the current Event, ordered reverse-chronologically with timestamps (`dd.MM.yyyy HH:mm`).
+   - Quick category filters: **All**, **Registrations** *(received, waitlisted, confirmed, paid, player lists, coach updates)*, **Cancellations & Refunds** *(team/tournament/event cancellations, refund completions, no-shows)*, and **Operations** *(event/schedule publications, co-organizer invitations, data purges)*.
+   - Each entry displays a semantic event-type badge *(e.g. `Registration received`, `Confirmation sent`, `Cancellation received`, `Payment recorded`)*, a concise summary with team/tournament context, an inline email-recipient indicator whenever an action-triggered email was dispatched, and a direct jump link to the affected Tournament.
+4. **Event-Level Regulations Editor**:
+   - Pre-populated defaults for venue house rules, participation/cancellation policies, shin guards, liability/insurance disclaimer, awards, and custom Event notes + **"Preview Full *Turnierreglement* / PDF"** (`UI-04`).
+3. **Settings Panel**:
+   - **Co-Organizers**: List of verified Organizers (with remove action; guard: cannot remove last Organizer), list of **Pending Invitations** (with revoke action — invited email receives no access until accepted), and invite-by-email form (`UC-05`). Opening the invitation email counts as email verification; invitees without an existing account are required to create one before gaining access.
+   - **Event Contact Email Verification**: Displays verified status badge; if `contactEmail` differs from any verified Event Organizer's email, shows a resend-verification button and blocks publishing until verified.
+   - **Shared Desk Login (`UC-06`)**: Display/copy Event Desk Login credentials, one-click **"Generate / Rotate Password"** button.
+   - **Share Links & QR**: Copyable Public Event Link, *(Deferred — Release 3+)* Public Shift Signup Link, per-Tournament Live Links, TV Display Links, and printable QR Codes.
+
+---
+
+## `UI-16`: Event-Wide Shift Plan Manager *(Deferred — Release 3+)*
+
+> **Release Status**: **Deferred — Release 3+** *(Out of scope for Pilot MVP)*
+
+- **Linked Use Cases**: `UC-22`, `UC-23`, `UC-25`
+- **Primary Device**: Desktop / Laptop
+- **Purpose**: Plan and staff all volunteer shifts across the entire Event weekend (independent of individual Tournaments).
+
+### Layout & Elements
+1. **Top Bar**: Coverage summary (`e.g., 22 / 28 slots filled`), filter by Date / Role / Unfilled Only, **"+ Create Shift"** button, **"Copy Parent Self-Signup Link"** (`UI-08`) button.
+2. **Shift Schedule View** *(grouped by Date, chronological)*:
+   - Each Shift Row/Card shows:
+     - Role / Category *(Referee, Speaker, Setup, Teardown, Kiosk, Custom)*
+     - **Arrival Time** & **Start–End Time**, Location / Instructions
+     - Assignment Mode badge: `Open Self-Signup` vs. `Organizer-Assigned Only`
+     - Optional linked Tournament badge *(e.g., `Referees → D7 2. Stärkeklasse`)*
+     - Capacity meter *(e.g., `2 / 3 filled`)* + list of assigned volunteers *(Name, Email, source: Assigned vs. Self-Signed)*.
+3. **Actions per Shift**:
+   - **"+ Assign Volunteer"** modal *(Name + Email → assigns immediately and triggers personal-link email, `UC-23`)*
+   - **Remove / Reassign Volunteer** *(with confirmation — only Organizers can remove volunteers since self-cancellation is disabled)*
+   - **Edit / Delete Shift** *(with warning if volunteers are already assigned)*.
+
+---
+
+## `UI-17`: Tournament — Registrations, Waitlist & Payment Status
+
+- **Linked Use Cases**: `UC-09`, `UC-10`
+- **Primary Device**: Desktop / Laptop
+- **Purpose**: Review incoming trainer registrations, advance teams through `Pending → Confirmed → Paid`, manage the waitlist, manually add teams, and process cancellations.
+
+### Layout & Elements
+1. **Header**: Tournament Custom Name + SFV Category, Capacity progress (`6 / 8 Confirmed/Paid · 2 Pending · 1 Waitlisted`), **"+ Add Team Manually"** button (`UC-09`), Registration Open/Closed toggle.
+2. **Status Tabs**: `All` | `Pending` | `Confirmed` | `Paid` | `Waitlisted` | `Cancelled`.
+3. **Registrations List**:
+   - Team Name, Club Name, **Team Responsible (Coach) Name, Email & Phone Number** *(plus submitter note if registered by someone else)*, Registration Date, Status Badge (`Pending`, `Confirmed`, `Paid`, `Waitlisted`, `Cancelled`), Player List Progress *(e.g., `7 players`)*
+   - Organizer can also edit a team's responsible coach details (Name, Email, Phone) directly if needed.
+   - **Hard Capacity Guard**: Whenever `Confirmed + Paid >= maxTeams`, **Confirm**, **Promote**, and manually adding a `Confirmed`/`Paid` team are disabled with a clear capacity-full notice until a slot is freed *(by moving a confirmed team to Waitlist or cancelling)*.
+   - **Row Actions**:
+     - On `Pending`: **Confirm (`→ Confirmed`)** *(disabled when full)* | **Move to Waitlist** | **Cancel (`→ Cancelled`)**
+     - On `Waitlisted`: **Promote (`→ Confirmed`)** *(disabled when full)* | **Cancel (`→ Cancelled`)**
+     - On `Confirmed`: **Mark Paid (`→ Paid`)** | **Move to Waitlist (`→ Waitlisted`)** *(before kickoff)* | **Cancel (`→ Cancelled`)**
+     - On `Paid`: **Cancel (`→ Cancelled`)** — *cannot be moved to Waitlist* *(refund tracking `Refund open` / `Mark Refund Done` **Deferred — Release 2**)*
+   - **Cancel Tournament *(Deferred — Release 2)***: Organizer can cancel the Tournament (with optional reason), cascading cancellation to all active teams, flagging `PAID` teams for refund, and emailing all coaches.
+     - *(Status changes trigger an action email to the trainer.)*
+
+---
+
+## `UI-18`: Tournament — Private Player Lists & Age Verification
+
+- **Linked Use Cases**: `UC-12`
+- **Primary Device**: Desktop / Laptop
+- **Access**: **Strictly Event Organizers only**.
+- **Purpose**: Verify player ages against the official SFV category and control child-privacy settings & data purging.
+
+### Layout & Elements
+1. **Privacy & Retention Control Bar**:
+   - **Player List Policy Selector**: Mandatory vs. None *(when mandatory, Speaker can always view player names & jersey numbers without Date of Birth)*.
+   - **Retention Banner**: *"All Event data will be automatically and permanently deleted 3 months after Event completion."* + destructive button **"Delete All Player Lists Now"** *(with typed/modal confirmation)*.
+2. **Team Accordion / List**:
+   - Expand each Confirmed team to view its private roster table:
+     - **Jersey #**, **First Name**, **Last Name**, **Date of Birth**
+     - **SFV Age Check Badge**: Automatically highlights whether each player's birth year is within the Tournament's SFV category *(green OK / amber warning for over-age review; note: younger players playing up are valid per SFV)*.
+   - Organizer can manually edit/add/remove a player for last-minute matchday corrections.
+
+---
+
+## `UI-19`: Tournament — Groups, Format & Schedule Builder
+
+- **Linked Use Cases**: `UC-03`, `UC-13`, `UC-14`, `UC-15`
+- **Primary Device**: Desktop / Laptop
+- **Purpose**: Edit tournament format while unpublished, immediately preview the full match schedule with placeholder teams (`Team 1` .. `Team N`) even with 0 registrations, assign/move confirmed teams between groups, and publish live links + QR codes.
+
+### Layout & Elements
+1. **Unpublished Format Editor** *(visible & editable whenever the Tournament schedule is not yet published)*:
+   - Lets the Organizer change **Playing Mode** *(incl. Knockout with Placement Matches)*, **Number of Teams**, **Groups**, **Fields**, **Play Time**, **Pause**, **Date/Start Time**, etc. — updating the live Schedule Preview instantaneously.
+2. **Drag-and-Drop Group Assignment Board** *(visible whenever confirmed teams exist)*:
+   - **"Auto-Generate Groups & Schedule"** button (`UC-13`).
+   - **Unassigned Teams Tray** *(shown when confirmed teams are not yet assigned to a group, and acts as a drop zone to unassign a team)*.
+   - **Group Drop Columns** (`Group A`, `Group B`, ...) highlighting duplicate Club Names in the same group, allowing the Organizer to **drag and drop teams** before kickoff (`UC-14`):
+     - Assign unassigned teams into any group
+     - **Reorder teams up/down within the same group** (visual insertion indicator above/below target card)
+     - **Swap two teams directly** by dropping one team onto another team in a different group (`⇄ Swap` visual cue)
+     - Move a team to another group's open drop area or unassign it via a fixed bottom drop strip *(no layout shift on drag start)*.
+3. **Live Schedule Preview** *(always visible — fills missing spots with `Team 1` .. `Team N` placeholders)*:
+   - Shows **Group Preview Cards** (`Group A`, `Group B`, …), total match count, calculated Tournament End Time, and chronological fixtures across numbered fields (`Field 1`, `Field 2`, ...), including Quarterfinals, Consolation Semifinals (*Verlierer-Halbfinal*), 7th/8th, 5th/6th, 3rd/4th, and Final.
+4. **Publish & Share Bar**:
+   - **"Publish Schedule"** button (`UC-15`).
+   - Once published: displays copyable **Public Live Link (`UI-03`)**, **Fixed TV Display URL (`UI-05`)**, and **Printable QR Code**.
+
+---
+
+## `UI-20`: Tournament — Rules & Matchday Control
+
+- **Linked Use Cases**: `UC-03`, `UC-04`, `UC-17`, `UC-18`, `UC-19`, `UC-20`
+- **Primary Device**: Desktop / Laptop & Mobile *(for quick sideline overrides)*
+- **Purpose**: Give the Organizer full control over Tournament rules, public score visibility, and matchday exceptions (unbreakable ties & team no-shows/forfeits).
+
+### Layout & Elements
+1. **Tournament Rules & Settings Tab**:
+   - Edit Tournament Properties *(locked after schedule starts where structural)*, toggle **Show/Hide Public Scores & Standings** *(takes effect immediately on `UI-03` & `UI-05`)*, and edit **Preset-Driven Category Rules** *(including Default Forfeit Score)* + preview *Turnierreglement* (`UI-04`).
+2. **Matchday Control Tab**:
+   - **Unbreakable Group Tie Alert (`UC-19`)**: Prominent action card whenever a finished group has 100% tied teams—lets Organizer drag/order the tied teams manually and click **"Confirm Final Group Order"** to unlock knockout/placement matches.
+   - **Team No-Show / Forfeit Action (`UC-20`)**: Select a confirmed team and click **"Mark Team No-Show (Forfeit Matches)"** *(or forfeit a single match)* — clearly previews the configured Reglement forfeit score *(e.g., `1:0` or `3:0`)* before applying.
+   - **Full Organizer Score & Standings Override**: Access to the same fast score/penalty entry controls as `UI-11`, plus full visibility of live group standings & bracket progression.

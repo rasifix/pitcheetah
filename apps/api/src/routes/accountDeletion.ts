@@ -1,0 +1,385 @@
+import type { FastifyInstance } from 'fastify';
+import {
+  acceptAccountDeletionHandoverBodySchema,
+  createAccountDeletionRequestBodySchema,
+  updateAccountDeletionHandoverBodySchema,
+} from '@pitcheetah/shared';
+import type {
+  AccountDeletionHandoverDoc,
+  AccountDeletionRequestDoc,
+  EventDoc,
+  RegistrationDoc,
+  TournamentDoc,
+  UserDoc,
+} from '../db/types.js';
+import { ApiError, parseWithSchema } from '../lib/errors.js';
+import { clearSessionCookie, generateId } from '../lib/security.js';
+import type { RouteDeps } from '../services/domainSync.js';
+import { buildAccountDeletionHandoverEmail } from '../services/email.js';
+import { requireUserSession, requireVerifiedUser } from './identity.js';
+
+const DELETED_ACCOUNT_REFERENCE = 'deleted-account';
+
+interface HandoverRequirement {
+  scopeId: string;
+  scopeName: string;
+  role: AccountDeletionHandoverDoc['role'];
+}
+
+function isCancelledTournament(tournament: TournamentDoc): boolean {
+  return tournament.registrationStatus === 'CANCELLED';
+}
+
+async function getHandoverRequirements(
+  deps: RouteDeps,
+  user: UserDoc,
+): Promise<HandoverRequirement[]> {
+  const requirements = new Map<string, HandoverRequirement>();
+  const organizerEvents = await deps.db.events.listByOrganizerUserId(user._id);
+
+  for (const event of organizerEvents) {
+    const tournaments = await deps.db.tournaments.listByEventId(event._id);
+    if (tournaments.some((tournament) => !isCancelledTournament(tournament))) {
+      requirements.set(`${event._id}:ORGANIZER`, {
+        scopeId: event._id,
+        scopeName: event.name,
+        role: 'ORGANIZER',
+      });
+    }
+  }
+
+  const registrations = await deps.db.registrations.listForUser(user._id, user.email);
+  const eventsById = new Map<string, EventDoc>();
+  const tournamentsById = new Map<string, TournamentDoc | null>();
+  for (const registration of registrations) {
+    const isSubmitter = registration.submitterUserId === user._id;
+    const isVerifiedCoach = registration.trainerEmailVerified &&
+      registration.trainerEmail.trim().toLowerCase() === user.email.toLowerCase();
+    if (!isSubmitter && !isVerifiedCoach) continue;
+
+    let tournament = tournamentsById.get(registration.tournamentId);
+    if (tournament === undefined) {
+      tournament = await deps.db.tournaments.findById(registration.tournamentId);
+      tournamentsById.set(registration.tournamentId, tournament);
+    }
+    if (!tournament || isCancelledTournament(tournament)) continue;
+
+    let event = eventsById.get(registration.eventId);
+    if (!event) {
+      event = await deps.db.events.findById(registration.eventId) ?? undefined;
+      if (!event) continue;
+      eventsById.set(event._id, event);
+    }
+    requirements.set(`${event._id}:TRAINER`, {
+      scopeId: event._id,
+      scopeName: event.name,
+      role: 'TRAINER',
+    });
+  }
+
+  return [...requirements.values()].sort((a, b) =>
+    a.scopeName.localeCompare(b.scopeName) || a.role.localeCompare(b.role),
+  );
+}
+
+function toRequestDto(request: AccountDeletionRequestDoc) {
+  return {
+    id: request._id,
+    status: request.status,
+    createdAt: request.createdAt,
+    handovers: request.handovers.map((handover) => ({
+      id: handover._id,
+      scopeId: handover.eventId,
+      ...(handover.eventName ? { scopeName: handover.eventName } : {}),
+      role: handover.role,
+      successorEmail: handover.successorEmail,
+      status: handover.status,
+      ...(handover.acceptedAt ? { acceptedAt: handover.acceptedAt } : {}),
+    })),
+  };
+}
+
+function expectedKey(scopeId: string, role: string) {
+  return `${scopeId}:${role}`;
+}
+
+async function isLastPlatformAdmin(deps: RouteDeps, user: UserDoc): Promise<boolean> {
+  if (user.platformAdmin !== true) return false;
+  const admins = await deps.db.users.findPlatformAdmins();
+  return admins.length <= 1;
+}
+
+async function transferTrainerRole(
+  deps: RouteDeps,
+  owner: UserDoc,
+  successor: UserDoc,
+  eventId: string,
+): Promise<void> {
+  const tournaments = await deps.db.tournaments.listByEventId(eventId);
+  const activeTournamentIds = new Set(
+    tournaments.filter((tournament) => !isCancelledTournament(tournament)).map((tournament) => tournament._id),
+  );
+  if (activeTournamentIds.size === 0) return;
+
+  for (const registration of await deps.db.registrations.listByEventId(eventId)) {
+    if (!activeTournamentIds.has(registration.tournamentId)) continue;
+    const isSubmitter = registration.submitterUserId === owner._id;
+    const isVerifiedCoach = registration.trainerEmailVerified &&
+      registration.trainerEmail.trim().toLowerCase() === owner.email.toLowerCase();
+    if (!isSubmitter && !isVerifiedCoach) continue;
+
+    await deps.db.registrations.update(registration._id, {
+      ...(isSubmitter ? { submitterUserId: successor._id } : {}),
+      ...(isVerifiedCoach
+        ? {
+            trainerName: successor.name,
+            trainerEmail: successor.email,
+            trainerEmailVerified: true,
+            trainerPhone: successor.phone ?? '',
+          }
+        : {}),
+      updatedAt: new Date().toISOString(),
+    });
+  }
+}
+
+async function finishAccountDeletion(
+  deps: RouteDeps,
+  request: AccountDeletionRequestDoc | null,
+  owner: UserDoc,
+): Promise<void> {
+  if (request && request.handovers.some((handover) => handover.status !== 'ACCEPTED')) {
+    throw new ApiError(409, 'ROLE_HANDOVER_REQUIRED', 'Alle Nachfolger müssen die Rollenübernahme zuerst bestätigen.');
+  }
+  if (await isLastPlatformAdmin(deps, owner)) {
+    throw new ApiError(409, 'LAST_PLATFORM_ADMIN', 'Ernenne zuerst einen weiteren Platform Admin.');
+  }
+
+  if (request) {
+    const nowRequired = await getHandoverRequirements(deps, owner);
+    const acceptedKeys = new Set(request.handovers.map((handover) => expectedKey(handover.eventId, handover.role)));
+    if (nowRequired.some((requirement) => !acceptedKeys.has(expectedKey(requirement.scopeId, requirement.role)))) {
+      throw new ApiError(409, 'ROLE_HANDOVER_REQUIRED', 'Seit Beginn der Löschanfrage sind neue aktive Rollen hinzugekommen. Brich die Anfrage ab und bestimme auch dafür Nachfolger.');
+    }
+  }
+
+  for (const handover of request?.handovers ?? []) {
+    const successor = await deps.db.users.findById(handover.successorUserId);
+    if (!successor || !successor.emailVerified) {
+      throw new ApiError(409, 'SUCCESSOR_NOT_ELIGIBLE', 'Der bestätigte Nachfolger ist nicht mehr verfügbar.');
+    }
+    const event = await deps.db.events.findById(handover.eventId);
+    if (!event) continue;
+    const tournaments = await deps.db.tournaments.listByEventId(event._id);
+    if (!tournaments.some((tournament) => !isCancelledTournament(tournament))) continue;
+
+    if (handover.role === 'ORGANIZER' && event.organizerUserIds.includes(owner._id)) {
+      await deps.db.events.addOrganizer(event._id, successor._id, successor.email);
+      await deps.db.events.removeOrganizer(event._id, owner._id, owner.email);
+    } else if (handover.role === 'TRAINER') {
+      await transferTrainerRole(deps, owner, successor, event._id);
+    }
+  }
+
+  for (const event of await deps.db.events.listByOrganizerUserId(owner._id)) {
+    await deps.db.events.removeOrganizer(event._id, owner._id, owner.email);
+  }
+
+  for (const registration of await deps.db.registrations.listForUser(owner._id, owner.email)) {
+    const patch: Partial<Omit<RegistrationDoc, '_id'>> = {};
+    if (registration.submitterUserId === owner._id) patch.submitterUserId = DELETED_ACCOUNT_REFERENCE;
+    if (registration.trainerEmailVerified && registration.trainerEmail.trim().toLowerCase() === owner.email.toLowerCase()) {
+      patch.trainerEmailVerified = false;
+    }
+    if (Object.keys(patch).length > 0) {
+      patch.updatedAt = new Date().toISOString();
+      await deps.db.registrations.update(registration._id, patch);
+    }
+  }
+
+  await deps.db.emailVerifications.deleteForTarget('ACCOUNT', owner._id);
+  await deps.db.users.delete(owner._id);
+  if (request) await deps.db.accountDeletionRequests.deleteById(request._id);
+}
+
+async function sendHandoverEmails(
+  deps: RouteDeps,
+  request: AccountDeletionRequestDoc,
+  owner: UserDoc,
+): Promise<void> {
+  for (const handover of request.handovers) {
+    const event = await deps.db.events.findById(handover.eventId);
+    if (!event) continue;
+    await deps.emailService.send(buildAccountDeletionHandoverEmail({
+      appBaseUrl: deps.config.APP_BASE_URL,
+      to: handover.successorEmail,
+      requesterName: owner.name,
+      eventName: event.name,
+      role: handover.role,
+      requestId: request._id,
+      handoverId: handover._id,
+    }));
+  }
+}
+
+export async function registerAccountDeletionRoutes(
+  app: FastifyInstance,
+  deps: RouteDeps,
+): Promise<void> {
+  const isProd = deps.config.NODE_ENV === 'production';
+
+  app.get('/api/account-deletion-impact', async (request) => {
+    const user = await requireUserSession(request, deps);
+    const items = await getHandoverRequirements(deps, user);
+    return { items };
+  });
+
+  app.post('/api/users/me/account-deletion-requests', async (request, reply) => {
+    const user = await requireUserSession(request, deps);
+    const body = parseWithSchema(createAccountDeletionRequestBodySchema, request.body);
+    if (await deps.db.accountDeletionRequests.findByUserId(user._id)) {
+      throw new ApiError(409, 'ACCOUNT_DELETION_PENDING', 'Für dieses Konto gibt es bereits eine offene Löschanfrage.');
+    }
+    if (await isLastPlatformAdmin(deps, user)) {
+      throw new ApiError(409, 'LAST_PLATFORM_ADMIN', 'Ernenne zuerst einen weiteren Platform Admin.');
+    }
+
+    const requirements = await getHandoverRequirements(deps, user);
+    const required = new Map(requirements.map((item) => [expectedKey(item.scopeId, item.role), item]));
+    const submitted = new Map(body.handovers.map((handover) => [expectedKey(handover.scopeId, handover.role), handover]));
+    if (required.size !== submitted.size || [...required.keys()].some((key) => !submitted.has(key))) {
+      throw new ApiError(409, 'ROLE_HANDOVER_REQUIRED', 'Die Nachfolgerangaben müssen alle aktuell erforderlichen Rollen enthalten.');
+    }
+
+    const handovers: AccountDeletionHandoverDoc[] = [];
+    for (const requirement of requirements) {
+      const assignment = submitted.get(expectedKey(requirement.scopeId, requirement.role));
+      if (!assignment) continue;
+      const successor = await deps.db.users.findByEmail(assignment.successorEmail);
+      if (!successor || !successor.emailVerified || successor._id === user._id) {
+        throw new ApiError(409, 'SUCCESSOR_NOT_ELIGIBLE', 'Jeder Nachfolger muss ein anderes bestehendes Konto mit bestätigter E-Mail-Adresse haben.');
+      }
+      handovers.push({
+        _id: generateId('handover'),
+        eventId: requirement.scopeId,
+        eventName: requirement.scopeName,
+        role: requirement.role,
+        successorUserId: successor._id,
+        successorEmail: successor.email,
+        status: 'PENDING',
+      });
+    }
+
+    if (handovers.length === 0) {
+      await finishAccountDeletion(deps, null, user);
+      clearSessionCookie(reply, isProd);
+      return reply.code(200).send({ deletionCompleted: true });
+    }
+
+    const now = new Date().toISOString();
+    const deletionRequest: AccountDeletionRequestDoc = {
+      _id: generateId('delreq'),
+      userId: user._id,
+      status: 'PENDING_HANDOVERS',
+      handovers,
+      createdAt: now,
+      updatedAt: now,
+    };
+    await deps.db.accountDeletionRequests.insert(deletionRequest);
+    try {
+      await sendHandoverEmails(deps, deletionRequest, user);
+    } catch {
+      await deps.db.accountDeletionRequests.deleteById(deletionRequest._id);
+      throw new ApiError(502, 'EMAIL_SEND_FAILED', 'Die Nachfolger konnten nicht benachrichtigt werden. Die Löschanfrage wurde nicht angelegt.');
+    }
+    reply.header('Location', `/api/users/me/account-deletion-requests`);
+    return reply.code(201).send(toRequestDto(deletionRequest));
+  });
+
+  app.get('/api/users/me/account-deletion-requests', async (request) => {
+    const user = await requireUserSession(request, deps);
+    const deletionRequest = await deps.db.accountDeletionRequests.findByUserId(user._id);
+    return { request: deletionRequest ? toRequestDto(deletionRequest) : null };
+  });
+
+  app.delete('/api/users/me/account-deletion-requests', async (request, reply) => {
+    const user = await requireUserSession(request, deps);
+    const deletionRequest = await deps.db.accountDeletionRequests.findByUserId(user._id);
+    if (!deletionRequest) throw new ApiError(404, 'NOT_FOUND', 'Keine offene Löschanfrage gefunden.');
+    await deps.db.accountDeletionRequests.deleteById(deletionRequest._id);
+    return reply.code(204).send();
+  });
+
+  app.patch<{ Params: { requestId: string; handoverId: string } }>(
+    '/api/users/me/account-deletion-requests/:requestId/handovers/:handoverId',
+    async (request) => {
+      const user = await requireUserSession(request, deps);
+      const body = parseWithSchema(updateAccountDeletionHandoverBodySchema, request.body);
+      const deletionRequest = await deps.db.accountDeletionRequests.findById(request.params.requestId);
+      if (!deletionRequest || deletionRequest.userId !== user._id) throw new ApiError(404, 'NOT_FOUND', 'Übergabe nicht gefunden.');
+      const handover = deletionRequest.handovers.find((entry) => entry._id === request.params.handoverId);
+      if (!handover || handover.status !== 'PENDING') throw new ApiError(409, 'INVALID_STATE_TRANSITION', 'Diese Übergabe kann nicht mehr geändert werden.');
+      const successor = await deps.db.users.findByEmail(body.successorEmail);
+      if (!successor || !successor.emailVerified || successor._id === user._id) {
+        throw new ApiError(409, 'SUCCESSOR_NOT_ELIGIBLE', 'Der Nachfolger muss ein anderes bestehendes Konto mit bestätigter E-Mail-Adresse haben.');
+      }
+      const updated = await deps.db.accountDeletionRequests.updateHandover(
+        deletionRequest._id,
+        handover._id,
+        { successorUserId: successor._id, successorEmail: successor.email },
+        new Date().toISOString(),
+      );
+      if (!updated) throw new ApiError(409, 'INVALID_STATE_TRANSITION', 'Diese Übergabe wurde zwischenzeitlich geändert.');
+      try {
+        await sendHandoverEmails(deps, {
+          ...updated,
+          handovers: updated.handovers.filter((entry) => entry._id === handover._id),
+        }, user);
+      } catch {
+        throw new ApiError(502, 'EMAIL_SEND_FAILED', 'Die neue Nachfolgerbenachrichtigung konnte nicht versendet werden.');
+      }
+      return {
+        id: handover._id,
+        scopeId: handover.eventId,
+        scopeName: (await deps.db.events.findById(handover.eventId))?.name ?? '',
+        role: handover.role,
+        successorEmail: successor.email,
+        status: 'PENDING',
+      };
+    },
+  );
+
+  app.post('/api/account-deletion-handover-acceptances', async (request) => {
+    const successor = await requireVerifiedUser(request, deps);
+    const body = parseWithSchema(acceptAccountDeletionHandoverBodySchema, request.body);
+    const deletionRequest = await deps.db.accountDeletionRequests.findById(body.requestId);
+    const handover = deletionRequest?.handovers.find((entry) => entry._id === body.handoverId);
+    if (!deletionRequest || !handover) throw new ApiError(404, 'NOT_FOUND', 'Übergabe nicht gefunden.');
+    if (handover.successorEmail !== successor.email || handover.successorUserId !== successor._id) {
+      throw new ApiError(403, 'FORBIDDEN', 'Diese Übergabe ist einem anderen Benutzerkonto zugeordnet.');
+    }
+    const owner = await deps.db.users.findById(deletionRequest.userId);
+    if (!owner) {
+      await deps.db.accountDeletionRequests.deleteById(deletionRequest._id);
+      throw new ApiError(404, 'NOT_FOUND', 'Das Konto zur Löschanfrage existiert nicht mehr.');
+    }
+
+    const wouldComplete = deletionRequest.handovers.every((entry) =>
+      entry._id === handover._id || entry.status === 'ACCEPTED',
+    );
+    if (wouldComplete && await isLastPlatformAdmin(deps, owner)) {
+      throw new ApiError(409, 'LAST_PLATFORM_ADMIN', 'Ernenne zuerst einen weiteren Platform Admin.');
+    }
+
+    const updated = await deps.db.accountDeletionRequests.acceptHandover(
+      deletionRequest._id,
+      handover._id,
+      successor._id,
+      new Date().toISOString(),
+    );
+    if (!updated) throw new ApiError(409, 'INVALID_STATE_TRANSITION', 'Diese Übergabe wurde bereits verarbeitet.');
+    const deletionCompleted = updated.handovers.every((entry) => entry.status === 'ACCEPTED');
+    if (deletionCompleted) await finishAccountDeletion(deps, updated, owner);
+    return { accepted: true, deletionCompleted };
+  });
+}

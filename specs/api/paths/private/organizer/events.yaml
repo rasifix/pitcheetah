@@ -1,0 +1,349 @@
+# OpenAPI path items: private/organizer/events
+# Shared component references resolve through ../../../openapi.yaml.
+paths:
+  /api/organizer/events/{eventId}:
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Organizer Events]
+      summary: Retrieve full Event Workspace detail (UI-15)
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Event detail
+          content:
+            application/json:
+              schema: { $ref: '../../../openapi.yaml#/components/schemas/OrganizerEventDetail' }
+        '403': { $ref: '../../../openapi.yaml#/components/responses/ForbiddenError' }
+        '404': { $ref: '../../../openapi.yaml#/components/responses/NotFoundError' }
+    patch:
+      tags: [Organizer Events]
+      summary: Partially update Event metadata, description, days, association, or regulations (UC-02, UC-04)
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, minLength: 2, maxLength: 140 }
+                clubName: { type: string, minLength: 2, maxLength: 120 }
+                regionalAssociation: { $ref: '../../../openapi.yaml#/components/schemas/SfvRegionalAssociation' }
+                venue: { type: string, minLength: 2, maxLength: 200 }
+                description: { type: string, maxLength: 4000 }
+                contactEmail: { type: string, format: email }
+                tournamentDays:
+                  type: array
+                  minItems: 1
+                  items: { type: string, format: date }
+                dayStartTime: { type: string, pattern: '^\\d{2}:\\d{2}$' }
+                dayEndTime: { type: string, pattern: '^\\d{2}:\\d{2}$' }
+                regulations: { $ref: '../../../openapi.yaml#/components/schemas/EventRegulations' }
+      responses:
+        '200':
+          description: Event updated (republishes snapshots if published)
+          content:
+            application/json:
+              schema: { $ref: '../../../openapi.yaml#/components/schemas/OrganizerEventDetail' }
+
+  /api/organizer/events/{eventId}/publication:
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      tags: [Organizer Events]
+      summary: Publish Event or update registration opening timestamp (UC-02)
+      description: Requires the Event's contactEmail to be verified (contactEmailVerified === true); otherwise returns 403 EMAIL_NOT_VERIFIED.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [registrationOpensAt]
+              properties:
+                registrationOpensAt: { type: string, format: date-time }
+      responses:
+        '200':
+          description: Event publication active & public snapshots written
+          content:
+            application/json:
+              schema: { $ref: '../../../openapi.yaml#/components/schemas/OrganizerEventDetail' }
+        '403': { $ref: '../../../openapi.yaml#/components/responses/ForbiddenError' }
+    delete:
+      tags: [Organizer Events]
+      summary: Remove Event publication (revert to Private; blocked if totalRegistrations > 0)
+      security: [{ sessionCookie: [] }]
+      responses:
+        '204': { description: Event reverted to Private & removed from public snapshots }
+        '409': { $ref: '../../../openapi.yaml#/components/responses/ConflictError' }
+
+  /api/organizer/events/{eventId}/organizer-invitations:
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Organizer Events]
+      summary: Create a pending Co-Organizer invitation & send Brevo verification/invite email (UC-05)
+      description: Invited person does not receive Event access until they open the email link (which verifies their email) and accept using an existing or newly created Unified Account.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        '201':
+          description: Pending invitation created & Brevo email sent
+          headers:
+            Location:
+              schema: { type: string, example: '/api/organizer/events/ev_123/organizer-invitations/inv_456' }
+          content:
+            application/json:
+              schema: { $ref: '../../../openapi.yaml#/components/schemas/OrganizerInvitation' }
+        '409': { $ref: '../../../openapi.yaml#/components/responses/ConflictError' }
+
+  /api/organizer/events/{eventId}/organizer-invitations/{invitationId}:
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: { type: string }
+      - name: invitationId
+        in: path
+        required: true
+        schema: { type: string }
+    delete:
+      tags: [Organizer Events]
+      summary: Revoke a pending Co-Organizer invitation
+      security: [{ sessionCookie: [] }]
+      responses:
+        '204': { description: Invitation revoked }
+        '404': { $ref: '../../../openapi.yaml#/components/responses/NotFoundError' }
+
+  /api/organizer/events/{eventId}/organizers/{userId}:
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: { type: string }
+      - name: userId
+        in: path
+        required: true
+        schema: { type: string }
+    delete:
+      tags: [Organizer Events]
+      summary: 'Remove an accepted Co-Organizer (guard: at least 1 remains)'
+      security: [{ sessionCookie: [] }]
+      responses:
+        '204': { description: Co-organizer removed }
+        '409': { $ref: '../../../openapi.yaml#/components/responses/ConflictError' }
+
+  /api/organizer/events/{eventId}/desk-credentials:
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      tags: [Organizer Events]
+      summary: Replace/rotate Shared Desk credentials & invalidate active desk sessions (UC-06)
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: New shared desk credentials (plain password returned once)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [eventCode, password]
+                properties:
+                  eventCode: { type: string }
+                  password: { type: string }
+
+  /api/organizer/events/{eventId}/activities:
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: { type: string }
+      - name: category
+        in: query
+        schema:
+          type: string
+          enum: [ALL, REGISTRATIONS, CANCELLATIONS, OPERATIONS]
+          default: ALL
+    get:
+      tags: [Organizer Events]
+      summary: List Event Activity Log entries / Ereignisliste (UI-15)
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Chronological activity log (newest first)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '../../../openapi.yaml#/components/schemas/ActivityLogEntry' }
+
+  /api/organizer/events/{eventId}/player-lists:
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: { type: string }
+    delete:
+      tags: [Organizer Events]
+      summary: Permanently delete all private player lists for this Event immediately (UC-12)
+      security: [{ sessionCookie: [] }]
+      responses:
+        '204': { description: All private player lists permanently deleted }
+
+  # ===========================================================================
+  # PHASE 2 & 3 — ORGANIZER TOURNAMENTS, REGISTRATIONS, SCHEDULE & MATCHES
+  # ===========================================================================
+  /api/organizer/events/{eventId}/tournaments:
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Organizer Tournaments]
+      summary: Create an Age-Group Tournament (UC-03, UI-14b)
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../../../openapi.yaml#/components/schemas/CreateTournamentInput' }
+      responses:
+        '201':
+          description: Tournament created
+          headers:
+            Location:
+              schema: { type: string, example: '/api/organizer/tournaments/tour_123' }
+          content:
+            application/json:
+              schema: { $ref: '../../../openapi.yaml#/components/schemas/OrganizerTournament' }
+
+  /api/organizer/events/{eventId}/registrations:
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      tags: [Organizer Events]
+      summary: Confirm selected pending registrations across an Event (UC-10)
+      description: Best-effort batch. Each registration is checked against its own Tournament's capacity and current state. Successful transitions are saved and notified individually; capacity or state conflicts are returned in rejected without blocking other registrations. Only registrations belonging to this Event can be updated.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [registrationIds]
+              properties:
+                registrationIds:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  uniqueItems: true
+                  items: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: Batch processed; successful confirmations and per-registration rejections are reported separately
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [updated, rejected]
+                properties:
+                  updated:
+                    type: array
+                    items: { $ref: '../../../openapi.yaml#/components/schemas/TeamRegistration' }
+                  rejected:
+                    type: array
+                    items:
+                      type: object
+                      required: [registrationId, code, message]
+                      properties:
+                        registrationId: { type: string }
+                        code: { type: string, enum: [TOURNAMENT_FULL, INVALID_STATE_TRANSITION, NOT_FOUND] }
+                        message: { type: string }
+        '400': { $ref: '../../../openapi.yaml#/components/responses/ValidationError' }
+        '403': { $ref: '../../../openapi.yaml#/components/responses/ForbiddenError' }
+
+  /api/organizer/events:
+    get:
+      tags: [Organizer Events]
+      summary: List Events co-managed by the signed-in user (UI-13)
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Organizer Events collection
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '../../../openapi.yaml#/components/schemas/OrganizerEventSummary' }
+    post:
+      tags: [Organizer Events]
+      summary: Create a new Private Event (UC-02, UI-14a)
+      description: Requires a verified account with `canCreateEvents=true`, granted by an accepted pilot invitation. Platform Admin status alone does not grant Event-creation permission.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, clubName, regionalAssociation, venue, contactEmail, tournamentDays]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 140 }
+                clubName: { type: string, minLength: 2, maxLength: 120 }
+                regionalAssociation: { $ref: '../../../openapi.yaml#/components/schemas/SfvRegionalAssociation' }
+                venue: { type: string, minLength: 2, maxLength: 200 }
+                description: { type: string, maxLength: 4000 }
+                contactEmail: { type: string, format: email }
+                tournamentDays:
+                  type: array
+                  minItems: 1
+                  items: { type: string, format: date }
+                dayStartTime: { type: string, pattern: '^\\d{2}:\\d{2}$', default: '08:00' }
+                dayEndTime: { type: string, pattern: '^\\d{2}:\\d{2}$', default: '19:00' }
+                defaultEntryFeeChf: { type: number, minimum: 0 }
+      responses:
+        '201':
+          description: Private Event created
+          headers:
+            Location:
+              schema: { type: string, example: '/api/organizer/events/ev_123' }
+          content:
+            application/json:
+              schema: { $ref: '../../../openapi.yaml#/components/schemas/OrganizerEventDetail' }
+        '403': { $ref: '../../../openapi.yaml#/components/responses/ForbiddenError' }
+

@@ -1,0 +1,555 @@
+# OpenAPI path items: identity
+# Shared component references resolve through ../openapi.yaml.
+paths:
+  /api/users:
+    post:
+      tags: [Identity & Sessions]
+      summary: Create a Unified Pitcheetah Account user (UC-01)
+      description: |
+        Creates a password-protected account for both Organizer & Trainer roles and sets the __session HttpOnly cookie.
+        - Without an invitation token: creates user with emailVerified=false and canCreateEvents=false, then sends a Brevo verification email.
+        - With valid invitationToken (from an Event Co-Organizer invitation): verifies email, attaches Event Organizer access, and accepts the Event invitation atomically.
+        - With valid pilotInvitationToken: verifies email, grants canCreateEvents=true, and accepts the email-bound pilot invitation atomically. This does not grant Platform Admin status or access to any existing Event.
+        - invitationToken and pilotInvitationToken are mutually exclusive.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [firstName, lastName, email, password]
+              properties:
+                firstName:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+                  description: Person's first name (personal account identity — club belongs in defaultClubName).
+                lastName:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+                  description: Person's last name.
+                email: { type: string, format: email }
+                password:
+                  type: string
+                  minLength: 15
+                  maxLength: 128
+                  description: |
+                    NIST SP 800-63B-4 aligned password/passphrase: 15–128 characters, all Unicode characters including spaces allowed, no character-class mandate.
+                    Rejects trivial patterns (low character variety, keyboard/numeric sequences, common passwords), personal context (name/email/pitcheetah), and passwords found in Have I Been Pwned (k-anonymity breach check, fail-open).
+                phone: { type: string, maxLength: 40 }
+                defaultClubName: { type: string, maxLength: 120 }
+                invitationToken:
+                  type: string
+                  minLength: 16
+                  description: Optional Co-Organizer invitation token; must match email. Marks emailVerified=true and accepts the Event invitation atomically.
+                pilotInvitationToken:
+                  type: string
+                  minLength: 16
+                  description: Optional single-use, unexpired pilot invitation token; must match email. Marks emailVerified=true, grants canCreateEvents=true, and does not grant Platform Admin or existing Event access.
+      responses:
+        '201':
+          description: User created & signed in
+          headers:
+            Location:
+              schema: { type: string, example: '/api/users/me' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user: { $ref: '../openapi.yaml#/components/schemas/AuthUser' }
+                  pilotAccessGranted:
+                    type: boolean
+                    description: True only when the new user atomically accepted a pilot invitation.
+                  acceptedEventId:
+                    type: string
+                    description: Populated when created via invitationToken.
+        '400': { $ref: '../openapi.yaml#/components/responses/ValidationError' }
+        '409': { $ref: '../openapi.yaml#/components/responses/ConflictError' }
+
+  /api/pilot-invitation-previews:
+    post:
+      tags: [Identity & Sessions]
+      summary: Inspect a pilot access invitation token (UC-32)
+      description: Validates a token submitted in the request body and returns the invited email and expiry. The UI can determine whether the invitee should sign in or create an account. Does not accept or consume the invitation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string, minLength: 16 }
+      responses:
+        '200':
+          description: Valid pending pilot invitation
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [email, expiresAt, accountExists]
+                properties:
+                  email: { type: string, format: email }
+                  expiresAt: { type: string, format: date-time }
+                  accountExists: { type: boolean }
+        '409': { $ref: '../openapi.yaml#/components/responses/ConflictError' }
+
+  /api/pilot-invitation-acceptances:
+    post:
+      tags: [Identity & Sessions]
+      summary: Accept a pilot invitation as an existing signed-in user (UC-32)
+      description: Requires an authenticated account whose email matches the invitation. Redeeming the email-bound invitation verifies that email, then grants permission to create Events only; it does not grant Platform Admin or any existing Event role.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string, minLength: 16 }
+      responses:
+        '201':
+          description: Pilot invitation accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [canCreateEvents]
+                properties:
+                  canCreateEvents: { type: boolean, const: true }
+        '401': { $ref: '../openapi.yaml#/components/responses/UnauthorizedError' }
+        '409': { $ref: '../openapi.yaml#/components/responses/ConflictError' }
+
+  /api/users/me:
+    get:
+      tags: [Identity & Sessions]
+      summary: Retrieve the authenticated user profile
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Current authenticated user
+          content:
+            application/json:
+              schema: { $ref: '../openapi.yaml#/components/schemas/AuthUser' }
+        '401': { $ref: '../openapi.yaml#/components/responses/UnauthorizedError' }
+    patch:
+      tags: [Identity & Sessions]
+      summary: Partially update the authenticated user profile
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                firstName: { type: string, minLength: 1, maxLength: 60 }
+                lastName: { type: string, minLength: 1, maxLength: 60 }
+                phone: { type: string, maxLength: 40 }
+                defaultClubName: { type: string, maxLength: 120 }
+      responses:
+        '200':
+          description: Updated user profile
+          content:
+            application/json:
+              schema: { $ref: '../openapi.yaml#/components/schemas/AuthUser' }
+        '400': { $ref: '../openapi.yaml#/components/responses/ValidationError' }
+        '401': { $ref: '../openapi.yaml#/components/responses/UnauthorizedError' }
+
+  /api/account-deletion-impact:
+    get:
+      tags: [Identity & Sessions]
+      summary: List Event roles that require successor handover before account deletion (UC-33)
+      description: |
+        Returns only this account's Organizer and Trainer roles that still apply to at least one non-cancelled Tournament.
+        Roles tied only to cancelled Tournaments are omitted and do not block deletion. An Organizer role is included
+        for an Event when it has at least one non-cancelled Tournament. Trainer roles are grouped by Event and included
+        only when the user's registrations reference at least one non-cancelled Tournament in that Event.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Handover assignments required to delete this account
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '../openapi.yaml#/components/schemas/AccountDeletionHandoverRequirement' }
+        '401': { $ref: '../openapi.yaml#/components/responses/UnauthorizedError' }
+
+  /api/users/me/account-deletion-requests:
+    post:
+      tags: [Identity & Sessions]
+      summary: Request account deletion with successor assignments (UC-33)
+      description: |
+        The current account remains active while any required handover is pending. The server recomputes the complete
+        required assignment set and rejects omissions or extra scopes. A nominated successor must be another existing,
+        email-verified account; the nominated successor receives an email notice with a link to sign in and review the handover.
+        Cancelled Tournaments are excluded from required assignments. When no handovers are
+        required, account deactivation and deletion complete immediately after confirmation. If the requester is the
+        last Platform Administrator, deletion is rejected until another Platform Administrator is appointed.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [handovers]
+              properties:
+                handovers:
+                  type: array
+                  items: { $ref: '../openapi.yaml#/components/schemas/AccountDeletionHandoverAssignmentInput' }
+      responses:
+        '201':
+          description: Deletion request created; account remains active until all handovers are accepted
+          content:
+            application/json:
+              schema: { $ref: '../openapi.yaml#/components/schemas/AccountDeletionRequest' }
+        '200':
+          description: No handovers were required; account was deactivated and deleted
+          headers:
+            Set-Cookie:
+              schema: { type: string, example: '__session=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deletionCompleted]
+                properties:
+                  deletionCompleted: { type: boolean, const: true }
+        '400': { $ref: '../openapi.yaml#/components/responses/ValidationError' }
+        '401': { $ref: '../openapi.yaml#/components/responses/UnauthorizedError' }
+        '403': { $ref: '../openapi.yaml#/components/responses/ForbiddenError' }
+        '404': { $ref: '../openapi.yaml#/components/responses/NotFoundError' }
+        '409': { $ref: '../openapi.yaml#/components/responses/ConflictError' }
+        '502':
+          description: Handover email could not be sent; deletion request was not created
+          content:
+            application/json:
+              schema: { $ref: '../openapi.yaml#/components/schemas/ApiError' }
+    get:
+      tags: [Identity & Sessions]
+      summary: Retrieve the current account's pending deletion request (UC-33)
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Pending deletion request, or null when none exists
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [request]
+                properties:
+                  request:
+                    oneOf:
+                      - { $ref: '../openapi.yaml#/components/schemas/AccountDeletionRequest' }
+                      - { type: 'null' }
+        '401': { $ref: '../openapi.yaml#/components/responses/UnauthorizedError' }
+    delete:
+      tags: [Identity & Sessions]
+      summary: Cancel a pending account deletion request before account deletion is completed
+      description: The account remains active. Accepted handovers are not transferred unless every required handover is accepted and deletion completes; therefore the owner can cancel at any point before completion.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '204': { description: Pending deletion request cancelled }
+        '401': { $ref: '../openapi.yaml#/components/responses/UnauthorizedError' }
+        '404': { $ref: '../openapi.yaml#/components/responses/NotFoundError' }
+        '409': { $ref: '../openapi.yaml#/components/responses/ConflictError' }
+
+  /api/users/me/account-deletion-requests/{requestId}/handovers/{handoverId}:
+    patch:
+      tags: [Identity & Sessions]
+      summary: Replace a nominated successor while the account remains active
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: handoverId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [successorEmail]
+              properties:
+                successorEmail: { type: string, format: email }
+      responses:
+        '200':
+          description: Updated handover assignment
+          content:
+            application/json:
+              schema: { $ref: '../openapi.yaml#/components/schemas/AccountDeletionHandover' }
+        '400': { $ref: '../openapi.yaml#/components/responses/ValidationError' }
+        '401': { $ref: '../openapi.yaml#/components/responses/UnauthorizedError' }
+        '404': { $ref: '../openapi.yaml#/components/responses/NotFoundError' }
+        '409': { $ref: '../openapi.yaml#/components/responses/ConflictError' }
+        '502':
+          description: Replacement successor email could not be sent
+          content:
+            application/json:
+              schema: { $ref: '../openapi.yaml#/components/schemas/ApiError' }
+
+  /api/account-deletion-handover-acceptances:
+    post:
+      tags: [Identity & Sessions]
+      summary: Accept an account-deletion role handover (UC-33)
+      description: |
+        Requires an authenticated, email-verified account matching the nominated successor email. The accepted role
+        is transferred only after all required handovers are accepted. When the final required handover is accepted,
+        the requesting account is deleted as part of that completion. Sessions belonging to the deleted account become unusable; the accepting
+        successor remains signed in. The successor receives an email notice when
+        nominated. Trainer and Organizer assignments tied only to cancelled Tournaments are never
+        offered for handover. The final Platform Administrator cannot be deleted until another has been appointed.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [requestId, handoverId]
+              properties:
+                requestId: { type: string }
+                handoverId: { type: string }
+      responses:
+        '200':
+          description: Handover accepted; reports whether account deletion completed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accepted, deletionCompleted]
+                properties:
+                  accepted: { type: boolean, const: true }
+                  deletionCompleted: { type: boolean }
+        '400': { $ref: '../openapi.yaml#/components/responses/ValidationError' }
+        '401': { $ref: '../openapi.yaml#/components/responses/UnauthorizedError' }
+        '403': { $ref: '../openapi.yaml#/components/responses/ForbiddenError' }
+        '404': { $ref: '../openapi.yaml#/components/responses/NotFoundError' }
+        '409': { $ref: '../openapi.yaml#/components/responses/ConflictError' }
+
+  /api/sessions:
+    post:
+      tags: [Identity & Sessions]
+      summary: Create an authenticated Unified Account session (UC-01)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '201':
+          description: Session created (sets __session HttpOnly cookie)
+          headers:
+            Location:
+              schema: { type: string, example: '/api/sessions/current' }
+          content:
+            application/json:
+              schema: { $ref: '../openapi.yaml#/components/schemas/AuthUser' }
+        '401': { $ref: '../openapi.yaml#/components/responses/UnauthorizedError' }
+        '429': { $ref: '../openapi.yaml#/components/responses/RateLimitedError' }
+
+  /api/sessions/current:
+    delete:
+      tags: [Identity & Sessions]
+      summary: Delete the current Unified Account session
+      responses:
+        '204': { description: Session cleared }
+
+  /api/email-verification-requests:
+    post:
+      tags: [Identity & Sessions]
+      summary: Request or resend a verification email via Brevo
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [purpose]
+              properties:
+                purpose: { type: string, enum: [ACCOUNT, EVENT_CONTACT, TEAM_COACH] }
+                targetId:
+                  type: string
+                  description: Required for EVENT_CONTACT (eventId) or TEAM_COACH (registrationId).
+      responses:
+        '202':
+          description: Verification email queued
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accepted]
+                properties:
+                  accepted: { type: boolean }
+        '401': { $ref: '../openapi.yaml#/components/responses/UnauthorizedError' }
+        '429': { $ref: '../openapi.yaml#/components/responses/RateLimitedError' }
+
+  /api/email-verifications:
+    post:
+      tags: [Identity & Sessions]
+      summary: Confirm an email verification token (account, Event contactEmail, or distinct Team Coach email)
+      description: Token is passed in the JSON body (never in URL path/query) to prevent leakage in HTTP logs.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string, minLength: 16 }
+      responses:
+        '201':
+          description: Email address verified
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [verified, purpose, email]
+                properties:
+                  verified: { type: boolean }
+                  purpose: { type: string, enum: [ACCOUNT, EVENT_CONTACT, TEAM_COACH] }
+                  email: { type: string, format: email }
+        '400': { $ref: '../openapi.yaml#/components/responses/ValidationError' }
+
+  /api/organizer-invitation-previews:
+    post:
+      tags: [Identity & Sessions]
+      summary: Inspect a Co-Organizer invitation token (UC-05)
+      description: Validates token in request body (never URL) and tells the UI whether the invited email already has a Pitcheetah account or must create one first.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string, minLength: 16 }
+      responses:
+        '200':
+          description: Invitation preview
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [email, eventName, clubName, accountExists, expiresAt]
+                properties:
+                  email: { type: string, format: email }
+                  eventName: { type: string }
+                  clubName: { type: string }
+                  accountExists: { type: boolean }
+                  expiresAt: { type: string, format: date-time }
+        '409': { $ref: '../openapi.yaml#/components/responses/ConflictError' }
+
+  /api/organizer-invitation-acceptances:
+    post:
+      tags: [Identity & Sessions]
+      summary: Accept a Co-Organizer invitation as an existing signed-in user (UC-05)
+      description: Requires an authenticated session whose email matches the invitation email. Opening & accepting the invitation verifies the user's email (emailVerified=true) and grants Event Organizer access.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string, minLength: 16 }
+      responses:
+        '201':
+          description: Invitation accepted & email verified
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [eventId, eventName, emailVerified]
+                properties:
+                  eventId: { type: string }
+                  eventName: { type: string }
+                  emailVerified: { type: boolean }
+        '401': { $ref: '../openapi.yaml#/components/responses/UnauthorizedError' }
+        '409': { $ref: '../openapi.yaml#/components/responses/ConflictError' }
+
+  /api/password-reset-requests:
+    post:
+      tags: [Identity & Sessions]
+      summary: Create a password reset request (triggers Brevo email)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        '202':
+          description: Accepted (neutral response prevents email enumeration)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accepted]
+                properties:
+                  accepted: { type: boolean }
+
+  /api/password-resets:
+    post:
+      tags: [Identity & Sessions]
+      summary: Apply a password reset using a reset token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, newPassword]
+              properties:
+                token: { type: string, minLength: 16 }
+                newPassword:
+                  type: string
+                  minLength: 15
+                  maxLength: 128
+                  description: |
+                    NIST SP 800-63B-4 aligned password/passphrase: 15–128 characters, all Unicode characters including spaces allowed, no character-class mandate.
+                    Rejects trivial patterns, personal context, and passwords found in Have I Been Pwned (k-anonymity breach check, fail-open).
+      responses:
+        '201':
+          description: Password updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [updated]
+                properties:
+                  updated: { type: boolean }
+        '400': { $ref: '../openapi.yaml#/components/responses/ValidationError' }
+
+  # ===========================================================================
+  # PHASE 2 — TRAINER WORKSPACE, REGISTRATIONS, PLAYER LISTS & RECEIPTS
+  # ===========================================================================

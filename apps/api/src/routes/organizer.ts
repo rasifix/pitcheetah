@@ -1,0 +1,1502 @@
+import type { FastifyInstance } from 'fastify';
+import {
+  activityCategoryQuerySchema,
+  applyForfeitScore,
+  batchConfirmRegistrationsBodySchema,
+  canFinishMatch,
+  canTransitionRegistrationStatus,
+  createEventBodySchema,
+  createOrganizerInvitationBodySchema,
+  createTournamentBodySchema,
+  formatFullTeamName,
+  generateScheduleForGroups,
+  generateTournamentSchedule,
+  isActiveConfirmedRegistration,
+  manualRegistrationBodySchema,
+  normalizeTournamentDays,
+  organizerMatchUpdateBodySchema,
+  organizerUpdateRegistrationBodySchema,
+  publishEventBodySchema,
+  replaceGroupsBodySchema,
+  replacePlayersBodySchema,
+  updateEventBodySchema,
+  updateGroupOrderBodySchema,
+  updateTournamentBodySchema,
+} from '@pitcheetah/shared';
+import type { ActivityEventType, Team } from '@pitcheetah/shared';
+import type { EventDoc, RegistrationDoc, TournamentDoc } from '../db/types.js';
+import { toActivityLogDto } from '../db/types.js';
+import { ApiError, parseWithSchema } from '../lib/errors.js';
+import {
+  generateId,
+  generateOpaqueToken,
+  hashPassword,
+  hashToken,
+} from '../lib/security.js';
+import {
+  buildOrganizerEventDetailDto,
+  deriveStatusForDoc,
+  hasTournamentStarted,
+  issueVerificationToken,
+  logEventActivity,
+  syncTournamentFromRegistrations,
+  toInvitationDto,
+  toOrganizerTournamentDto,
+  toRegistrationDto,
+} from '../services/domainSync.js';
+import type { RouteDeps } from '../services/domainSync.js';
+import {
+  buildCoOrganizerInvitationEmail,
+  buildRegistrationStatusEmail,
+} from '../services/email.js';
+import { requireVerifiedUser } from './identity.js';
+
+const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+
+function matchesActivityCategory(
+  type: ActivityEventType,
+  category: 'ALL' | 'REGISTRATIONS' | 'CANCELLATIONS' | 'OPERATIONS',
+): boolean {
+  if (category === 'ALL') return true;
+  if (category === 'REGISTRATIONS') {
+    return (
+      type === 'REGISTRATION_RECEIVED' ||
+      type === 'REGISTRATION_WAITLISTED' ||
+      type === 'CONFIRMATION_SENT' ||
+      type === 'PAYMENT_RECORDED' ||
+      type === 'PLAYER_LIST_UPDATED' ||
+      type === 'COACH_UPDATED'
+    );
+  }
+  if (category === 'CANCELLATIONS') {
+    return (
+      type === 'CANCELLATION_RECEIVED' ||
+      type === 'REFUND_PROCESSED' ||
+      type === 'EVENT_CANCELLED' ||
+      type === 'TOURNAMENT_CANCELLED' ||
+      type === 'NO_SHOW_RECORDED'
+    );
+  }
+  return (
+    type === 'SCHEDULE_PUBLISHED' ||
+    type === 'EVENT_PUBLISHED' ||
+    type === 'EVENT_UNPUBLISHED' ||
+    type === 'CO_ORGANIZER_INVITED' ||
+    type === 'PLAYER_LISTS_PURGED'
+  );
+}
+
+function generateDeskCode(eventName: string): string {
+  const slug = eventName
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, 6);
+  const rand = String(Math.floor(10 + Math.random() * 89));
+  return `${slug || 'EVENT'}${rand}`;
+}
+
+function generateDeskPassword(): string {
+  return `desk${Math.floor(1000 + Math.random() * 9000)}`;
+}
+
+async function requireEventOrganizer(
+  deps: RouteDeps,
+  eventId: string,
+  userId: string,
+): Promise<EventDoc> {
+  const event = await deps.db.events.findById(eventId);
+  if (!event) {
+    throw new ApiError(404, 'NOT_FOUND', 'Anlass nicht gefunden.');
+  }
+  if (!event.organizerUserIds.includes(userId)) {
+    throw new ApiError(403, 'FORBIDDEN', 'Kein Organisator-Zugriff auf diesen Anlass.');
+  }
+  return event;
+}
+
+export async function registerOrganizerRoutes(
+  app: FastifyInstance,
+  deps: RouteDeps,
+): Promise<void> {
+  // =========================================================================
+  // ORGANIZER EVENTS (UC-02, UC-04, UC-05, UC-06, UC-12)
+  // =========================================================================
+
+  // GET /api/organizer/events
+  app.get('/api/organizer/events', async (request) => {
+    const user = await requireVerifiedUser(request, deps);
+    const events = await deps.db.events.listByOrganizerUserId(user._id);
+    const items = await Promise.all(
+      events.map(async (ev) => {
+        const tours = await deps.db.tournaments.listByEventId(ev._id);
+        return {
+          id: ev._id,
+          name: ev.name,
+          clubName: ev.clubName,
+          regionalAssociation: ev.regionalAssociation,
+          venue: ev.venue,
+          startDate: ev.startDate,
+          endDate: ev.endDate,
+          tournamentDays: ev.tournamentDays,
+          published: ev.published,
+          ...(ev.registrationOpensAt
+            ? { registrationOpensAt: ev.registrationOpensAt }
+            : {}),
+          tournamentsCount: tours.length,
+        };
+      }),
+    );
+    return { items };
+  });
+
+  // POST /api/organizer/events
+  app.post('/api/organizer/events', async (request, reply) => {
+    const user = await requireVerifiedUser(request, deps);
+    if (user.canCreateEvents !== true) {
+      throw new ApiError(403, 'PILOT_ACCESS_REQUIRED', 'Zum Erstellen eines Anlasses ist eine Pilot-Einladung erforderlich.');
+    }
+    const body = parseWithSchema(createEventBodySchema, request.body);
+
+    const normalizedDays = normalizeTournamentDays(body.tournamentDays);
+    if (normalizedDays.length === 0) {
+      throw new ApiError(
+        400,
+        'VALIDATION_ERROR',
+        'Mindestens ein gültiger Turniertag ist erforderlich.',
+      );
+    }
+
+    const nowIso = new Date().toISOString();
+    const deskPassword = generateDeskPassword();
+    const contactEmailVerified = body.contactEmail === user.email;
+
+    const eventDoc: EventDoc = {
+      _id: generateId('ev'),
+      name: body.name,
+      clubName: body.clubName,
+      regionalAssociation: body.regionalAssociation,
+      venue: body.venue,
+      ...(body.description ? { description: body.description } : {}),
+      contactEmail: body.contactEmail,
+      contactEmailVerified,
+      tournamentDays: normalizedDays,
+      startDate: normalizedDays[0],
+      endDate: normalizedDays[normalizedDays.length - 1],
+      dayStartTime: body.dayStartTime,
+      dayEndTime: body.dayEndTime,
+      ...(body.defaultEntryFeeChf !== undefined
+        ? { defaultEntryFeeChf: body.defaultEntryFeeChf }
+        : {}),
+      published: false,
+      organizerUserIds: [user._id],
+      organizerEmails: [user.email],
+      sharedDesk: {
+        eventCode: generateDeskCode(body.name),
+        passwordHash: await hashPassword(deskPassword),
+        tokenVersion: 1,
+      },
+      regulations: {
+        shinGuardsMandatory: true,
+        oneTeamPerPlayerInCategory: true,
+        maxCoachesOnBench: 2,
+        noSmokingInVenue: true,
+        noFoodInPlayingArea: true,
+        cancellationPolicyText: '',
+        liabilityDisclaimerText:
+          'Versicherung ist Sache der Teilnehmenden. Der Veranstalter lehnt jede Haftung ab.',
+        awardsPolicyText: 'Auszeichnungen für alle Teilnehmenden.',
+      },
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+
+    await deps.db.events.insert(eventDoc);
+
+    if (!contactEmailVerified) {
+      await issueVerificationToken(deps, {
+        purpose: 'EVENT_CONTACT',
+        targetId: eventDoc._id,
+        email: eventDoc.contactEmail,
+        contextName: eventDoc.name,
+      });
+    }
+
+    reply.header('Location', `/api/organizer/events/${eventDoc._id}`);
+    return reply
+      .code(201)
+      .send(await buildOrganizerEventDetailDto(deps.db, eventDoc));
+  });
+
+  // GET /api/organizer/events/:eventId
+  app.get<{ Params: { eventId: string } }>(
+    '/api/organizer/events/:eventId',
+    async (request) => {
+      const user = await requireVerifiedUser(request, deps);
+      const event = await requireEventOrganizer(
+        deps,
+        request.params.eventId,
+        user._id,
+      );
+      return buildOrganizerEventDetailDto(deps.db, event);
+    },
+  );
+
+  // PATCH /api/organizer/events/:eventId
+  app.patch<{ Params: { eventId: string } }>(
+    '/api/organizer/events/:eventId',
+    async (request) => {
+      const user = await requireVerifiedUser(request, deps);
+      const event = await requireEventOrganizer(
+        deps,
+        request.params.eventId,
+        user._id,
+      );
+      const body = parseWithSchema(updateEventBodySchema, request.body);
+
+      const patch: Partial<Omit<EventDoc, '_id'>> = {
+        updatedAt: new Date().toISOString(),
+      };
+      if (body.name !== undefined) patch.name = body.name;
+      if (body.clubName !== undefined) patch.clubName = body.clubName;
+      if (body.regionalAssociation !== undefined) {
+        patch.regionalAssociation = body.regionalAssociation;
+      }
+      if (body.venue !== undefined) patch.venue = body.venue;
+      if (body.description !== undefined) {
+        patch.description = body.description.trim() || undefined;
+      }
+      if (body.dayStartTime !== undefined) patch.dayStartTime = body.dayStartTime;
+      if (body.dayEndTime !== undefined) patch.dayEndTime = body.dayEndTime;
+      if (body.defaultEntryFeeChf !== undefined) {
+        patch.defaultEntryFeeChf = body.defaultEntryFeeChf;
+      }
+      if (body.regulations !== undefined) patch.regulations = body.regulations;
+
+      if (body.tournamentDays !== undefined) {
+        const tours = await deps.db.tournaments.listByEventId(event._id);
+        const scheduledDates = tours
+          .map((t) => t.date)
+          .filter((d) => Boolean(d && d.trim()));
+        const merged = normalizeTournamentDays([
+          ...body.tournamentDays,
+          ...scheduledDates,
+        ]);
+        if (merged.length > 0) {
+          patch.tournamentDays = merged;
+          patch.startDate = merged[0];
+          patch.endDate = merged[merged.length - 1];
+        }
+      }
+
+      let triggerContactVerification = false;
+      if (
+        body.contactEmail !== undefined &&
+        body.contactEmail !== event.contactEmail
+      ) {
+        patch.contactEmail = body.contactEmail;
+        const matchesVerifiedOrg = event.organizerEmails.includes(
+          body.contactEmail,
+        );
+        patch.contactEmailVerified = matchesVerifiedOrg;
+        triggerContactVerification = !matchesVerifiedOrg;
+      }
+
+      const updated = (await deps.db.events.update(event._id, patch))!;
+      if (triggerContactVerification) {
+        await issueVerificationToken(deps, {
+          purpose: 'EVENT_CONTACT',
+          targetId: updated._id,
+          email: updated.contactEmail,
+          contextName: updated.name,
+        });
+      }
+
+      if (updated.published) {
+        await deps.snapshots.publishEvent(updated._id);
+        await deps.snapshots.publishDirectory();
+      }
+
+      return buildOrganizerEventDetailDto(deps.db, updated);
+    },
+  );
+
+  // PUT /api/organizer/events/:eventId/publication
+  app.put<{ Params: { eventId: string } }>(
+    '/api/organizer/events/:eventId/publication',
+    async (request) => {
+      const user = await requireVerifiedUser(request, deps);
+      const event = await requireEventOrganizer(
+        deps,
+        request.params.eventId,
+        user._id,
+      );
+      if (!event.contactEmailVerified) {
+        throw new ApiError(
+          403,
+          'EMAIL_NOT_VERIFIED',
+          'Bitte bestätige zuerst die Kontakt-E-Mail-Adresse des Anlasses, bevor du ihn veröffentlichst.',
+        );
+      }
+
+      const body = parseWithSchema(publishEventBodySchema, request.body);
+      const updated = (await deps.db.events.update(event._id, {
+        published: true,
+        registrationOpensAt: body.registrationOpensAt,
+        updatedAt: new Date().toISOString(),
+      }))!;
+
+      const tours = await deps.db.tournaments.listByEventId(event._id);
+      for (const tour of tours) {
+        const nextStatus = deriveStatusForDoc(updated, tour);
+        if (nextStatus !== tour.registrationStatus) {
+          await deps.db.tournaments.update(tour._id, {
+            registrationStatus: nextStatus,
+            updatedAt: new Date().toISOString(),
+          });
+        }
+      }
+
+      await logEventActivity(deps.db, {
+        eventId: event._id,
+        type: 'EVENT_PUBLISHED',
+        detail: `${updated.name} (${body.registrationOpensAt.replace('T', ' ').slice(0, 16)})`,
+      });
+
+      await deps.snapshots.publishEvent(updated._id);
+      await deps.snapshots.publishDirectory();
+
+      return buildOrganizerEventDetailDto(deps.db, updated);
+    },
+  );
+
+  // DELETE /api/organizer/events/:eventId/publication (Unpublish)
+  app.delete<{ Params: { eventId: string } }>(
+    '/api/organizer/events/:eventId/publication',
+    async (request, reply) => {
+      const user = await requireVerifiedUser(request, deps);
+      const event = await requireEventOrganizer(
+        deps,
+        request.params.eventId,
+        user._id,
+      );
+      const totalRegs = await deps.db.registrations.countByEventId(event._id);
+      if (totalRegs > 0) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Zurücksetzen auf Privat ist gesperrt, sobald mindestens ein Team angemeldet ist.',
+        );
+      }
+
+      await deps.db.events.update(event._id, {
+        published: false,
+        updatedAt: new Date().toISOString(),
+      });
+
+      await logEventActivity(deps.db, {
+        eventId: event._id,
+        type: 'EVENT_UNPUBLISHED',
+        detail: event.name,
+      });
+
+      await deps.snapshots.removeEvent(event._id);
+      await deps.snapshots.publishDirectory();
+
+      return reply.code(204).send();
+    },
+  );
+
+  // POST /api/organizer/events/:eventId/organizer-invitations (UC-05)
+  app.post<{ Params: { eventId: string } }>(
+    '/api/organizer/events/:eventId/organizer-invitations',
+    async (request, reply) => {
+      const user = await requireVerifiedUser(request, deps);
+      const event = await requireEventOrganizer(
+        deps,
+        request.params.eventId,
+        user._id,
+      );
+      const body = parseWithSchema(
+        createOrganizerInvitationBodySchema,
+        request.body,
+      );
+
+      if (event.organizerEmails.includes(body.email)) {
+        throw new ApiError(
+          409,
+          'EMAIL_ALREADY_EXISTS',
+          'Diese E-Mail-Adresse ist bereits Organisator dieses Anlasses.',
+        );
+      }
+
+      const existingPending =
+        await deps.db.organizerInvitations.findPendingByEventAndEmail(
+          event._id,
+          body.email,
+        );
+      if (existingPending) {
+        await deps.db.organizerInvitations.markRevoked(existingPending._id);
+      }
+
+      const rawToken = generateOpaqueToken();
+      const now = new Date();
+      const invDoc = {
+        _id: generateId('inv'),
+        eventId: event._id,
+        email: body.email,
+        tokenHash: hashToken(rawToken),
+        invitedByUserId: user._id,
+        status: 'PENDING' as const,
+        expiresAt: new Date(now.getTime() + INVITATION_TTL_MS).toISOString(),
+        createdAt: now.toISOString(),
+      };
+      await deps.db.organizerInvitations.insert(invDoc);
+
+      await deps.emailService.send(
+        buildCoOrganizerInvitationEmail({
+          appBaseUrl: deps.config.APP_BASE_URL,
+          to: body.email,
+          token: rawToken,
+          eventName: event.name,
+          clubName: event.clubName,
+          inviterName: user.name,
+        }),
+      );
+
+      await logEventActivity(deps.db, {
+        eventId: event._id,
+        type: 'CO_ORGANIZER_INVITED',
+        detail: body.email,
+        emailSentTo: body.email,
+      });
+
+      reply.header(
+        'Location',
+        `/api/organizer/events/${event._id}/organizer-invitations/${invDoc._id}`,
+      );
+      return reply.code(201).send(toInvitationDto(invDoc));
+    },
+  );
+
+  // DELETE /api/organizer/events/:eventId/organizer-invitations/:invitationId
+  app.delete<{ Params: { eventId: string; invitationId: string } }>(
+    '/api/organizer/events/:eventId/organizer-invitations/:invitationId',
+    async (request, reply) => {
+      const user = await requireVerifiedUser(request, deps);
+      const event = await requireEventOrganizer(
+        deps,
+        request.params.eventId,
+        user._id,
+      );
+      const inv = await deps.db.organizerInvitations.findById(
+        request.params.invitationId,
+      );
+      if (!inv || inv.eventId !== event._id) {
+        throw new ApiError(404, 'NOT_FOUND', 'Einladung nicht gefunden.');
+      }
+      await deps.db.organizerInvitations.markRevoked(inv._id);
+      return reply.code(204).send();
+    },
+  );
+
+  // DELETE /api/organizer/events/:eventId/organizers/:userId
+  app.delete<{ Params: { eventId: string; userId: string } }>(
+    '/api/organizer/events/:eventId/organizers/:userId',
+    async (request, reply) => {
+      const user = await requireVerifiedUser(request, deps);
+      const event = await requireEventOrganizer(
+        deps,
+        request.params.eventId,
+        user._id,
+      );
+      if (event.organizerUserIds.length <= 1) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Mindestens ein Organisator muss dem Anlass zugewiesen bleiben.',
+        );
+      }
+      if (!event.organizerUserIds.includes(request.params.userId)) {
+        throw new ApiError(404, 'NOT_FOUND', 'Organisator nicht gefunden.');
+      }
+      const targetUser = await deps.db.users.findById(request.params.userId);
+      await deps.db.events.removeOrganizer(
+        event._id,
+        request.params.userId,
+        targetUser?.email ?? '',
+      );
+      return reply.code(204).send();
+    },
+  );
+
+  // PUT /api/organizer/events/:eventId/desk-credentials (UC-06)
+  app.put<{ Params: { eventId: string } }>(
+    '/api/organizer/events/:eventId/desk-credentials',
+    async (request) => {
+      const user = await requireVerifiedUser(request, deps);
+      const event = await requireEventOrganizer(
+        deps,
+        request.params.eventId,
+        user._id,
+      );
+      const newPassword = generateDeskPassword();
+      const nextSharedDesk = {
+        eventCode: event.sharedDesk.eventCode,
+        passwordHash: await hashPassword(newPassword),
+        tokenVersion: event.sharedDesk.tokenVersion + 1,
+      };
+      await deps.db.events.update(event._id, {
+        sharedDesk: nextSharedDesk,
+        updatedAt: new Date().toISOString(),
+      });
+      return {
+        eventCode: nextSharedDesk.eventCode,
+        password: newPassword,
+      };
+    },
+  );
+
+  // GET /api/organizer/events/:eventId/activities
+  app.get<{ Params: { eventId: string } }>(
+    '/api/organizer/events/:eventId/activities',
+    async (request) => {
+      const user = await requireVerifiedUser(request, deps);
+      const event = await requireEventOrganizer(
+        deps,
+        request.params.eventId,
+        user._id,
+      );
+      const query = parseWithSchema(activityCategoryQuerySchema, request.query);
+      const all = await deps.db.activityLogs.listByEventId(event._id);
+      const filtered = all.filter((entry) =>
+        matchesActivityCategory(entry.type, query.category),
+      );
+      return { items: filtered.map(toActivityLogDto) };
+    },
+  );
+
+  // PATCH /api/organizer/events/:eventId/registrations (UC-10 event-wide batch confirmation)
+  app.patch<{ Params: { eventId: string } }>(
+    '/api/organizer/events/:eventId/registrations',
+    async (request) => {
+      const user = await requireVerifiedUser(request, deps);
+      const event = await requireEventOrganizer(
+        deps,
+        request.params.eventId,
+        user._id,
+      );
+      const { registrationIds } = parseWithSchema(
+        batchConfirmRegistrationsBodySchema,
+        request.body,
+      );
+      const updated: ReturnType<typeof toRegistrationDto>[] = [];
+      const rejected: Array<{
+        registrationId: string;
+        code: 'TOURNAMENT_FULL' | 'INVALID_STATE_TRANSITION' | 'NOT_FOUND';
+        message: string;
+      }> = [];
+      const affectedTournamentIds = new Set<string>();
+
+      for (const registrationId of registrationIds) {
+        const reg = await deps.db.registrations.findById(registrationId);
+        if (!reg || reg.eventId !== event._id) {
+          rejected.push({
+            registrationId,
+            code: 'NOT_FOUND',
+            message: 'Anmeldung gehört nicht zu diesem Anlass oder wurde gelöscht.',
+          });
+          continue;
+        }
+        if (reg.status !== 'PENDING') {
+          rejected.push({
+            registrationId,
+            code: 'INVALID_STATE_TRANSITION',
+            message: 'Nur ausstehende Anmeldungen können im Batch bestätigt werden.',
+          });
+          continue;
+        }
+        const tour = await deps.db.tournaments.findById(reg.tournamentId);
+        if (!tour || tour.eventId !== event._id) {
+          rejected.push({
+            registrationId,
+            code: 'NOT_FOUND',
+            message: 'Das zugehörige Turnier wurde nicht gefunden.',
+          });
+          continue;
+        }
+
+        const tournamentRegistrations =
+          await deps.db.registrations.listByTournamentId(tour._id);
+        const allowed = canTransitionRegistrationStatus(
+          { maxTeams: tour.maxTeams, registrations: tournamentRegistrations },
+          reg.status,
+          'CONFIRMED',
+        );
+        if (!allowed) {
+          const confirmedTeamsCount = tournamentRegistrations.filter(
+            (item) => item.status === 'CONFIRMED' || item.status === 'PAID',
+          ).length;
+          rejected.push({
+            registrationId,
+            code: 'TOURNAMENT_FULL',
+            message: `Turnier ist voll (${confirmedTeamsCount}/${tour.maxTeams} bestätigt).`,
+          });
+          continue;
+        }
+
+        const updatedReg = (await deps.db.registrations.update(reg._id, {
+          status: 'CONFIRMED',
+          updatedAt: new Date().toISOString(),
+        }))!;
+        updated.push(toRegistrationDto(updatedReg));
+        affectedTournamentIds.add(tour._id);
+        await logEventActivity(deps.db, {
+          eventId: event._id,
+          tournamentId: tour._id,
+          type: 'CONFIRMATION_SENT',
+          detail: `${updatedReg.teamName} — ${tour.customName}`,
+          emailSentTo: updatedReg.trainerEmail,
+          actionLink: `/organizer/events/${event._id}/tournaments/${tour._id}`,
+        });
+        await deps.emailService.send(
+          buildRegistrationStatusEmail({
+            appBaseUrl: deps.config.APP_BASE_URL,
+            to: updatedReg.trainerEmail,
+            teamName: updatedReg.teamName,
+            eventName: event.name,
+            tournamentName: tour.customName,
+            status: 'CONFIRMED',
+          }),
+        );
+      }
+
+      for (const tournamentId of affectedTournamentIds) {
+        const tour = await deps.db.tournaments.findById(tournamentId);
+        if (tour) await syncTournamentFromRegistrations(deps.db, event, tour);
+      }
+      if (event.published && updated.length > 0) {
+        await Promise.all([
+          deps.snapshots.publishEvent(event._id),
+          deps.snapshots.publishDirectory(),
+          ...[...affectedTournamentIds].map((id) =>
+            deps.snapshots.publishTournament(id),
+          ),
+        ]);
+      }
+      return { updated, rejected };
+    },
+  );
+
+  // DELETE /api/organizer/events/:eventId/player-lists (UC-12 manual purge)
+  app.delete<{ Params: { eventId: string } }>(
+    '/api/organizer/events/:eventId/player-lists',
+    async (request, reply) => {
+      const user = await requireVerifiedUser(request, deps);
+      const event = await requireEventOrganizer(
+        deps,
+        request.params.eventId,
+        user._id,
+      );
+      const cleared = await deps.db.registrations.clearPlayersForEvent(event._id);
+      await deps.db.events.update(event._id, {
+        playerListsPurgedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      });
+      await logEventActivity(deps.db, {
+        eventId: event._id,
+        type: 'PLAYER_LISTS_PURGED',
+        detail: `${event.name} (${cleared} Team-Kader endgültig gelöscht)`,
+      });
+      return reply.code(204).send();
+    },
+  );
+
+  // =========================================================================
+  // ORGANIZER TOURNAMENTS & REGISTRATIONS (UC-03, UC-09, UC-10, UC-12)
+  // =========================================================================
+
+  // POST /api/organizer/events/:eventId/tournaments
+  app.post<{ Params: { eventId: string } }>(
+    '/api/organizer/events/:eventId/tournaments',
+    async (request, reply) => {
+      const user = await requireVerifiedUser(request, deps);
+      const event = await requireEventOrganizer(
+        deps,
+        request.params.eventId,
+        user._id,
+      );
+      const body = parseWithSchema(createTournamentBodySchema, request.body);
+
+      if (body.date && !event.tournamentDays.includes(body.date)) {
+        throw new ApiError(
+          400,
+          'VALIDATION_ERROR',
+          'Das Turnierdatum muss einem definierten Turniertag des Anlasses entsprechen.',
+        );
+      }
+
+      const nowIso = new Date().toISOString();
+      const draft: TournamentDoc = {
+        _id: generateId('tour'),
+        eventId: event._id,
+        customName: body.customName,
+        sfvCategory: body.sfvCategory,
+        strengthLevels: body.strengthLevels,
+        date: body.date,
+        startTime: body.startTime,
+        maxTeams: body.maxTeams,
+        confirmedTeamsCount: 0,
+        groupCount: body.groupCount,
+        fieldCount: body.fieldCount,
+        playersOnPitch: body.playersOnPitch,
+        maxSquadSize: body.maxSquadSize,
+        withReferee: body.withReferee,
+        ...(body.entryFeeChf !== undefined
+          ? { entryFeeChf: body.entryFeeChf }
+          : {}),
+        playingMode: body.playingMode,
+        includeLowerPlacementGames: body.includeLowerPlacementGames,
+        playTimeMinutes: body.playTimeMinutes,
+        pauseMinutes: body.pauseMinutes,
+        tiebreakers: body.tiebreakers,
+        showScoresPublicly: body.showScoresPublicly,
+        playerListRequired: body.playerListRequired,
+        schedulePublished: false,
+        registrationOpen: true,
+        registrationStatus: 'CLOSED',
+        rules: body.rules,
+        teams: [],
+        groups: [],
+        matches: [],
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      draft.registrationStatus = deriveStatusForDoc(event, draft);
+
+      await deps.db.tournaments.insert(draft);
+
+      if (event.published) {
+        await deps.snapshots.publishEvent(event._id);
+        await deps.snapshots.publishDirectory();
+      }
+
+      reply.header('Location', `/api/organizer/tournaments/${draft._id}`);
+      return reply
+        .code(201)
+        .send(toOrganizerTournamentDto(draft, { pending: 0, waitlisted: 0 }));
+    },
+  );
+
+  // PATCH /api/organizer/tournaments/:tournamentId
+  app.patch<{ Params: { tournamentId: string } }>(
+    '/api/organizer/tournaments/:tournamentId',
+    async (request) => {
+      const user = await requireVerifiedUser(request, deps);
+      const tour = await deps.db.tournaments.findById(
+        request.params.tournamentId,
+      );
+      if (!tour) {
+        throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
+      }
+      const event = await requireEventOrganizer(deps, tour.eventId, user._id);
+      const body = parseWithSchema(updateTournamentBodySchema, request.body);
+
+      const structuralChange =
+        body.maxTeams !== undefined ||
+        body.groupCount !== undefined ||
+        body.fieldCount !== undefined ||
+        body.playingMode !== undefined ||
+        body.includeLowerPlacementGames !== undefined ||
+        body.playTimeMinutes !== undefined ||
+        body.pauseMinutes !== undefined ||
+        body.date !== undefined ||
+        body.startTime !== undefined;
+
+      if (tour.schedulePublished && structuralChange) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Format und Startzeit können nach Veröffentlichung des Spielplans nicht mehr geändert werden.',
+        );
+      }
+
+      if (body.date && !event.tournamentDays.includes(body.date)) {
+        throw new ApiError(
+          400,
+          'VALIDATION_ERROR',
+          'Das Turnierdatum muss einem definierten Turniertag des Anlasses entsprechen.',
+        );
+      }
+
+      const patch: Partial<Omit<TournamentDoc, '_id'>> = {
+        ...body,
+        updatedAt: new Date().toISOString(),
+      };
+      if (!tour.schedulePublished && structuralChange) {
+        patch.groups = [];
+        patch.matches = [];
+      }
+
+      const merged: TournamentDoc = { ...tour, ...patch };
+      patch.registrationStatus = deriveStatusForDoc(event, merged);
+
+      const updated = (await deps.db.tournaments.update(tour._id, patch))!;
+
+      if (event.published) {
+        await deps.snapshots.publishEvent(event._id);
+        await deps.snapshots.publishDirectory();
+        if (updated.schedulePublished) {
+          await deps.snapshots.publishTournament(updated._id);
+        }
+      }
+
+      return toOrganizerTournamentDto(updated);
+    },
+  );
+
+  // DELETE /api/organizer/tournaments/:tournamentId
+  app.delete<{ Params: { tournamentId: string } }>(
+    '/api/organizer/tournaments/:tournamentId',
+    async (request, reply) => {
+      const user = await requireVerifiedUser(request, deps);
+      const tour = await deps.db.tournaments.findById(
+        request.params.tournamentId,
+      );
+      if (!tour) {
+        throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
+      }
+      const event = await requireEventOrganizer(deps, tour.eventId, user._id);
+      if (tour.schedulePublished) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Ein Turnier mit veröffentlichtem Spielplan kann nicht gelöscht werden.',
+        );
+      }
+      const regsCount = await deps.db.registrations.countByTournamentId(
+        tour._id,
+      );
+      if (regsCount > 0) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Ein Turnier mit bestehenden Anmeldungen kann nicht gelöscht werden.',
+        );
+      }
+      await deps.db.tournaments.delete(tour._id);
+      if (event.published) {
+        await deps.snapshots.publishEvent(event._id);
+        await deps.snapshots.publishDirectory();
+      }
+      return reply.code(204).send();
+    },
+  );
+
+  // GET /api/organizer/tournaments/:tournamentId/registrations
+  app.get<{ Params: { tournamentId: string } }>(
+    '/api/organizer/tournaments/:tournamentId/registrations',
+    async (request) => {
+      const user = await requireVerifiedUser(request, deps);
+      const tour = await deps.db.tournaments.findById(
+        request.params.tournamentId,
+      );
+      if (!tour) {
+        throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
+      }
+      await requireEventOrganizer(deps, tour.eventId, user._id);
+      const regs = await deps.db.registrations.listByTournamentId(tour._id);
+      return { items: regs.map(toRegistrationDto) };
+    },
+  );
+
+  // POST /api/organizer/tournaments/:tournamentId/registrations (UC-09 manual add)
+  app.post<{ Params: { tournamentId: string } }>(
+    '/api/organizer/tournaments/:tournamentId/registrations',
+    async (request, reply) => {
+      const user = await requireVerifiedUser(request, deps);
+      const tour = await deps.db.tournaments.findById(
+        request.params.tournamentId,
+      );
+      if (!tour) {
+        throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
+      }
+      const event = await requireEventOrganizer(deps, tour.eventId, user._id);
+      const body = parseWithSchema(manualRegistrationBodySchema, request.body);
+
+      const full = tour.confirmedTeamsCount >= tour.maxTeams;
+      const effectiveStatus =
+        full && isActiveConfirmedRegistration(body.status)
+          ? 'WAITLISTED'
+          : body.status;
+
+      const coachEmail = (body.trainerEmail ?? event.contactEmail)
+        .trim()
+        .toLowerCase();
+      const trainerEmailVerified =
+        coachEmail === user.email ||
+        (coachEmail === event.contactEmail && event.contactEmailVerified);
+
+      const nowIso = new Date().toISOString();
+      const reg: RegistrationDoc = {
+        _id: generateId('reg'),
+        eventId: event._id,
+        tournamentId: tour._id,
+        submitterUserId: user._id,
+        teamName: formatFullTeamName(body.clubName, body.teamSuffix),
+        clubName: body.clubName,
+        trainerName: body.trainerName?.trim() || 'Organisator-Eintrag',
+        trainerEmail: coachEmail,
+        trainerEmailVerified,
+        trainerPhone: body.trainerPhone?.trim() || '',
+        status: effectiveStatus,
+        players: [],
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+
+      await deps.db.registrations.insert(reg);
+      const updatedTour = await syncTournamentFromRegistrations(deps.db, event, tour);
+
+      if (!trainerEmailVerified) {
+        await issueVerificationToken(deps, {
+          purpose: 'TEAM_COACH',
+          targetId: reg._id,
+          email: reg.trainerEmail,
+          contextName: `${reg.teamName} (${event.name})`,
+        });
+      }
+
+      await logEventActivity(deps.db, {
+        eventId: event._id,
+        tournamentId: tour._id,
+        type:
+          effectiveStatus === 'WAITLISTED'
+            ? 'REGISTRATION_WAITLISTED'
+            : 'REGISTRATION_RECEIVED',
+        detail: `${reg.teamName} (manuell durch OK) — ${tour.customName}`,
+        actionLink: `/organizer/events/${event._id}/tournaments/${tour._id}`,
+      });
+
+      if (event.published) {
+        await Promise.all([
+          deps.snapshots.publishEvent(event._id),
+          deps.snapshots.publishDirectory(),
+          ...(updatedTour.schedulePublished
+            ? [deps.snapshots.publishTournament(updatedTour._id)]
+            : []),
+        ]);
+      }
+
+      reply.header('Location', `/api/organizer/registrations/${reg._id}`);
+      return reply.code(201).send(toRegistrationDto(reg));
+    },
+  );
+
+  // PATCH /api/organizer/registrations/:registrationId (UC-10 status + UC-20 NO_SHOW + coach update)
+  app.patch<{ Params: { registrationId: string } }>(
+    '/api/organizer/registrations/:registrationId',
+    async (request) => {
+      const user = await requireVerifiedUser(request, deps);
+      const reg = await deps.db.registrations.findById(
+        request.params.registrationId,
+      );
+      if (!reg) {
+        throw new ApiError(404, 'NOT_FOUND', 'Anmeldung nicht gefunden.');
+      }
+      const event = await requireEventOrganizer(deps, reg.eventId, user._id);
+      const tour = await deps.db.tournaments.findById(reg.tournamentId);
+      if (!tour) {
+        throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
+      }
+
+      const body = parseWithSchema(
+        organizerUpdateRegistrationBodySchema,
+        request.body,
+      );
+
+      const patch: Partial<Omit<RegistrationDoc, '_id'>> = {
+        updatedAt: new Date().toISOString(),
+      };
+
+      if (body.trainerName !== undefined) patch.trainerName = body.trainerName;
+      if (body.trainerPhone !== undefined) {
+        patch.trainerPhone = body.trainerPhone;
+      }
+
+      let triggerCoachVerification = false;
+      if (
+        body.trainerEmail !== undefined &&
+        body.trainerEmail !== reg.trainerEmail
+      ) {
+        patch.trainerEmail = body.trainerEmail;
+        const verified =
+          body.trainerEmail === user.email ||
+          (body.trainerEmail === event.contactEmail &&
+            event.contactEmailVerified);
+        patch.trainerEmailVerified = verified;
+        triggerCoachVerification = !verified;
+      }
+
+      let statusChanged = false;
+      if (body.status !== undefined && body.status !== reg.status) {
+        const allRegs = await deps.db.registrations.listByTournamentId(tour._id);
+        const allowed = canTransitionRegistrationStatus(
+          {
+            maxTeams: tour.maxTeams,
+            registrations: allRegs,
+          },
+          reg.status,
+          body.status,
+        );
+        if (!allowed) {
+          const isCapacityFailure =
+            (reg.status === 'PENDING' || reg.status === 'WAITLISTED') &&
+            body.status === 'CONFIRMED' &&
+            tour.confirmedTeamsCount >= tour.maxTeams;
+          throw new ApiError(
+            409,
+            isCapacityFailure ? 'TOURNAMENT_FULL' : 'INVALID_STATE_TRANSITION',
+            isCapacityFailure
+              ? `Turnier ist voll (${tour.confirmedTeamsCount}/${tour.maxTeams} bestätigt).`
+              : `Statuswechsel von ${reg.status} nach ${body.status} ist nicht zulässig.`,
+            isCapacityFailure
+              ? {
+                  confirmedTeamsCount: tour.confirmedTeamsCount,
+                  maxTeams: tour.maxTeams,
+                }
+              : undefined,
+          );
+        }
+        patch.status = body.status;
+        statusChanged = true;
+      }
+
+      const updatedReg = (await deps.db.registrations.update(reg._id, patch))!;
+
+      // Handle NO_SHOW forfeits (UC-20)
+      if (statusChanged && body.status === 'NO_SHOW') {
+        const forfeitMatches = tour.matches.map((m) => {
+          const isHome =
+            m.homeSlot.type === 'TEAM' && m.homeSlot.teamId === reg._id;
+          const isAway =
+            m.awaySlot.type === 'TEAM' && m.awaySlot.teamId === reg._id;
+          if ((!isHome && !isAway) || m.status === 'FINISHED') return m;
+          const absentSide: 'HOME' | 'AWAY' = isHome ? 'HOME' : 'AWAY';
+          return applyForfeitScore(m, absentSide, tour.rules.forfeitScore);
+        });
+        await deps.db.tournaments.update(tour._id, {
+          matches: forfeitMatches,
+          updatedAt: new Date().toISOString(),
+        });
+      }
+
+      const freshTour = (await deps.db.tournaments.findById(tour._id))!;
+      await syncTournamentFromRegistrations(deps.db, event, freshTour);
+
+      if (triggerCoachVerification) {
+        await issueVerificationToken(deps, {
+          purpose: 'TEAM_COACH',
+          targetId: updatedReg._id,
+          email: updatedReg.trainerEmail,
+          contextName: `${updatedReg.teamName} (${event.name})`,
+        });
+      }
+
+      if (statusChanged && body.status) {
+        const activityTypeMap: Partial<Record<typeof body.status, ActivityEventType>> =
+          {
+            CONFIRMED: 'CONFIRMATION_SENT',
+            PAID: 'PAYMENT_RECORDED',
+            WAITLISTED: 'REGISTRATION_WAITLISTED',
+            CANCELLED: 'CANCELLATION_RECEIVED',
+            NO_SHOW: 'NO_SHOW_RECORDED',
+          };
+        const actType = activityTypeMap[body.status];
+        if (actType) {
+          await logEventActivity(deps.db, {
+            eventId: event._id,
+            tournamentId: tour._id,
+            type: actType,
+            detail: `${updatedReg.teamName} — ${tour.customName}`,
+            emailSentTo: updatedReg.trainerEmail,
+            actionLink: `/organizer/events/${event._id}/tournaments/${tour._id}`,
+          });
+        }
+
+        await deps.emailService.send(
+          buildRegistrationStatusEmail({
+            appBaseUrl: deps.config.APP_BASE_URL,
+            to: updatedReg.trainerEmail,
+            teamName: updatedReg.teamName,
+            eventName: event.name,
+            tournamentName: tour.customName,
+            status: body.status,
+          }),
+        );
+      }
+
+      if (event.published) {
+        await deps.snapshots.publishEvent(event._id);
+        await deps.snapshots.publishDirectory();
+        if (freshTour.schedulePublished) {
+          await deps.snapshots.publishTournament(freshTour._id);
+        }
+      }
+
+      return toRegistrationDto(updatedReg);
+    },
+  );
+
+  // PUT /api/organizer/registrations/:registrationId/players (UC-12)
+  app.put<{ Params: { registrationId: string } }>(
+    '/api/organizer/registrations/:registrationId/players',
+    async (request) => {
+      const user = await requireVerifiedUser(request, deps);
+      const reg = await deps.db.registrations.findById(
+        request.params.registrationId,
+      );
+      if (!reg) {
+        throw new ApiError(404, 'NOT_FOUND', 'Anmeldung nicht gefunden.');
+      }
+      await requireEventOrganizer(deps, reg.eventId, user._id);
+      const body = parseWithSchema(replacePlayersBodySchema, request.body);
+      const updated = (await deps.db.registrations.update(reg._id, {
+        players: body.items,
+        updatedAt: new Date().toISOString(),
+      }))!;
+
+      await logEventActivity(deps.db, {
+        eventId: reg.eventId,
+        tournamentId: reg.tournamentId,
+        type: 'PLAYER_LIST_UPDATED',
+        detail: `${reg.teamName} (durch OK aktualisiert: ${body.items.length} Spieler:innen)`,
+        actionLink: `/organizer/events/${reg.eventId}/tournaments/${reg.tournamentId}`,
+      });
+
+      return toRegistrationDto(updated);
+    },
+  );
+
+  // =========================================================================
+  // PHASE 3 — GROUPS, SCHEDULE, TIEBREAKERS & MATCH OVERRIDES (UC-13..15, 19, 20)
+  // =========================================================================
+
+  // PUT /api/organizer/tournaments/:tournamentId/schedule (UC-13)
+  app.put<{ Params: { tournamentId: string } }>(
+    '/api/organizer/tournaments/:tournamentId/schedule',
+    async (request) => {
+      const user = await requireVerifiedUser(request, deps);
+      const tour = await deps.db.tournaments.findById(
+        request.params.tournamentId,
+      );
+      if (!tour) {
+        throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
+      }
+      const event = await requireEventOrganizer(deps, tour.eventId, user._id);
+      if (hasTournamentStarted(tour)) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Der Spielplan kann nach Turnierbeginn nicht neu generiert werden.',
+        );
+      }
+
+      const synced = await syncTournamentFromRegistrations(deps.db, event, tour);
+      if (synced.teams.length < 2) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Mindestens 2 bestätigte Teams erforderlich.',
+        );
+      }
+
+      const domainTeams: Team[] = synced.teams.map((t) => ({
+        ...t,
+        players: [],
+      }));
+      const generated = generateTournamentSchedule({
+        tournamentId: synced._id,
+        startTime: synced.startTime || '09:00',
+        playTimeMinutes: synced.playTimeMinutes,
+        pauseMinutes: synced.pauseMinutes,
+        fieldCount: synced.fieldCount,
+        groupCount: synced.groupCount,
+        playingMode: synced.playingMode,
+        includeLowerPlacementGames: synced.includeLowerPlacementGames,
+        teams: domainTeams,
+      });
+
+      const groupByTeamId = new Map<string, string>();
+      for (const g of generated.groups) {
+        for (const tid of g.teamIds) groupByTeamId.set(tid, g.id);
+      }
+      const nextTeams = synced.teams.map((t) => ({
+        ...t,
+        groupId: groupByTeamId.get(t.id) ?? '',
+      }));
+
+      const updated = (await deps.db.tournaments.update(synced._id, {
+        teams: nextTeams,
+        groups: generated.groups,
+        matches: generated.matches,
+        activeRoundIndex: 0,
+        updatedAt: new Date().toISOString(),
+      }))!;
+
+      if (event.published && updated.schedulePublished) {
+        await deps.snapshots.publishTournament(updated._id);
+      }
+
+      return toOrganizerTournamentDto(updated);
+    },
+  );
+
+  // PUT /api/organizer/tournaments/:tournamentId/groups (UC-14 Drag & Drop)
+  app.put<{ Params: { tournamentId: string } }>(
+    '/api/organizer/tournaments/:tournamentId/groups',
+    async (request) => {
+      const user = await requireVerifiedUser(request, deps);
+      const tour = await deps.db.tournaments.findById(
+        request.params.tournamentId,
+      );
+      if (!tour) {
+        throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
+      }
+      const event = await requireEventOrganizer(deps, tour.eventId, user._id);
+      if (hasTournamentStarted(tour)) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Die Gruppeneinteilung kann nach Turnierbeginn nicht mehr geändert werden.',
+        );
+      }
+
+      const body = parseWithSchema(replaceGroupsBodySchema, request.body);
+      const activeIds = new Set(tour.teams.map((t) => t.id));
+      const seen = new Set<string>();
+      for (const g of body.items) {
+        for (const tid of g.teamIds) {
+          if (!activeIds.has(tid) || seen.has(tid)) {
+            throw new ApiError(
+              400,
+              'VALIDATION_ERROR',
+              `Ungültige oder doppelte Team-Zuweisung: ${tid}`,
+            );
+          }
+          seen.add(tid);
+        }
+      }
+
+      const groupByTeamId = new Map<string, string>();
+      for (const g of body.items) {
+        for (const tid of g.teamIds) groupByTeamId.set(tid, g.id);
+      }
+      const nextTeams = tour.teams.map((t) => ({
+        ...t,
+        groupId: groupByTeamId.get(t.id) ?? '',
+      }));
+
+      const anyPopulated = body.items.some((g) => g.teamIds.length >= 2);
+      const nextMatches = anyPopulated
+        ? generateScheduleForGroups(
+            {
+              tournamentId: tour._id,
+              startTime: tour.startTime || '09:00',
+              playTimeMinutes: tour.playTimeMinutes,
+              pauseMinutes: tour.pauseMinutes,
+              fieldCount: tour.fieldCount,
+              playingMode: tour.playingMode,
+              includeLowerPlacementGames: tour.includeLowerPlacementGames,
+            },
+            body.items,
+          ).matches
+        : [];
+
+      const updated = (await deps.db.tournaments.update(tour._id, {
+        teams: nextTeams,
+        groups: body.items,
+        matches: nextMatches,
+        activeRoundIndex: 0,
+        updatedAt: new Date().toISOString(),
+      }))!;
+
+      if (event.published && updated.schedulePublished) {
+        await deps.snapshots.publishTournament(updated._id);
+      }
+
+      return toOrganizerTournamentDto(updated);
+    },
+  );
+
+  // PATCH /api/organizer/tournaments/:tournamentId/groups/:groupId (UC-19 manual tiebreaker)
+  app.patch<{ Params: { tournamentId: string; groupId: string } }>(
+    '/api/organizer/tournaments/:tournamentId/groups/:groupId',
+    async (request) => {
+      const user = await requireVerifiedUser(request, deps);
+      const tour = await deps.db.tournaments.findById(
+        request.params.tournamentId,
+      );
+      if (!tour) {
+        throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
+      }
+      const event = await requireEventOrganizer(deps, tour.eventId, user._id);
+      const body = parseWithSchema(updateGroupOrderBodySchema, request.body);
+
+      const groupIdx = tour.groups.findIndex(
+        (g) => g.id === request.params.groupId,
+      );
+      if (groupIdx === -1) {
+        throw new ApiError(404, 'NOT_FOUND', 'Gruppe nicht gefunden.');
+      }
+
+      const nextGroups = tour.groups.map((g, idx) =>
+        idx === groupIdx ? { ...g, manualRankOrder: body.manualRankOrder } : g,
+      );
+      const updated = (await deps.db.tournaments.update(tour._id, {
+        groups: nextGroups,
+        updatedAt: new Date().toISOString(),
+      }))!;
+
+      if (event.published && updated.schedulePublished) {
+        await deps.snapshots.publishTournament(updated._id);
+      }
+
+      return toOrganizerTournamentDto(updated);
+    },
+  );
+
+  // PUT /api/organizer/tournaments/:tournamentId/schedule/publication (UC-15)
+  app.put<{ Params: { tournamentId: string } }>(
+    '/api/organizer/tournaments/:tournamentId/schedule/publication',
+    async (request) => {
+      const user = await requireVerifiedUser(request, deps);
+      const tour = await deps.db.tournaments.findById(
+        request.params.tournamentId,
+      );
+      if (!tour) {
+        throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
+      }
+      const event = await requireEventOrganizer(deps, tour.eventId, user._id);
+      if (tour.matches.length === 0) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Bitte erstelle zuerst Gruppen & Spielplan vor der Veröffentlichung.',
+        );
+      }
+
+      const draft: TournamentDoc = {
+        ...tour,
+        schedulePublished: true,
+        registrationOpen: false,
+      };
+      const nextStatus = deriveStatusForDoc(event, draft);
+
+      const updated = (await deps.db.tournaments.update(tour._id, {
+        schedulePublished: true,
+        registrationOpen: false,
+        registrationStatus: nextStatus,
+        updatedAt: new Date().toISOString(),
+      }))!;
+
+      await logEventActivity(deps.db, {
+        eventId: event._id,
+        tournamentId: tour._id,
+        type: 'SCHEDULE_PUBLISHED',
+        detail: `${tour.customName} — Spielplan & Live-Link veröffentlicht`,
+        actionLink: `/organizer/events/${event._id}/tournaments/${tour._id}`,
+      });
+
+      if (event.published) {
+        await Promise.all([
+          deps.snapshots.publishTournament(updated._id),
+          deps.snapshots.publishEvent(event._id),
+          deps.snapshots.publishDirectory(),
+        ]);
+      }
+
+      return toOrganizerTournamentDto(updated);
+    },
+  );
+
+  // PATCH /api/organizer/tournaments/:tournamentId/matches/:matchId (UI-20 organizer override + single-match forfeit)
+  app.patch<{ Params: { tournamentId: string; matchId: string } }>(
+    '/api/organizer/tournaments/:tournamentId/matches/:matchId',
+    async (request) => {
+      const user = await requireVerifiedUser(request, deps);
+      const tour = await deps.db.tournaments.findById(
+        request.params.tournamentId,
+      );
+      if (!tour) {
+        throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
+      }
+      const event = await requireEventOrganizer(deps, tour.eventId, user._id);
+      const body = parseWithSchema(organizerMatchUpdateBodySchema, request.body);
+
+      const match = tour.matches.find((m) => m.id === request.params.matchId);
+      if (!match) {
+        throw new ApiError(404, 'NOT_FOUND', 'Spiel nicht gefunden.');
+      }
+
+      let nextMatch = match;
+      if (body.forfeitedSide) {
+        nextMatch = applyForfeitScore(
+          match,
+          body.forfeitedSide,
+          tour.rules.forfeitScore,
+        );
+      } else {
+        const nextRegular =
+          body.regularScore !== undefined
+            ? body.regularScore
+            : match.regularScore;
+        const nextPenalty =
+          body.penaltyScore === null
+            ? undefined
+            : body.penaltyScore !== undefined
+              ? body.penaltyScore
+              : nextRegular && nextRegular.home !== nextRegular.away
+                ? undefined
+                : match.penaltyScore;
+        const nextStatus = body.status ?? match.status;
+        nextMatch = {
+          ...match,
+          status: nextStatus,
+          regularScore: nextRegular,
+          penaltyScore: nextPenalty,
+          forfeitedSide:
+            nextStatus === 'FORFEITED' ? match.forfeitedSide : undefined,
+        };
+        if (nextStatus === 'FINISHED' && !canFinishMatch(nextMatch)) {
+          throw new ApiError(
+            409,
+            'PENALTY_SCORE_REQUIRED',
+            'Unentschieden in Final-/Platzierungsspiel: Bitte eindeutiges Penalty-Resultat erfassen.',
+          );
+        }
+      }
+
+      const nextMatches = tour.matches.map((m) =>
+        m.id === match.id ? nextMatch : m,
+      );
+      const draft: TournamentDoc = { ...tour, matches: nextMatches };
+      const nextRegStatus = deriveStatusForDoc(event, draft);
+
+      const updated = (await deps.db.tournaments.update(tour._id, {
+        matches: nextMatches,
+        registrationStatus: nextRegStatus,
+        updatedAt: new Date().toISOString(),
+      }))!;
+
+      if (event.published && updated.schedulePublished) {
+        await deps.snapshots.publishTournament(updated._id);
+        if (nextRegStatus !== tour.registrationStatus) {
+          await deps.snapshots.publishEvent(event._id);
+          await deps.snapshots.publishDirectory();
+        }
+      }
+
+      return toOrganizerTournamentDto(updated);
+    },
+  );
+}

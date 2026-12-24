@@ -1,0 +1,260 @@
+# Domain Model & Business Rules — Pitcheetah
+
+> **Status**: Aligned with [MVP Scope & Release Roadmap](./mvp-scope.md)  
+> **Scope**: Core domain entities, SFV youth categories, tournament format & scheduling rules, two-tier *Turnierreglement* with presets, standings/tiebreaker algorithms, and child data retention rules (strictly technology-agnostic). Deferred capabilities are explicitly tagged by target release (`Release 2` / `Release 3+`).
+
+---
+
+## 1. Core Domain Hierarchy
+
+```mermaid
+erDiagram
+    EVENT ||--o{ EVENT_ORGANIZER : "co-managed by (1..N)"
+    EVENT ||--o| SHARED_DESK_LOGIN : "has (0..1)"
+    EVENT ||--o| EVENT_REGULATIONS : "defines shared rules"
+    EVENT ||--o{ TOURNAMENT : "contains (1..N sequential)"
+    EVENT ||--o{ SHIFT : "schedules across weekend"
+
+    TOURNAMENT ||--o| TOURNAMENT_RULES : "defines category rules"
+    TOURNAMENT ||--o{ TEAM_REGISTRATION : "receives"
+    TOURNAMENT ||--o{ GROUP : "organizes teams into"
+    TOURNAMENT ||--o{ MATCH : "schedules"
+    TOURNAMENT ||--o{ SHIFT : "optionally linked (e.g. referees)"
+
+    TEAM_REGISTRATION ||--o{ PLAYER : "optional private list (within 3-month Event retention)"
+    GROUP ||--o{ TEAM_REGISTRATION : "contains"
+    SHIFT ||--o{ SHIFT_ASSIGNMENT : "filled by volunteers"
+```
+
+### Core Entity Boundaries
+- **Event**: Independent top-level entity *(no permanent Club Admin hierarchy)*. Owns Name, Organizing Club Name, **SFV Regional Association (*Regionalverband*)**, Organizer Contact Email, optional **Event Description** *(multi-line public info about venue, surface, catering, parking, or highlights)*, **Tournament Days** *(1..N discrete calendar dates — contiguous weekend days or non-contiguous multi-weekend dates, from which `startDate` and `endDate` are derived as earliest and latest day)*, optional Daily Operating Window *(default `08:00` – `19:00` for day-slot planning)*, Publish State, Co-Organizers, Event-level Regulations, Shared Desk Login, Tournaments, and *(Deferred — Release 3+)* Event-wide Shifts.
+- **Tournament**: Belongs to one Event. Runs sequentially *(no overlapping tournaments within the same Event in v1)*. Owns SFV Category, Strength Level, optional Custom Name, Date & Start Time *(may be left open initially during Event creation and assigned later via the Event Day Planner)*, Capacity, Groups, Numbered Fields, Players on Pitch, Max Squad Size, Entry Fee (informational), Officiating mode (with/without referee), Playing Mode, Play Time & Pause, Tiebreaker Order, Visibility/Privacy Toggles, and Tournament-level Rules.
+- **Shift *(Deferred — Release 3+)***: Scoped to the **Event** (not owned by a Tournament), with an optional reference to a Tournament *(e.g., assigning a pool of referees to a specific age-group tournament)*.
+
+---
+
+## 2. Official SFV Youth Categories & Birth-Year Eligibility
+
+Tournaments use the current official **SFV (Swiss Football Association)** youth categories (per SFV *Ausführungsbestimmungen Kinder- und Jugendfussball 2026/27*). Based on the tournament date's **SFV season** (`July 1 – June 30`, e.g., `2026/27` for tournaments from `2026-07-01` to `2027-06-30`, season start year `S = 2026`), the allowed birth years are calculated automatically and validated on every player list:
+
+- **Regular Birth Years**: Category-specific calendar years (`minBirthYear` .. `maxRegularBirthYear`).
+  - Note: **Junioren D7** allows **only the two younger D birth years** (`S - 12 .. S - 11`, i.e., `2014–2015` in 2026/27), whereas **Junioren D9** covers all three D birth years (`2013–2015`).
+- **Playing Up Rule (+1 Oldest Lower Birth Year)**: In every category, players from the **oldest birth year of the category directly below** (`maxRegularBirthYear + 1`, e.g., `2016` in D7) are also eligible.
+- **Invalid Birth-Year Warning**: Any player older than `minBirthYear` (`OVER_AGE`) or younger than `maxRegularBirthYear + 1` (`UNDER_AGE`), or with an invalid date of birth, triggers a prominent **invalid birth-year warning** on both the Trainer Roster Editor (`UI-07`) and the Organizer's Private Player Lists view (`UI-18`).
+
+| Group | Official SFV Category | Formula (`S` = Season Start Year) | Regular Birth Years (2026/27) | + Allowed Lower Year (2026/27) |
+|---|---|---|---|---|
+| **Junioren** *(Boys / Mixed)* | `Junioren G` | `S - 6` .. `S - 5` | `2020–2021` | `2022` |
+| **Junioren** | `Junioren F` | `S - 8` .. `S - 7` | `2018–2019` | `2020` |
+| **Junioren** | `Junioren E` | `S - 10` .. `S - 9` | `2016–2017` | `2018` |
+| **Junioren** | `Junioren D7` | `S - 12` .. `S - 11` | `2014–2015` | `2016` |
+| **Junioren** | `Junioren D9` | `S - 13` .. `S - 11` | `2013–2015` | `2016` |
+| **Junioren** | `Junioren C` | `S - 15` .. `S - 14` | `2011–2012` | `2013` |
+| **Junioren** | `Junioren B` | `S - 18` .. `S - 16` | `2008–2010` | `2011` |
+| **Junioren** | `Junioren A` | `S - 20` .. `S - 19` | `2006–2007` | `2008` |
+| **Juniorinnen** *(Girls — FF)* | `Juniorinnen FF-7` | `S - 6` .. `S - 5` | `2020–2021` | `2022` |
+| **Juniorinnen** | `Juniorinnen FF-9` | `S - 8` .. `S - 7` | `2018–2019` | `2020` |
+| **Juniorinnen** | `Juniorinnen FF-11` | `S - 10` .. `S - 9` | `2016–2017` | `2018` |
+| **Juniorinnen** | `Juniorinnen FF-14` | `S - 13` .. `S - 11` | `2013–2015` | `2016` |
+| **Juniorinnen** | `Juniorinnen FF-17` | `S - 17` .. `S - 14` | `2009–2012` | `2013` |
+| **Juniorinnen** | `Juniorinnen FF-21` | `S - 20` .. `S - 17` | `2006–2009` | `2010` |
+
+### Official SFV Regional Associations (*Regionalverbände*)
+
+Every Event is assigned to one of the **13 official SFV Regional Associations** so spectators and coaches can filter tournaments by region:
+
+| Code | Official Association Name |
+|---|---|
+| `ACGF` | *Association Cantonale Genevoise de Football* (Geneva) |
+| `ACVF` | *Association Cantonale Vaudoise de Football* (Vaud) |
+| `AFF` | *Association Fribourgeoise de Football / Freiburger Fussballverband* (Fribourg) |
+| `AFV` | *Aargauischer Fussballverband* (Aargau) |
+| `ANF` | *Association Neuchâteloise de Football* (Neuchâtel) |
+| `AVF` | *Association Valaisanne de Football / Walliser Fussballverband* (Valais) |
+| `FTC` | *Federazione Ticinese di Calcio* (Ticino) |
+| `FVBJ` | *Fussballverband Bern/Jura* (Bern / Jura) |
+| `FVNWS` | *Fussballverband Nordwestschweiz* (Northwestern Switzerland) |
+| `FVRZ` | *Fussballverband Region Zürich* (Zurich Region) |
+| `IFV` | *Innerschweizerischer Fussballverband* (Central Switzerland) |
+| `OFV` | *Ostschweizer Fussballverband* (Eastern Switzerland incl. Liechtenstein) |
+| `SOFV` | *Solothurner Fussballverband* (Solothurn) |
+
+---
+
+## 3. Tournament Properties vs. Two-Tier *Turnierreglement*
+
+The generated **Turnierreglement** (publicly viewable and downloadable/printable as PDF) merges **three** sources cleanly so Organizers never duplicate data:
+
+### A. Tournament Properties *(rendered automatically in the "Ablauf / Tournament Overview" table)*
+| Property | Description / Example |
+|---|---|
+| SFV Category | Official SFV category *(e.g., `Junioren D7`, `Junioren E`, `Juniorinnen FF-14`)* |
+| Strength Level(s) (*Stärkeklassen*) | Multi-select from `Promotion`, `1. Stärkeklasse`, `2. Stärkeklasse`, `3. Stärkeklasse` *(e.g. `1. & 2. Stärkeklasse`, `2. & 3. Stärkeklasse`)*, or mutually exclusive `offen` |
+| Custom Tournament Name *(optional)* | Optional organizer-defined display name *(e.g., `D7 1./2. Stärkeklasse`, `Junioren E Vormittag`)*; if left blank, defaults automatically to `Category · Strength Level(s)` |
+| Date & Start Time | One of the parent Event's defined **Tournament Days** *(may initially be left open during Event creation and placed via the drag-and-drop Day Planner; total duration & End Time auto-calculated from schedule)* |
+| Number of Teams & Groups | e.g., 8 teams in 2 groups of 4 |
+| Number of Fields | Numbered sequentially: `Field 1`, `Field 2`, ... *(indoor/outdoor irrelevant)* |
+| Players on Pitch / Format | Dropdown choice: `4v4`, `5v5`, `6v6`, `7v7`, `9v9`, `11v11`, or `SFV` *(outdoor tournament per official SFV Ausführungsbestimmungen Kinder- und Jugendfussball 2026/27)* |
+| Max Squad Size | e.g., `max. 7 players`, `max. 9 players` |
+| Entry Fee *(informational)* | Optional numeric amount in **CHF** *(e.g., `120` → `CHF 120.–`, configured on Event start page and overridable per Tournament)* — no online payment |
+| Officiating | With referee vs. without referee |
+| Play Time & Pause | e.g., `10 min play + 2 min pause` *(same duration for all matches in v1)* |
+| Playing Mode & Tiebreakers | Auto-described from format configuration |
+
+### B. Event-Level Regulations *(configured once per Event with sensible defaults)*
+- Organizing club name, venue name/address, and official contact email
+- Participation & eligibility boilerplate *(e.g., binding registration, one team per player when a club enters two teams in the same category, mandatory accompanying adult coach)*
+- Venue house rules *(e.g., smoking ban, locker rooms, food/drinks in playing area)*
+- Shin guards mandatory *(yes/no)*
+- Cancellation / no-show fee policy *(optional informational clauses)*
+- Accident insurance & liability disclaimer
+- Awards / prizes policy *(optional)*
+- Custom Event-level free-text rules
+
+### C. Tournament-Level Football Rules *(Preset-driven, editable per Tournament)*
+To avoid answering 15+ questions every time, the Organizer selects a **Rule Preset** and adapts only what differs:
+
+| Preset | Typical Use |
+|---|---|
+| **Futsal (Indoor)** | No offside, back-pass applies, kick-in on sidelines, flying substitutions, no sliding tackles, **free kicks direct (except back-pass)**, **ceiling hit = indirect free kick at halfway line**, Futsal ball, 3 penalty kickers, `1:0` or `3:0` forfeit |
+| **Hallenfussball (Indoor)** | No offside, back-pass applies, kick-in/boards, flying substitutions, no sliding tackles, **free kicks indirect**, **ceiling hit = indirect free kick at halfway line**, 2-min time penalty, 3 penalty kickers |
+| **SFV Feldfussball (Outdoor)** | **Generally governed by the official SFV Ausführungsbestimmungen Kinder- und Jugendfussball 2026/27** (auto-linked in the *Turnierreglement*); indoor-only rules *(ceiling hit, goalkeeper halfway release, half-field shot zone)* are omitted. Organizer only configures tournament-specific settings such as forfeit score, penalties, and optional local notes. |
+| **Kinderfussball (G / F / Play More Football)** | No offside, no back-pass, dribble-in/kick-in, flying substitutions, no sliding tackles, **free kicks indirect**, no referee or simplified rules |
+
+**Configurable Tournament-Level Rules (pre-populated by chosen Preset):**
+1. **Kick-off (*Anspiel*)**: First-named team kicks off *(default)*
+2. **Substitutions**: Flying/rolling vs. stoppages only
+3. **Offside (*Abseits*)**: Yes / No
+4. **Back-pass rule (*Rückpassregel*)**: Yes / No *(automatically waived / `No` for **Junioren G**, **Junioren F**, **Juniorinnen FF-7**, and **Juniorinnen FF-9** across all rule presets)*
+5. **Sidelines (*Seitenlinie / Aus*)**: Kick-in (*Einkick*) / Throw-in (*Einwurf*) / Dribble-in / Boards or no out (*Bande*)
+6. **Goalkeeper distribution**: Allowed over halfway line vs. must bounce/touch in own half first
+7. **Goal scoring zone**: From anywhere vs. opponent's half only
+8. **Sliding tackles (*Tackling / Hineingrätschen*)**: Allowed vs. forbidden
+9. **Free kicks (*Freistösse*)**: **Direct (except back-pass)** *(default for Futsal & Outdoor)* vs. **All indirect** *(default for Hallenfussball & Kids)*
+10. **Ceiling hit (*Schuss an die Decke*)**: **Indirect free kick at halfway line** *(default on all Indoor tournaments)* / Indirect free kick under contact point / Not applicable *(Outdoor)*
+11. **Ball type / size**: Futsal / Size 3 / Size 4 / Size 5
+12. **Penalty shootout**: Initial kickers *(e.g., 3 or 5)* + sudden death
+13. **Sanctions & Cards**:
+    - **Default Forfeit Score (*Forfait*)** *(e.g., `1:0`, `3:0`, `5:0` — **machine-readable rule directly enforced by `UC-20`**!)*
+    - **Yellow card / Time penalty**: e.g., `2 min` *(2nd = rest of match + next match)*
+    - **Red card**: Rest of match / whole tournament
+14. **Custom Tournament-level free-text rules**
+
+---
+
+## 4. Tournament Format, Scheduling & Standings Rules
+
+### Scoring, Match Timing & Team Time Guidelines
+- **Points**: Fixed at **3 points for Win**, **1 point for Draw**, **0 points for Loss**.
+- **Match Duration**: Every match in a Tournament uses the same configured **Play Time** and **Pause between matches**.
+- **Team Playing-Time & Presence-Time Guidelines** *(advisory check surfaced in the Organizer's Event Overview `UI-15`, Wizard `UI-14`, and Schedule Builder `UI-19`)*:
+  - **Minimum Playing Time per Team**: Every participating team should receive **at least 50 minutes** of total playing time (`minMatchesPerTeam × playTimeMinutes >= 50`).
+  - **Maximum Presence Time per Team**: A team's total presence time at the venue *(from first kickoff to final whistle)* should **not exceed 3 hours (`180 minutes`)**.
+  - Tournaments violating either guideline are visually highlighted and tagged with explicit warning badges in the Organizer's Event Overview *(non-blocking, so Organizers can still adjust play time, pause, mode, or fields)*.
+- **No-Show / Forfeit (`UC-20`)**: Marking a team as No-Show or a match as Forfeited automatically scores the match using the **Default Forfeit Score** defined in the Tournament's *Turnierreglement*.
+
+### Valid Group Counts & Playing Modes
+- **Minimum Group Size**: Every group must contain **at least 3 teams** (`Math.floor(maxTeams / groupCount) >= 3`; `1` group is always available as fallback). Valid group counts from `{1, 2, 3, 4}` are filtered accordingly — e.g.:
+  - `1–5` teams → `1` group
+  - `6–8` teams → `1, 2` groups
+  - `9–11` teams → `1, 2, 3` groups *(4 groups hidden because groups would have `< 3` teams)*
+  - `12+` teams → `1, 2, 3, 4` groups
+
+The system enforces only valid combinations for the selected number of groups:
+
+| Groups | Allowed Playing Modes | Post-Group Matchups |
+|---|---|---|
+| **1 Group** *(single round-robin)* | • Group stage only<br>• Group stage + Direct Placement | Placement: `1st vs 2nd` (Final), `3rd vs 4th`, etc. |
+| **2 Groups** *(standard)* | • Group stage only<br>• Group stage + **Direct Placement**<br>• Group stage + **Knockout** *(HF → Final)*<br>• Group stage + **Knockout with Placement Matches** | • **Direct Placement**: `1A vs 1B`, `2A vs 2B`, `3A vs 3B`, `4A vs 4B`, …<br>• **Knockout**: `HF1 (1A–2B)`, `HF2 (1B–2A)` → Final<br>• **Knockout + Placement *(≥ 4 teams/group — 12 KO matches total)***: **Quarterfinals** `VF1 (1A–4B)`, `VF2 (2A–3B)`, `VF3 (3A–2B)`, `VF4 (4A–1B)` → **Consolation Semis (*Verlierer-Halbfinal*)** `Loser VF1 vs Loser VF4`, `Loser VF2 vs Loser VF3` & **Semifinals** `HF1 (Winner VF1 vs Winner VF3)`, `HF2 (Winner VF2 vs Winner VF4)` → **7th/8th** & **5th/6th** in parallel → **3rd Place (`Loser HF1 vs Loser HF2`)** & **Final (`Winner HF1 vs Winner HF2`)** *(for 2 groups of 3: HF + 5th/6th + 3rd + Final)* |
+| **3 Groups** *(large venue)* | • Group stage only<br>• Group stage + **Knockout** / **Knockout + Placement** | Top 1 of each group + best 2nd-placed team → Semifinals → (3rd Place `Loser HF1 vs Loser HF2` +) Final |
+| **4 Groups** *(large venue)* | • Group stage only<br>• Group stage + **Knockout** *(VF → HF → Final)*<br>• Group stage + **Knockout with Placement Matches** | • **Quarterfinals**: `VF1 (1A–2B)`, `VF2 (1C–2D)`, `VF3 (1B–2A)`, `VF4 (1D–2C)`<br>• **Semifinals**: `HF1 (W VF1–W VF2)`, `HF2 (W VF3–W VF4)`<br>• **Classification Semifinals *(Knockout + Placement)***: `Loser VF1 vs Loser VF4` and `Loser VF2 vs Loser VF3`<br>• **Finals & Placement**: **7th/8th** (`Losers of Classification SFs`), **5th/6th** (`Winners of Classification SFs`), **3rd/4th** (`Loser HF1 vs Loser HF2`), **Final** (`Winner HF1 vs Winner HF2`) |
+
+### Schedule Generation & Preview Rules (`UC-13`, `UC-14`)
+- **Unpublished Editability**: As long as a Tournament (and its schedule) is **not yet published**, the Organizer can freely change all format parameters *(playing mode, number of teams, groups, fields, play time, pause, etc.)*.
+- **Multi-Tournament Event Day Planning**:
+  - Event setup is cleanly split into two phases: **(1) Create the Event** *(name, club, venue, discrete Tournament Days — e.g. one or multiple non-contiguous weekends — daily operating window, default entry fee)*, then **(2) Create one or more Tournaments** inside the Event with their **start time initially left open** (unscheduled).
+  - Each Tournament's **total duration** is computed directly from its format, match count, play time, pause, and field count, independent of its start time.
+  - On the **Event Day Planner** inside the Event Workspace, Tournaments appear as blocks whose **height/length is strictly proportional to their duration** and can be **dragged and dropped** onto the Event's defined **Tournament Days** *(within the configurable daily operating window, e.g. `08:00` – `19:00`)*, moved across days/times, or returned to the unscheduled tray. Organizers can add or remove Tournament Days at any time (provided no Tournament is currently scheduled on a day being removed).
+  - The planner immediately flags **overlapping tournaments** and **day-window overflows** *(when tournaments do not fit into the available days)* and allows **inline editing** of any Tournament's parameters *(teams, groups, fields, match duration, pause, playing mode, ...)* so its block resizes proportionally in real time until everything fits cleanly.
+- **Live Placeholder Schedule Preview**: Even with **zero registered teams**, the system renders a complete preview schedule using placeholder teams (`Team 1`, `Team 2`, …, `Team N`) so the Organizer can immediately verify match count, field usage, and estimated end time.
+- Teams are auto-assigned into balanced groups *(max size difference of 1 if team count is not evenly divisible by group count)*.
+- Organizer can move teams between groups before kickoff (`UC-14`), regenerating group matchups cleanly.
+- Matches are distributed across numbered fields (`Field 1` .. `Field N`) in time slots spaced by `play_time + pause`.
+- Disjoint post-group placement matches *(e.g., 7th/8th and 5th/6th place)* are scheduled **in parallel** across available numbered fields.
+- **Fairness constraint**: The schedule generator minimizes consecutive (back-to-back) matches for any team across slots.
+- **No individual match swapping** and **no matchday mass time-shifting** in v1.
+
+### Standings & Tiebreaker Engine (`UC-17`, `UC-18`, `UC-19`)
+1. Group standings are calculated dynamically in real time using the Tournament's **ordered tiebreaker criteria**, selectable from:
+   - **Total Points** *(always first)*
+   - **Goal Difference** *(Goals For − Goals Against)*
+   - **Goals Scored** *(Goals For)*
+   - **Head-to-Head** *(mini-table among tied teams: points → goal difference → goals scored)*
+   - **Goals Conceded (fewest)** *(optional)*
+2. **Unbreakable Group Tie (`UC-19`)**: If 2+ teams remain completely equal after all configured criteria once all group matches finish, the system flags an **Unresolved Tie** and blocks automatic knockout seeding for those positions until an **Event Organizer** manually assigns the final rank order.
+3. **Knockout / Placement Draws (`UC-18`)**: A knockout or placement match ending tied in regular time cannot be finalized without a decisive **Penalty Shootout score** *(e.g., `1–1 (4–3 pens)`)* where penalty scores are unequal.
+4. **Final Overall Standings (*Schlussrangliste*)**:
+   - Post-group matches establish the overall final ranking: `FINAL` decides ranks `1` & `2`, `THIRD_PLACE` decides ranks `3` & `4`, and each `PLACEMENT` match (`placementRank`) decides `placementRank` & `placementRank + 1`.
+   - Any teams without a lower placement match are ranked below determined placements by group rank → points → goal difference → goals scored once all tournament matches finish.
+   - Group stage tables remain visible alongside/below the final overall ranking.
+
+---
+
+## 5. Lifecycle State Machines
+
+> **Complete State Diagrams & Permission Matrices**: See [specs/state-machines.md](./state-machines.md) for detailed Mermaid `stateDiagram-v2` diagrams, transition guards, side effects, and role permission matrices for **Events**, **Tournaments**, and **Team Registrations**.
+
+### Event Visibility & Registration Opening Lifecycle
+`PRIVATE (Draft)` → `PUBLISHED` *(with mandatory `registrationOpensAt` date + time, which may be `"Now"`)* → `PRIVATE` *(if unpublished by Organizer)*
+
+- **Private (`PRIVATE`)**: Every newly created Event starts private and is visible **only** to its Event Organizers. Platform Admin status alone does not grant access to private Event data; a Platform Admin must also hold an Event-scoped Organizer role to view that Event workspace. Direct public links and the public directory never expose private Events.
+- **Published — Before Registration Opens** (`PUBLISHED` and `now < registrationOpensAt`): Event, its Tournaments, and its *Turnierreglement* are publicly visible so clubs can plan ahead, while team registration displays `"Registration opens on <date> at <time>"` and stays locked until that moment.
+- **Published — Registration Open** (`PUBLISHED` and `now >= registrationOpensAt`): Team self-registration (`UC-08`) opens automatically (accepting pending registrations up to capacity, then Waitlist).
+
+### Registration Lifecycle
+Core registration states: **`PENDING` (*Ausstehend*) → `CONFIRMED` (*Bestätigt*) → `PAID` (*Bezahlt*)**, plus **`WAITLISTED` (*Warteliste*)** when full and **`CANCELLED` (*Annulliert*)** *(and matchday `NO_SHOW` triggering forfeits)*.
+
+- **Participating teams & Strict Capacity Limit**:
+  - Registrations in state **`CONFIRMED`** or **`PAID`** count as participating teams (`confirmedTeamsCount`).
+  - **Hard Capacity Invariant**: The number of `CONFIRMED` + `PAID` teams may **never exceed `maxTeams`**. Confirming, promoting, or manually adding a team as `CONFIRMED`/`PAID` is blocked whenever `confirmedTeamsCount >= maxTeams`.
+- **Fresh Registration Default Status**:
+  - Whenever `confirmedTeamsCount < maxTeams`, **all fresh registrations enter `PENDING` (*Ausstehend*)** so the Organizer can decide which teams to confirm and which to move to the waitlist.
+  - Once the tournament is full (`confirmedTeamsCount >= maxTeams`), fresh registrations are **automatically placed on `WAITLISTED` (*Warteliste*)**.
+- **Trainer cancellation (UC-11)**. The verified assigned coach can cancel one team before kickoff. Pending and waitlisted places are free to withdraw. Confirmed and paid places require policy acceptance. Count calendar dates in Europe/Zurich from today to the tournament date. At least 30 days costs 0%, 7–29 days costs 50%, and 0–6 days costs 100% of the entry fee. Record the charge, free the place and notify the organizers. Any settlement is offline. The regulations display this schedule.
+- **Organizer Transitions**:
+  - `PENDING` → `CONFIRMED` *(only while `confirmedTeamsCount < maxTeams`)* | `WAITLISTED` | `CANCELLED`
+  - `WAITLISTED` → `CONFIRMED` *(promoted, only while `confirmedTeamsCount < maxTeams`)* | `CANCELLED`
+  - `CONFIRMED` → `PAID` | `WAITLISTED` *(before kickoff — frees a confirmed slot)* | `CANCELLED` *(before kickoff)* | `NO_SHOW` *(matchday)*
+  - `PAID` → `CANCELLED` *(before kickoff; refund tracking `refundRequired` deferred to Release 2)* | `NO_SHOW` *(matchday)* — **`PAID → WAITLISTED` is strictly forbidden** *(money already transferred)*.
+- **Event Unpublish & Cancellation Rules**:
+  - `PUBLISHED → PRIVATE` (Unpublish) is **blocked as soon as any team is registered** (`totalRegistrations > 0`).
+  - *(Deferred — Release 2)* Formal **Event / Tournament Cancellation (`→ CANCELLED`)** with cascading registration cancellation, refund flags (`refundRequired`), and mass coach emails. During the Pilot MVP, exceptional cancellations are communicated manually by the Organizer.
+
+### Match & Round Progression Lifecycle
+- Matches scheduled at the same kickoff slot across numbered fields (`Field 1..N`) form a synchronized **Round**.
+- **Match Lifecycle**:
+  `SCHEDULED` → `LIVE` → `FINISHED`  
+  `SCHEDULED` | `LIVE` → `FORFEITED` *(by Organizer; applies Reglement forfeit score)*
+- **Round Progression & Score Lock (`UC-17`)**:
+  - Scorekeeper starts all matches of the current Round together, updates live goals, finishes each match individually, and then **terminates the Round** to advance to the next Round.
+  - **Score Lock Invariant**: Once the next Round has started, the Scorekeeper **cannot edit results from any previous Round**. *(Only an Event Organizer may perform exceptional post-round corrections.)*
+
+---
+
+## 6. Child Privacy & Data Retention Rules
+
+1. **Per-Tournament Policy (`Mandatory` vs. `None`)**: For each Tournament, the Organizer decides whether a **player list is mandatory** or **not requested**. When not requested, no player list can be submitted or stored.
+2. **Private by Default**: When collected, player lists *(First Name, Last Name, Date of Birth, Jersey Number)* are **strictly private to Event Organizers** (and the submitting Trainer for their own team only).
+3. **Zero Public Exposure**: Player data **never** appears on public Tournament pages (`UC-26`), public directories (`UC-07`), or TV Displays (`UC-27`).
+4. **Speaker Visibility**: Whenever a Tournament has player lists (`playerListRequired === true`), the **Speaker** may always view **First Name, Last Name, and Jersey Number** for PA announcements—**never Date of Birth**.
+5. **Automatic Event Data Purge**: All data belonging to a completed Event, including its Tournaments, registrations, player lists, schedules, results, and public snapshots, is **automatically and permanently deleted 3 months after the Event's completion**. Data belonging to an individually cancelled Tournament is deleted 3 months after that Tournament is cancelled, even if its parent Event or other Tournaments remain active. The purge applies to historical Event data even when an Organizer account remains active. Any narrowly scoped legal or evidentiary retention exception must be documented, access-restricted, and reviewed before product release.
+6. **Manual Immediate Purge**: Event Organizers also have an explicit action to **permanently delete Event player lists immediately** after the Event concludes.
+
+### Account Deletion and Role Handover
+
+- A user can request deletion of their account. Successors for every existing Event Organizer and Trainer role are nominated as part of the request. Every nominated successor must explicitly accept the handover before deletion can proceed.
+- Until all required handovers are accepted, the account remains active and usable; neither deactivation nor deletion occurs. Once all handovers are confirmed, account deactivation and deletion are completed together, blocking login, new registrations, and Event organization. If no handover is required, deletion can complete immediately after the user confirms.
+- A cancelled Tournament does not create a handover requirement for its Organizer or Trainers. If a Trainer has registrations only in cancelled Tournaments, no Trainer handover is required for those registrations. If an Organizer's Event contains only cancelled Tournaments, no Organizer handover is required for that Event. Any role still needed by a non-cancelled Tournament does require handover. Data for each cancelled Tournament is purged 3 months after its cancellation.
+- Platform Administrator status is not an Event role and is not transferred with an account. If the requesting user is the last Platform Administrator, another verified user must be appointed before deletion can complete.
+- Account deletion removes the user's saved Trainer squads and account profile data (currently name, email, optional phone, and optional default club name). Event records are governed by the Event's 3-month retention deadline; deletion of a user's account does not accelerate or extend that deadline. Historical role references that are no longer needed for an active Event should be removed or de-identified as part of account deletion where feasible.
+- The handover process must not expose player dates of birth to the successor unless the successor has an Event role that permits access and the data remains within its retention period.

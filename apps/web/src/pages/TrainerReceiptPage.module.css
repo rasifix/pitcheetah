@@ -1,0 +1,142 @@
+.sheet {
+  background: var(--color-surface);
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.banner {
+  background: var(--color-ink);
+  color: var(--color-ink-inverse);
+  padding: var(--space-5) var(--space-6);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.brandLogoWrap {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: var(--space-2);
+}
+
+.brandLogo {
+  display: block;
+  height: 2.4rem;
+  width: auto;
+  object-fit: contain;
+}
+
+.docTitle {
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.05;
+  margin: var(--space-1) 0 0;
+}
+
+.receiptMeta {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-nav-muted);
+}
+
+.receiptNumber {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--color-ink-inverse);
+  margin-top: 2px;
+}
+
+.body {
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  border-top: 2px solid var(--color-border-strong);
+}
+
+.detailRow {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--text-sm);
+}
+
+.detailLabel {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.detailValue {
+  color: var(--color-ink);
+}
+
+.totalBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-primary-soft);
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+}
+
+.totalLabel {
+  font-size: var(--text-base);
+  font-weight: 700;
+  color: var(--color-primary-ink);
+}
+
+.totalAmount {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-primary-ink);
+}
+
+.footerNote {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--text-xs);
+  color: var(--color-text-subtle);
+}
+
+@media (max-width: 600px) {
+  .detailRow {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  .receiptMeta {
+    text-align: left;
+  }
+}
+
+@media print {
+  .sheet {
+    box-shadow: none;
+    border-color: #121714;
+  }
+
+  .banner {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

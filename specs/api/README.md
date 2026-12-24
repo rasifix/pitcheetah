@@ -1,0 +1,258 @@
+# API & Snapshot Specification — Pitcheetah MVP
+
+> **Status**: Draft v7 — Paths are modularized by public exposure and private role workspace. The approved public snapshot projection allowlists are implemented; production GCS verification remains pending.
+> **Machine-Readable Contract**: [openapi.yaml](./openapi.yaml) (OpenAPI 3.1.0)
+> **Workflow Rule**: Backend implementation for each phase begins **only after** the corresponding API specification is reviewed and approved.
+
+---
+
+## 1. Two Distinct Traffic Surfaces
+
+| Surface | Base URL (Prod) | Backed By | Auth | Purpose |
+|---|---|---|---|---|
+| **Static Public Snapshots** | `https://storage.googleapis.com/<bucket>/snapshots/*` | Google Cloud Storage (`europe-west6`) | **None (Public Read)** | 100% of spectator, parent & Venue TV reads (`UI-01`, `UI-02`, `UI-03`, `UI-04`, `UI-05`). **Zero Cloud Run / Firestore hits.** |
+| **Dynamic REST API** | `/api/*` *(Firebase Hosting rewrite → Cloud Run `europe-west6`)* | Fastify (Node 22 + TS) + Firestore Enterprise (MongoDB) | `__session` Cookie (Unified Account or Shared Desk) / OIDC | Writes, authenticated Trainer/Organizer portals, Matchday Desk, and daily privacy purge. |
+
+Public directory, Event, regulations, tournament, result, and TV pages request only the three static snapshot resources above. Their reads use `credentials: omit`; no public page query calls a database-backed Event or Tournament read endpoint. The snapshot contract defines closed allowlists for public Event regulations, Tournament rules, teams, groups, matches, and match slots without adding public fields.
+
+The production web build must set `VITE_SNAPSHOT_BASE_URL` to the direct GCS object prefix `https://storage.googleapis.com/<bucket>/snapshots`. Its `/snapshots` default is for local development only; when the API runs with `SNAPSHOT_STORAGE=gcs`, it does not serve the local snapshot routes. This setting keeps public reads off Cloud Run and Firestore.
+
+---
+
+## 2. OpenAPI File Layout
+
+`openapi.yaml` is the canonical OpenAPI entry point. It owns API metadata, tags, the composed path index, and the shared schema catalog. Path items live in separate files and are referenced from that entry point:
+
+| File | Surface |
+|---|---|
+| [`paths/public/snapshots.yaml`](./paths/public/snapshots.yaml) | Public, unauthenticated, privacy-stripped snapshot reads |
+| [`paths/identity.yaml`](./paths/identity.yaml) | Registration, sign-in, verification, password reset, and account self-service |
+| [`paths/private/trainer.yaml`](./paths/private/trainer.yaml) | Trainer accounts, squads, team registration, and receipts |
+| [`paths/private/organizer/events.yaml`](./paths/private/organizer/events.yaml) | Event settings, publication, co-organizers, and Event registrations |
+| [`paths/private/organizer/tournaments.yaml`](./paths/private/organizer/tournaments.yaml) | Tournament registrations, rules, schedules, groups, and matches |
+| [`paths/private/platform-admin.yaml`](./paths/private/platform-admin.yaml) | Pilot invitations, user directory, and Platform Admin roles |
+| [`paths/private/matchday-desk.yaml`](./paths/private/matchday-desk.yaml) | Shared Desk sessions, scorekeeping, and Speaker roster reads |
+| [`paths/operations.yaml`](./paths/operations.yaml) | Health and OIDC-protected scheduled jobs |
+
+Identity endpoints are kept separate because account creation and recovery are callable before sign-in, while `/api/users/me` and deletion operations require a session. They are not public snapshot data. Private role files correspond to the server-enforced Trainer, Event Organizer, Platform Admin, and Shared Desk access boundaries. Shared schemas stay in `openapi.yaml` so cross-surface DTO references have one canonical definition.
+
+## 3. REST Design Principles Applied
+
+1. **Resource-Oriented Nouns Only (Zero Verbs in URIs)**:
+   - Every path segment is a **noun** — actions are expressed exclusively through HTTP methods (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) and resource states *(e.g., `POST /api/sessions` instead of `/login`, `PUT .../publication` & `DELETE .../publication` instead of `/publish` & `/unpublish`, `DELETE .../player-lists` instead of `/purge-players`, `PATCH .../rounds/{roundIndex}` instead of `/rounds/start` & `/rounds/advance`)*.
+2. **Consistent Naming**:
+   - **Plural nouns** for collections (`/users`, `/sessions`, `/events`, `/tournaments`, `/registrations`, `/teams`, `/players`, `/groups`, `/matches`, `/rounds`, `/activities`, `/rosters`).
+   - **Singular nouns** only for true 1:1 singleton sub-resources (`/publication`, `/schedule`, `/desk-credentials`, `/receipt`, `/event`, `/health`).
+   - **kebab-case** for multi-word path segments (`/desk-sessions`, `/email-verifications`, `/password-reset-requests`, `/password-resets`, `/player-lists`, `/player-list-purges`).
+3. **Standard HTTP Method & Status Semantics**:
+   - `GET` → `200 OK` (safe & idempotent; `ETag` / `304 Not Modified` supported natively by GCS on static snapshots).
+   - `POST` → `201 Created` (with `Location` header pointing to the created resource) or `202 Accepted` (for neutral async requests such as password reset requests).
+   - `PUT` → `200 OK` (idempotent full replacement or singleton upsert).
+   - `PATCH` → `200 OK` (partial attribute update via JSON Merge Patch).
+   - `DELETE` → `204 No Content` (idempotent deletion).
+4. **Consistent Collection Envelopes**:
+   - All list endpoints return `{ "items": [...] }` so cursor pagination can be added non-breakingly in Release 2.
+5. **Security & Firebase Hosting Compatibility**:
+   - **Cookie Name**: **`__session`** (`HttpOnly; Secure; SameSite=Lax; Path=/`) — mandatory cookie name preserved by Firebase Hosting Cloud Run rewrites.
+   - **No Caching on Dynamic API**: Every `/api/*` response sends `Cache-Control: private, no-store`.
+   - **CSRF Protection**: State-changing requests (`POST`, `PUT`, `PATCH`, `DELETE`) on cookie-authenticated endpoints require header `X-Requested-With: pitcheetah`.
+   - **Secret Tokens Never in URLs**: Verification and password-reset tokens travel strictly in the JSON request body (never in URL path/query logs).
+
+---
+
+### Trainer cancellation (UC-11)
+
+The Trainer API adds POST /api/trainer/registrations/{registrationId}/cancellation. The authenticated responsible trainer submits policyAccepted. The server calculates the charge from the linked tournament date, changes the registration to CANCELLED, and notifies the Event Organizer. The response includes the updated registration and chargePercent (0, 50, or 100). Cancellation is rejected after tournament start and for registrations the current user cannot manage.
+
+## 4. Standard Error Envelope & Codes
+
+Every `4xx` / `5xx` response uses a uniform JSON error object:
+
+```json
+{
+  "error": {
+    "code": "TOURNAMENT_FULL",
+    "message": "Turnier ist voll (8/8 bestätigt).",
+    "details": {
+      "confirmedTeamsCount": 8,
+      "maxTeams": 8
+    }
+  }
+}
+```
+
+| HTTP | `error.code` | Meaning |
+|---|---|---|
+| `400` | `VALIDATION_ERROR` | Request body / params / query failed Zod validation (`details.issues[]`) |
+| `401` | `UNAUTHORIZED` | Missing, expired, or revoked `__session` cookie |
+| `401` | `INVALID_CREDENTIALS` | Wrong email/password or Event Code / Desk Password |
+| `403` | `FORBIDDEN` | Authenticated user lacks permission for this Event or registration |
+| `403` | `EMAIL_NOT_VERIFIED` | Account email (or Event `contactEmail` on publish) is not yet verified |
+| `403` | `PILOT_ACCESS_REQUIRED` | A verified account has not accepted a pilot invitation allowing Event creation |
+| `404` | `NOT_FOUND` | Resource does not exist (or private Event hidden from non-organizers) |
+| `409` | `INVITATION_EMAIL_MISMATCH` | Signed-in account email does not match the Co-Organizer invitation's email |
+| `409` | `INVITATION_EXPIRED_OR_USED` | Co-Organizer invitation token has expired, been revoked, or already been accepted |
+| `409` | `EMAIL_ALREADY_EXISTS` | Account email already registered |
+| `409` | `INVITATION_ALREADY_PENDING` | A live pilot invitation already exists for this email address |
+| `502` | `EMAIL_SEND_FAILED` | Pilot invitation could not be delivered; the pending invitation is revoked |
+| `409` | `TOURNAMENT_FULL` | Hard capacity invariant (`CONFIRMED + PAID >= maxTeams`) blocks confirm/promote |
+| `409` | `INVALID_STATE_TRANSITION` | Violates [state-machines.md](../state-machines.md) (e.g., `PAID → WAITLISTED`, unpublish with teams, edit published schedule format) |
+| `409` | `ROUND_LOCKED` | Scorekeeper attempted to edit a match from a previous completed round or wrong round cursor |
+| `409` | `PENALTY_SCORE_REQUIRED` | Drawn knockout/placement match requires decisive unequal penalty shootout score |
+| `409` | `KICKOFF_LOCKED` | Trainer attempted to edit coach or player list after tournament kickoff |
+| `409` | `PLAYER_LIST_DISABLED` | Tournament has `playerListRequired = false` |
+| `409` | `RECEIPT_UNAVAILABLE` | Receipt only available for `FINISHED` tournaments with `PAID` registration and `entryFeeChf > 0` |
+| `429` | `RATE_LIMITED` | Too many auth/login attempts |
+
+---
+
+## 5. Child Privacy Enforcement at the API Boundary
+
+| Surface / Endpoint | Player Names & Jersey # | Player Date of Birth | Organizer / Coach Contact |
+|---|:---:|:---:|:---:|
+| **Public Snapshots** (`/snapshots/*`) | **Never** | **Never** | Event `contactEmail` on Event/Regulations snapshot only (never on Directory) |
+| **Speaker Rosters** (`GET /api/desk/tournaments/{tournamentId}/rosters`) | **Yes** *(only if `playerListRequired = true`)* | **Never** *(stripped at DB projection + DTO)* | **Never** |
+| **Trainer Endpoints** (`/api/trainer/*`) | Own teams only | Own teams only | Own registrations only |
+| **Organizer Endpoints** (`/api/organizer/*`) | Event teams only *(removed by +3-month Event purge)* | Event teams only *(removed by +3-month Event purge)* | Event teams only |
+| **Receipt** (`GET /api/trainer/registrations/{registrationId}/receipt`) | **Never** | **Never** | Club & Coach name only |
+
+---
+
+## 4b. Mandatory Email Verification Rules (All Emails Verified)
+
+Every email address in Pitcheetah must be verified:
+1. **Unified User Account (`users.email`)**: Self-registered accounts start with `emailVerified = false` and receive a Brevo verification email (`POST /api/email-verifications` to confirm; `POST /api/email-verification-requests` to resend). All Organizer/Trainer write endpoints return `403 EMAIL_NOT_VERIFIED` until verified.
+2. **Co-Organizer Invitations (`UC-05`)**:
+   - Inviting an email (`POST /api/organizer/events/{eventId}/organizer-invitations`) creates a **`PENDING` invitation** (no Event access yet) and sends a Brevo invitation email.
+   - Opening the link lets the frontend call `POST /api/organizer-invitation-previews` (`{ token }`) to check `accountExists`.
+   - **No account yet (`accountExists = false`)**: User **must** create a Unified Account via `POST /api/users` passing `invitationToken`. Opening and redeeming the invitation email **counts as email verification** → `emailVerified = true` immediately, and the user joins the Event as an Organizer.
+   - **Account already exists (`accountExists = true`)**: User signs in (`POST /api/sessions`) and submits `POST /api/organizer-invitation-acceptances` (`{ token }`) → marks `emailVerified = true` (if not already) and joins the Event as an Organizer.
+3. **Event Contact Email (`events.contactEmail`)**: Auto-verified if equal to a verified Event Organizer's email; otherwise sends a Brevo verification link (`contactEmailVerified = false`) and blocks `PUT /api/organizer/events/{eventId}/publication` (`403 EMAIL_NOT_VERIFIED`) until verified.
+4. **Distinct Team Coach Email (`registrations.trainerEmail`)**: Auto-verified when matching the submitting Trainer's verified account email; when overridden to a different email (or updated later), triggers a Brevo verification email (`trainerEmailVerified = false` → `true` once confirmed via `POST /api/email-verifications`).
+
+---
+
+## 6. REST Endpoints by Implementation Phase (Review Checklist)
+
+### Phase 1 — System & Unified Account Identity
+| Method | Resource URI | Purpose |
+|---|---|---|
+| `GET` | `/api/health` | Liveness & MongoDB connectivity check |
+| `POST` | `/api/users` | Create Unified Pitcheetah Account (`UC-01`, requires `firstName`, `lastName`, `email`, and NIST-aligned `password` 15–128 chars incl. spaces, no trivial/personal/HIBP-breached passwords; optional `invitationToken` verifies email & accepts Co-Organizer invite atomically) |
+| `GET` | `/api/users/me` | Get authenticated user profile |
+| `PATCH` | `/api/users/me` | Update own profile (`firstName`, `lastName`, `phone`, `defaultClubName`) |
+| `POST` | `/api/sessions` | Sign in with email + password (sets `__session` cookie) |
+| `DELETE` | `/api/sessions/current` | Sign out (clears `__session` cookie) |
+| `POST` | `/api/email-verification-requests` | Resend verification email (`ACCOUNT`, `EVENT_CONTACT`, or `TEAM_COACH`; `202 Accepted`) |
+| `POST` | `/api/email-verifications` | Confirm email verification token (token in body; supports account, Event contact, and distinct coach emails) |
+| `POST` | `/api/password-reset-requests` | Request Brevo password reset email (`202 Accepted` neutral response) |
+| `POST` | `/api/password-resets` | Complete password reset with token + NIST-aligned new password (15–128 chars, trivial/personal/HIBP-checked; in request body) |
+| `POST` | `/api/organizer-invitation-previews` | Inspect Co-Organizer invitation token (`{ token }` → `{ email, eventName, clubName, accountExists, expiresAt }`) |
+| `POST` | `/api/organizer-invitation-acceptances` | Signed-in existing user accepts Co-Organizer invitation (`{ token }` → verifies email & joins Event) |
+
+### Pilot Access Slice — Platform Admin & Organizer Invitations (`UC-32`)
+
+All `/api/platform-admin/*` endpoints require an authenticated, email-verified user with the global `PLATFORM_ADMIN` role. Admin endpoints return no phone numbers or player data. Role changes and invitation operations are audit logged.
+
+| Method | Resource URI | Purpose |
+|---|---|---|
+| `POST` | `/api/users` | New account may pass `pilotInvitationToken` (mutually exclusive with Co-Organizer `invitationToken`); acceptance verifies the invited email and grants `canCreateEvents=true`, without existing Event access or Platform Admin status |
+| `POST` | `/api/pilot-invitation-previews` | Inspect a pilot invitation token without consuming it; returns invited email, expiry, and account existence |
+| `POST` | `/api/pilot-invitation-acceptances` | Existing signed-in user accepts an email-matched pilot invitation and gets Event-creation permission |
+| `GET` | `/api/platform-admin/pilot-invitations` | Paginated invitation list, optionally filtered by status |
+| `POST` | `/api/platform-admin/pilot-invitations` | Send email-bound, single-use pilot invitation; default expiry 14 days, configurable 1–30 days |
+| `DELETE` | `/api/platform-admin/pilot-invitations/{invitationId}` | Revoke pending invitation |
+| `GET` | `/api/platform-admin/users` | Paginated searchable account list with global and Event-scoped Organizer/Trainer roles; no player data or phone numbers |
+| `PUT` | `/api/platform-admin/users/{userId}/platform-admin` | Appoint verified existing account as a global Platform Admin without changing Event roles |
+
+`GET /api/users/me` includes `platformAdmin` and `canCreateEvents`. `POST /api/organizer/events` requires `canCreateEvents=true`; Event membership remains a separate Event-scoped role. Trainer role for a user/Event is derived from registration submitter identity or a verified registration coach email matching the account. The user/role directory never includes player names or dates of birth.
+
+**Initial Platform Admin bootstrap is deliberately out-of-band:** the designated operator creates and verifies a normal account; an authorized operator runs a one-time IAM-protected, auditable bootstrap command/job to grant the global role. There is no public bootstrap endpoint.
+
+#### User review decisions
+
+1. ✅ User approved implementation of the drafted API contract and pilot access model.
+2. ✅ Bootstrap uses the recommended one-time GCP-IAM-protected job for the first Platform Admin.
+3. ✅ Pilot invitations are email-bound and single-use with a 14-day default expiry, configurable from 1 to 30 days.
+4. ✅ Accepting an invitation grants only Event-creation permission (`canCreateEvents`), not Platform Admin status or access to existing Events.
+5. ✅ Platform Admin is a separate global role and does not expose private Event data by itself.
+6. ✅ Trainer role derives from registration submitter identity or a verified registration coach email matching the account.
+
+### Phase 2 — Trainer Workspace, Organizer Events & Registrations
+| Method | Resource URI | Purpose |
+|---|---|---|
+| `GET` | `/api/trainer/teams` | List user's saved teams & master squads (`UI-07b`) |
+| `POST` | `/api/trainer/teams` | Create reusable saved team |
+| `PATCH` | `/api/trainer/teams/{teamId}` | Update saved team metadata |
+| `DELETE` | `/api/trainer/teams/{teamId}` | Delete saved team |
+| `POST` | `/api/trainer/teams/{teamId}/players` | Add player to master squad (*Stammkader*) |
+| `PATCH` | `/api/trainer/teams/{teamId}/players/{playerId}` | Edit player in master squad |
+| `DELETE` | `/api/trainer/teams/{teamId}/players/{playerId}` | Remove player from master squad |
+| `POST` | `/api/events/{eventId}/registrations` | Submit 1..N team registrations (`UC-08`, auto `PENDING` / `WAITLISTED`, Brevo email) |
+| `GET` | `/api/trainer/registrations` | List all registrations where user is Submitter or Coach (`UI-07b`) |
+| `GET` | `/api/trainer/registrations/{registrationId}` | Single team registration detail (`UI-07`) |
+| `PATCH` | `/api/trainer/registrations/{registrationId}` | Update Team Responsible Coach before kickoff (`UC-11`) |
+| `PUT` | `/api/trainer/registrations/{registrationId}/players` | Replace the player list before kickoff for CONFIRMED or PAID registrations only. Other statuses return 409 INVALID_STATE_TRANSITION (`UC-11`) |
+| `GET` | `/api/trainer/registrations/{registrationId}/receipt` | Post-tournament payment receipt (*Quittung*, `UC-12b`) |
+| `GET` | `/api/organizer/events` | List Events co-managed by current user (`UI-13`) |
+| `POST` | `/api/organizer/events` | Create new Private Event (`UC-02`, `UI-14a`) |
+| `GET` | `/api/organizer/events/{eventId}` | Full private Event Workspace detail (`UI-15`) |
+| `PATCH` | `/api/organizer/events/{eventId}` | Update Event basics, description, tournamentDays, daily window, association, or regulations |
+| `PUT` | `/api/organizer/events/{eventId}/publication` | Publish Event or update `registrationOpensAt` (`UC-02`, requires `contactEmailVerified = true`, writes snapshots) |
+| `DELETE` | `/api/organizer/events/{eventId}/publication` | Revert Event to Private (`409` if `totalRegistrations > 0`, removes from snapshots) |
+| `POST` | `/api/organizer/events/{eventId}/organizer-invitations` | Create `PENDING` Co-Organizer invitation & send Brevo invite email (`UC-05`) |
+| `DELETE` | `/api/organizer/events/{eventId}/organizer-invitations/{invitationId}` | Revoke pending Co-Organizer invitation (`204`) |
+| `DELETE` | `/api/organizer/events/{eventId}/organizers/{userId}` | Remove accepted Co-Organizer (`409` if last organizer) |
+| `PUT` | `/api/organizer/events/{eventId}/desk-credentials` | Rotate Shared Desk password & invalidate active desk sessions (`UC-06`) |
+| `GET` | `/api/organizer/events/{eventId}/activities` | Event Activity Log (*Ereignisliste*, filterable by `category`) |
+| `PATCH` | `/api/organizer/events/{eventId}/registrations` | Best-effort batch confirmation of selected `PENDING` registrations across the Event; capacity checked per Tournament, with updated and rejected items returned separately (`UC-10`) |
+| `DELETE` | `/api/organizer/events/{eventId}/player-lists` | Manual immediate permanent purge of all player lists for Event (`UC-12`) |
+| `POST` | `/api/organizer/events/{eventId}/tournaments` | Create Age-Group Tournament (`UC-03`, `UI-14b`) |
+| `PATCH` | `/api/organizer/tournaments/{tournamentId}` | Update Tournament config, Day Planner slot, visibility, or rules |
+| `DELETE` | `/api/organizer/tournaments/{tournamentId}` | Delete unpublished draft Tournament (`409` if registrations exist) |
+| `GET` | `/api/organizer/tournaments/{tournamentId}/registrations` | List registrations & private player lists (`UI-17`, `UI-18`) |
+| `POST` | `/api/organizer/tournaments/{tournamentId}/registrations` | Manually add team (`UC-09`, capacity-guarded) |
+| `PATCH` | `/api/organizer/registrations/{registrationId}` | Update registration `status` (`UC-10`, incl. `NO_SHOW` → auto-forfeit `UC-20`) or coach fields |
+| `PUT` | `/api/organizer/registrations/{registrationId}/players` | Organizer edits private player list (`UC-12`, incl. matchday corrections) |
+
+### Phase 3 — Groups, Schedule, Matchday Desk, Public Snapshots & Daily Purge
+| Method | Resource URI | Purpose |
+|---|---|---|
+| `PUT` | `/api/organizer/tournaments/{tournamentId}/schedule` | Auto-generate/regenerate balanced groups & draft match schedule (`UC-13`) |
+| `PUT` | `/api/organizer/tournaments/{tournamentId}/groups` | Persist Drag & Drop group assignments, swaps & reorders (`UC-14`) |
+| `PATCH` | `/api/organizer/tournaments/{tournamentId}/groups/{groupId}` | Set `manualRankOrder` to resolve unbreakable group tie (`UC-19`) |
+| `PUT` | `/api/organizer/tournaments/{tournamentId}/schedule/publication` | Publish Tournament schedule & trigger public snapshots (`UC-15`) |
+| `PATCH` | `/api/organizer/tournaments/{tournamentId}/matches/{matchId}` | Organizer match override (any round: status, scores, penalties, or single-match forfeit `UC-20`) |
+| `POST` | `/api/desk-sessions` | Sign in with Event Code + Desk Password (`UC-16`, sets Desk `__session` cookie) |
+| `DELETE` | `/api/desk-sessions/current` | Clear Shared Desk session |
+| `GET` | `/api/desk/event` | Desk Event Hub listing published tournaments (`UI-10`) |
+| `GET` | `/api/desk/tournaments/{tournamentId}` | Live tournament state for Scorekeeper/Speaker (`UI-11`, `UI-12` — zero DOBs) |
+| `PATCH` | `/api/desk/tournaments/{tournamentId}/rounds/{roundIndex}` | Transition active Round (`{ "status": "LIVE" }` starts all matches; `{ "status": "COMPLETED" }` closes round & advances cursor; `UC-17`) |
+| `PATCH` | `/api/desk/tournaments/{tournamentId}/matches/{matchId}` | Scorekeeper match update (`regularScore`, `penaltyScore`, `status`; strictly round-locked; `UC-17`, `UC-18`) |
+| `GET` | `/api/desk/tournaments/{tournamentId}/rosters` | Speaker read-only team rosters (`jerseyNumber`, `firstName`, `lastName` only — zero DOB; `UC-21`) |
+| `GET` | `/snapshots/directory.json` | Static GCS Public Directory Snapshot (`UI-01`) |
+| `GET` | `/snapshots/events/{eventId}.json` | Static GCS Public Event & Regulations Snapshot (`UI-02`, `UI-04`) |
+| `GET` | `/snapshots/tournaments/{tournamentId}.json` | Static GCS Public Live Tournament & TV Snapshot (`UI-03`, `UI-05`) |
+| `POST` | `/api/internal/player-list-purges` | Cloud Scheduler OIDC job executing daily +3-month full Event data purge (`UC-12`) |
+
+### Account deletion and role handover (`UC-33`, proposed)
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/account-deletion-impact` | List Organizer/Trainer role scopes that need a confirmed successor; roles tied only to cancelled Tournaments are excluded. |
+| `POST` | `/api/users/me/account-deletion-requests` | Submit a deletion request and nominate a verified existing account for each required role scope. The account remains active while handovers are pending. |
+| `GET` | `/api/users/me/account-deletion-requests` | Read the current pending deletion request. |
+| `DELETE` | `/api/users/me/account-deletion-requests` | Cancel a pending request before deletion is completed. |
+| `PATCH` | `/api/users/me/account-deletion-requests/{requestId}/handovers/{handoverId}` | Replace a successor while the account remains active. |
+| `POST` | `/api/account-deletion-handover-acceptances` | Authenticated nominated successor accepts one role handover. Final acceptance completes account deactivation and deletion atomically. |
+
+No account deactivation or deletion occurs while required handovers are pending. Each nominated successor receives an email notice and must sign in with the matching verified account to accept. If no handover is required, deletion completes immediately after confirmation. A cancelled Tournament requires no Organizer or Trainer handover; its scoped data is purged 3 months after cancellation. Data for completed Events is purged 3 months after Event completion.
+
+---
+
+## 7. Deferred Endpoints (Explicitly NOT in MVP OpenAPI)
+
+- Event / Tournament Cancellation (`PUT /api/organizer/events/{eventId}/cancellation`, `PUT /api/organizer/tournaments/{tournamentId}/cancellation`) & Refund tracking → **Release 2**
+- Platform event moderation and account recovery (`/api/platform-admin/*` moderation resources) → **Release 2**; Pilot Access Slice endpoints are specified above.
+- Event-Wide Shift Planning & Volunteers (`/api/events/{eventId}/shifts/*`) → **Release 3+**
+- Anonymous Guest Management Tokens & Magic Links → **Dropped (superseded by Unified Account)**

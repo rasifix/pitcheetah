@@ -1,0 +1,43 @@
+# OpenAPI path items: operations
+# Shared component references resolve through ../openapi.yaml.
+paths:
+  /api/health:
+    get:
+      tags: [System]
+      summary: Health status of API and MongoDB connectivity
+      responses:
+        '200':
+          description: Service healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, db, timestamp]
+                properties:
+                  status: { type: string, enum: [ok] }
+                  db: { type: string, enum: [connected] }
+                  timestamp: { type: string, format: date-time }
+
+  /api/internal/player-list-purges:
+    post:
+      tags: [Internal Jobs]
+      summary: Execute the daily +3-month Event and cancelled-Tournament data purge run (UC-12)
+      description: |
+        Invoked daily at 03:00 CET by Google Cloud Scheduler with OIDC identity token. Deletes all data for completed
+        Events after 3 months and all data scoped to individually cancelled Tournaments after 3 months from cancellation.
+      security: [{ cloudSchedulerOidc: [] }]
+      responses:
+        '201':
+          description: Purge run completed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [executedAt, eventsPurged, tournamentsPurged, registrationsDeleted, snapshotsDeleted]
+                properties:
+                  executedAt: { type: string, format: date-time }
+                  eventsPurged: { type: integer }
+                  tournamentsPurged: { type: integer }
+                  registrationsDeleted: { type: integer }
+                  snapshotsDeleted: { type: integer }
+

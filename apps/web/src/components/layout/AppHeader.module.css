@@ -1,0 +1,9 @@
+.profileLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.profileLink:hover,
+.profileLink:focus-visible {
+  text-decoration: underline;
+}

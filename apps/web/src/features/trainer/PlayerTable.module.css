@@ -1,0 +1,28 @@
+.jerseyInput {
+  width: 72px;
+}
+
+.nameEditPair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  min-width: 220px;
+}
+
+.dobInput {
+  min-width: 145px;
+}
+
+.actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+.centerCell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}

@@ -1,0 +1,25 @@
+.details {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(9rem, 1fr) 2fr;
+  gap: 1rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--color-border, #d8d5cc);
+}
+
+.row:first-child { padding-top: 0; }
+.row:last-child { padding-bottom: 0; border-bottom: 0; }
+.row dd { margin: 0; }
+.deleteAction { display: flex; justify-content: flex-end; }
+
+@media (max-width: 640px) {
+  .row { grid-template-columns: 1fr; gap: 0.25rem; }
+  .deleteAction { justify-content: stretch; }
+  .deleteAction > a { width: 100%; }
+  .deleteAction button { width: 100%; }
+}

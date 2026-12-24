@@ -1,0 +1,86 @@
+import { useState } from 'react';
+import { useI18n } from '../../i18n/I18nContext';
+import { Grid, Input } from '../../components/ui';
+
+export function usePlayerFields() {
+  const [playerFirstName, setPlayerFirstName] = useState('');
+  const [playerLastName, setPlayerLastName] = useState('');
+  const [playerDob, setPlayerDob] = useState('');
+  const [playerJersey, setPlayerJersey] = useState('');
+  const clear = () => {
+    setPlayerFirstName('');
+    setPlayerLastName('');
+    setPlayerDob('');
+    setPlayerJersey('');
+  };
+  return {
+    playerFirstName,
+    setPlayerFirstName,
+    playerLastName,
+    setPlayerLastName,
+    playerDob,
+    setPlayerDob,
+    playerJersey,
+    setPlayerJersey,
+    clear,
+  };
+}
+export function PlayerFields({
+  fields,
+  count,
+  required = false,
+}: {
+  fields: ReturnType<typeof usePlayerFields>;
+  count: number;
+  required?: boolean;
+}) {
+  const { ta } = useI18n();
+  const {
+    playerFirstName,
+    setPlayerFirstName,
+    playerLastName,
+    setPlayerLastName,
+    playerDob,
+    setPlayerDob,
+    playerJersey,
+    setPlayerJersey,
+  } = fields;
+  return (
+    <Grid columns={4} gap={2}>
+      <Input
+        size="sm"
+        label={ta.firstNameLabel}
+        value={playerFirstName}
+        onChange={(e) => setPlayerFirstName(e.target.value)}
+        placeholder="Lina"
+        required={required}
+      />
+      <Input
+        size="sm"
+        label={ta.lastNameLabel}
+        value={playerLastName}
+        onChange={(e) => setPlayerLastName(e.target.value)}
+        placeholder="Moser"
+        required={required}
+      />
+      <Input
+        size="sm"
+        type="date"
+        label={ta.dobLabel}
+        value={playerDob}
+        onChange={(e) => setPlayerDob(e.target.value)}
+        required={required}
+      />
+      <Input
+        size="sm"
+        type="number"
+        min={1}
+        max={99}
+        label={ta.jerseyLabel}
+        value={playerJersey}
+        onChange={(e) => setPlayerJersey(e.target.value)}
+        placeholder={String(count + 1)}
+      />
+    </Grid>
+  );
+}

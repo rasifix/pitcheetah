@@ -1,0 +1,50 @@
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1.5px solid var(--color-ink);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  overflow: hidden;
+}
+
+.stepButton {
+  width: 2.25rem;
+  height: var(--control-height-md);
+  border: none;
+  background-color: var(--color-surface-subtle);
+  color: var(--color-ink);
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 100ms ease, color 100ms ease;
+}
+
+.stepButton:hover:not(:disabled) {
+  background-color: var(--color-ink);
+  color: var(--color-ink-inverse);
+}
+
+.stepButton:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.valueInput {
+  width: 2.75rem;
+  height: var(--control-height-md);
+  border: none;
+  border-inline: 1.5px solid var(--color-ink);
+  text-align: center;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  background-color: var(--color-surface);
+}
+
+.valueInput:focus {
+  outline: none;
+  background-color: var(--color-primary-soft);
+}

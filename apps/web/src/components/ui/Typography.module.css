@@ -1,0 +1,59 @@
+.xs {
+  font-size: var(--text-xs);
+}
+
+.sm {
+  font-size: var(--text-sm);
+}
+
+.base {
+  font-size: var(--text-base);
+}
+
+.lg {
+  font-size: var(--text-lg);
+}
+
+.xl {
+  font-size: var(--text-xl);
+}
+
+.default {
+  color: var(--color-text);
+}
+
+.muted {
+  color: var(--color-text-muted);
+}
+
+.subtle {
+  color: var(--color-text-subtle);
+}
+
+.primary {
+  color: var(--color-primary-ink);
+}
+
+.danger {
+  color: var(--color-danger);
+}
+
+.regular {
+  font-weight: var(--weight-regular);
+}
+
+.medium {
+  font-weight: var(--weight-medium);
+}
+
+.semibold {
+  font-weight: var(--weight-semibold);
+}
+
+.bold {
+  font-weight: var(--weight-bold);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}

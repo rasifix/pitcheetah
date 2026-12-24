@@ -1,0 +1,67 @@
+# OpenAPI path items: public/snapshots
+# Shared component references resolve through ../../openapi.yaml.
+paths:
+  /snapshots/directory.json:
+    get:
+      tags: [Public Snapshots]
+      summary: Public Directory Snapshot (UI-01 — zero auth, zero DB read)
+      description: Static JSON file published to Google Cloud Storage whenever any published Event or Tournament summary changes. Never contains private drafts, organizer emails, or player data.
+      responses:
+        '200':
+          description: Directory snapshot
+          headers:
+            Cache-Control:
+              schema: { type: string, example: 'public, max-age=5, stale-while-revalidate=10' }
+            ETag:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '../../openapi.yaml#/components/schemas/PublicDirectorySnapshot' }
+
+  /snapshots/events/{eventId}.json:
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Public Snapshots]
+      summary: Public Event Overview & Regulations Snapshot (UI-02, UI-04 — zero auth, zero DB read)
+      responses:
+        '200':
+          description: Event snapshot
+          headers:
+            Cache-Control:
+              schema: { type: string, example: 'public, max-age=5, stale-while-revalidate=10' }
+            ETag:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '../../openapi.yaml#/components/schemas/PublicEventSnapshot' }
+
+  /snapshots/tournaments/{tournamentId}.json:
+    parameters:
+      - name: tournamentId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Public Snapshots]
+      summary: Public Live Tournament & Venue TV Snapshot (UI-03, UI-05 — zero auth, zero DB read, 10–15s polling)
+      description: |
+        Strictly omits all player data. Every snapshot object is built from its documented schema properties; the nested
+        team, group, match, and match-slot objects use closed allowlists, and EventRegulations/TournamentRules are mapped
+        property by property. Other stored fields are never projected. When showScoresPublicly is false, regularScore,
+        penaltyScore, groupStandings, and finalStandings are omitted at publication time. The field allowlists were
+        approved in Draft v7 and are implemented by the snapshot publisher.
+      responses:
+        '200':
+          description: Tournament live snapshot
+          headers:
+            Cache-Control:
+              schema: { type: string, example: 'public, max-age=5, stale-while-revalidate=10' }
+            ETag:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '../../openapi.yaml#/components/schemas/PublicTournamentSnapshot' }

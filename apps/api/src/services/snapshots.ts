@@ -1,0 +1,480 @@
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import type { FastifyInstance } from 'fastify';
+import {
+  calculateFinalRankings,
+  calculateGroupStandings,
+  resolveTournamentMatches,
+} from '@pitcheetah/shared';
+import type {
+  FinalRankingRow,
+  Group,
+  GroupStandingResult,
+  Match,
+  SlotSource,
+  Team,
+  Tournament,
+} from '@pitcheetah/shared';
+import type { ApiDatabase, EventDoc, TournamentDoc } from '../db/types.js';
+import type { SnapshotPublisher } from './domainSync.js';
+
+export const SNAPSHOT_CACHE_CONTROL =
+  'public, max-age=5, stale-while-revalidate=10';
+
+export interface SnapshotStore {
+  putJson(key: string, json: string): Promise<void>;
+  getJson(key: string): Promise<string | null>;
+  delete(key: string): Promise<void>;
+}
+
+export class MemorySnapshotStore implements SnapshotStore {
+  readonly objects = new Map<string, string>();
+
+  async putJson(key: string, json: string): Promise<void> {
+    this.objects.set(key, json);
+  }
+
+  async getJson(key: string): Promise<string | null> {
+    return this.objects.get(key) ?? null;
+  }
+
+  async delete(key: string): Promise<void> {
+    this.objects.delete(key);
+  }
+}
+
+export class LocalFileSnapshotStore implements SnapshotStore {
+  private readonly baseDir: string;
+
+  constructor(baseDir: string) {
+    this.baseDir = resolve(baseDir);
+  }
+
+  private resolveSafePath(key: string): string {
+    const clean = key.replace(/^\/+/, '');
+    const full = resolve(join(this.baseDir, clean));
+    if (!full.startsWith(this.baseDir)) {
+      throw new Error(`Invalid snapshot key: ${key}`);
+    }
+    return full;
+  }
+
+  async putJson(key: string, json: string): Promise<void> {
+    const target = this.resolveSafePath(key);
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(target, json, 'utf-8');
+  }
+
+  async getJson(key: string): Promise<string | null> {
+    try {
+      return await readFile(this.resolveSafePath(key), 'utf-8');
+    } catch {
+      return null;
+    }
+  }
+
+  async delete(key: string): Promise<void> {
+    await rm(this.resolveSafePath(key), { force: true });
+  }
+}
+
+/**
+ * Lightweight Google Cloud Storage JSON writer using Cloud Run's built-in
+ * Metadata Server OAuth2 token (zero heavy SDK dependencies).
+ */
+export class GcsSnapshotStore implements SnapshotStore {
+  private readonly bucket: string;
+
+  constructor(bucket: string) {
+    this.bucket = bucket;
+  }
+
+  private async getAccessToken(): Promise<string> {
+    const res = await fetch(
+      'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token',
+      { headers: { 'Metadata-Flavor': 'Google' } },
+    );
+    if (!res.ok) {
+      throw new Error(`Failed to fetch GCP metadata token (${res.status})`);
+    }
+    const body = (await res.json()) as { access_token: string };
+    return body.access_token;
+  }
+
+  async putJson(key: string, json: string): Promise<void> {
+    const token = await this.getAccessToken();
+    const objectName = `snapshots/${key.replace(/^\/+/, '')}`;
+    const url = `https://storage.googleapis.com/upload/storage/v1/b/${encodeURIComponent(this.bucket)}/o?uploadType=media&name=${encodeURIComponent(objectName)}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': SNAPSHOT_CACHE_CONTROL,
+      },
+      body: json,
+    });
+    if (!res.ok) {
+      const txt = await res.text().catch(() => '');
+      throw new Error(`GCS upload failed (${res.status}): ${txt}`);
+    }
+  }
+
+  async getJson(key: string): Promise<string | null> {
+    const objectName = `snapshots/${key.replace(/^\/+/, '')}`;
+    const url = `https://storage.googleapis.com/${encodeURIComponent(this.bucket)}/${objectName}`;
+    const res = await fetch(url);
+    if (res.status === 404) return null;
+    if (!res.ok) return null;
+    return res.text();
+  }
+
+  async delete(key: string): Promise<void> {
+    const token = await this.getAccessToken();
+    const objectName = `snapshots/${key.replace(/^\/+/, '')}`;
+    const url = `https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(this.bucket)}/o/${encodeURIComponent(objectName)}`;
+    await fetch(url, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  }
+}
+
+export function toPublicTournamentSummary(tour: TournamentDoc) {
+  return {
+    id: tour._id,
+    eventId: tour.eventId,
+    customName: tour.customName,
+    sfvCategory: tour.sfvCategory,
+    strengthLevels: tour.strengthLevels,
+    date: tour.date,
+    startTime: tour.startTime,
+    maxTeams: tour.maxTeams,
+    confirmedTeamsCount: tour.confirmedTeamsCount,
+    fieldCount: tour.fieldCount,
+    playersOnPitch: tour.playersOnPitch,
+    maxSquadSize: tour.maxSquadSize,
+    withReferee: tour.withReferee,
+    ...(tour.entryFeeChf !== undefined ? { entryFeeChf: tour.entryFeeChf } : {}),
+    playTimeMinutes: tour.playTimeMinutes,
+    pauseMinutes: tour.pauseMinutes,
+    showScoresPublicly: tour.showScoresPublicly,
+    schedulePublished: tour.schedulePublished,
+    registrationOpen: tour.registrationOpen,
+    registrationStatus: tour.registrationStatus,
+  };
+}
+
+function toPublicEventRegulations(regulations: EventDoc['regulations']) {
+  return {
+    shinGuardsMandatory: regulations.shinGuardsMandatory,
+    oneTeamPerPlayerInCategory: regulations.oneTeamPerPlayerInCategory,
+    maxCoachesOnBench: regulations.maxCoachesOnBench,
+    noSmokingInVenue: regulations.noSmokingInVenue,
+    noFoodInPlayingArea: regulations.noFoodInPlayingArea,
+    cancellationPolicyText: regulations.cancellationPolicyText,
+    liabilityDisclaimerText: regulations.liabilityDisclaimerText,
+    awardsPolicyText: regulations.awardsPolicyText,
+    ...(regulations.customNotes !== undefined
+      ? { customNotes: regulations.customNotes }
+      : {}),
+  };
+}
+
+function toPublicTournamentRules(rules: TournamentDoc['rules']) {
+  return {
+    presetId: rules.presetId,
+    offside: rules.offside,
+    backPassRule: rules.backPassRule,
+    sidelines: rules.sidelines,
+    substitutions: rules.substitutions,
+    goalkeeperDistribution: rules.goalkeeperDistribution,
+    goalScoringZone: rules.goalScoringZone,
+    slidingTackles: rules.slidingTackles,
+    freeKicks: rules.freeKicks,
+    restarts: rules.restarts,
+    ceilingHit: rules.ceilingHit,
+    ballType: rules.ballType,
+    penaltyKickersCount: rules.penaltyKickersCount,
+    forfeitScore: {
+      winner: rules.forfeitScore.winner,
+      loser: rules.forfeitScore.loser,
+    },
+    yellowCardMinutes: rules.yellowCardMinutes,
+    redCardSanction: rules.redCardSanction,
+    ...(rules.customNotes !== undefined ? { customNotes: rules.customNotes } : {}),
+  };
+}
+
+export function computeTournamentStandings(tour: TournamentDoc): {
+  groupStandings: GroupStandingResult[];
+  finalStandings: FinalRankingRow[];
+} {
+  const domainTeams: Team[] = tour.teams.map((t) => ({
+    id: t.id,
+    name: t.name,
+    clubName: t.clubName,
+    groupId: t.groupId,
+    players: [],
+  }));
+  const groupStandings = tour.groups.map((g) =>
+    calculateGroupStandings(g, domainTeams, tour.matches, tour.tiebreakers),
+  );
+  const pseudoTour = {
+    id: tour._id,
+    eventId: tour.eventId,
+    teams: domainTeams,
+    groups: tour.groups,
+    matches: tour.matches,
+    tiebreakers: tour.tiebreakers,
+    playingMode: tour.playingMode,
+  } as unknown as Tournament;
+  const resolvedMatches = resolveTournamentMatches(pseudoTour, groupStandings);
+  const finalStandings = calculateFinalRankings(
+    pseudoTour,
+    groupStandings,
+    resolvedMatches,
+  );
+  return { groupStandings, finalStandings };
+}
+
+export function buildPublicEventSnapshotPayload(
+  event: EventDoc,
+  tournaments: TournamentDoc[],
+) {
+  return {
+    generatedAt: new Date().toISOString(),
+    id: event._id,
+    name: event.name,
+    clubName: event.clubName,
+    regionalAssociation: event.regionalAssociation,
+    venue: event.venue,
+    ...(event.description ? { description: event.description } : {}),
+    contactEmail: event.contactEmail,
+    startDate: event.startDate,
+    endDate: event.endDate,
+    tournamentDays: event.tournamentDays,
+    ...(event.registrationOpensAt
+      ? { registrationOpensAt: event.registrationOpensAt }
+      : {}),
+    regulations: toPublicEventRegulations(event.regulations),
+    tournaments: tournaments.map((t) => ({
+      ...toPublicTournamentSummary(t),
+      rules: toPublicTournamentRules(t.rules),
+    })),
+  };
+}
+
+export function buildPublicTournamentSnapshotPayload(
+  event: EventDoc,
+  tour: TournamentDoc,
+) {
+  const showScores = tour.showScoresPublicly;
+  const toPublicSlot = (slot: SlotSource): SlotSource => {
+    switch (slot.type) {
+      case 'TEAM':
+        return { type: 'TEAM', teamId: slot.teamId };
+      case 'GROUP_RANK':
+        return { type: 'GROUP_RANK', groupId: slot.groupId, rank: slot.rank };
+      case 'BEST_GROUP_RANK':
+        return { type: 'BEST_GROUP_RANK', rank: slot.rank, order: slot.order };
+      case 'MATCH_WINNER':
+      case 'MATCH_LOSER':
+        return { type: slot.type, matchId: slot.matchId };
+    }
+  };
+  const publicGroups: Group[] = tour.groups.map((group) => ({
+    id: group.id,
+    name: group.name,
+    teamIds: group.teamIds,
+    ...(group.manualRankOrder !== undefined
+      ? { manualRankOrder: group.manualRankOrder }
+      : {}),
+  }));
+  const publicMatches: Match[] = tour.matches.map((match) => ({
+    id: match.id,
+    tournamentId: match.tournamentId,
+    stage: match.stage,
+    ...(match.stageLabelKey !== undefined
+      ? { stageLabelKey: match.stageLabelKey }
+      : {}),
+    ...(match.placementRank !== undefined
+      ? { placementRank: match.placementRank }
+      : {}),
+    ...(match.groupId !== undefined ? { groupId: match.groupId } : {}),
+    fieldNumber: match.fieldNumber,
+    kickoffTime: match.kickoffTime,
+    homeSlot: toPublicSlot(match.homeSlot),
+    awaySlot: toPublicSlot(match.awaySlot),
+    status: match.status,
+    ...(showScores && match.regularScore !== undefined
+      ? { regularScore: match.regularScore }
+      : {}),
+    ...(showScores && match.penaltyScore !== undefined
+      ? { penaltyScore: match.penaltyScore }
+      : {}),
+    ...(match.forfeitedSide !== undefined
+      ? { forfeitedSide: match.forfeitedSide }
+      : {}),
+  }));
+
+  const standings = showScores ? computeTournamentStandings(tour) : null;
+
+  return {
+    generatedAt: new Date().toISOString(),
+    event: {
+      id: event._id,
+      name: event.name,
+      clubName: event.clubName,
+      regionalAssociation: event.regionalAssociation,
+      venue: event.venue,
+    },
+    tournament: toPublicTournamentSummary(tour),
+    teams: tour.teams.map((t) => ({
+      id: t.id,
+      name: t.name,
+      clubName: t.clubName,
+      groupId: t.groupId,
+    })),
+    groups: publicGroups,
+    matches: publicMatches,
+    ...(standings
+      ? {
+          groupStandings: standings.groupStandings,
+          finalStandings: standings.finalStandings,
+        }
+      : {}),
+  };
+}
+
+export class PitcheetahSnapshotPublisher implements SnapshotPublisher {
+  private readonly db: ApiDatabase;
+  readonly store: SnapshotStore;
+
+  constructor(db: ApiDatabase, store: SnapshotStore) {
+    this.db = db;
+    this.store = store;
+  }
+
+  async publishDirectory(): Promise<void> {
+    const publishedEvents = await this.db.events.listPublished();
+    const items = await Promise.all(
+      publishedEvents.map(async (ev) => {
+        const tours = await this.db.tournaments.listByEventId(ev._id);
+        return {
+          id: ev._id,
+          name: ev.name,
+          clubName: ev.clubName,
+          regionalAssociation: ev.regionalAssociation,
+          venue: ev.venue,
+          startDate: ev.startDate,
+          endDate: ev.endDate,
+          tournamentDays: ev.tournamentDays,
+          ...(ev.registrationOpensAt
+            ? { registrationOpensAt: ev.registrationOpensAt }
+            : {}),
+          tournaments: tours.map(toPublicTournamentSummary),
+        };
+      }),
+    );
+
+    const payload = {
+      generatedAt: new Date().toISOString(),
+      items,
+    };
+    await this.store.putJson('directory.json', JSON.stringify(payload));
+  }
+
+  async publishEvent(eventId: string): Promise<void> {
+    const event = await this.db.events.findById(eventId);
+    if (!event || !event.published) {
+      await this.store.delete(`events/${eventId}.json`);
+      return;
+    }
+    const tours = await this.db.tournaments.listByEventId(event._id);
+    const payload = buildPublicEventSnapshotPayload(event, tours);
+    await this.store.putJson(
+      `events/${event._id}.json`,
+      JSON.stringify(payload),
+    );
+  }
+
+  async publishTournament(tournamentId: string): Promise<void> {
+    const tour = await this.db.tournaments.findById(tournamentId);
+    if (!tour || !tour.schedulePublished) return;
+    const event = await this.db.events.findById(tour.eventId);
+    if (!event || !event.published) return;
+    const payload = buildPublicTournamentSnapshotPayload(event, tour);
+    await this.store.putJson(
+      `tournaments/${tour._id}.json`,
+      JSON.stringify(payload),
+    );
+  }
+
+  async removeEvent(eventId: string): Promise<void> {
+    const tours = await this.db.tournaments.listByEventId(eventId);
+    await Promise.all([
+      this.store.delete(`events/${eventId}.json`),
+      ...tours.map((t) => this.store.delete(`tournaments/${t._id}.json`)),
+    ]);
+  }
+
+  async removeTournament(tournamentId: string): Promise<void> {
+    await this.store.delete(`tournaments/${tournamentId}.json`);
+  }
+}
+
+/**
+ * Serves static snapshot files from local/memory SnapshotStore during dev & test
+ * with identical Cache-Control & ETag headers as GCS.
+ */
+export async function registerSnapshotServeRoutes(
+  app: FastifyInstance,
+  store: SnapshotStore,
+): Promise<void> {
+  const sendSnapshot = async (
+    key: string,
+    ifNoneMatch: string | undefined,
+    reply: import('fastify').FastifyReply,
+  ) => {
+    const raw = await store.getJson(key);
+    if (!raw) {
+      return reply.code(404).send({
+        error: { code: 'NOT_FOUND', message: 'Snapshot nicht gefunden.' },
+      });
+    }
+    const etag = `"${createHash('sha1').update(raw).digest('hex')}"`;
+    reply.header('Cache-Control', SNAPSHOT_CACHE_CONTROL);
+    reply.header('ETag', etag);
+    if (ifNoneMatch === etag) {
+      return reply.code(304).send();
+    }
+    reply.type('application/json; charset=utf-8');
+    return reply.code(200).send(raw);
+  };
+
+  app.get('/snapshots/directory.json', async (request, reply) =>
+    sendSnapshot('directory.json', request.headers['if-none-match'], reply),
+  );
+
+  app.get<{ Params: { eventId: string } }>(
+    '/snapshots/events/:eventId.json',
+    async (request, reply) =>
+      sendSnapshot(
+        `events/${request.params.eventId}.json`,
+        request.headers['if-none-match'],
+        reply,
+      ),
+  );
+
+  app.get<{ Params: { tournamentId: string } }>(
+    '/snapshots/tournaments/:tournamentId.json',
+    async (request, reply) =>
+      sendSnapshot(
+        `tournaments/${request.params.tournamentId}.json`,
+        request.headers['if-none-match'],
+        reply,
+      ),
+  );
+}

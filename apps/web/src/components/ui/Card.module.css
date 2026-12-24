@@ -1,0 +1,56 @@
+.card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-top: 2px solid var(--color-ink);
+  border-radius: var(--radius-lg);
+  overflow: visible;
+}
+
+.toneSubtle {
+  background-color: var(--color-surface-subtle);
+  border-top-color: var(--color-border);
+}
+
+.toneHighlight {
+  background-color: var(--color-primary-soft);
+  border-color: var(--color-primary-border);
+  border-top: 3px solid var(--color-primary);
+}
+
+.toneLive {
+  border-color: var(--color-live-border);
+  border-top: 3px solid var(--color-live);
+}
+
+.interactive {
+  transition: border-color 120ms ease, transform 120ms ease, box-shadow 120ms ease;
+}
+
+.interactive:hover {
+  border-color: var(--color-ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.header {
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+  background-color: var(--color-surface-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.body {
+  padding: var(--space-5);
+}
+
+.bodyCompact {
+  padding: var(--space-3) var(--space-4);
+}
+
+.footer {
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--color-border);
+  background-color: var(--color-surface-subtle);
+}

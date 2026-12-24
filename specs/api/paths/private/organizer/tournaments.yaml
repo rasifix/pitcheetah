@@ -1,0 +1,281 @@
+# OpenAPI path items: private/organizer/tournaments
+# Shared component references resolve through ../../../openapi.yaml.
+paths:
+  /api/organizer/tournaments/{tournamentId}:
+    parameters:
+      - name: tournamentId
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      tags: [Organizer Tournaments]
+      summary: Update Tournament configuration, Day Planner slot, visibility, or rules (UC-03, UC-04)
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../../../openapi.yaml#/components/schemas/UpdateTournamentInput' }
+      responses:
+        '200':
+          description: Tournament updated (republishes snapshots if Event published)
+          content:
+            application/json:
+              schema: { $ref: '../../../openapi.yaml#/components/schemas/OrganizerTournament' }
+        '409': { $ref: '../../../openapi.yaml#/components/responses/ConflictError' }
+    delete:
+      tags: [Organizer Tournaments]
+      summary: Delete an unpublished draft Tournament (requires 0 registrations)
+      security: [{ sessionCookie: [] }]
+      responses:
+        '204': { description: Deleted }
+        '409': { $ref: '../../../openapi.yaml#/components/responses/ConflictError' }
+
+  /api/organizer/tournaments/{tournamentId}/registrations:
+    parameters:
+      - name: tournamentId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Organizer Tournaments]
+      summary: List all registrations & private player lists for a Tournament (UI-17, UI-18)
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Registrations collection (including private player lists)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '../../../openapi.yaml#/components/schemas/TeamRegistration' }
+    post:
+      tags: [Organizer Tournaments]
+      summary: Manually create a team registration (UC-09, UI-17)
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [clubName, status]
+              properties:
+                clubName: { type: string, minLength: 1, maxLength: 120 }
+                teamSuffix: { type: string, maxLength: 40 }
+                trainerName: { type: string, maxLength: 120 }
+                trainerEmail: { type: string, format: email }
+                trainerPhone: { type: string, maxLength: 40 }
+                status: { type: string, enum: [PENDING, CONFIRMED, PAID, WAITLISTED] }
+      responses:
+        '201':
+          description: Registration created (auto-waitlisted if tournament full)
+          headers:
+            Location:
+              schema: { type: string, example: '/api/organizer/registrations/reg_123' }
+          content:
+            application/json:
+              schema: { $ref: '../../../openapi.yaml#/components/schemas/TeamRegistration' }
+
+  /api/organizer/registrations/{registrationId}:
+    parameters:
+      - name: registrationId
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      tags: [Organizer Tournaments]
+      summary: Update registration status (incl. NO_SHOW forfeit UC-20) or Team Responsible Coach (UC-10)
+      description: Enforces strict capacity (CONFIRMED+PAID <= maxTeams) and state-machine invariants. Transitioning a confirmed/paid team to NO_SHOW automatically applies the Turnierreglement forfeit score to its scheduled/live matches and refreshes snapshots.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { $ref: '../../../openapi.yaml#/components/schemas/TeamRegistrationStatus' }
+                trainerName: { type: string, minLength: 2, maxLength: 120 }
+                trainerEmail: { type: string, format: email }
+                trainerPhone: { type: string, minLength: 5, maxLength: 40 }
+      responses:
+        '200':
+          description: Registration updated, Brevo notification sent if status changed, snapshots updated
+          content:
+            application/json:
+              schema: { $ref: '../../../openapi.yaml#/components/schemas/TeamRegistration' }
+        '409': { $ref: '../../../openapi.yaml#/components/responses/ConflictError' }
+
+  /api/organizer/registrations/{registrationId}/players:
+    parameters:
+      - name: registrationId
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      tags: [Organizer Tournaments]
+      summary: Replace private player list as Organizer (UC-12, incl. matchday corrections)
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  items: { $ref: '../../../openapi.yaml#/components/schemas/PrivatePlayer' }
+      responses:
+        '200':
+          description: Player list updated
+          content:
+            application/json:
+              schema: { $ref: '../../../openapi.yaml#/components/schemas/TeamRegistration' }
+
+  /api/organizer/tournaments/{tournamentId}/schedule:
+    parameters:
+      - name: tournamentId
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      tags: [Organizer Tournaments]
+      summary: Create or regenerate balanced groups & draft match schedule (UC-13)
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Draft groups & matches generated
+          content:
+            application/json:
+              schema: { $ref: '../../../openapi.yaml#/components/schemas/OrganizerTournament' }
+        '409': { $ref: '../../../openapi.yaml#/components/responses/ConflictError' }
+
+  /api/organizer/tournaments/{tournamentId}/schedule/publication:
+    parameters:
+      - name: tournamentId
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      tags: [Organizer Tournaments]
+      summary: Publish Tournament schedule & trigger public GCS snapshots (UC-15)
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Schedule published & snapshots written
+          content:
+            application/json:
+              schema: { $ref: '../../../openapi.yaml#/components/schemas/OrganizerTournament' }
+
+  /api/organizer/tournaments/{tournamentId}/groups:
+    parameters:
+      - name: tournamentId
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      tags: [Organizer Tournaments]
+      summary: Replace Drag & Drop group assignments / swaps / reorders before kickoff (UC-14)
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [id, name, teamIds]
+                    properties:
+                      id: { type: string }
+                      name: { type: string }
+                      teamIds:
+                        type: array
+                        items: { type: string }
+      responses:
+        '200':
+          description: Groups updated & group matchups regenerated
+          content:
+            application/json:
+              schema: { $ref: '../../../openapi.yaml#/components/schemas/OrganizerTournament' }
+        '409': { $ref: '../../../openapi.yaml#/components/responses/ConflictError' }
+
+  /api/organizer/tournaments/{tournamentId}/groups/{groupId}:
+    parameters:
+      - name: tournamentId
+        in: path
+        required: true
+        schema: { type: string }
+      - name: groupId
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      tags: [Organizer Tournaments]
+      summary: Update group manualRankOrder to resolve unbreakable tie (UC-19)
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [manualRankOrder]
+              properties:
+                manualRankOrder:
+                  type: array
+                  minItems: 2
+                  items: { type: string }
+      responses:
+        '200':
+          description: Manual rank order saved & public snapshot updated
+          content:
+            application/json:
+              schema: { $ref: '../../../openapi.yaml#/components/schemas/OrganizerTournament' }
+
+  /api/organizer/tournaments/{tournamentId}/matches/{matchId}:
+    parameters:
+      - name: tournamentId
+        in: path
+        required: true
+        schema: { type: string }
+      - name: matchId
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      tags: [Organizer Tournaments]
+      summary: Organizer match update across any round (incl. post-round corrections & single-match forfeit) (UI-20, UC-20)
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { $ref: '../../../openapi.yaml#/components/schemas/MatchStatus' }
+                regularScore: { $ref: '../../../openapi.yaml#/components/schemas/ScorePair' }
+                penaltyScore: { $ref: '../../../openapi.yaml#/components/schemas/ScorePair' }
+                forfeitedSide: { type: string, enum: [HOME, AWAY] }
+      responses:
+        '200':
+          description: Match updated & public snapshot published
+          content:
+            application/json:
+              schema: { $ref: '../../../openapi.yaml#/components/schemas/OrganizerTournament' }
+
+  # ===========================================================================
+  # PHASE 3 — MATCHDAY DESK (SCOREKEEPER & READ-ONLY SPEAKER)
+  # ===========================================================================

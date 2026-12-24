@@ -1,0 +1,134 @@
+import { failedRead, QueryFailure } from '../features/query-feedback';
+import {
+  Link,
+  useLocation,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
+import { isRegistrationWindowOpen } from '@pitcheetah/shared/domain/sfv';
+import { useCurrentUser, useEventSnapshot } from '../api/queries';
+import { useI18n } from '../i18n/I18nContext';
+import {
+  Alert,
+  Button,
+  Card,
+  CardBody,
+  Container,
+  EmptyState,
+  Inline,
+  PageHeader,
+  Stack,
+  Text,
+} from '../components/ui';
+import { RegistrationForm } from '../features/team-registration/RegistrationForm';
+
+function formatDateTimeDisplay(iso?: string): string {
+  if (!iso) return '';
+  return iso.replace('T', ' ').slice(0, 16);
+}
+
+export function TeamRegistrationPage() {
+  const { eventId } = useParams<{ eventId: string }>();
+  const [searchParams] = useSearchParams();
+  const location = useLocation();
+  const { t, s2 } = useI18n();
+
+  const eventQuery = useEventSnapshot(eventId);
+  const session = useCurrentUser();
+  const { data: user, isLoading: userLoading } = session;
+  const verified = Boolean(user?.emailVerified);
+  const event = eventQuery.data;
+  const openTournaments = event
+    ? event.tournaments.filter((tour) => tour.registrationOpen)
+    : [];
+
+  const requested = searchParams.get('tournament');
+  const preselectedId =
+    openTournaments.find((tour) => tour.id === requested)?.id ??
+    openTournaments[0]?.id ??
+    '';
+  if (eventQuery.isLoading || userLoading) {
+    return (
+      <Container size="md">
+        <Text tone="muted">{s2.trainerPortal.loadingRegistration}</Text>
+      </Container>
+    );
+  }
+
+  if (failedRead(session)) return <QueryFailure query={session} />;
+  if (failedRead(eventQuery, [404])) return <QueryFailure query={eventQuery} />;
+
+  if (!event) {
+    return (
+      <Container size="md">
+        <PageHeader
+          backTo="/"
+          backLabel={t.common.backToDirectory}
+          title={s2.organizer.missingEvent}
+        />
+        <EmptyState title={s2.organizer.missingEvent} />
+      </Container>
+    );
+  }
+
+  const windowOpen = isRegistrationWindowOpen({
+    published: true,
+    registrationOpensAt: event.registrationOpensAt,
+  });
+  const redirectTarget = encodeURIComponent(
+    `${location.pathname}${location.search}`,
+  );
+
+  return (
+    <Container size="md">
+      <Stack gap={6}>
+        <PageHeader
+          backTo={`/events/${event.id}`}
+          backLabel={t.common.backToEvent}
+          eyebrow={s2.registration.eyebrow}
+          title={event.name}
+          subtitle={s2.registration.subtitle}
+        />
+
+        {!user ? (
+          <Card>
+            <CardBody>
+              <Stack gap={4}>
+                <Alert tone="info" title={s2.registration.accountRequired}>
+                  {s2.registration.accountHint}
+                </Alert>
+                <Inline gap={3}>
+                  <Link to={`/login?redirect=${redirectTarget}`}>
+                    <Button variant="primary">
+                      {s2.registration.signInOrCreate}
+                    </Button>
+                  </Link>
+                  <Link to={`/events/${event.id}`}>
+                    <Button variant="secondary">{t.common.backToEvent}</Button>
+                  </Link>
+                </Inline>
+              </Stack>
+            </CardBody>
+          </Card>
+        ) : !verified ? (
+          <Alert tone="warning" title={s2.registration.verifyTitle}>
+            {s2.registration.verifyHint.replace('{email}', user.email)}
+          </Alert>
+        ) : !windowOpen ? (
+          <Alert tone="warning">
+            {s2.registration.lockedNotice}{' '}
+            <strong>{formatDateTimeDisplay(event.registrationOpensAt)}</strong>.
+          </Alert>
+        ) : (
+          <RegistrationForm
+            key={JSON.stringify([event.id, user.id])}
+            event={event}
+            user={user}
+            openTournaments={openTournaments}
+            preselectedId={preselectedId}
+          />
+        )}
+      </Stack>
+    </Container>
+  );
+}

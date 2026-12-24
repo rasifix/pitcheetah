@@ -1,0 +1,123 @@
+/* ==========================================================================
+   DateColumn — Swiss Matchday Programme Vertical Date Stamp (Year / Day / Month)
+   ========================================================================== */
+
+.column {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  width: 58px;
+  min-width: 58px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-subtle);
+  color: var(--color-ink);
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.year {
+  display: block;
+  width: 100%;
+  padding: 2px var(--space-1);
+  background: var(--color-ink);
+  color: var(--color-ink-inverse);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  font-weight: var(--weight-bold);
+  line-height: 1.25;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 5px var(--space-1) 6px;
+  gap: 1px;
+}
+
+.day {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.month {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: var(--weight-bold);
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.toneLive {
+  background: var(--color-live);
+  border-color: var(--color-live);
+  color: var(--color-ink-inverse);
+}
+
+.toneLive .year {
+  background: rgba(0, 0, 0, 0.24);
+  color: var(--color-ink-inverse);
+}
+
+.toneLive .month {
+  color: var(--color-ink-inverse);
+  opacity: 0.92;
+}
+
+.toneMuted {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
+}
+
+.toneMuted .year {
+  background: var(--color-text-muted);
+  color: var(--color-ink-inverse);
+}
+
+.toneMuted .month {
+  color: var(--color-text-subtle);
+}
+
+.toneDanger {
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.toneDanger .year {
+  background: var(--color-danger);
+  color: var(--color-ink-inverse);
+}
+
+.toneDanger .month {
+  color: var(--color-danger);
+}
+
+@media (max-width: 600px) {
+  .column {
+    width: 50px;
+    min-width: 50px;
+  }
+
+  .year {
+    font-size: 0.5625rem;
+  }
+
+  .day {
+    font-size: 1.3rem;
+  }
+}

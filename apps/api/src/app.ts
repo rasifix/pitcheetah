@@ -1,0 +1,151 @@
+import Fastify from 'fastify';
+import type { FastifyInstance } from 'fastify';
+import cookie from '@fastify/cookie';
+import helmet from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
+import type { AppConfig } from './config.js';
+import type { ApiDatabase } from './db/types.js';
+import { ApiError } from './lib/errors.js';
+import { CSRF_HEADER_NAME, CSRF_HEADER_VALUE } from './lib/security.js';
+import { registerDeskRoutes } from './routes/desk.js';
+import { registerAccountDeletionRoutes } from './routes/accountDeletion.js';
+import { registerIdentityRoutes } from './routes/identity.js';
+import { registerInternalRoutes } from './routes/internal.js';
+import { registerOrganizerRoutes } from './routes/organizer.js';
+import { registerPlatformAdminRoutes } from './routes/platformAdmin.js';
+import { registerTrainerRoutes } from './routes/trainer.js';
+import type { SnapshotPublisher } from './services/domainSync.js';
+import type { EmailService } from './services/email.js';
+import {
+  HibpPasswordBreachChecker,
+  NoopPasswordBreachChecker,
+} from './services/hibp.js';
+import type { PasswordBreachChecker } from './services/hibp.js';
+import {
+  MemorySnapshotStore,
+  PitcheetahSnapshotPublisher,
+  registerSnapshotServeRoutes,
+} from './services/snapshots.js';
+import type { SnapshotStore } from './services/snapshots.js';
+
+export interface BuildAppOptions {
+  config: AppConfig;
+  db: ApiDatabase;
+  emailService: EmailService;
+  snapshots?: SnapshotPublisher;
+  snapshotStore?: SnapshotStore;
+  passwordBreachChecker?: PasswordBreachChecker;
+  serveLocalSnapshots?: boolean;
+  logger?: boolean;
+}
+
+const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+export async function buildApp(
+  opts: BuildAppOptions,
+): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: opts.logger ?? opts.config.NODE_ENV !== 'test',
+    trustProxy: true,
+  });
+
+  await app.register(helmet, {
+    contentSecurityPolicy: false,
+  });
+
+  await app.register(cookie);
+
+  if (opts.config.NODE_ENV !== 'test') {
+    await app.register(rateLimit, {
+      max: opts.config.RATE_LIMIT_MAX,
+      timeWindow: '1 minute',
+      errorResponseBuilder: () => ({
+        error: {
+          code: 'RATE_LIMITED',
+          message: 'Zu viele Anfragen. Bitte versuche es in Kürze erneut.',
+        },
+      }),
+    });
+  }
+
+  // Enforce private, non-cacheable API responses (Firebase Hosting requirement);
+  // static /snapshots/* responses manage their own public Cache-Control headers.
+  app.addHook('onSend', async (request, reply, payload) => {
+    if (request.url.startsWith('/api/')) {
+      reply.header('Cache-Control', 'private, no-store');
+    }
+    return payload;
+  });
+
+  // CSRF guard on mutating cookie-based API routes (exempts OIDC internal jobs)
+  app.addHook('preHandler', async (request) => {
+    if (!MUTATING_METHODS.has(request.method)) return;
+    if (request.url.startsWith('/api/internal/')) return;
+    const headerVal = request.headers[CSRF_HEADER_NAME];
+    if (headerVal !== CSRF_HEADER_VALUE) {
+      throw new ApiError(
+        403,
+        'FORBIDDEN',
+        `Fehlender oder ungültiger Header ${CSRF_HEADER_NAME}: ${CSRF_HEADER_VALUE}.`,
+      );
+    }
+  });
+
+  // Uniform API error envelope
+  app.setErrorHandler((err, _request, reply) => {
+    if (err instanceof ApiError) {
+      return reply.code(err.statusCode).send(err.toEnvelope());
+    }
+    const statusCode =
+      typeof (err as { statusCode?: unknown }).statusCode === 'number'
+        ? (err as { statusCode: number }).statusCode
+        : 500;
+    if (statusCode >= 500) {
+      app.log.error(err);
+    }
+    return reply.code(statusCode).send({
+      error: {
+        code: statusCode === 429 ? 'RATE_LIMITED' : 'INTERNAL_ERROR',
+        message:
+          statusCode >= 500
+            ? 'Interner Serverfehler.'
+            : err instanceof Error
+              ? err.message
+              : 'Anfrage fehlgeschlagen.',
+      },
+    });
+  });
+
+  const snapshotStore = opts.snapshotStore ?? new MemorySnapshotStore();
+  const snapshots =
+    opts.snapshots ?? new PitcheetahSnapshotPublisher(opts.db, snapshotStore);
+  const passwordBreachChecker =
+    opts.passwordBreachChecker ??
+    (opts.config.NODE_ENV === 'test'
+      ? new NoopPasswordBreachChecker()
+      : new HibpPasswordBreachChecker({
+          onError: (err) => app.log.warn({ err }, 'HIBP breach check skipped'),
+        }));
+
+  const deps = {
+    config: opts.config,
+    db: opts.db,
+    emailService: opts.emailService,
+    snapshots,
+    passwordBreachChecker,
+  };
+
+  await registerIdentityRoutes(app, deps);
+  await registerAccountDeletionRoutes(app, deps);
+  await registerPlatformAdminRoutes(app, deps);
+  await registerTrainerRoutes(app, deps);
+  await registerOrganizerRoutes(app, deps);
+  await registerDeskRoutes(app, deps);
+  await registerInternalRoutes(app, deps);
+
+  if (opts.serveLocalSnapshots ?? opts.config.SNAPSHOT_STORAGE !== 'gcs') {
+    await registerSnapshotServeRoutes(app, snapshotStore);
+  }
+
+  return app;
+}

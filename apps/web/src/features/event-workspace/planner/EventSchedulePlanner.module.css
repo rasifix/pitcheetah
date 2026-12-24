@@ -1,0 +1,371 @@
+/* ==========================================================================
+   EventSchedulePlanner — Swiss Matchday Programme Day-Slot Timeline
+   Proportional tournament blocks with drag-and-drop scheduling & inline edit.
+   ========================================================================== */
+
+.workspace {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --- Unscheduled Tray --- */
+.tray {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+.trayDropActive {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.trayHeader {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.trayBody {
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.unscheduledCard {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-left: 4px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+  cursor: grab;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    background-color 120ms ease;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.unscheduledCard:hover {
+  box-shadow: var(--shadow-sm);
+  background: var(--color-bg);
+}
+
+.unscheduledCard:active {
+  cursor: grabbing;
+}
+
+.unscheduledCardWarning {
+  border-left-color: var(--color-warning);
+}
+
+.durationBarTrack {
+  width: 100%;
+  height: 5px;
+  background: var(--color-surface-subtle);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.durationBarFill {
+  height: 100%;
+  background: var(--color-primary);
+}
+
+.durationBarFillWarning {
+  background: var(--color-warning);
+}
+
+/* --- Timeline Grid --- */
+.timelineScroll {
+  overflow-x: auto;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.timelineGrid {
+  display: grid;
+  min-width: 100%;
+}
+
+.rulerColumn {
+  border-right: 1px solid var(--color-border);
+  background: var(--color-surface-subtle);
+}
+
+.rulerHeader {
+  height: 68px;
+  border-bottom: 1px solid var(--color-border-strong);
+  padding: var(--space-2);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.rulerTrack {
+  position: relative;
+}
+
+.rulerTick {
+  position: absolute;
+  left: 0;
+  right: 0;
+  padding-right: var(--space-2);
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  transform: translateY(-50%);
+  user-select: none;
+}
+
+/* --- Day Column --- */
+.dayColumn {
+  border-right: 1px solid var(--color-border);
+  min-width: 220px;
+}
+
+.dayColumn:last-child {
+  border-right: none;
+}
+
+.dayHeader {
+  height: 68px;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border-strong);
+  background: var(--color-surface-subtle);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+
+.dayHeaderIssue {
+  background: var(--color-danger-soft);
+}
+
+.dayTrack {
+  position: relative;
+  background: var(--color-surface);
+  transition: background-color 120ms ease;
+}
+
+.dayTrackDragOver {
+  background: var(--color-primary-soft);
+}
+
+.hourLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--color-border);
+  pointer-events: none;
+}
+
+.halfHourLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed var(--color-surface-hover);
+  pointer-events: none;
+}
+
+.dayCutoffLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 2px solid var(--color-danger);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.overflowZone {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--color-danger-soft),
+    var(--color-danger-soft) 6px,
+    transparent 6px,
+    transparent 12px
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* --- Drop Ghost Preview --- */
+.dropGhost {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  border: 2px dashed var(--color-primary);
+  background: rgba(11, 79, 50, 0.12);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-2);
+  pointer-events: none;
+  z-index: 5;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.dropGhostInvalid {
+  border-color: var(--color-danger);
+  background: rgba(185, 28, 28, 0.14);
+}
+
+/* --- Placed Proportional Tournament Block --- */
+.placedBlock {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-left: 5px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-2);
+  box-shadow: var(--shadow-sm);
+  z-index: 3;
+  cursor: grab;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-1);
+  transition:
+    box-shadow 120ms ease,
+    opacity 120ms ease;
+}
+
+.placedBlock:hover {
+  z-index: 6;
+  box-shadow: var(--shadow-md);
+}
+
+.placedBlock:active {
+  cursor: grabbing;
+}
+
+.placedBlockDragging {
+  opacity: 0.45;
+}
+
+.placedBlockWarning {
+  border-left-color: var(--color-warning);
+  background: var(--color-warning-soft);
+}
+
+.placedBlockIssue {
+  border-left-color: var(--color-danger);
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
+  z-index: 4;
+}
+
+.placedBlockLocked {
+  cursor: default;
+  border-left-color: var(--color-text-subtle);
+  background: var(--color-surface-subtle);
+}
+
+.blockTopRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+
+.blockTime {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.blockTitle {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--color-ink);
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.blockMeta {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.blockActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+
+.miniBtn {
+  appearance: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: var(--weight-semibold);
+  padding: 2px 6px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.miniBtn:hover {
+  background: var(--color-ink);
+  color: var(--color-ink-inverse);
+}
+
+.miniBtnDanger:hover {
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+  color: var(--color-ink-inverse);
+}
+
+.quickPlaceRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.daysEditorSection {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}

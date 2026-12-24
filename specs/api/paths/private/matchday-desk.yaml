@@ -1,0 +1,167 @@
+# OpenAPI path items: private/matchday-desk
+# Shared component references resolve through ../../openapi.yaml.
+paths:
+  /api/desk-sessions:
+    post:
+      tags: [Matchday Desk]
+      summary: Create an Event-scoped Shared Desk session (UC-16, UI-10)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [eventCode, password]
+              properties:
+                eventCode: { type: string, minLength: 2, maxLength: 32 }
+                password: { type: string, minLength: 4, maxLength: 64 }
+      responses:
+        '201':
+          description: Desk session created (sets scoped Desk __session cookie)
+          headers:
+            Location:
+              schema: { type: string, example: '/api/desk-sessions/current' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [eventId, eventName]
+                properties:
+                  eventId: { type: string }
+                  eventName: { type: string }
+        '401': { $ref: '../../openapi.yaml#/components/responses/UnauthorizedError' }
+
+  /api/desk-sessions/current:
+    delete:
+      tags: [Matchday Desk]
+      summary: Delete the current Shared Desk session
+      responses:
+        '204': { description: Desk session cleared }
+
+  /api/desk/event:
+    get:
+      tags: [Matchday Desk]
+      summary: Retrieve the authenticated Desk Event Hub & published tournaments (UI-10)
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Desk Event Hub
+          content:
+            application/json:
+              schema: { $ref: '../../openapi.yaml#/components/schemas/PublicEventSnapshot' }
+
+  /api/desk/tournaments/{tournamentId}:
+    parameters:
+      - name: tournamentId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Matchday Desk]
+      summary: Retrieve live Tournament state for Scorekeeper / Speaker (always includes scores, zero DOBs)
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Live desk tournament view
+          content:
+            application/json:
+              schema: { $ref: '../../openapi.yaml#/components/schemas/DeskTournamentView' }
+
+  /api/desk/tournaments/{tournamentId}/rounds/{roundIndex}:
+    parameters:
+      - name: tournamentId
+        in: path
+        required: true
+        schema: { type: string }
+      - name: roundIndex
+        in: path
+        required: true
+        schema: { type: integer, minimum: 0 }
+    patch:
+      tags: [Matchday Desk]
+      summary: Transition the active Round status (LIVE to kick off all matches; COMPLETED to advance cursor) (UC-17)
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [LIVE, COMPLETED] }
+      responses:
+        '200':
+          description: Round transitioned & public snapshot published
+          content:
+            application/json:
+              schema: { $ref: '../../openapi.yaml#/components/schemas/DeskTournamentView' }
+        '409': { $ref: '../../openapi.yaml#/components/responses/ConflictError' }
+
+  /api/desk/tournaments/{tournamentId}/matches/{matchId}:
+    parameters:
+      - name: tournamentId
+        in: path
+        required: true
+        schema: { type: string }
+      - name: matchId
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      tags: [Matchday Desk]
+      summary: Scorekeeper updates match score, penalty shootout, or status (UC-17, UC-18; strictly round-locked)
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { type: string, enum: [LIVE, FINISHED] }
+                regularScore: { $ref: '../../openapi.yaml#/components/schemas/ScorePair' }
+                penaltyScore: { $ref: '../../openapi.yaml#/components/schemas/ScorePair' }
+      responses:
+        '200':
+          description: Match updated & public snapshot published
+          content:
+            application/json:
+              schema: { $ref: '../../openapi.yaml#/components/schemas/DeskTournamentView' }
+        '409': { $ref: '../../openapi.yaml#/components/responses/ConflictError' }
+
+  /api/desk/tournaments/{tournamentId}/rosters:
+    parameters:
+      - name: tournamentId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Matchday Desk]
+      summary: Read-only Speaker team rosters (UC-21 — jersey # & names ONLY, never DOB)
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Speaker rosters (empty items if playerListRequired is false)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [playerListRequired, items]
+                properties:
+                  playerListRequired: { type: boolean }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [teamId, teamName, players]
+                      properties:
+                        teamId: { type: string }
+                        teamName: { type: string }
+                        players:
+                          type: array
+                          items: { $ref: '../../openapi.yaml#/components/schemas/SpeakerPlayer' }
+
+  # ===========================================================================
+  # PHASE 3 — PUBLIC STATIC SNAPSHOTS (SERVED DIRECTLY FROM GCS)
+  # ===========================================================================

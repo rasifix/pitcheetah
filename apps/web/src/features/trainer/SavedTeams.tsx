@@ -1,0 +1,162 @@
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import { ALL_SFV_CATEGORIES } from '@pitcheetah/shared/domain/sfv';
+import type { SfvCategory } from '@pitcheetah/shared/domain/types';
+import { useCreateTrainerTeam } from '../../api/queries';
+import { useI18n } from '../../i18n/I18nContext';
+import {
+  Accordion,
+  Alert,
+  Button,
+  EmptyState,
+  Inline,
+  Input,
+  Modal,
+  Select,
+  Stack,
+  Text,
+} from '../../components/ui';
+import type { TrainerTeam, AuthUserDto } from '../../api/types';
+import { MasterSquadEditor } from './MasterSquadEditor';
+
+export function SavedTeams({
+  user,
+  trainerTeams,
+  active,
+}: {
+  user: AuthUserDto;
+  trainerTeams: TrainerTeam[];
+  active: boolean;
+}) {
+  const { t, ta } = useI18n();
+  const createTeam = useCreateTrainerTeam();
+  const [expandedTeamId, setExpandedTeamId] = useState<string | null>(null);
+
+  // Create team modal state
+  const [newTeamOpen, setNewTeamOpen] = useState(false);
+  const [newClubName, setNewClubName] = useState('');
+  const [newTeamSuffix, setNewTeamSuffix] = useState('');
+  const [newTeamCategory, setNewTeamCategory] = useState<SfvCategory | ''>('');
+  const handleOpenNewTeam = () => {
+    createTeam.reset();
+    setNewClubName(user?.defaultClubName ?? '');
+    setNewTeamSuffix('');
+    setNewTeamCategory('');
+    setNewTeamOpen(true);
+  };
+
+  const handleCreateTeam = (e: FormEvent) => {
+    e.preventDefault();
+    if (createTeam.isPending || !newClubName.trim() || !newTeamCategory) return;
+    createTeam.mutate({
+      clubName: newClubName.trim(),
+      teamSuffix: newTeamSuffix.trim() || undefined,
+      sfvCategory: newTeamCategory,
+    }, { onSuccess: (created) => {
+      setExpandedTeamId(created.id);
+      setNewTeamOpen(false);
+    } });
+  };
+
+  if (!active) return null;
+  return (
+    <>
+      <Stack gap={4}>
+        <Inline justify="between" wrap gap={3}>
+          <Text as="h2" size="lg" weight="bold">
+            {ta.myTeamsHeading}
+          </Text>
+          <Button variant="primary" size="sm" onClick={handleOpenNewTeam}>
+            {ta.addTeamBtn}
+          </Button>
+        </Inline>
+
+        {trainerTeams.length === 0 ? (
+          <EmptyState
+            title={ta.noTeamsTitle}
+            description={ta.noTeamsDesc}
+            action={
+              <Button variant="primary" onClick={handleOpenNewTeam}>
+                {ta.addTeamBtn}
+              </Button>
+            }
+          />
+        ) : (
+          <Accordion>
+            {trainerTeams.map((tm) => (
+              <MasterSquadEditor
+                key={tm.id}
+                tm={tm}
+                isOpen={expandedTeamId === tm.id}
+                setExpandedTeamId={setExpandedTeamId}
+              />
+            ))}
+          </Accordion>
+        )}
+      </Stack>
+      <Modal busy={createTeam.isPending}
+        open={newTeamOpen}
+        title={ta.createTeamTitle}
+        closeLabel={t.common.close}
+        onClose={() => setNewTeamOpen(false)}
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={createTeam.isPending}
+              onClick={() => setNewTeamOpen(false)}
+            >
+              {t.common.close}
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              loading={createTeam.isPending} disabled={!newClubName.trim() || !newTeamCategory}
+              onClick={(e) => {
+                e.preventDefault();
+                void handleCreateTeam(e);
+              }}
+            >
+              {ta.saveTeamBtn}
+            </Button>
+          </>
+        }
+      >
+        <form onSubmit={handleCreateTeam}>
+          {createTeam.error && <Alert tone="danger">{createTeam.error.message}</Alert>}
+          <Stack gap={3}>
+            <Input
+              label={ta.clubLabel}
+              value={newClubName}
+              onChange={(e) => setNewClubName(e.target.value)}
+              placeholder="FC Belp"
+              required
+            />
+            <Input
+              label={ta.teamSuffixLabel}
+              value={newTeamSuffix}
+              onChange={(e) => setNewTeamSuffix(e.target.value)}
+              placeholder={ta.teamSuffixPlaceholder}
+            />
+            <Select
+              label={ta.categoryLabel}
+              value={newTeamCategory}
+              onChange={(e) =>
+                setNewTeamCategory(e.target.value as SfvCategory | '')
+              }
+              required
+            >
+              <option value="">{ta.categoryPlaceholder}</option>
+              {ALL_SFV_CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>
+                  {t.categories[cat]}
+                </option>
+              ))}
+            </Select>
+          </Stack>
+        </form>
+      </Modal>
+    </>
+  );
+}

@@ -1,0 +1,657 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { FastifyInstance } from 'fastify';
+import { RULE_PRESETS } from '@pitcheetah/shared';
+import { buildApp } from '../app.js';
+import { loadConfig } from '../config.js';
+import { InMemoryDatabase } from '../db/memory.js';
+import type { EventDoc, TournamentDoc } from '../db/types.js';
+import {
+  CSRF_HEADER_NAME,
+  CSRF_HEADER_VALUE,
+  SESSION_COOKIE_NAME,
+} from '../lib/security.js';
+import { MemoryEmailService } from '../services/email.js';
+import {
+  MemorySnapshotStore,
+  SNAPSHOT_CACHE_CONTROL,
+} from '../services/snapshots.js';
+
+const CSRF = { [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE };
+const JOB_SECRET = 'test-internal-job-secret-12345678';
+
+function extractSessionCookie(
+  setCookieHeader: string | string[] | undefined,
+): string {
+  const raw = Array.isArray(setCookieHeader)
+    ? setCookieHeader.find((c) => c.startsWith(`${SESSION_COOKIE_NAME}=`))
+    : setCookieHeader;
+  if (!raw) throw new Error('Missing __session cookie');
+  return raw.split(';')[0];
+}
+
+async function createVerifiedOrganizer(
+  app: FastifyInstance,
+  emailService: MemoryEmailService,
+  db: InMemoryDatabase,
+  email: string,
+) {
+  const signup = await app.inject({
+    method: 'POST',
+    url: '/api/users',
+    headers: CSRF,
+    payload: {
+      firstName: 'Reto',
+      lastName: 'Lead',
+      email,
+      password: 'hallenturnier am wochenende',
+    },
+  });
+  const cookie = extractSessionCookie(signup.headers['set-cookie']);
+  const token = emailService.sent.at(-1)?.meta?.token;
+  await app.inject({
+    method: 'POST',
+    url: '/api/email-verifications',
+    headers: CSRF,
+    payload: { token },
+  });
+  const userId = signup.json().user.id as string;
+  await db.users.update(userId, { canCreateEvents: true });
+  return { userId, cookie };
+}
+
+describe('Pitcheetah API — Phase 3 Schedule, Matchday Desk, Public Snapshots & Daily +7d Purge', () => {
+  let app: FastifyInstance;
+  let db: InMemoryDatabase;
+  let emailService: MemoryEmailService;
+  let snapshotStore: MemorySnapshotStore;
+
+  beforeEach(async () => {
+    db = new InMemoryDatabase();
+    emailService = new MemoryEmailService(false);
+    snapshotStore = new MemorySnapshotStore();
+    const config = loadConfig({
+      NODE_ENV: 'test',
+      DB_DRIVER: 'memory',
+      SNAPSHOT_STORAGE: 'memory',
+      INTERNAL_JOB_SECRET: JOB_SECRET,
+      APP_BASE_URL: 'https://pitcheetah.ch',
+    });
+    app = await buildApp({
+      config,
+      db,
+      emailService,
+      snapshotStore,
+      serveLocalSnapshots: true,
+      logger: false,
+    });
+  });
+
+  afterEach(async () => {
+    await app.close();
+  });
+
+  it('returns a not-found response when a public snapshot does not exist', async () => {
+    const missing = await app.inject({
+      method: 'GET',
+      url: '/snapshots/events/missing-event.json',
+    });
+    expect(missing.statusCode).toBe(404);
+    expect(missing.json().error.code).toBe('NOT_FOUND');
+  });
+
+  it('runs end-to-end schedule generation, Drag & Drop groups, Shared Desk round-locked scoring, Speaker zero-DOB rosters, privacy-stripped snapshots, and Organizer overrides', async () => {
+    const org = await createVerifiedOrganizer(
+      app,
+      emailService,
+      db,
+      'ok@scmuenchenbuchsee.ch',
+    );
+
+    // 1. Create & publish Event + 4-team Tournament (1 group + direct placement = Final & 3rd place)
+    const evRes = await app.inject({
+      method: 'POST',
+      url: '/api/organizer/events',
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: {
+        name: '29. Buchsicup 2027',
+        clubName: 'SC Münchenbuchsee',
+        regionalAssociation: 'FVBJ',
+        venue: 'Bodenackerhalle',
+        description: 'Futsal in der Bodenackerhalle.',
+        contactEmail: 'ok@scmuenchenbuchsee.ch',
+        tournamentDays: ['2027-01-16'],
+        defaultEntryFeeChf: 120,
+      },
+    });
+    const eventId = evRes.json().id as string;
+
+    await app.inject({
+      method: 'PUT',
+      url: `/api/organizer/events/${eventId}/publication`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { registrationOpensAt: '2026-10-01T08:00:00Z' },
+    });
+
+    const tourRes = await app.inject({
+      method: 'POST',
+      url: `/api/organizer/events/${eventId}/tournaments`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: {
+        customName: 'Junioren E Vormittag',
+        sfvCategory: 'JUNIOREN_E',
+        strengthLevels: ['LEVEL_1'],
+        date: '2027-01-16',
+        startTime: '08:00',
+        maxTeams: 4,
+        groupCount: 1,
+        fieldCount: 2,
+        playersOnPitch: '5v5',
+        maxSquadSize: 8,
+        withReferee: true,
+        entryFeeChf: 120,
+        playingMode: 'GROUP_AND_PLACEMENT',
+        includeLowerPlacementGames: true,
+        playTimeMinutes: 10,
+        pauseMinutes: 2,
+        tiebreakers: ['POINTS', 'GOAL_DIFFERENCE', 'GOALS_SCORED'],
+        showScoresPublicly: true,
+        playerListRequired: true,
+        rules: RULE_PRESETS.SFV_INDOOR_FUTSAL,
+      },
+    });
+    const tourId = tourRes.json().id as string;
+
+    // Add 4 confirmed teams + private player with DOB on team 1
+    const regIds: string[] = [];
+    for (const club of ['SC Münchenbuchsee', 'FC Belp', 'FC Bern', 'FC Zollikofen']) {
+      const addRes = await app.inject({
+        method: 'POST',
+        url: `/api/organizer/tournaments/${tourId}/registrations`,
+        headers: { ...CSRF, cookie: org.cookie },
+        payload: { clubName: club, status: 'CONFIRMED' },
+      });
+      regIds.push(addRes.json().id);
+    }
+
+    await app.inject({
+      method: 'PUT',
+      url: `/api/organizer/registrations/${regIds[0]}/players`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: {
+        items: [
+          {
+            id: 'p1',
+            firstName: 'Lukas',
+            lastName: 'Meier',
+            dateOfBirth: '2016-04-12',
+            jerseyNumber: 7,
+          },
+        ],
+      },
+    });
+
+    // 2. Generate schedule, reorder group via DnD PUT /groups, and publish schedule
+    const genRes = await app.inject({
+      method: 'PUT',
+      url: `/api/organizer/tournaments/${tourId}/schedule`,
+      headers: { ...CSRF, cookie: org.cookie },
+    });
+    expect(genRes.statusCode).toBe(200);
+    expect(genRes.json().groups).toHaveLength(1);
+    expect(genRes.json().matches.length).toBeGreaterThanOrEqual(8); // 6 group + 2 placement
+
+    const groupA = genRes.json().groups[0];
+    const reorderRes = await app.inject({
+      method: 'PUT',
+      url: `/api/organizer/tournaments/${tourId}/groups`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: {
+        items: [
+          {
+            id: groupA.id,
+            name: groupA.name,
+            teamIds: [...groupA.teamIds].reverse(),
+          },
+        ],
+      },
+    });
+    expect(reorderRes.statusCode).toBe(200);
+
+    const storedTournament = await db.tournaments.findById(tourId);
+    expect(storedTournament).toBeTruthy();
+    const storedEvent = await db.events.findById(eventId);
+    expect(storedEvent).toBeTruthy();
+    await db.events.update(eventId, {
+      regulations: {
+        ...storedEvent!.regulations,
+        privateOrganizerNote: 'REGULATIONS_PRIVATE_TEST_MARKER',
+      } as EventDoc['regulations'],
+    });
+    const taintedGroups = storedTournament!.groups.map((group) => ({
+      ...group,
+      privateOrganizerNote: 'GROUP_PRIVATE_TEST_MARKER',
+    }));
+    const taintedMatches = storedTournament!.matches.map((match) => ({
+      ...match,
+      privateOrganizerNote: 'MATCH_PRIVATE_TEST_MARKER',
+      homeSlot: { ...match.homeSlot, privateTeamId: 'SLOT_PRIVATE_TEST_MARKER' },
+      awaySlot: { ...match.awaySlot, privateTeamId: 'SLOT_PRIVATE_TEST_MARKER' },
+    }));
+    const taintedRules = {
+      ...storedTournament!.rules,
+      privatePolicyNote: 'RULES_PRIVATE_TEST_MARKER',
+      forfeitScore: {
+        ...storedTournament!.rules.forfeitScore,
+        privateScoreNote: 'FORFEIT_PRIVATE_TEST_MARKER',
+      },
+    };
+    await db.tournaments.update(tourId, {
+      groups: taintedGroups as TournamentDoc['groups'],
+      matches: taintedMatches as TournamentDoc['matches'],
+      rules: taintedRules as TournamentDoc['rules'],
+    });
+
+    const pubSchedRes = await app.inject({
+      method: 'PUT',
+      url: `/api/organizer/tournaments/${tourId}/schedule/publication`,
+      headers: { ...CSRF, cookie: org.cookie },
+    });
+    expect(pubSchedRes.statusCode).toBe(200);
+    expect(pubSchedRes.json().schedulePublished).toBe(true);
+
+    // 3. Verify static public snapshots were immediately written & support ETag / 304
+    const dirSnap = await app.inject({
+      method: 'GET',
+      url: '/snapshots/directory.json',
+    });
+    expect(dirSnap.statusCode).toBe(200);
+    expect(dirSnap.headers['cache-control']).toBe(SNAPSHOT_CACHE_CONTROL);
+    expect(dirSnap.headers.etag).toBeTruthy();
+    expect(dirSnap.json().items).toHaveLength(1);
+    // Directory snapshot NEVER exposes organizer email or player data
+    expect(dirSnap.body).not.toContain('ok@scmuenchenbuchsee.ch');
+    expect(dirSnap.body).not.toContain('2016-04-12');
+    expect(dirSnap.body).not.toContain('Lukas');
+
+    const dir304 = await app.inject({
+      method: 'GET',
+      url: '/snapshots/directory.json',
+      headers: { 'if-none-match': String(dirSnap.headers.etag) },
+    });
+    expect(dir304.statusCode).toBe(304);
+
+    const eventSnap = await app.inject({
+      method: 'GET',
+      url: `/snapshots/events/${eventId}.json`,
+    });
+    expect(eventSnap.statusCode).toBe(200);
+    expect(eventSnap.headers['cache-control']).toBe(SNAPSHOT_CACHE_CONTROL);
+    expect(eventSnap.headers.etag).toBeTruthy();
+    expect(eventSnap.body).not.toContain('REGULATIONS_PRIVATE_TEST_MARKER');
+    expect(eventSnap.body).not.toContain('RULES_PRIVATE_TEST_MARKER');
+    expect(eventSnap.body).not.toContain('FORFEIT_PRIVATE_TEST_MARKER');
+    const regulationKeys = new Set([
+      'shinGuardsMandatory', 'oneTeamPerPlayerInCategory', 'maxCoachesOnBench',
+      'noSmokingInVenue', 'noFoodInPlayingArea', 'cancellationPolicyText',
+      'liabilityDisclaimerText', 'awardsPolicyText', 'customNotes',
+    ]);
+    expect(Object.keys(eventSnap.json().regulations).every((key) => regulationKeys.has(key))).toBe(true);
+    const ruleKeys = new Set([
+      'presetId', 'offside', 'backPassRule', 'sidelines', 'substitutions',
+      'goalkeeperDistribution', 'goalScoringZone', 'slidingTackles', 'freeKicks',
+      'restarts', 'ceilingHit', 'ballType', 'penaltyKickersCount', 'forfeitScore',
+      'yellowCardMinutes', 'redCardSanction', 'customNotes',
+    ]);
+    expect(Object.keys(eventSnap.json().tournaments[0].rules).every((key) => ruleKeys.has(key))).toBe(true);
+    const event304 = await app.inject({
+      method: 'GET',
+      url: `/snapshots/events/${eventId}.json`,
+      headers: { 'if-none-match': String(eventSnap.headers.etag) },
+    });
+    expect(event304.statusCode).toBe(304);
+
+    const tourSnap = await app.inject({
+      method: 'GET',
+      url: `/snapshots/tournaments/${tourId}.json`,
+    });
+    expect(tourSnap.statusCode).toBe(200);
+    expect(tourSnap.headers['cache-control']).toBe(SNAPSHOT_CACHE_CONTROL);
+    expect(tourSnap.headers.etag).toBeTruthy();
+    expect(tourSnap.json().groupStandings).toHaveLength(1);
+    expect(tourSnap.body).not.toContain('2016-04-12');
+    expect(tourSnap.body).not.toContain('Lukas');
+    expect(tourSnap.body).not.toContain('GROUP_PRIVATE_TEST_MARKER');
+    expect(tourSnap.body).not.toContain('MATCH_PRIVATE_TEST_MARKER');
+    expect(tourSnap.body).not.toContain('SLOT_PRIVATE_TEST_MARKER');
+    const tour304 = await app.inject({
+      method: 'GET',
+      url: `/snapshots/tournaments/${tourId}.json`,
+      headers: { 'if-none-match': String(tourSnap.headers.etag) },
+    });
+    expect(tour304.statusCode).toBe(304);
+    expect(Object.keys(tourSnap.json().groups[0]).sort()).toEqual(['id', 'name', 'teamIds']);
+    const publicMatchKeys = new Set([
+      'id', 'tournamentId', 'stage', 'stageLabelKey', 'placementRank', 'groupId',
+      'fieldNumber', 'kickoffTime', 'homeSlot', 'awaySlot', 'status',
+      'regularScore', 'penaltyScore', 'forfeitedSide',
+    ]);
+    const publicSlotKeys = new Set(['type', 'teamId', 'groupId', 'rank', 'order', 'matchId']);
+    for (const match of tourSnap.json().matches as Array<Record<string, unknown>>) {
+      expect(Object.keys(match).every((key) => publicMatchKeys.has(key))).toBe(true);
+      expect(Object.keys(match.homeSlot as object).every((key) => publicSlotKeys.has(key))).toBe(true);
+      expect(Object.keys(match.awaySlot as object).every((key) => publicSlotKeys.has(key))).toBe(true);
+    }
+
+    const tournamentSnapshotKey = `tournaments/${tourId}.json`;
+    const storedSnapshot = JSON.parse(snapshotStore.objects.get(tournamentSnapshotKey)!) as Record<string, unknown>;
+    storedSnapshot.generatedAt = '2000-01-01T00:00:00.000Z';
+    await snapshotStore.putJson(tournamentSnapshotKey, JSON.stringify(storedSnapshot));
+    const manualWaitlist = await app.inject({
+      method: 'POST',
+      url: `/api/organizer/tournaments/${tourId}/registrations`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { clubName: 'FC Später', status: 'CONFIRMED' },
+    });
+    expect(manualWaitlist.statusCode).toBe(201);
+    const refreshedSnapshot = JSON.parse(snapshotStore.objects.get(tournamentSnapshotKey)!) as { generatedAt: string };
+    expect(refreshedSnapshot.generatedAt).not.toBe('2000-01-01T00:00:00.000Z');
+    const changedSnapshot = await app.inject({
+      method: 'GET',
+      url: `/snapshots/tournaments/${tourId}.json`,
+      headers: { 'if-none-match': String(tourSnap.headers.etag) },
+    });
+    expect(changedSnapshot.statusCode).toBe(200);
+    expect(changedSnapshot.headers.etag).not.toBe(tourSnap.headers.etag);
+
+    // 4. Shared Desk Login & password rotation invalidation
+    const rotate1 = await app.inject({
+      method: 'PUT',
+      url: `/api/organizer/events/${eventId}/desk-credentials`,
+      headers: { ...CSRF, cookie: org.cookie },
+    });
+    const { eventCode, password } = rotate1.json();
+
+    const deskLogin = await app.inject({
+      method: 'POST',
+      url: '/api/desk-sessions',
+      headers: CSRF,
+      payload: { eventCode, password },
+    });
+    expect(deskLogin.statusCode).toBe(201);
+    const deskCookie = extractSessionCookie(deskLogin.headers['set-cookie']);
+
+    // Speaker rosters: contains jerseyNumber + firstName + lastName, NEVER dateOfBirth!
+    const rostersRes = await app.inject({
+      method: 'GET',
+      url: `/api/desk/tournaments/${tourId}/rosters`,
+      headers: { cookie: deskCookie },
+    });
+    expect(rostersRes.statusCode).toBe(200);
+    expect(rostersRes.json().playerListRequired).toBe(true);
+    expect(rostersRes.body).toContain('Lukas');
+    expect(rostersRes.body).not.toContain('2016-04-12');
+    expect(rostersRes.body).not.toContain('dateOfBirth');
+
+    // 5. Round-locked Scorekeeper flow
+    const deskTour0 = await app.inject({
+      method: 'GET',
+      url: `/api/desk/tournaments/${tourId}`,
+      headers: { cookie: deskCookie },
+    });
+    const round0Matches = deskTour0
+      .json()
+      .tournament.matches.filter(
+        (m: { kickoffTime: string }) => m.kickoffTime === '08:00',
+      );
+    expect(round0Matches).toHaveLength(2);
+
+    // Start Round 0
+    const startR0 = await app.inject({
+      method: 'PATCH',
+      url: `/api/desk/tournaments/${tourId}/rounds/0`,
+      headers: { ...CSRF, cookie: deskCookie },
+      payload: { status: 'LIVE' },
+    });
+    expect(startR0.statusCode).toBe(200);
+    expect(startR0.json().tournament.registrationStatus).toBe('LIVE');
+
+    // Cannot complete Round 0 while matches are still LIVE
+    const prematureAdvance = await app.inject({
+      method: 'PATCH',
+      url: `/api/desk/tournaments/${tourId}/rounds/0`,
+      headers: { ...CSRF, cookie: deskCookie },
+      payload: { status: 'COMPLETED' },
+    });
+    expect(prematureAdvance.statusCode).toBe(409);
+
+    // Score & finish both matches in Round 0
+    for (const m of round0Matches) {
+      const scoreRes = await app.inject({
+        method: 'PATCH',
+        url: `/api/desk/tournaments/${tourId}/matches/${m.id}`,
+        headers: { ...CSRF, cookie: deskCookie },
+        payload: {
+          status: 'FINISHED',
+          regularScore: { home: 2, away: 1 },
+        },
+      });
+      expect(scoreRes.statusCode).toBe(200);
+    }
+
+    // Complete Round 0 -> advances activeRoundIndex to 1
+    const doneR0 = await app.inject({
+      method: 'PATCH',
+      url: `/api/desk/tournaments/${tourId}/rounds/0`,
+      headers: { ...CSRF, cookie: deskCookie },
+      payload: { status: 'COMPLETED' },
+    });
+    expect(doneR0.statusCode).toBe(200);
+    expect(doneR0.json().tournament.activeRoundIndex).toBe(1);
+
+    // Scorekeeper attempting to edit Round 0 match MUST fail with 409 ROUND_LOCKED!
+    const lockedEdit = await app.inject({
+      method: 'PATCH',
+      url: `/api/desk/tournaments/${tourId}/matches/${round0Matches[0].id}`,
+      headers: { ...CSRF, cookie: deskCookie },
+      payload: { regularScore: { home: 5, away: 0 } },
+    });
+    expect(lockedEdit.statusCode).toBe(409);
+    expect(lockedEdit.json().error.code).toBe('ROUND_LOCKED');
+
+    // Organizer override CAN correct completed Round 0 match AND single-match forfeit
+    const orgOverride = await app.inject({
+      method: 'PATCH',
+      url: `/api/organizer/tournaments/${tourId}/matches/${round0Matches[0].id}`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { status: 'FINISHED', regularScore: { home: 3, away: 1 } },
+    });
+    expect(orgOverride.statusCode).toBe(200);
+
+    // Final match draw without penalty score rejected with 409 PENALTY_SCORE_REQUIRED
+    const finalMatch = orgOverride
+      .json()
+      .matches.find((m: { stage: string }) => m.stage === 'FINAL');
+    const drawFinalNoPens = await app.inject({
+      method: 'PATCH',
+      url: `/api/organizer/tournaments/${tourId}/matches/${finalMatch.id}`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { status: 'FINISHED', regularScore: { home: 1, away: 1 } },
+    });
+    expect(drawFinalNoPens.statusCode).toBe(409);
+    expect(drawFinalNoPens.json().error.code).toBe('PENALTY_SCORE_REQUIRED');
+
+    // 6. Toggling showScoresPublicly=false physically strips scores & standings from the public snapshot!
+    await app.inject({
+      method: 'PATCH',
+      url: `/api/organizer/tournaments/${tourId}`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { showScoresPublicly: false },
+    });
+
+    const hiddenSnap = await app.inject({
+      method: 'GET',
+      url: `/snapshots/tournaments/${tourId}.json`,
+    });
+    expect(hiddenSnap.statusCode).toBe(200);
+    expect(hiddenSnap.json().groupStandings).toBeUndefined();
+    expect(hiddenSnap.json().finalStandings).toBeUndefined();
+    expect(hiddenSnap.body).not.toContain('GROUP_PRIVATE_TEST_MARKER');
+    expect(hiddenSnap.body).not.toContain('MATCH_PRIVATE_TEST_MARKER');
+    expect(hiddenSnap.body).not.toContain('SLOT_PRIVATE_TEST_MARKER');
+    expect(
+      hiddenSnap
+        .json()
+        .matches.every(
+          (m: { regularScore?: unknown }) => m.regularScore === undefined,
+        ),
+    ).toBe(true);
+
+    // 7. Rotating desk password immediately invalidates old deskCookie
+    await app.inject({
+      method: 'PUT',
+      url: `/api/organizer/events/${eventId}/desk-credentials`,
+      headers: { ...CSRF, cookie: org.cookie },
+    });
+    const staleDesk = await app.inject({
+      method: 'GET',
+      url: '/api/desk/event',
+      headers: { cookie: deskCookie },
+    });
+    expect(staleDesk.statusCode).toBe(401);
+  });
+
+  it('executes daily +3-month full event retention purge job via POST /api/internal/player-list-purges', async () => {
+    const org = await createVerifiedOrganizer(
+      app,
+      emailService,
+      db,
+      'purge@club.ch',
+    );
+
+    // Event 1: ended well over three months ago -> MUST be purged
+    const oldEvRes = await app.inject({
+      method: 'POST',
+      url: '/api/organizer/events',
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: {
+        name: 'Old Event',
+        clubName: 'FC Old',
+        regionalAssociation: 'SOFV',
+        venue: 'Halle',
+        contactEmail: 'purge@club.ch',
+        tournamentDays: ['2025-01-01'],
+      },
+    });
+    const oldEventId = oldEvRes.json().id as string;
+
+    // Event 2: far in the future -> MUST NOT be purged
+    const futureEvRes = await app.inject({
+      method: 'POST',
+      url: '/api/organizer/events',
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: {
+        name: 'Future Event',
+        clubName: 'FC Future',
+        regionalAssociation: 'FVBJ',
+        venue: 'Halle',
+        contactEmail: 'purge@club.ch',
+        tournamentDays: ['2099-06-15'],
+      },
+    });
+    const futureEventId = futureEvRes.json().id as string;
+
+    const nowIso = new Date().toISOString();
+    await db.registrations.insert({
+      _id: 'reg_old',
+      eventId: oldEventId,
+      tournamentId: 'tour_old',
+      submitterUserId: org.userId,
+      teamName: 'FC Old a',
+      clubName: 'FC Old',
+      trainerName: 'Coach',
+      trainerEmail: 'purge@club.ch',
+      trainerEmailVerified: true,
+      trainerPhone: '+41 79 000 00 00',
+      status: 'PAID',
+      players: [
+        {
+          id: 'p_old',
+          firstName: 'Mia',
+          lastName: 'Keller',
+          dateOfBirth: '2015-03-04',
+          jerseyNumber: 9,
+        },
+      ],
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    });
+    await db.registrations.insert({
+      _id: 'reg_future',
+      eventId: futureEventId,
+      tournamentId: 'tour_future',
+      submitterUserId: org.userId,
+      teamName: 'FC Future a',
+      clubName: 'FC Future',
+      trainerName: 'Coach',
+      trainerEmail: 'purge@club.ch',
+      trainerEmailVerified: true,
+      trainerPhone: '+41 79 000 00 00',
+      status: 'CONFIRMED',
+      players: [
+        {
+          id: 'p_fut',
+          firstName: 'Noah',
+          lastName: 'Weber',
+          dateOfBirth: '2016-06-10',
+          jerseyNumber: 4,
+        },
+      ],
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    });
+    await db.tournaments.insert({
+      _id: 'tour_cancelled_old', eventId: futureEventId, customName: 'Cancelled Tournament',
+      sfvCategory: 'JUNIOREN_E', strengthLevels: [], date: '2099-06-15', startTime: '09:00',
+      maxTeams: 8, confirmedTeamsCount: 0, groupCount: 1, fieldCount: 1, playersOnPitch: 5, maxSquadSize: 10,
+      withReferee: false, playingMode: 'GROUP_ONLY', includeLowerPlacementGames: false, playTimeMinutes: 10,
+      pauseMinutes: 2, tiebreakers: [], showScoresPublicly: true, playerListRequired: false,
+      schedulePublished: false, registrationOpen: false, registrationStatus: 'CANCELLED',
+      cancelledAt: '2025-01-01T00:00:00.000Z', rules: {} as never, teams: [], groups: [], matches: [],
+      createdAt: nowIso, updatedAt: nowIso,
+    });
+    await db.registrations.insert({
+      _id: 'reg_cancelled_old', eventId: futureEventId, tournamentId: 'tour_cancelled_old',
+      submitterUserId: org.userId, teamName: 'FC Cancelled', clubName: 'FC Future', trainerName: 'Coach',
+      trainerEmail: 'purge@club.ch', trainerEmailVerified: true, trainerPhone: '', status: 'CANCELLED', players: [],
+      createdAt: nowIso, updatedAt: nowIso,
+    });
+
+    // Missing/wrong bearer token rejected with 401
+    const unauth = await app.inject({
+      method: 'POST',
+      url: '/api/internal/player-list-purges',
+    });
+    expect(unauth.statusCode).toBe(401);
+
+    // Valid Cloud Scheduler / internal bearer succeeds (no CSRF header needed!)
+    const runRes = await app.inject({
+      method: 'POST',
+      url: '/api/internal/player-list-purges',
+      headers: { authorization: `Bearer ${JOB_SECRET}` },
+    });
+    expect(runRes.statusCode).toBe(201);
+    expect(runRes.json()).toMatchObject({
+      eventsPurged: 1,
+      tournamentsPurged: 1,
+      registrationsDeleted: 2,
+    });
+
+    expect(await db.registrations.findById('reg_old')).toBeNull();
+    expect(await db.events.findById(oldEventId)).toBeNull();
+
+    expect((await db.registrations.findById('reg_future'))?.players).toHaveLength(1);
+    expect(await db.registrations.findById('reg_cancelled_old')).toBeNull();
+    expect(await db.tournaments.findById('tour_cancelled_old')).toBeNull();
+    expect((await db.events.findById(futureEventId))?.playerListsPurgedAt).toBeUndefined();
+  });
+});

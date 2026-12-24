@@ -1,0 +1,173 @@
+# Area A — Event & Tournament Setup (`UC-01` – `UC-06`)
+
+> **Release Status**: **MVP** *(aligned with [mvp-scope.md](../mvp-scope.md); Event/Tournament Cancellation cascade `UC-02` 4c is explicitly **Deferred — Release 2**)*
+
+---
+
+## `UC-01`: Unified Account Registration & Sign-In *(Organizer & Trainer)*
+
+- **Primary Actor**: Event Organizer, Team Coach / Trainer
+- **Preconditions**: None (self-service onboarding; no Platform Admin approval required).
+- **Trigger**: A club member wants to organize a tournament Event (via **"Organizer"** in the header or `/login`), co-manage an existing Event, or register/manage teams as a Trainer (`UC-08`).
+- **Main Success Scenario**:
+  1. Unauthenticated users land on the unified **Sign-In page (`/login`)**, which links directly to the dedicated **Registration page (`/register`)** displaying side-by-side **Benefits for Trainers** and **Benefits for Organizers**. On `/register`, a new user provides their personal **first name** and **last name** *(separate required fields — club names belong in optional `defaultClubName`)*, email address, optional club/phone number *(phone required when acting as Trainer)*, and sets a **NIST SP 800-63B-4 aligned password/passphrase** in a single field with Show/Hide toggle and live strength meter (**15–128 characters**, all Unicode characters including spaces allowed, no character-class mandate; trivial patterns, personal info, and Have-I-Been-Pwned breached passwords via backend k-anonymity are rejected).
+  2. System creates one **Unified Pitcheetah Account** with `emailVerified = false` and sends a verification email via Brevo (`DE` in MVP; `FR`/`EN` in Release 2).
+  3. User opens the verification link (or enters the verification code) from their email to verify their address (`emailVerified = true`).
+  4. Authenticated & verified user lands in their Events overview (`UI-13`), their Coach Workspace (`UI-07b`), or their originally requested target URL (`?redirect=`).
+- **Extensions / Alternative Flows**:
+  - **1a. Existing Account**: User switches to **Sign In** with their existing verified email + password so all Organizer Events and Trainer registrations stay linked to one Unified Account.
+  - **1b. Email already registered**: System prompts user to sign in or reset password.
+  - **2a. Account created via Co-Organizer Invitation (`UC-05`)**: When a new user creates their account by opening an Event Co-Organizer invitation email, opening and redeeming that invitation link **counts as email verification** (`emailVerified = true` immediately — no second verification email needed).
+  - **3a. Unverified account tries protected actions**: Until `emailVerified === true`, creating/publishing Events, inviting Co-Organizers, or submitting team registrations is blocked (`EMAIL_NOT_VERIFIED`), with a one-click option to resend the verification email.
+  - **3b. Forgotten password**: User triggers self-service password reset via email.
+  - **4a. Delete Account**: An authenticated user can initiate deletion of their own account from account settings. The system explains the consequences for events, team registrations, and saved player data before confirmation, then deletes or anonymizes the account's personal data and removes account access. Data that must remain for an active event or a documented legal obligation is handled under a documented retention rule and is not silently orphaned.
+- **Postconditions**: Authenticated, email-verified Unified Pitcheetah Account session is established.
+- **Business Rules**:
+  - **All email addresses in Pitcheetah must be verified** (user accounts, invited co-organizers, distinct Event contact emails, and distinct assigned team coach emails).
+  - One account per person serves both Organizer and Trainer roles *(eliminating duplicate accounts, anonymous guest tokens, and Magic Links)*.
+  - Password-protected, verified accounts safeguard private minors' player lists.
+  - Users must be able to delete their own account. Account deletion immediately deletes all saved Master Squad player data belonging to that account. Effects on registrations, organizer access, invitations, and any records retained for active events or legal obligations must follow a documented rule.
+  - There is no Club Admin hierarchy; an Organizer can create multiple independent Events.
+
+---
+
+## `UC-02`: Create & Manage Event
+
+- **Primary Actor**: Event Organizer *(new or existing)*
+- **Preconditions**: User is signed into a verified **Unified Pitcheetah Account** (`UC-01`) and has accepted a Platform Admin-issued Pilot Invitation (`UC-32`, `canCreateEvents = true`). Unauthenticated visits to `/organizer` or `/organizer/events/new` redirect to `/login?redirect=...`; authenticated users without pilot access can use Trainer features but cannot create an Event.
+- **Trigger**: User opens **"Organizer"** in the header (authenticating if needed) and clicks **"+ Create New Event"** in the Organizer Dashboard (`UI-13`).
+- **Main Success Scenario**:
+  1. **Step 1 — Create Event**: Authenticated, verified Organizer enters Event details (**Event Name**, **Organizing Club** *(pre-filled from account default club)*, **SFV Regional Association**, **Venue**, **Contact Email** *(pre-filled from account email)*, optional **Description** *(venue details, catering, parking, highlights)*, **Tournament Days** *(one or more discrete calendar dates — e.g. a weekend or multiple non-contiguous weekends)*, **Daily Available Hours**, and optional default **Entry Fee in CHF**).
+  2. System creates the Event in **Private (Draft)** state (initially with zero Tournaments) and opens the **Event Workspace (`UI-15`)**.
+  3. **Step 2 — Add Tournaments & Plan Days**: Inside the Event Workspace, Organizer creates one or more age-group Tournaments (`UC-03`) with their **date & start time initially left open**, then opens the visual **Day Planner** to drag and drop proportionally sized Tournament blocks onto the Event's available days *(and inline-edit team count, match length, playing mode, etc. if anything does not fit)*.
+  4. Organizer configures Event-level regulations (`UC-04`) and co-organizers (`UC-05`).
+  5. When ready, Organizer **Publishes** the Event and sets a **Registration Opening Date & Time** *(which can be set to **"Now"** for immediate registration, or a future date/time)*. **Guard**: If the Event's `contactEmail` differs from any verified Event Organizer's account email, that `contactEmail` must be verified first via its verification email before publishing is allowed.
+  6. Only once published does the Event become visible to other users in the public tournament directory (`UC-07`) and via public links.
+- **Extensions / Alternative Flows**:
+  - **4a. Unpublish Event**: Organizer can revert a published Event back to **Private** state **only while zero teams are registered** (`totalRegistrations === 0`). Once at least one team has registered, unpublishing is blocked.
+  - **4b. Update Registration Opening Time**: Organizer can adjust the scheduled `registrationOpensAt` date/time before registration has opened.
+  - **4c. Cancel Event or Individual Tournament *(Deferred — Release 2)***: Organizer can cancel an individual Tournament or the entire Event (with an optional cancellation reason). Cancelling cascades to all active registrations (`→ CANCELLED`), marks already `PAID` teams as requiring a refund (`refundRequired`), and notifies all team coaches by email. *(During the Pilot MVP, any exceptional Event/Tournament cancellation is handled manually by the Organizer.)*
+- **Postconditions**: Event exists as the parent container for its age-group Tournaments *(and Event-wide shift plan in Release 3+)*; public visibility and registration opening follow the Organizer's publish configuration.
+- **Business Rules**:
+  - Every newly created Event starts **Private**—never visible to other users until explicitly published.
+  - Event-level daily operating hours *(default `08:00` – `19:00`)* define the available planning slots per day; individual Tournaments receive their concrete date and start time via the Day Planner *(or may temporarily remain unscheduled while the Event is a Private Draft)*.
+  - Multiple Events organized by the same club remain separate, independent entities.
+
+---
+
+## `UC-03`: Create & Configure Age-Group Tournament
+
+- **Primary Actor**: Event Organizer
+- **Preconditions**: Parent Event exists (`UC-02`).
+- **Trigger**: Organizer creates or edits a Tournament inside an Event.
+- **Main Success Scenario**:
+  1. Organizer defines the Tournament's core format parameters:
+     - **Official SFV Category** *(e.g., Junioren G, F, E, D7, D9, C, B, A; Juniorinnen FF-7, FF-9, FF-11, FF-14, FF-17, FF-21)*, **Strength Level (*Stärkeklasse*)**, and optional **Custom Name**
+     - **Date & Start Time** *(optional at creation time — left open during multi-tournament Event setup and assigned on the Event Day Planner, or chosen from the parent Event's defined Tournament Days)*
+     - **Number of teams** *(capacity)*
+     - **Number of groups** *(e.g., 8 teams → 2 groups of 4, or 1 group for single round-robin)*
+     - **Number of available fields** *(numbered sequentially: Field 1, Field 2, ...)*
+     - **Playing format** *(select dropdown)*: `4v4`, `5v5`, `6v6`, `7v7`, `9v9`, `11v11`, or `SFV` *(outdoor tournament per SFV Ausführungsbestimmungen Kinder- & Jugendfussball 2026/27)* and **Max squad size** *(e.g., max. 7 or 9 players)*
+     - **Officiating**: With referee vs. without referee
+     - **Entry fee amount** *(optional informational display text, e.g. `CHF 120.–`)*
+     - **Playing mode** *(restricted to valid modes for the selected number of groups — see [domain-rules.md](../domain-rules.md))*:
+       - Group stage only
+       - Group stage + Knockout stage *(with optional lower placement games toggle)*
+       - Group stage + Direct placement games *(e.g., 1A vs 1B, 2A vs 2B, ... for 2 groups)*
+     - **Play time (match duration)** and **pause between matches** *(uniform across all matches in the Tournament)*
+     - **Ordered placement / tiebreaker rules** *(standard 3/1/0 points + ordered criteria: Goal Difference, Goals Scored, Head-to-Head, etc.)*
+  2. Organizer configures visibility & privacy settings:
+     - **Show or hide live scores & standings publicly** *(admin decision)*
+     - **Player list policy**: **Mandatory (*Obligatorisch*)** vs. **None (*Keine Spielerliste*)** — if None, trainers cannot enter players
+  3. System validates the configuration and saves the Tournament.
+- **Extensions / Alternative Flows**:
+  - **1a. Overlapping tournament times**: System warns or prevents configuring overlapping tournaments within the same Event (parallel tournaments are out of scope for v1).
+  - **1b. Invalid group/team combination**: System prompts Organizer to adjust team count or group count before saving.
+  - **1c. Duplicate / Create from Existing Tournament Template**: When an Event already contains one or more Tournaments, the Organizer can create a new Tournament using any existing Tournament in that Event as a template — either directly via a **"Duplicate"** action on a Tournament card (`UI-15`) or via the template selector on Step 1 of the Tournament Creation Wizard (`UI-14b`). All configuration parameters (SFV category, strength levels, team/group/field counts, playing mode, play time, pause, rule preset, playing format, max squad size, officiating, entry fee, public score visibility, and player list policy) are pre-filled while date/start time remain open for the Day Planner and registrations/teams/matches are never copied. Applying a template opens a confirmation step where the Organizer **must confirm (or adjust) the Strength Level(s) and pre-filled Tournament Name** before landing on the Overview where any remaining setting can be edited directly inline before saving.
+- **Postconditions**: Tournament is configured and ready for regulations (`UC-04`) and team registration (`UC-08`).
+- **Business Rules**:
+  - Indoor vs. outdoor distinction is irrelevant to the configuration.
+  - Fields are identified strictly by numbers (`Field 1`, `Field 2`, ...).
+  - Default field count is `1` for `D7`–`A` and `FF-14`–`FF-21`, and `2` for `G`/`F`/`E` and `FF-7`–`FF-11`.
+  - Secondary settings (pause `2 min`, mandatory player list, with referee, public scores enabled, rule preset, playing format & squad size) are pre-populated with smart defaults (skipped as Wizard steps) and edited directly inline on the Overview before saving.
+  - Tournament name is pre-filled with the suggested `Category · Strength Level(s)` label and must be explicitly confirmed (both in the normal Wizard and when creating from a template).
+  - When the chosen team count leaves only one valid group count (`maxTeams <= 5` → `1` group), the group-selection step is skipped automatically.
+
+---
+
+## `UC-04`: Build Guided *Turnierreglement* (Tournament Regulations)
+
+- **Primary Actor**: Event Organizer
+- **Preconditions**: Event and Tournament(s) exist (`UC-02`, `UC-03`).
+- **Trigger**: Organizer configures the Event-level regulations and/or a Tournament's category rules.
+- **Main Success Scenario**:
+  1. **Event-level regulations** *(once per Event, prefilled with sensible defaults)*: Organizer reviews/edits venue house rules, participation & cancellation policies, shin guards, liability/insurance disclaimer, awards, contact email, and optional Event-level custom notes.
+  2. **Tournament-level rules** *(per Tournament)*: Organizer selects a **Rule Preset** *(Futsal, Hallenfussball, SFV Feldfussball Outdoor, Kinderfussball)*:
+     - For **Outdoor (`SFV Feldfussball`)**: the official **SFV Ausführungsbestimmungen Kinder- und Jugendfussball 2026/27** apply generally (linked automatically in the published *Turnierreglement*); indoor-only rules are omitted.
+     - For **Indoor (`Futsal` / `Hallenfussball`)**: presets prefill standard indoor rules *(including ceiling hit = indirect free kick at halfway line, and free kicks: direct except back-pass for Futsal vs. indirect for Hallenfussball)*, and Organizer adapts only exceptions *(offside, back-pass, sidelines vs. boards, penalty kickers, forfeit score, custom notes)*.
+  3. System automatically merges:
+     - Event-level regulations
+     - Tournament overview properties from `UC-03` *(SFV category, players on pitch, max squad size, officiating, entry fee info, play time/pause, tiebreakers)*
+     - Tournament-level rule answers + custom notes
+     into a structured **Turnierreglement** *(German `DE` in MVP; localized `FR` & `EN` in Release 2)*.
+  4. System publishes the *Turnierreglement* on the public Event/Tournament page and makes it available as a **printable / downloadable PDF**.
+- **Postconditions**: Official Tournament Regulations are published and linked to matchday rules (including forfeit score enforcement in `UC-20`).
+
+---
+
+## `UC-05`: Invite & Manage Co-Organizers
+
+- **Primary Actor**: Event Organizer
+- **Secondary Actors**: Invited Co-Organizer
+- **Preconditions**: Event exists (`UC-02`); inviting Organizer has a verified email address.
+- **Trigger**: Organizer wants to share Event administration with additional club members.
+- **Main Success Scenario**:
+  1. Organizer enters the co-organizer's email address.
+  2. System creates a **Pending Organizer Invitation** (with a time-limited single-use verification token) and sends an action-triggered invitation email via Brevo. The invitee does **not** gain access to the Event while the invitation is pending.
+  3. Invited person opens the invitation email link. **Opening and redeeming the invitation email serves as email verification for that address.**
+  4. Account requirement:
+     - **If no Pitcheetah account exists yet for that email**: the user is **required to create a Unified Pitcheetah Account** (`UC-01` — name, password, optional phone) to accept the invitation; the new account is immediately marked **`emailVerified = true`**.
+     - **If an account already exists for that email**: the user signs into that account and accepts the invitation (marking `emailVerified = true` if not yet verified).
+  5. System marks the invitation as accepted and grants the user full, equal Event Organizer access to the Event.
+- **Extensions / Alternative Flows**:
+  - **2a. Revoke pending invitation**: An Event Organizer revokes a pending invitation before it is accepted.
+  - **5a. Remove co-organizer**: An Event Organizer removes another accepted co-organizer (provided at least one verified Organizer remains on the Event).
+- **Postconditions**: Multiple verified Organizers can co-manage the Event concurrently.
+
+---
+
+## `UC-06`: Manage Event-Scoped Shared Desk Login
+
+- **Primary Actor**: Event Organizer
+- **Preconditions**: Event exists (`UC-02`).
+- **Trigger**: Organizer prepares the shared club laptop(s) for matchday Scorekeeper and Speaker operations.
+- **Main Success Scenario**:
+  1. Organizer generates or views the **Event-scoped shared desk login** credentials.
+  2. Organizer enters those credentials on the organizer-provided tournament desk / speaker laptop (`UC-16`).
+- **Extensions / Alternative Flows**:
+  - **1a. Rotate / revoke credentials**: Organizer regenerates the shared desk login password/code, immediately invalidating old sessions if needed.
+- **Postconditions**: Tournament desk and speaker operators can sign in without personal user accounts and without accessing Organizer-only configuration or private player birthdates.
+
+---
+
+## `UC-30`: Post-Tournament Feedback Survey *(Trainers & Volunteers — Deferred — Release 3+)*
+
+> **Release Status**: **Deferred — Release 3+** *(Out of scope for Pilot MVP; Trainer feedback can be enabled independently, and Volunteer feedback connects seamlessly once Area E shift planning is live.)*
+
+- **Primary Actors**: Event Organizer *(triggers survey & reviews results)*, Team Coach / Trainer *(primary respondent)*, Volunteer / Support Staff *(secondary respondent, once Area E is active)*
+- **Preconditions**: Event (or individual Tournament) has finished.
+- **Trigger**: After the tournament weekend, the Event Organizer initiates a post-tournament feedback survey to gather structured input for the club's OK debrief and next year's edition.
+- **Main Success Scenario**:
+  1. In the Event Workspace (`UI-15`), the Organizer reviews a concise, pre-built feedback template (optionally toggling questions or adding custom free-text prompts) and selects the target audience:
+     - **Participating Team Coaches / Trainers** *(primary — teams with `CONFIRMED`/`PAID` status)*
+     - **Event Volunteers / Support Staff** *(optional, once Area E shift planning is available — referees, kiosk, setup/teardown, speakers)*
+  2. Organizer triggers **"Send Feedback Survey"** (one-click action-triggered email via Brevo with a direct mobile-friendly survey link, plus an optional shareable link/QR code for on-site completion).
+  3. Recipient opens the short survey on their phone (zero-friction single-use/scoped link; optional anonymous submission) and rates key areas:
+     - **Trainer track**: Overall satisfaction, communication & registration, match schedule & waiting times, playing format & fields, refereeing / fair play, catering / hospitality, likelihood to return next year, and optional free-text comments.
+     - **Volunteer track**: Shift briefing & arrival clarity, workload & breaks, on-site coordination, helper hospitality, willingness to help again, and optional free-text comments.
+  4. Organizer views an **Aggregated Feedback Summary** inside the Event Workspace showing response rate, average scores overall and broken down by Tournament / SFV Category (for Trainers) or Shift Role (for Volunteers), plus free-text comments for the OK debrief.
+- **Business Rules**:
+  - Surveys are strictly **Event-scoped** and never collect or expose any player/minor personal data.
+  - Each recipient can submit once per invitation link to keep summary metrics accurate.
+  - Individual responses may be submitted anonymously (defaulting to anonymous free-text / ratings unless the respondent chooses to leave their name for follow-up).
+- **Postconditions**: Event Organizers have structured quantitative and qualitative feedback from visiting coaches and club volunteers to improve future tournament editions.

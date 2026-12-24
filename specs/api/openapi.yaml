@@ -1,0 +1,1030 @@
+openapi: 3.1.0
+info:
+  title: Pitcheetah MVP API & Public Snapshot Contracts
+  version: 0.3.0-pilot-access-review
+  description: |
+    Resource-oriented REST API (strictly noun-only URIs, standard HTTP methods/statuses)
+    and Public Static Snapshot JSON specification for the Pitcheetah Pilot MVP.
+    Aligned with specs/mvp-scope.md and specs/architecture.md.
+servers:
+  - url: https://pitcheetah.ch
+    description: Production (Firebase Hosting -> Cloud Run europe-west6 + GCS Snapshots)
+  - url: http://localhost:3000
+    description: Local development (Fastify + local MongoDB + local snapshot directory)
+
+tags:
+  - name: System
+    description: Health & readiness checks (Phase 1)
+  - name: Identity & Sessions
+    description: Unified Pitcheetah Account users, sessions, email verifications & password resets (Phase 1)
+  - name: Platform Admin
+    description: Pilot invitations, user/Event role directory, and global Platform Admin appointment (Pilot Access Slice; bootstrap is out-of-band)
+  - name: Trainer
+    description: Saved teams, master squads, team registrations, player lists & receipts (Phase 2)
+  - name: Organizer Events
+    description: Event resources, publication, co-organizers, desk credentials, activities & privacy purge (Phase 2)
+  - name: Organizer Tournaments
+    description: Tournament config, registrations, schedules, groups & organizer match updates (Phase 2 & 3)
+  - name: Matchday Desk
+    description: Shared Desk sessions, round-locked Scorekeeper & read-only Speaker resources (Phase 3)
+  - name: Public Snapshots
+    description: Static privacy-stripped JSON resources served directly from Google Cloud Storage (Phase 3)
+  - name: Internal Jobs
+    description: OIDC-protected Cloud Scheduler resources (Phase 3)
+
+# Optional Redocly/Redoc navigation groups make the exposure boundary visible.
+x-tagGroups:
+  - name: Public API
+    tags: [Public Snapshots]
+  - name: Account & Identity
+    tags: [Identity & Sessions]
+  - name: Private API — Role Workspaces
+    tags: [Trainer, Organizer Events, Organizer Tournaments, Platform Admin, Matchday Desk]
+  - name: Operations
+    tags: [System, Internal Jobs]
+
+paths:
+  "/api/account-deletion-handover-acceptances":
+    $ref: './paths/identity.yaml#/paths/~1api~1account-deletion-handover-acceptances'
+  "/api/account-deletion-impact":
+    $ref: './paths/identity.yaml#/paths/~1api~1account-deletion-impact'
+  "/api/desk-sessions":
+    $ref: './paths/private/matchday-desk.yaml#/paths/~1api~1desk-sessions'
+  "/api/desk-sessions/current":
+    $ref: './paths/private/matchday-desk.yaml#/paths/~1api~1desk-sessions~1current'
+  "/api/desk/event":
+    $ref: './paths/private/matchday-desk.yaml#/paths/~1api~1desk~1event'
+  "/api/desk/tournaments/{tournamentId}":
+    $ref: './paths/private/matchday-desk.yaml#/paths/~1api~1desk~1tournaments~1{tournamentId}'
+  "/api/desk/tournaments/{tournamentId}/matches/{matchId}":
+    $ref: './paths/private/matchday-desk.yaml#/paths/~1api~1desk~1tournaments~1{tournamentId}~1matches~1{matchId}'
+  "/api/desk/tournaments/{tournamentId}/rosters":
+    $ref: './paths/private/matchday-desk.yaml#/paths/~1api~1desk~1tournaments~1{tournamentId}~1rosters'
+  "/api/desk/tournaments/{tournamentId}/rounds/{roundIndex}":
+    $ref: './paths/private/matchday-desk.yaml#/paths/~1api~1desk~1tournaments~1{tournamentId}~1rounds~1{roundIndex}'
+  "/api/email-verification-requests":
+    $ref: './paths/identity.yaml#/paths/~1api~1email-verification-requests'
+  "/api/email-verifications":
+    $ref: './paths/identity.yaml#/paths/~1api~1email-verifications'
+  "/api/events/{eventId}/registrations":
+    $ref: './paths/private/trainer.yaml#/paths/~1api~1events~1{eventId}~1registrations'
+  "/api/health":
+    $ref: './paths/operations.yaml#/paths/~1api~1health'
+  "/api/internal/player-list-purges":
+    $ref: './paths/operations.yaml#/paths/~1api~1internal~1player-list-purges'
+  "/api/organizer-invitation-acceptances":
+    $ref: './paths/identity.yaml#/paths/~1api~1organizer-invitation-acceptances'
+  "/api/organizer-invitation-previews":
+    $ref: './paths/identity.yaml#/paths/~1api~1organizer-invitation-previews'
+  "/api/organizer/events":
+    $ref: './paths/private/organizer/events.yaml#/paths/~1api~1organizer~1events'
+  "/api/organizer/events/{eventId}":
+    $ref: './paths/private/organizer/events.yaml#/paths/~1api~1organizer~1events~1{eventId}'
+  "/api/organizer/events/{eventId}/activities":
+    $ref: './paths/private/organizer/events.yaml#/paths/~1api~1organizer~1events~1{eventId}~1activities'
+  "/api/organizer/events/{eventId}/desk-credentials":
+    $ref: './paths/private/organizer/events.yaml#/paths/~1api~1organizer~1events~1{eventId}~1desk-credentials'
+  "/api/organizer/events/{eventId}/organizer-invitations":
+    $ref: './paths/private/organizer/events.yaml#/paths/~1api~1organizer~1events~1{eventId}~1organizer-invitations'
+  "/api/organizer/events/{eventId}/organizer-invitations/{invitationId}":
+    $ref: './paths/private/organizer/events.yaml#/paths/~1api~1organizer~1events~1{eventId}~1organizer-invitations~1{invitationId}'
+  "/api/organizer/events/{eventId}/organizers/{userId}":
+    $ref: './paths/private/organizer/events.yaml#/paths/~1api~1organizer~1events~1{eventId}~1organizers~1{userId}'
+  "/api/organizer/events/{eventId}/player-lists":
+    $ref: './paths/private/organizer/events.yaml#/paths/~1api~1organizer~1events~1{eventId}~1player-lists'
+  "/api/organizer/events/{eventId}/publication":
+    $ref: './paths/private/organizer/events.yaml#/paths/~1api~1organizer~1events~1{eventId}~1publication'
+  "/api/organizer/events/{eventId}/registrations":
+    $ref: './paths/private/organizer/events.yaml#/paths/~1api~1organizer~1events~1{eventId}~1registrations'
+  "/api/organizer/events/{eventId}/tournaments":
+    $ref: './paths/private/organizer/events.yaml#/paths/~1api~1organizer~1events~1{eventId}~1tournaments'
+  "/api/organizer/registrations/{registrationId}":
+    $ref: './paths/private/organizer/tournaments.yaml#/paths/~1api~1organizer~1registrations~1{registrationId}'
+  "/api/organizer/registrations/{registrationId}/players":
+    $ref: './paths/private/organizer/tournaments.yaml#/paths/~1api~1organizer~1registrations~1{registrationId}~1players'
+  "/api/organizer/tournaments/{tournamentId}":
+    $ref: './paths/private/organizer/tournaments.yaml#/paths/~1api~1organizer~1tournaments~1{tournamentId}'
+  "/api/organizer/tournaments/{tournamentId}/groups":
+    $ref: './paths/private/organizer/tournaments.yaml#/paths/~1api~1organizer~1tournaments~1{tournamentId}~1groups'
+  "/api/organizer/tournaments/{tournamentId}/groups/{groupId}":
+    $ref: './paths/private/organizer/tournaments.yaml#/paths/~1api~1organizer~1tournaments~1{tournamentId}~1groups~1{groupId}'
+  "/api/organizer/tournaments/{tournamentId}/matches/{matchId}":
+    $ref: './paths/private/organizer/tournaments.yaml#/paths/~1api~1organizer~1tournaments~1{tournamentId}~1matches~1{matchId}'
+  "/api/organizer/tournaments/{tournamentId}/registrations":
+    $ref: './paths/private/organizer/tournaments.yaml#/paths/~1api~1organizer~1tournaments~1{tournamentId}~1registrations'
+  "/api/organizer/tournaments/{tournamentId}/schedule":
+    $ref: './paths/private/organizer/tournaments.yaml#/paths/~1api~1organizer~1tournaments~1{tournamentId}~1schedule'
+  "/api/organizer/tournaments/{tournamentId}/schedule/publication":
+    $ref: './paths/private/organizer/tournaments.yaml#/paths/~1api~1organizer~1tournaments~1{tournamentId}~1schedule~1publication'
+  "/api/password-reset-requests":
+    $ref: './paths/identity.yaml#/paths/~1api~1password-reset-requests'
+  "/api/password-resets":
+    $ref: './paths/identity.yaml#/paths/~1api~1password-resets'
+  "/api/pilot-invitation-acceptances":
+    $ref: './paths/identity.yaml#/paths/~1api~1pilot-invitation-acceptances'
+  "/api/pilot-invitation-previews":
+    $ref: './paths/identity.yaml#/paths/~1api~1pilot-invitation-previews'
+  "/api/platform-admin/pilot-invitations":
+    $ref: './paths/private/platform-admin.yaml#/paths/~1api~1platform-admin~1pilot-invitations'
+  "/api/platform-admin/pilot-invitations/{invitationId}":
+    $ref: './paths/private/platform-admin.yaml#/paths/~1api~1platform-admin~1pilot-invitations~1{invitationId}'
+  "/api/platform-admin/users":
+    $ref: './paths/private/platform-admin.yaml#/paths/~1api~1platform-admin~1users'
+  "/api/platform-admin/users/{userId}":
+    $ref: './paths/private/platform-admin.yaml#/paths/~1api~1platform-admin~1users~1{userId}'
+  "/api/platform-admin/users/{userId}/platform-admin":
+    $ref: './paths/private/platform-admin.yaml#/paths/~1api~1platform-admin~1users~1{userId}~1platform-admin'
+  "/api/sessions":
+    $ref: './paths/identity.yaml#/paths/~1api~1sessions'
+  "/api/sessions/current":
+    $ref: './paths/identity.yaml#/paths/~1api~1sessions~1current'
+  "/api/trainer/registrations":
+    $ref: './paths/private/trainer.yaml#/paths/~1api~1trainer~1registrations'
+  "/api/trainer/registrations/{registrationId}":
+    $ref: './paths/private/trainer.yaml#/paths/~1api~1trainer~1registrations~1{registrationId}'
+  "/api/trainer/registrations/{registrationId}/cancellation":
+    $ref: './paths/private/trainer.yaml#/paths/~1api~1trainer~1registrations~1{registrationId}~1cancellation'
+  "/api/trainer/registrations/{registrationId}/players":
+    $ref: './paths/private/trainer.yaml#/paths/~1api~1trainer~1registrations~1{registrationId}~1players'
+  "/api/trainer/registrations/{registrationId}/receipt":
+    $ref: './paths/private/trainer.yaml#/paths/~1api~1trainer~1registrations~1{registrationId}~1receipt'
+  "/api/trainer/teams":
+    $ref: './paths/private/trainer.yaml#/paths/~1api~1trainer~1teams'
+  "/api/trainer/teams/{teamId}":
+    $ref: './paths/private/trainer.yaml#/paths/~1api~1trainer~1teams~1{teamId}'
+  "/api/trainer/teams/{teamId}/players":
+    $ref: './paths/private/trainer.yaml#/paths/~1api~1trainer~1teams~1{teamId}~1players'
+  "/api/trainer/teams/{teamId}/players/{playerId}":
+    $ref: './paths/private/trainer.yaml#/paths/~1api~1trainer~1teams~1{teamId}~1players~1{playerId}'
+  "/api/users":
+    $ref: './paths/identity.yaml#/paths/~1api~1users'
+  "/api/users/me":
+    $ref: './paths/identity.yaml#/paths/~1api~1users~1me'
+  "/api/users/me/account-deletion-requests":
+    $ref: './paths/identity.yaml#/paths/~1api~1users~1me~1account-deletion-requests'
+  "/api/users/me/account-deletion-requests/{requestId}/handovers/{handoverId}":
+    $ref: './paths/identity.yaml#/paths/~1api~1users~1me~1account-deletion-requests~1{requestId}~1handovers~1{handoverId}'
+  "/snapshots/directory.json":
+    $ref: './paths/public/snapshots.yaml#/paths/~1snapshots~1directory.json'
+  "/snapshots/events/{eventId}.json":
+    $ref: './paths/public/snapshots.yaml#/paths/~1snapshots~1events~1{eventId}.json'
+  "/snapshots/tournaments/{tournamentId}.json":
+    $ref: './paths/public/snapshots.yaml#/paths/~1snapshots~1tournaments~1{tournamentId}.json'
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: __session
+      description: HttpOnly Secure SameSite=Lax JWT cookie (required cookie name for Firebase Hosting Cloud Run rewrites).
+    cloudSchedulerOidc:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Google Cloud Scheduler OIDC token verified by Cloud Run IAM / Fastify.
+
+  responses:
+    ValidationError:
+      description: Invalid request payload or parameters
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    UnauthorizedError:
+      description: Authentication required or invalid credentials
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    ForbiddenError:
+      description: Authenticated user lacks permission for this resource
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    NotFoundError:
+      description: Resource not found
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    ConflictError:
+      description: Business rule or state machine conflict
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    RateLimitedError:
+      description: Too many requests
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+
+  schemas:
+    ApiError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: { type: object, additionalProperties: true }
+
+    # --- Domain Enums ---
+    SfvRegionalAssociation:
+      type: string
+      enum: [ACGF, ACVF, AFF, AFV, ANF, AVF, FTC, FVBJ, FVNWS, FVRZ, IFV, OFV, SOFV]
+
+    SfvCategory:
+      type: string
+      enum:
+        - JUNIOREN_G
+        - JUNIOREN_F
+        - JUNIOREN_E
+        - JUNIOREN_D7
+        - JUNIOREN_D9
+        - JUNIOREN_C
+        - JUNIOREN_B
+        - JUNIOREN_A
+        - JUNIORINNEN_FF7
+        - JUNIORINNEN_FF9
+        - JUNIORINNEN_FF11
+        - JUNIORINNEN_FF14
+        - JUNIORINNEN_FF17
+        - JUNIORINNEN_FF21
+
+    StrengthLevel:
+      type: string
+      enum: [PROMOTION, LEVEL_1, LEVEL_2, LEVEL_3, OPEN]
+
+    PlayingMode:
+      type: string
+      enum: [GROUP_ONLY, GROUP_AND_PLACEMENT, GROUP_AND_KNOCKOUT, GROUP_AND_KNOCKOUT_PLACEMENT]
+
+    PlayingFormat:
+      type: string
+      enum: [4v4, 5v5, 6v6, 7v7, 9v9, 11v11, SFV]
+
+    TiebreakerCriterion:
+      type: string
+      enum: [POINTS, GOAL_DIFFERENCE, GOALS_SCORED, HEAD_TO_HEAD, GOALS_CONCEDED]
+
+    RulePresetId:
+      type: string
+      enum: [SFV_INDOOR_FUTSAL, SFV_INDOOR_HALL, SFV_OUTDOOR, KINDERFUSSBALL]
+
+    MatchStage:
+      type: string
+      enum: [GROUP, QUARTERFINAL, CONSOLATION_SEMI, SEMIFINAL, PLACEMENT, THIRD_PLACE, FINAL]
+
+    MatchStatus:
+      type: string
+      enum: [SCHEDULED, LIVE, FINISHED, FORFEITED]
+
+    RegistrationStatus:
+      type: string
+      enum: [OPEN, WAITLIST, CLOSED, LIVE, FINISHED, CANCELLED]
+
+    TeamRegistrationStatus:
+      type: string
+      enum: [PENDING, WAITLISTED, CONFIRMED, PAID, CANCELLED, NO_SHOW]
+
+    ActivityEventType:
+      type: string
+      enum:
+        - REGISTRATION_RECEIVED
+        - REGISTRATION_WAITLISTED
+        - CONFIRMATION_SENT
+        - PAYMENT_RECORDED
+        - CANCELLATION_RECEIVED
+        - PLAYER_LIST_UPDATED
+        - COACH_UPDATED
+        - SCHEDULE_PUBLISHED
+        - EVENT_PUBLISHED
+        - EVENT_UNPUBLISHED
+        - CO_ORGANIZER_INVITED
+        - NO_SHOW_RECORDED
+        - PLAYER_LISTS_PURGED
+
+    # --- Identity & Players ---
+    AuthUser:
+      type: object
+      required: [id, email, firstName, lastName, name, emailVerified, platformAdmin, canCreateEvents]
+      properties:
+        id: { type: string }
+        email: { type: string, format: email }
+        firstName: { type: string }
+        lastName: { type: string }
+        name:
+          type: string
+          description: Derived full display name ("firstName lastName").
+        phone: { type: string }
+        defaultClubName: { type: string }
+        emailVerified: { type: boolean }
+        platformAdmin: { type: boolean, description: Global Platform Admin role; independent of Event roles. }
+        canCreateEvents: { type: boolean, description: Pilot invitation-derived permission to create Events. }
+
+    AccountDeletionHandoverRequirement:
+      type: object
+      required: [scopeId, scopeName, role]
+      properties:
+        scopeId: { type: string, description: Event ID; Organizer and Trainer handovers are grouped per Event. }
+        scopeName: { type: string }
+        role: { type: string, enum: [ORGANIZER, TRAINER] }
+
+    AccountDeletionHandoverAssignmentInput:
+      type: object
+      required: [scopeId, role, successorEmail]
+      properties:
+        scopeId: { type: string, description: Event ID from GET /api/account-deletion-impact. }
+        role: { type: string, enum: [ORGANIZER, TRAINER] }
+        successorEmail: { type: string, format: email, description: Must belong to another existing, email-verified account. }
+
+    AccountDeletionHandover:
+      type: object
+      required: [id, scopeId, role, successorEmail, status]
+      properties:
+        id: { type: string }
+        scopeId: { type: string }
+        scopeName: { type: string }
+        role: { type: string, enum: [ORGANIZER, TRAINER] }
+        successorEmail: { type: string, format: email }
+        status: { type: string, enum: [PENDING, ACCEPTED] }
+        acceptedAt: { type: string, format: date-time }
+
+    AccountDeletionRequest:
+      type: object
+      required: [id, status, createdAt, handovers]
+      properties:
+        id: { type: string }
+        status: { type: string, enum: [PENDING_HANDOVERS] }
+        createdAt: { type: string, format: date-time }
+        handovers:
+          type: array
+          items: { $ref: '#/components/schemas/AccountDeletionHandover' }
+
+    PilotInvitation:
+      type: object
+      required: [id, email, status, createdAt, expiresAt, invitedBy]
+      properties:
+        id: { type: string }
+        email: { type: string, format: email }
+        status: { type: string, enum: [PENDING, ACCEPTED, EXPIRED, REVOKED] }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        invitedBy: { type: string, description: Display name of inviting Platform Admin. }
+
+    PlatformAdminUser:
+      type: object
+      required: [id, name, email, emailVerified, platformAdmin, canCreateEvents, createdAt, eventRoles]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string, format: email }
+        emailVerified: { type: boolean }
+        platformAdmin: { type: boolean }
+        canCreateEvents: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        eventRoles:
+          type: array
+          items:
+            type: object
+            required: [eventId, eventName, roles]
+            properties:
+              eventId: { type: string }
+              eventName: { type: string }
+              roles:
+                type: array
+                uniqueItems: true
+                items: { type: string, enum: [ORGANIZER, TRAINER] }
+              trainerRelationship:
+                type: string
+                enum: [SUBMITTER, ASSIGNED_COACH, BOTH]
+                description: Present only when the user has the Trainer role for this Event.
+
+    PlayerInput:
+      type: object
+      required: [firstName, lastName, dateOfBirth, jerseyNumber]
+      properties:
+        firstName: { type: string, minLength: 1, maxLength: 80 }
+        lastName: { type: string, minLength: 1, maxLength: 80 }
+        dateOfBirth: { type: string, format: date }
+        jerseyNumber: { type: integer, minimum: 1, maximum: 99 }
+
+    PrivatePlayer:
+      allOf:
+        - $ref: '#/components/schemas/PlayerInput'
+        - type: object
+          required: [id]
+          properties:
+            id: { type: string }
+
+    SpeakerPlayer:
+      description: Strictly privacy-stripped player DTO for Speaker Console — NEVER includes dateOfBirth.
+      type: object
+      required: [id, firstName, lastName, jerseyNumber]
+      properties:
+        id: { type: string }
+        firstName: { type: string }
+        lastName: { type: string }
+        jerseyNumber: { type: integer }
+
+    TrainerTeam:
+      type: object
+      required: [id, clubName, sfvCategory, players]
+      properties:
+        id: { type: string }
+        clubName: { type: string }
+        teamSuffix: { type: string }
+        sfvCategory: { $ref: '#/components/schemas/SfvCategory' }
+        players:
+          type: array
+          items: { $ref: '#/components/schemas/PrivatePlayer' }
+
+    TeamCoachInput:
+      type: object
+      required: [trainerName, trainerEmail, trainerPhone]
+      properties:
+        trainerName: { type: string, minLength: 2, maxLength: 120 }
+        trainerEmail: { type: string, format: email }
+        trainerPhone: { type: string, minLength: 5, maxLength: 40 }
+
+    TeamRegistration:
+      type: object
+      required: [id, eventId, tournamentId, teamName, clubName, trainerName, trainerEmail, trainerEmailVerified, trainerPhone, status, createdAt, players]
+      properties:
+        id: { type: string }
+        eventId: { type: string }
+        tournamentId: { type: string }
+        teamName: { type: string }
+        clubName: { type: string }
+        trainerName: { type: string }
+        trainerEmail: { type: string, format: email }
+        trainerEmailVerified: { type: boolean }
+        trainerPhone: { type: string }
+        registeredByName: { type: string }
+        registeredByEmail: { type: string, format: email }
+        status: { $ref: '#/components/schemas/TeamRegistrationStatus' }
+        createdAt: { type: string, format: date-time }
+        players:
+          type: array
+          items: { $ref: '#/components/schemas/PrivatePlayer' }
+
+    TrainerRegistrationEntry:
+      type: object
+      required: [role, event, tournament, registration]
+      properties:
+        role: { type: string, enum: [COACH, SUBMITTER] }
+        event:
+          type: object
+          required: [id, name, clubName, venue, startDate, endDate]
+          properties:
+            id: { type: string }
+            name: { type: string }
+            clubName: { type: string }
+            venue: { type: string }
+            startDate: { type: string, format: date }
+            endDate: { type: string, format: date }
+        tournament:
+          type: object
+          required: [id, customName, sfvCategory, date, startTime, maxSquadSize, playerListRequired, registrationStatus, schedulePublished, showScoresPublicly]
+          properties:
+            id: { type: string }
+            customName: { type: string }
+            sfvCategory: { $ref: '#/components/schemas/SfvCategory' }
+            date: { type: string }
+            startTime: { type: string }
+            maxSquadSize: { type: integer }
+            entryFeeChf: { type: number }
+            playerListRequired: { type: boolean }
+            registrationStatus: { $ref: '#/components/schemas/RegistrationStatus' }
+            schedulePublished: { type: boolean }
+            showScoresPublicly: { type: boolean }
+        registration: { $ref: '#/components/schemas/TeamRegistration' }
+
+    PaymentReceipt:
+      type: object
+      required: [receiptNumber, issuedAt, organizingClub, organizerEmail, eventName, venue, tournamentName, sfvCategory, tournamentDate, teamName, clubName, trainerName, entryFeeChf]
+      properties:
+        receiptNumber: { type: string }
+        issuedAt: { type: string, format: date-time }
+        organizingClub: { type: string }
+        organizerEmail: { type: string, format: email }
+        eventName: { type: string }
+        venue: { type: string }
+        tournamentName: { type: string }
+        sfvCategory: { $ref: '#/components/schemas/SfvCategory' }
+        tournamentDate: { type: string, format: date }
+        teamName: { type: string }
+        clubName: { type: string }
+        trainerName: { type: string }
+        entryFeeChf: { type: number }
+
+    # --- Regulations, Rules & Matches ---
+    EventRegulations:
+      type: object
+      required: [shinGuardsMandatory, oneTeamPerPlayerInCategory, maxCoachesOnBench, noSmokingInVenue, noFoodInPlayingArea, cancellationPolicyText, liabilityDisclaimerText, awardsPolicyText]
+      properties:
+        shinGuardsMandatory: { type: boolean }
+        oneTeamPerPlayerInCategory: { type: boolean }
+        maxCoachesOnBench: { type: integer, minimum: 1, maximum: 5 }
+        noSmokingInVenue: { type: boolean }
+        noFoodInPlayingArea: { type: boolean }
+        cancellationPolicyText: { type: string }
+        liabilityDisclaimerText: { type: string }
+        awardsPolicyText: { type: string }
+        customNotes: { type: string }
+
+    TournamentRules:
+      type: object
+      required: [presetId, offside, backPassRule, sidelines, substitutions, goalkeeperDistribution, goalScoringZone, slidingTackles, freeKicks, restarts, ceilingHit, ballType, penaltyKickersCount, forfeitScore, yellowCardMinutes, redCardSanction]
+      properties:
+        presetId: { $ref: '#/components/schemas/RulePresetId' }
+        offside: { type: boolean }
+        backPassRule: { type: boolean }
+        sidelines: { type: string, enum: [KICK_IN, THROW_IN, DRIBBLE_IN, BOARDS_NO_OUT] }
+        substitutions: { type: string, enum: [FLYING, STOPPAGES] }
+        goalkeeperDistribution: { type: string, enum: [OWN_HALF_FIRST, ANYWHERE] }
+        goalScoringZone: { type: string, enum: [OPPONENT_HALF_ONLY, ANYWHERE] }
+        slidingTackles: { type: string, enum: [FORBIDDEN, ALLOWED] }
+        freeKicks: { type: string, enum: [DIRECT_EXCEPT_BACKPASS, ALL_INDIRECT] }
+        restarts: { type: string, enum: [ALL_INDIRECT_5M, STANDARD] }
+        ceilingHit: { type: string, enum: [INDIRECT_FREE_KICK_HALFWAY, INDIRECT_FREE_KICK, NOT_APPLICABLE] }
+        ballType: { type: string, enum: [FUTSAL, SIZE_3, SIZE_4, SIZE_5] }
+        penaltyKickersCount: { type: integer, minimum: 1, maximum: 11 }
+        forfeitScore:
+          type: object
+          required: [winner, loser]
+          properties:
+            winner: { type: integer, minimum: 1 }
+            loser: { type: integer, minimum: 0 }
+        yellowCardMinutes: { type: integer, minimum: 0 }
+        redCardSanction: { type: string, enum: [WHOLE_TOURNAMENT, REST_OF_MATCH] }
+        customNotes: { type: string }
+
+    ScorePair:
+      type: object
+      required: [home, away]
+      properties:
+        home: { type: integer, minimum: 0, maximum: 99 }
+        away: { type: integer, minimum: 0, maximum: 99 }
+
+    PublicTeam:
+      type: object
+      additionalProperties: false
+      required: [id, name, clubName, groupId]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        clubName: { type: string }
+        groupId: { type: string }
+
+    Group:
+      type: object
+      required: [id, name, teamIds]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        teamIds:
+          type: array
+          items: { type: string }
+        manualRankOrder:
+          type: array
+          items: { type: string }
+
+    Match:
+      type: object
+      required: [id, tournamentId, stage, fieldNumber, kickoffTime, homeSlot, awaySlot, status]
+      properties:
+        id: { type: string }
+        tournamentId: { type: string }
+        stage: { $ref: '#/components/schemas/MatchStage' }
+        placementRank: { type: integer }
+        groupId: { type: string }
+        fieldNumber: { type: integer }
+        kickoffTime: { type: string }
+        homeSlot: { type: object, additionalProperties: true }
+        awaySlot: { type: object, additionalProperties: true }
+        status: { $ref: '#/components/schemas/MatchStatus' }
+        regularScore: { $ref: '#/components/schemas/ScorePair' }
+        penaltyScore: { $ref: '#/components/schemas/ScorePair' }
+        forfeitedSide: { type: string, enum: [HOME, AWAY] }
+
+    StandingRow:
+      type: object
+      required: [teamId, teamName, clubName, rank, played, won, drawn, lost, goalsFor, goalsAgainst, goalDifference, points, isTiedUnresolved]
+      properties:
+        teamId: { type: string }
+        teamName: { type: string }
+        clubName: { type: string }
+        rank: { type: integer }
+        played: { type: integer }
+        won: { type: integer }
+        drawn: { type: integer }
+        lost: { type: integer }
+        goalsFor: { type: integer }
+        goalsAgainst: { type: integer }
+        goalDifference: { type: integer }
+        points: { type: integer }
+        isTiedUnresolved: { type: boolean }
+
+    GroupStandingResult:
+      type: object
+      required: [groupId, groupName, rows, allMatchesFinished, hasUnresolvedTie]
+      properties:
+        groupId: { type: string }
+        groupName: { type: string }
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/StandingRow' }
+        allMatchesFinished: { type: boolean }
+        hasUnresolvedTie: { type: boolean }
+
+    FinalRankingRow:
+      type: object
+      required: [rank, teamId, teamName, clubName]
+      properties:
+        rank: { type: integer }
+        teamId: { type: string }
+        teamName: { type: string }
+        clubName: { type: string }
+
+    ActivityLogEntry:
+      type: object
+      required: [id, eventId, type, detail, createdAt]
+      properties:
+        id: { type: string }
+        eventId: { type: string }
+        tournamentId: { type: string }
+        type: { $ref: '#/components/schemas/ActivityEventType' }
+        detail: { type: string }
+        emailSentTo: { type: string }
+        actionLink: { type: string }
+        createdAt: { type: string, format: date-time }
+
+    # --- Organizer DTOs ---
+    CreateTournamentInput:
+      type: object
+      required: [customName, sfvCategory, strengthLevels, maxTeams, groupCount, fieldCount, playersOnPitch, maxSquadSize, withReferee, playingMode, includeLowerPlacementGames, playTimeMinutes, pauseMinutes, tiebreakers, showScoresPublicly, playerListRequired, rules]
+      properties:
+        customName: { type: string, maxLength: 140 }
+        sfvCategory: { $ref: '#/components/schemas/SfvCategory' }
+        strengthLevels:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/StrengthLevel' }
+        date: { type: string, description: 'YYYY-MM-DD or empty string if unscheduled' }
+        startTime: { type: string, description: 'HH:MM or empty string if unscheduled' }
+        maxTeams: { type: integer, minimum: 2, maximum: 32 }
+        groupCount: { type: integer, minimum: 1, maximum: 4 }
+        fieldCount: { type: integer, minimum: 1, maximum: 8 }
+        playersOnPitch: { $ref: '#/components/schemas/PlayingFormat' }
+        maxSquadSize: { type: integer, minimum: 4, maximum: 30 }
+        withReferee: { type: boolean }
+        entryFeeChf: { type: number, minimum: 0 }
+        playingMode: { $ref: '#/components/schemas/PlayingMode' }
+        includeLowerPlacementGames: { type: boolean }
+        playTimeMinutes: { type: integer, minimum: 5, maximum: 45 }
+        pauseMinutes: { type: integer, minimum: 0, maximum: 15 }
+        tiebreakers:
+          type: array
+          items: { $ref: '#/components/schemas/TiebreakerCriterion' }
+        showScoresPublicly: { type: boolean }
+        playerListRequired: { type: boolean }
+        rules: { $ref: '#/components/schemas/TournamentRules' }
+
+    UpdateTournamentInput:
+      type: object
+      properties:
+        customName: { type: string, maxLength: 140 }
+        sfvCategory: { $ref: '#/components/schemas/SfvCategory' }
+        strengthLevels:
+          type: array
+          items: { $ref: '#/components/schemas/StrengthLevel' }
+        date: { type: string }
+        startTime: { type: string }
+        maxTeams: { type: integer, minimum: 2, maximum: 32 }
+        groupCount: { type: integer, minimum: 1, maximum: 4 }
+        fieldCount: { type: integer, minimum: 1, maximum: 8 }
+        playersOnPitch: { $ref: '#/components/schemas/PlayingFormat' }
+        maxSquadSize: { type: integer, minimum: 4, maximum: 30 }
+        withReferee: { type: boolean }
+        entryFeeChf: { type: number, minimum: 0 }
+        playingMode: { $ref: '#/components/schemas/PlayingMode' }
+        includeLowerPlacementGames: { type: boolean }
+        playTimeMinutes: { type: integer, minimum: 5, maximum: 45 }
+        pauseMinutes: { type: integer, minimum: 0, maximum: 15 }
+        tiebreakers:
+          type: array
+          items: { $ref: '#/components/schemas/TiebreakerCriterion' }
+        showScoresPublicly: { type: boolean }
+        playerListRequired: { type: boolean }
+        registrationOpen: { type: boolean }
+        rules: { $ref: '#/components/schemas/TournamentRules' }
+
+    OrganizerTournament:
+      allOf:
+        - $ref: '#/components/schemas/CreateTournamentInput'
+        - type: object
+          required: [id, eventId, confirmedTeamsCount, schedulePublished, registrationOpen, registrationStatus, teams, groups, matches]
+          properties:
+            id: { type: string }
+            eventId: { type: string }
+            confirmedTeamsCount: { type: integer }
+            pendingRegistrationsCount: { type: integer }
+            waitlistedRegistrationsCount: { type: integer }
+            schedulePublished: { type: boolean }
+            registrationOpen: { type: boolean }
+            registrationStatus: { $ref: '#/components/schemas/RegistrationStatus' }
+            activeRoundIndex: { type: integer }
+            teams:
+              type: array
+              items: { $ref: '#/components/schemas/PublicTeam' }
+            groups:
+              type: array
+              items: { $ref: '#/components/schemas/Group' }
+            matches:
+              type: array
+              items: { $ref: '#/components/schemas/Match' }
+
+    OrganizerEventSummary:
+      type: object
+      required: [id, name, clubName, regionalAssociation, venue, startDate, endDate, tournamentDays, published, tournamentsCount]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        clubName: { type: string }
+        regionalAssociation: { $ref: '#/components/schemas/SfvRegionalAssociation' }
+        venue: { type: string }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        tournamentDays:
+          type: array
+          items: { type: string, format: date }
+        published: { type: boolean }
+        registrationOpensAt: { type: string, format: date-time }
+        tournamentsCount: { type: integer }
+
+    OrganizerMember:
+      type: object
+      required: [userId, name, email]
+      properties:
+        userId: { type: string }
+        name: { type: string }
+        email: { type: string, format: email }
+
+    OrganizerInvitation:
+      type: object
+      required: [id, eventId, email, status, createdAt, expiresAt]
+      properties:
+        id: { type: string }
+        eventId: { type: string }
+        email: { type: string, format: email }
+        status: { type: string, enum: [PENDING, ACCEPTED, REVOKED] }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+
+    OrganizerEventDetail:
+      type: object
+      required: [id, name, clubName, regionalAssociation, venue, contactEmail, contactEmailVerified, startDate, endDate, tournamentDays, published, organizers, pendingOrganizerInvitations, sharedDesk, regulations, tournaments]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        clubName: { type: string }
+        regionalAssociation: { $ref: '#/components/schemas/SfvRegionalAssociation' }
+        venue: { type: string }
+        description: { type: string }
+        contactEmail: { type: string, format: email }
+        contactEmailVerified: { type: boolean }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        tournamentDays:
+          type: array
+          items: { type: string, format: date }
+        dayStartTime: { type: string }
+        dayEndTime: { type: string }
+        defaultEntryFeeChf: { type: number }
+        published: { type: boolean }
+        registrationOpensAt: { type: string, format: date-time }
+        organizers:
+          type: array
+          items: { $ref: '#/components/schemas/OrganizerMember' }
+        pendingOrganizerInvitations:
+          type: array
+          items: { $ref: '#/components/schemas/OrganizerInvitation' }
+        playerListsPurgedAt: { type: string, format: date-time }
+        sharedDesk:
+          type: object
+          required: [eventCode]
+          properties:
+            eventCode: { type: string }
+        regulations: { $ref: '#/components/schemas/EventRegulations' }
+        tournaments:
+          type: array
+          items: { $ref: '#/components/schemas/OrganizerTournament' }
+
+    DeskTournamentView:
+      type: object
+      required: [eventId, eventName, tournament, groupStandings, finalStandings]
+      properties:
+        eventId: { type: string }
+        eventName: { type: string }
+        tournament: { $ref: '#/components/schemas/OrganizerTournament' }
+        groupStandings:
+          type: array
+          items: { $ref: '#/components/schemas/GroupStandingResult' }
+        finalStandings:
+          type: array
+          items: { $ref: '#/components/schemas/FinalRankingRow' }
+
+    # --- Public Static Snapshots (Zero Player Data!) ---
+    PublicTournamentSummary:
+      type: object
+      required: [id, eventId, customName, sfvCategory, strengthLevels, date, startTime, maxTeams, confirmedTeamsCount, fieldCount, playersOnPitch, maxSquadSize, withReferee, playTimeMinutes, pauseMinutes, showScoresPublicly, schedulePublished, registrationOpen, registrationStatus]
+      properties:
+        id: { type: string }
+        eventId: { type: string }
+        customName: { type: string }
+        sfvCategory: { $ref: '#/components/schemas/SfvCategory' }
+        strengthLevels:
+          type: array
+          items: { $ref: '#/components/schemas/StrengthLevel' }
+        date: { type: string }
+        startTime: { type: string }
+        maxTeams: { type: integer }
+        confirmedTeamsCount: { type: integer }
+        fieldCount: { type: integer }
+        playersOnPitch: { $ref: '#/components/schemas/PlayingFormat' }
+        maxSquadSize: { type: integer }
+        withReferee: { type: boolean }
+        entryFeeChf: { type: number }
+        playTimeMinutes: { type: integer }
+        pauseMinutes: { type: integer }
+        showScoresPublicly: { type: boolean }
+        schedulePublished: { type: boolean }
+        registrationOpen: { type: boolean }
+        registrationStatus: { $ref: '#/components/schemas/RegistrationStatus' }
+
+    PublicDirectorySnapshot:
+      type: object
+      required: [generatedAt, items]
+      properties:
+        generatedAt: { type: string, format: date-time }
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, name, clubName, regionalAssociation, venue, startDate, endDate, tournamentDays, tournaments]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              clubName: { type: string }
+              regionalAssociation: { $ref: '#/components/schemas/SfvRegionalAssociation' }
+              venue: { type: string }
+              startDate: { type: string, format: date }
+              endDate: { type: string, format: date }
+              tournamentDays:
+                type: array
+                items: { type: string, format: date }
+              registrationOpensAt: { type: string, format: date-time }
+              tournaments:
+                type: array
+                items: { $ref: '#/components/schemas/PublicTournamentSummary' }
+
+    PublicEventSnapshot:
+      type: object
+      required: [generatedAt, id, name, clubName, regionalAssociation, venue, contactEmail, startDate, endDate, tournamentDays, regulations, tournaments]
+      properties:
+        generatedAt: { type: string, format: date-time }
+        id: { type: string }
+        name: { type: string }
+        clubName: { type: string }
+        regionalAssociation: { $ref: '#/components/schemas/SfvRegionalAssociation' }
+        venue: { type: string }
+        description: { type: string }
+        contactEmail: { type: string, format: email }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        tournamentDays:
+          type: array
+          items: { type: string, format: date }
+        registrationOpensAt: { type: string, format: date-time }
+        regulations: { $ref: '#/components/schemas/EventRegulations' }
+        tournaments:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/PublicTournamentSummary'
+              - type: object
+                required: [rules]
+                properties:
+                  rules: { $ref: '#/components/schemas/TournamentRules' }
+
+    PublicTournamentSnapshot:
+      description: Static GCS JSON polled every 10-15s by UI-03 & UI-05. Strictly zero player data; omits scores & standings when showScoresPublicly is false.
+      type: object
+      required: [generatedAt, event, tournament, teams, groups, matches]
+      properties:
+        generatedAt: { type: string, format: date-time }
+        event:
+          type: object
+          additionalProperties: false
+          required: [id, name, clubName, regionalAssociation, venue]
+          properties:
+            id: { type: string }
+            name: { type: string }
+            clubName: { type: string }
+            regionalAssociation: { $ref: '#/components/schemas/SfvRegionalAssociation' }
+            venue: { type: string }
+        tournament: { $ref: '#/components/schemas/PublicTournamentSummary' }
+        teams:
+          type: array
+          items: { $ref: '#/components/schemas/PublicSnapshotTeam' }
+        groups:
+          type: array
+          items: { $ref: '#/components/schemas/PublicSnapshotGroup' }
+        matches:
+          type: array
+          items: { $ref: '#/components/schemas/PublicSnapshotMatch' }
+        groupStandings:
+          description: Present ONLY when tournament.showScoresPublicly === true.
+          type: array
+          items: { $ref: '#/components/schemas/GroupStandingResult' }
+        finalStandings:
+          description: Present ONLY when tournament.showScoresPublicly === true.
+          type: array
+          items: { $ref: '#/components/schemas/FinalRankingRow' }
+
+    # Public snapshot DTOs deliberately duplicate selected fields from private
+    # domain objects so future storage fields cannot flow into public JSON.
+    PublicSnapshotTeam:
+      type: object
+      additionalProperties: false
+      required: [id, name, clubName, groupId]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        clubName: { type: string }
+        groupId: { type: string }
+
+    PublicSnapshotGroup:
+      type: object
+      additionalProperties: false
+      required: [id, name, teamIds]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        teamIds:
+          type: array
+          items: { type: string }
+        manualRankOrder:
+          type: array
+          items: { type: string }
+
+    PublicSnapshotSlot:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [type, teamId]
+          properties:
+            type: { type: string, const: TEAM }
+            teamId: { type: string }
+        - type: object
+          additionalProperties: false
+          required: [type, groupId, rank]
+          properties:
+            type: { type: string, const: GROUP_RANK }
+            groupId: { type: string }
+            rank: { type: integer }
+        - type: object
+          additionalProperties: false
+          required: [type, rank, order]
+          properties:
+            type: { type: string, const: BEST_GROUP_RANK }
+            rank: { type: integer }
+            order: { type: integer }
+        - type: object
+          additionalProperties: false
+          required: [type, matchId]
+          properties:
+            type: { type: string, enum: [MATCH_WINNER, MATCH_LOSER] }
+            matchId: { type: string }
+
+    PublicSnapshotMatch:
+      type: object
+      additionalProperties: false
+      required: [id, tournamentId, stage, fieldNumber, kickoffTime, homeSlot, awaySlot, status]
+      properties:
+        id: { type: string }
+        tournamentId: { type: string }
+        stage: { $ref: '#/components/schemas/MatchStage' }
+        stageLabelKey: { type: string }
+        placementRank: { type: integer }
+        groupId: { type: string }
+        fieldNumber: { type: integer }
+        kickoffTime: { type: string }
+        homeSlot: { $ref: '#/components/schemas/PublicSnapshotSlot' }
+        awaySlot: { $ref: '#/components/schemas/PublicSnapshotSlot' }
+        status: { $ref: '#/components/schemas/MatchStatus' }
+        regularScore: { $ref: '#/components/schemas/ScorePair' }
+        penaltyScore: { $ref: '#/components/schemas/ScorePair' }
+        forfeitedSide: { type: string, enum: [HOME, AWAY] }

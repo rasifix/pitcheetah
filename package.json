@@ -1,0 +1,24 @@
+{
+  "name": "pitcheetah-monorepo",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace=@pitcheetah/web",
+    "dev:api": "npm run dev --workspace=@pitcheetah/api",
+    "build:shared": "npm run build --workspace=@pitcheetah/shared",
+    "build:web": "npm run build --workspace=@pitcheetah/web",
+    "build:api": "npm run build --workspace=@pitcheetah/api",
+    "bootstrap:platform-admin": "npm run bootstrap:platform-admin --prefix apps/api",
+    "build": "npm run build:shared && npm run build:api && npm run build:web",
+    "test:shared": "npm run test --workspace=@pitcheetah/shared",
+    "test:api": "npm run test --workspace=@pitcheetah/api",
+    "test:web": "npm run test --workspace=@pitcheetah/web",
+    "test": "npm run build:shared && npm run test:shared && npm run test:api && npm run test:web",
+    "lint": "npm run lint --workspace=@pitcheetah/web"
+  }
+}

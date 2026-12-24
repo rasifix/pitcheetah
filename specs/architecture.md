@@ -1,0 +1,332 @@
+# Technical Architecture & Implementation Plan — Pitcheetah MVP
+
+> **Status**: Proposed Baseline (Aligned with [MVP Scope & Release Roadmap](./mvp-scope.md))  
+> **Primary Region**: Google Cloud `europe-west6` (**Zurich, Switzerland** — Swiss data residency / nDSG)  
+> **Cost Target**: Near-zero fixed infrastructure costs (**~CHF 0–5 / month** during 1–3 club Pilot MVP)
+
+---
+
+## 1. High-Level Architecture (100% Google Cloud + Brevo)
+
+```mermaid
+flowchart TB
+    subgraph Clients["Clients (Browser / Mobile / Venue TV)"]
+        PUB["Spectators, Parents & Venue TV<br/>(Zero Login · Auto-Polling 10–15 s)"]
+        AUTH_USER["Unified Account Users<br/>(Organizers & Trainers)"]
+        DESK["Matchday Desk Laptop<br/>(Scorekeeper & Speaker)"]
+    end
+
+    subgraph GCP["Google Cloud Platform — europe-west6 (Zurich)"]
+        FH["Firebase Hosting<br/>(React + Vite SPA · Free SSL · /api/** Rewrite)"]
+        CR["Google Cloud Run<br/>pitcheetah-api (Node.js 22 + TS + Fastify)<br/>min-instances = 0"]
+        DB[("Firestore Enterprise<br/>MongoDB Compatibility<br/>(europe-west6)")]
+        GCS["Cloud Storage Bucket<br/>Public Static JSON Snapshots<br/>(Cache-Control: max-age=5)"]
+        SCHED["Cloud Scheduler<br/>Daily 03:00 CET (+3-month Event purge)"]
+        SM["Secret Manager<br/>(Brevo Key, Session Secret, DB URI)"]
+    end
+
+    BREVO["Brevo Transactional API<br/>(DE Emails · 300/day Free)"]
+    GHA["GitHub Actions CI/CD<br/>(OIDC Workload Identity)"]
+
+    PUB -->|"Static SPA"| FH
+    PUB -->|"Direct HTTPS GET<br/>(0 API / 0 DB reads)"| GCS
+
+    AUTH_USER -->|"HTTPS + __session cookie"| FH
+    DESK -->|"HTTPS + __session cookie"| FH
+    FH -->|"/api/** rewrite"| CR
+
+    CR -->|"MongoDB Driver"| DB
+    CR -->|"Write-triggered<br/>privacy-stripped JSON"| GCS
+    CR -->|"HTTPS REST"| BREVO
+    CR -.->|"Secrets"| SM
+    SCHED -->|"OIDC POST /api/internal/player-list-purges"| CR
+
+    GHA -->|"Build & Deploy SPA"| FH
+    GHA -->|"Build Container & Deploy"| CR
+```
+
+---
+
+## 2. Low-Cost Infrastructure Guardrails (~CHF 0–5 / Month)
+
+| Component | Service & Config | Expected Pilot Cost | Cost Guardrail |
+|---|---|---|---|
+| **Frontend + Reverse Proxy** | **Firebase Hosting** (`europe-west6` rewrite for `/api/**`) | **CHF 0** (Free tier: 10 GB storage, 360 MB/day) | No GCP External HTTPS Load Balancer (~CHF 20/mo saved!) |
+| **Backend API** | **Cloud Run** (`europe-west6`, 512 MiB RAM, 1 vCPU, `min-instances=0`, `max-instances=5`, concurrency=80) | **CHF 0–1 / mo** (Always-Free tier credit) | Never set `min-instances >= 1`; no VPC Connector or Cloud NAT (~CHF 30/mo saved!) |
+| **Database** | **Firestore Enterprise (MongoDB compatibility)** (`europe-west6`) | **CHF 0** (Daily Free Tier: 1 GiB, 50k Read Units/d, 40k Write Units/d) | Spectators never touch DB; only write/admin traffic hits Firestore |
+| **Public Result Snapshots** | **Google Cloud Storage** (`europe-west6`, public read, JSON ~10–30 KB) | **< CHF 1 / tournament weekend** | Gzipped JSON + `Cache-Control: public, max-age=5`; write-triggered only |
+| **Daily Privacy Purge** | **Cloud Scheduler** (1 daily job at 03:00 CET) | **CHF 0** (3 free jobs/month) | OIDC auth directly to Cloud Run |
+| **Container Registry** | **Artifact Registry** (`europe-west6`) | **CHF 0** (< 0.5 GB free tier) | Mandatory cleanup policy: keep only last 3 container images |
+| **Secrets** | **GCP Secret Manager** (3–4 secrets) | **CHF 0** (6 active secret versions free) | Keep active versions pruned |
+| **Transactional Email** | **Brevo** (existing account, REST API v3) | **CHF 0** (300 emails/day free) | Use native Node 22 `fetch` (zero heavy SDK) |
+| **CI/CD** | **GitHub Actions** | **CHF 0** (2,000 min/month free) | Single build job + OIDC Workload Identity Federation |
+
+> **Hard Budget Safety Net**: Configure a **GCP Billing Budget Alert** at CHF 5, CHF 15, and CHF 30/month from day one, and cap Cloud Run at `--max-instances=5`.
+
+---
+
+## 3. Monorepo Structure
+
+We reuse the existing pure TypeScript domain engine (`src/domain/`) across both Frontend and Backend so schedule generation, standings calculation, tiebreakers, round locking, and SFV birth-year rules remain a **single source of truth**:
+
+```text
+pitcheetah/
+├── package.json                  # npm workspaces ("packages/*", "apps/*")
+├── firebase.json                 # Firebase Hosting SPA + /api/** -> Cloud Run (europe-west6)
+├── docker-compose.yml            # Local MongoDB 8 + optional Mailpit for local dev
+├── .github/
+│   └── workflows/
+│       ├── ci.yml                # PR checks: typecheck, unit & API tests, build
+│       └── deploy.yml            # Main branch: deploy Cloud Run API + Firebase Hosting
+├── packages/
+│   └── shared/                   # Shared pure TypeScript domain logic & Zod schemas
+│       └── src/
+│           ├── domain/           # Moved from current src/domain/ (sfv, schedule, standings, rounds, planner, regulations, privacy, types)
+│           ├── schemas/          # Zod request/response & snapshot contracts
+│           └── index.ts
+├── apps/
+│   ├── web/                      # Existing React + Vite + Plain CSS frontend (migrated from TournamentStore to API + Snapshot polling)
+│   │   ├── src/
+│   │   │   ├── api/              # Typed HTTP client (/api/**) + Snapshot fetcher (GCS URL + 10–15s polling)
+│   │   │   ├── components/
+│   │   │   ├── pages/
+│   │   │   └── i18n/             # Locked to DE in MVP (FR/EN ready for Release 2)
+│   │   └── vite.config.ts
+│   └── api/                      # Node.js 22 + TypeScript + Fastify backend (Cloud Run)
+│       ├── Dockerfile            # Multi-stage alpine image (~45 MB, fast cold start)
+│       └── src/
+│           ├── server.ts         # Fastify bootstrap, Zod type provider, cookies, helmet, rate-limit
+│           ├── config.ts         # Env validation via Zod
+│           ├── db/               # Official MongoDB driver connection, collections & indexes
+│           ├── auth/             # Unified Account auth (scrypt + __session cookie) + Shared Desk auth
+│           ├── services/
+│           │   ├── snapshots.ts  # Write-triggered privacy-stripped JSON publisher (GCS + local dev fallback)
+│           │   ├── email.ts      # Brevo REST API client + German (DE) transactional email templates
+│           │   ├── purge.ts      # +3-month automatic Event-data purge & manual player-list purge
+│           │   └── activity.ts   # Event Activity Log (Ereignisliste) writer
+│           └── routes/
+│               ├── auth.ts
+│               ├── trainer.ts    # Saved teams, master squads, team registration, player lists, receipt data
+│               ├── organizer.ts  # Events, tournaments, day planner, registrations, groups/schedule, rules, overrides
+│               ├── desk.ts       # Shared Desk login, Scorekeeper round/match mutations, Speaker read-only endpoints
+│               └── internal.ts   # OIDC-protected Cloud Scheduler jobs (3-month Event-data purge)
+└── specs/                        # All functional, UI, state-machine, MVP & architecture specs
+```
+
+---
+
+## 4. Database Design (Firestore Enterprise — MongoDB Compatibility)
+
+Using the official `mongodb` Node.js driver against **Firestore with MongoDB compatibility** (`europe-west6`), keeping documents clean, bounded, and privacy-separated:
+
+| Collection | Purpose & Key Fields | Key Indexes |
+|---|---|---|
+| `users` | **Unified Account** (`_id`, `email` unique lowercase, `passwordHash`, `name`, `phone`, `defaultClubName`, `emailVerified`, `platformAdmin`, `canCreateEvents`, `verificationTokenHash`, `resetTokenHash`, `resetExpiresAt`, `savedTeams[]` with `masterPlayers[]`, `createdAt`) | `{ email: 1 }` (unique) |
+| `events` | **Parent Event** (`_id`, `name`, `clubName`, `regionalAssociation`, `venue`, `description`, `contactEmail`, `contactEmailVerified`, `tournamentDays[]`, `startDate`, `endDate`, `dayStartTime`, `dayEndTime`, `defaultEntryFeeChf`, `published`, `registrationOpensAt`, `organizerUserIds[]`, `organizerEmails[]`, `sharedDesk: { eventCode, passwordHash, tokenVersion }`, `regulations`, `playerListsPurgedAt`, `createdAt`, `updatedAt`) | `{ published: 1, startDate: 1 }`, `{ organizerUserIds: 1 }`, `{ "sharedDesk.eventCode": 1 }` (unique) |
+| `organizer_invitations` | **Pending Co-Organizer Invitations** (`_id`, `eventId`, `email` lowercase, `tokenHash`, `invitedByUserId`, `status: PENDING \| ACCEPTED \| REVOKED`, `expiresAt`, `createdAt`, `acceptedAt`) | `{ eventId: 1, status: 1 }`, `{ tokenHash: 1 }` (unique) |
+| `pilot_invitations` | **Pilot Event-Creation Invitations** (`_id`, `email` lowercase, `tokenHash`, `invitedByUserId`, `status: PENDING \| ACCEPTED \| REVOKED`, `expiresAt`, `createdAt`, `acceptedAt`) | `{ status: 1, createdAt: -1 }`, `{ tokenHash: 1 }` (unique), `{ email: 1, status: 1 }` |
+| `platform_admin_audit` | **Platform Admin Audit Records** (`_id`, `actorUserId`, `action`, `targetUserId?`, `invitationId?`, `createdAt`; no player data) | `{ createdAt: -1 }`, `{ actorUserId: 1, createdAt: -1 }` |
+| `email_verifications` | **Email Verification Tokens** (`_id`, `purpose: ACCOUNT \| EVENT_CONTACT \| TEAM_COACH`, `targetId`, `email` lowercase, `tokenHash`, `expiresAt`, `verifiedAt`, `createdAt`) | `{ tokenHash: 1 }` (unique), `{ purpose: 1, targetId: 1 }` |
+| `tournaments` | **Age-Group Tournament** (`_id`, `eventId`, `customName`, `sfvCategory`, `strengthLevels[]`, `date`, `startTime`, `maxTeams`, `confirmedTeamsCount`, `groupCount`, `fieldCount`, `playersOnPitch`, `maxSquadSize`, `withReferee`, `entryFeeChf`, `playingMode`, `includeLowerPlacementGames`, `playTimeMinutes`, `pauseMinutes`, `tiebreakers[]`, `showScoresPublicly`, `playerListRequired`, `schedulePublished`, `registrationOpen`, `registrationStatus`, `activeRoundIndex`, `rules`, `groups[]`, `matches[]`, `updatedAt`) | `{ eventId: 1, date: 1, startTime: 1 }` |
+| `registrations` | **Team Registration & Private Player List** (`_id`, `eventId`, `tournamentId`, `submitterUserId`, `clubName`, `teamName`, `trainerName`, `trainerEmail`, `trainerEmailVerified`, `trainerPhone`, `registeredByName`, `registeredByEmail`, `status`, `createdAt`, `players[]` *(strictly private: `firstName`, `lastName`, `dateOfBirth`, `jerseyNumber` — entire Event data deleted at +3 months)*) | `{ tournamentId: 1, status: 1 }`, `{ eventId: 1 }`, `{ submitterUserId: 1 }`, `{ trainerEmail: 1 }` |
+| `activity_logs` | **Event Activity Log (*Ereignisliste*)** (`_id`, `eventId`, `tournamentId`, `type`, `detail`, `emailSentTo`, `actionLink`, `createdAt`) | `{ eventId: 1, createdAt: -1 }` |
+
+### Child Privacy Guarantee in Data Modeling
+- Private `players[]` (containing `dateOfBirth`) live **exclusively** in the `registrations` collection — never copied into `tournaments` or `events`.
+- **Speaker API** (`GET /api/desk/tournaments/:id/rosters`) explicitly projects `{ jerseyNumber, firstName, lastName }` and **strips `dateOfBirth`** at the query/DTO layer.
+- **Public Snapshot Publisher** never reads `players[]` at all.
+- **+3-Month Event Purge** permanently deletes all data belonging to the completed Event, including registrations, player lists, schedules, results, and public snapshots. The purge must be idempotent and record a minimal non-personal completion marker for operations/audit where needed.
+
+---
+
+## 5. Static Public Result Snapshots (Zero-DB Spectator Reads)
+
+### Snapshot Files in GCS Bucket (`pitcheetah-snapshots-<env>`)
+
+| Object Path | Consumer Pages | Regenerated Whenever... |
+|---|---|---|
+| `snapshots/directory.json` | `UI-01` Public Directory | Any published Event is published/unpublished/edited, or any Tournament status/date/capacity changes |
+| `snapshots/events/{eventId}.json` | `UI-02` Public Event Overview, `UI-04` *Turnierreglement* & PDF | Event details, description, regulations, or child tournament metadata/capacity/status changes |
+| `snapshots/tournaments/{tournamentId}.json` | `UI-03` Public Live Tournament, `UI-05` Venue TV Display | Schedule published, group assignment updated, match started/scored/finished, round advanced, tie resolved, forfeit recorded, or `showScoresPublicly` toggled |
+
+### Snapshot Contract & Privacy Rules
+- **Write-Triggered Publication**: Inside the Fastify route handler (immediately after the MongoDB write succeeds), `publishTournamentSnapshot(tournamentId)` / `publishEventAndDirectorySnapshots(eventId)` computes the clean JSON using `@pitcheetah/shared` (`computeGroupStandings`, `computeFinalTournamentStandings`, etc.) and uploads it to GCS with:
+  - `Content-Type: application/json; charset=utf-8`
+  - `Cache-Control: public, max-age=5, stale-while-revalidate=10`
+  - `Content-Encoding: gzip` *(optional — keeps each snapshot ~2–5 KB!)*
+- **Server-Side Score Hiding**: When `tournament.showScoresPublicly === false`, `regularScore`, `penaltyScore`, `groupStandings`, and `finalStandings` are **omitted from the snapshot JSON itself** (not merely hidden in React CSS).
+- **Local Development Fallback**: When `SNAPSHOT_STORAGE=local` (in dev), the API writes the exact same JSON files to a local folder served statically by Fastify at `/snapshots/*`, keeping dev and prod behavior identical.
+- **Frontend Polling**: `UI-03` and `UI-05` poll `GET <SNAPSHOT_BASE_URL>/tournaments/{id}.json` every **12 seconds** (pausing automatically when `document.hidden === true` on mobile to save battery & bandwidth, resuming immediately on tab focus).
+
+---
+
+## 6. Authentication & Session Design (Firebase Hosting Compatible)
+
+> **Critical Firebase Hosting Constraint**: Firebase Hosting rewrites to Cloud Run strip every cookie **except `__session`**.
+
+- **Unified Account Session**:
+  - Passwords hashed with Node.js built-in `crypto.scrypt` + random 16-byte salt (zero native C++ build dependencies).
+  - Signed JWT (HMAC-SHA256 via `jose`, 7-day rolling expiry) stored in cookie **`__session`** with `HttpOnly; Secure; SameSite=Lax; Path=/`.
+  - All `/api/**` responses include `Cache-Control: private, no-store` so Firebase Hosting never caches authenticated API responses.
+- **Shared Desk Session**:
+  - `POST /api/desk-sessions` validates `eventCode` + `password` against `events.sharedDesk`.
+  - Issues a scoped Desk JWT (`{ typ: 'desk', eventId, tokenVersion }`) inside `__session`. Rotating the desk credentials (`PUT /api/organizer/events/{eventId}/desk-credentials`) increments `tokenVersion`, immediately invalidating all previous desk laptops.
+- **CSRF Protection**:
+  - `SameSite=Lax` + custom header check (`X-Requested-With: pitcheetah`) on all state-changing `POST/PUT/PATCH/DELETE` requests.
+
+---
+
+## 7. Core REST API Surface (MVP)
+
+> **Full API Specification & Review Gate**: See [specs/api/README.md](./api/README.md) and [specs/api/openapi.yaml](./api/openapi.yaml) for the complete OpenAPI 3.1 contract (including Public Snapshot JSON schemas). The root OpenAPI file composes path items from `specs/api/paths/`, split into public snapshots, identity, private role workspaces, and operations. Every implementation phase starts with user review and approval of the corresponding API spec before backend code is written.
+
+| Group | Key Endpoints *(Strictly Resource-Oriented REST)* | Auth |
+|---|---|---|
+| **Identity & Sessions** | `POST /api/users`, `GET/PATCH /api/users/me`, `POST /api/sessions`, `DELETE /api/sessions/current`, `POST /api/email-verification-requests`, `POST /api/email-verifications`, `POST /api/password-reset-requests`, `POST /api/password-resets`, Co-Organizer and Pilot Invitation preview/acceptance | Public / Unified Session |
+| **Pilot Platform Administration** | `/api/platform-admin/pilot-invitations`, `/api/platform-admin/users`, `/api/platform-admin/users/{userId}/platform-admin` | Platform Admin session only; paginated; excludes phone and player data |
+| **Trainer Workspace** | `GET/POST/PATCH/DELETE /api/trainer/teams`, `POST/PATCH/DELETE /api/trainer/teams/{teamId}/players`, `POST /api/events/{eventId}/registrations`, `GET/PATCH /api/trainer/registrations/{registrationId}`, `PUT /api/trainer/registrations/{registrationId}/players`, `GET /api/trainer/registrations/{registrationId}/receipt` | Verified Unified Session |
+| **Organizer Events** | `GET/POST /api/organizer/events`, `GET/PATCH /api/organizer/events/{eventId}`, `PUT/DELETE /api/organizer/events/{eventId}/publication`, `POST /api/organizer/events/{eventId}/organizer-invitations`, `DELETE /api/organizer/events/{eventId}/organizer-invitations/{invitationId}`, `DELETE /api/organizer/events/{eventId}/organizers/{userId}`, `PUT /api/organizer/events/{eventId}/desk-credentials`, `GET /api/organizer/events/{eventId}/activities`, `DELETE /api/organizer/events/{eventId}/player-lists` | Verified Unified Session (Event Organizer) |
+| **Organizer Tournaments** | `POST /api/organizer/events/{eventId}/tournaments`, `PATCH/DELETE /api/organizer/tournaments/{tournamentId}`, `GET/POST /api/organizer/tournaments/{tournamentId}/registrations`, `PATCH /api/organizer/registrations/{registrationId}`, `PUT /api/organizer/registrations/{registrationId}/players`, `PUT /api/organizer/tournaments/{tournamentId}/schedule`, `PUT /api/organizer/tournaments/{tournamentId}/schedule/publication`, `PUT /api/organizer/tournaments/{tournamentId}/groups`, `PATCH /api/organizer/tournaments/{tournamentId}/groups/{groupId}`, `PATCH /api/organizer/tournaments/{tournamentId}/matches/{matchId}` | Unified Session (Event Organizer) |
+| **Matchday Desk** | `POST /api/desk-sessions`, `DELETE /api/desk-sessions/current`, `GET /api/desk/event`, `GET /api/desk/tournaments/{tournamentId}`, `PATCH /api/desk/tournaments/{tournamentId}/rounds/{roundIndex}`, `PATCH /api/desk/tournaments/{tournamentId}/matches/{matchId}`, `GET /api/desk/tournaments/{tournamentId}/rosters` *(no DOB!)* | Shared Desk Session (or Event Organizer) |
+| **Internal Jobs** | `POST /api/internal/player-list-purges` | Cloud Scheduler OIDC Token |
+
+---
+
+## 8. Transactional Emails via Brevo (MVP — German `DE`)
+
+Called via native `fetch('https://api.brevo.com/v3/smtp/email', ...)` with `api-key` from Secret Manager (and logged to console / Mailpit in local dev):
+
+1. **Konto bestätigen** (`UC-01` email verification)
+2. **Passwort zurücksetzen** (`UC-01` self-service password reset)
+3. **Co-Organisator-Einladung** (`UC-05` invite link)
+4. **Anmeldung eingegangen / Warteliste** (`UC-08` confirmation to submitter & distinct coach)
+5. **Anmeldestatus aktualisiert** (`UC-10` Confirmed / Promoted from Waitlist / Paid / Cancelled)
+
+---
+
+## 9. CI/CD Pipeline (GitHub Actions)
+
+1. **`ci.yml` (on every Pull Request)**:
+   - Node 22 + `npm ci`
+   - Run `packages/shared` unit tests, `apps/api` integration tests (against GitHub Actions MongoDB service container), and `apps/web` Vitest + TypeScript + Vite build.
+2. **`deploy.yml` (on push to `main` or manual dispatch)**:
+   - Authenticate to GCP via **Workload Identity Federation (OIDC)** *(zero long-lived JSON keys)*.
+   - Build & push `apps/api` Docker image to Artifact Registry (`europe-west6`) → deploy to Cloud Run (`--region=europe-west6 --min-instances=0 --max-instances=5 --memory=512Mi`).
+   - Build `apps/web` with production `VITE_SNAPSHOT_BASE_URL` → deploy to Firebase Hosting (`firebase deploy --only hosting`).
+
+---
+
+## 10. Phased Implementation Plan
+
+```mermaid
+flowchart LR
+    P1["Phase 1: Monorepo &<br/>Backend Foundation<br/>(Shared + Fastify + MongoDB + Auth)"]
+    P2["Phase 2: Event Setup,<br/>Registrations & Brevo<br/>(Organizer + Trainer APIs)"]
+    P3["Phase 3: Schedule, Matchday<br/>& GCS Snapshots<br/>(Desk + Polling + Purge Job)"]
+    P4["Phase 4: Frontend Migration<br/>(Replace localStorage with<br/>API + Snapshot Polling)"]
+    P5["Phase 5: GCP Provisioning,<br/>GitHub Actions & Pilot QA"]
+
+    P1 --> P2 --> P3 --> P4 --> P5
+```
+
+| Phase | Deliverables | Verification Gate |
+|---|---|---|
+| **Phase 1 — Monorepo & Backend Core** | Convert repo to npm workspaces (`packages/shared`, `apps/web`, `apps/api`); move `src/domain/` into `packages/shared`; scaffold Fastify + MongoDB driver + `docker-compose.yml` + Unified Account Auth (`__session` cookie) + Brevo client (with dev mock) | Existing 60 frontend/domain tests still pass + new API auth integration tests pass against local MongoDB |
+| **Phase 2 — Events, Tournaments & Registrations API** | Implement Organizer Event/Tournament/Day-Planner/Regulations/ActivityLog endpoints + Trainer Saved Teams/Master Squads/Registration/Player-List/Receipt endpoints + SFV age check & capacity guards | Full API integration test suite covering `UC-01` – `UC-12b` |
+| **Phase 3 — Schedule, Matchday & Snapshot Engine** | Implement Group DnD/Schedule publish, Shared Desk login, round-locked Scorekeeper, Speaker roster projection (zero DOB!), Tiebreaker/Forfeit, Write-Triggered Snapshot publisher (GCS + local dev), and daily +3-month Event data purge endpoint | Integration tests verifying Snapshot JSON privacy (0 DOBs, score hiding respected) & round-lock invariants |
+| **Phase 4 — Frontend Migration to Real Backend** | Replace `localStorage` `TournamentStore` with **TanStack Query (`@tanstack/react-query`)** + 12 s GCS Snapshot polling on `UI-01`–`UI-05` *(no Redux/Zustand global client store — filters/tabs live in URL `searchParams` / local `useState`, locale in `I18nContext`)*; unify Organizer & Trainer login UX; lock MVP scope (`DE`, zero guest tokens/Magic Links) | End-to-end smoke flow (Create Event → Add Tournament → Register Team → Publish Schedule → Score Matches → Live Public & TV Snapshot updates) |
+| **Phase 5 — GCP Setup, CI/CD & Pilot Go-Live** | Provision GCP project (`europe-west6` Firestore Enterprise, GCS bucket with CORS, Cloud Run, Firebase Hosting, Cloud Scheduler, Secret Manager, Artifact Registry cleanup, Billing Alerts); add `.github/workflows/ci.yml` & `deploy.yml`; dry-run with pilot club | Live HTTPS deployment on custom domain, Brevo SPF/DKIM verified, load-test 500 concurrent snapshot polls with 0 DB reads |
+
+## Frontend component architecture (apps/web)
+
+Four layers organize React screens. Layout is a separate composition concern.
+Arrows show allowed dependencies. The app root wires routing and providers.
+
+```mermaid
+flowchart TD
+  Pages --> Features
+  Pages --> Layout
+  Pages --> Domain
+  Pages --> UI
+  Layout --> Features
+  Layout --> Domain
+  Layout --> UI
+  Features --> Domain
+  Features --> UI
+  Domain --> UI
+  Pages --> API
+  Features --> API
+  Layout --> API
+  API --> Shared
+  Domain --> Shared
+  Features --> Shared
+  Pages --> Shared
+```
+
+- Pages read route parameters, handle access, loading and error states and compose sections.
+- Features own workflows, mutations and form drafts. Import another feature only through its root index.ts. Keep the dependency graph acyclic.
+- Layout contains shells and global banners. A banner can open an auth feature.
+- Domain views receive data and callbacks and may use localization and shared domain functions. The legacy TournamentFormFields view may import CreateTournamentInput as a type until extracted. Keep transport types out of new views.
+- [UI primitives](ui/design-system.md) have no business dependencies. Shared domain logic belongs in packages/shared/src/domain.
+- Use api/queries.ts for TanStack Query hooks and api/client.ts for HTTP. Keep query keys stable, invalidate or update affected data after mutations and centralize polling. Keep server entities in the query cache. Local drafts may diverge explicitly while editing.
+- Put shareable navigation in URL parameters. Keep transient state local and model complex transitions with a reducer or focused hook. Compute derived values from inputs. Keep personal data out of URLs, logs and query keys.
+
+### Change policy
+
+| Production file | Target lines | Maximum |
+| --- | ---: | ---: |
+| Route page | 100 | 200 |
+| UI primitive or custom hook | 150 | 250 |
+| Layout, domain or feature component | 200 | 300 |
+
+Count nonblank, noncomment lines with ESLint. Exclude tests and data files. Existing oversize files have individual ceilings. Lower each ceiling after shrinking a file and delete it once compliant. Split by responsibility. Characterize critical behavior before extraction and cover transitions, failures and privacy boundaries in regression tests.
+
+### Organizer tournament management
+
+TournamentManagePage owns route parameters, authentication and event lookup. The tournament-manage feature owns the header, selected tab, shared mutation feedback and four sections for registrations, private player lists, scheduling and matchday rules. Keep drafts across tab changes within a tournament and reset them when the tournament changes. Keep manual registration, coach editing and irreversible player-list purge in separate dialogs. Share the schedule projection between scheduling and matchday control. Preserve the existing API calls, query invalidation, capacity restrictions and confirmation steps.
+
+### Tournament creation wizard
+
+Keep event lookup, persistence and navigation to the day planner in AddTournamentWizardPage. The tournament-wizard feature owns a reducer for draft edits, template selection, navigation and successive creations. Derive the available steps from the template and valid group counts. Preserve manual names when going back to change strength levels. A copied tournament requires confirmation and starts without a date or kickoff. Keep scheduling previews separate from persisted data and use the same shared calculations for steps and inline review. Category and review screens must omit eligibility years.
+
+### Organizer event workspace
+
+EventWorkspacePage resolves access and derives the selected tab from the URL. Unknown tabs open the overview. Changing tabs replaces only the tab parameter. Keep the planner, overview, activity log, regulations and settings in features/event-workspace. Fetch activities only while the log is active. Preserve the log filter and unsaved settings and regulation edits across tab changes. Reset local state, including temporary desk credentials, when the event changes. Keep publication gated by verified contact details and retain the existing registration checks on withdrawal.
+
+The Event workspace registration queue combines per-Tournament registration queries, groups entries by Tournament, and supports batch confirmation of selected `PENDING` registrations. Keep capacity enforcement on the server per Tournament and present partial batch results without hiding rejected registrations.
+
+### Trainer workspace and registration portal
+
+The trainer routes own access checks, route selection and parallel queries. Keep saved teams, master squad editing and grouped registrations in features/trainer. Scope master squad edits to one team. Share player input controls and registration status presentation across both views. Keep allowed birth years on tournament player lists and regulations only.
+
+Key portal drafts by account and registration. Keep unsaved changes through a background refresh of the same registration. Keep coach updates, master squad writes and tournament list replacement separate. Preserve the submitted draft after a failed save and allow retry. Cancelled registrations have no editor. Live and finished tournaments expose read-only player lists. Never include private roster fields in public projections.
+
+The trainer registration list hides registrations with status `CANCELLED` from every section and count. Keep cancelled registration details unavailable through the list.
+
+### Event day planner
+
+The event-workspace planner consumes draft items and emits tournament updates through callbacks. Keep persistence in DayPlannerTab. Shared planner functions own duration, fit, snapping and slot selection. The frontend translates pointer offsets into minutes and computes a common vertical scale for the ruler, day tracks and overflow previews.
+
+Keep drag state separate from the edit dialog. Preview and drop must use the same pointer calculation, including the grab offset of an existing block. Preserve the 15-minute grid, lower bound at day start and upper bound at 23:30. Provide button alternatives for placement, nudging, editing and removal. Published items remain locked, including when a lock arrives during an edit. Exclude planner identifiers and lock flags from submitted form fields.
+
+### Event creation wizard
+
+Keep event details and account entry as separate presentational steps in `features/event-wizard`. The page composes the route and steps; `useEventWizard` owns API mutations, email verification, draft persistence, and step navigation. Persist the event draft in session storage so the details survive email verification in the same tab. Keep account credentials transient. Preserve the existing create-event flow for signed-in and new or returning accounts.
+
+### Public directory and team registration
+
+The directory reads the public snapshot and separates live, upcoming and past tournaments. Search, association and category filters apply to all sections. Registration availability and waitlist filters apply only to upcoming entries. For a verified account, project saved teams to category defaults and active registrations to identifiers and team names before rendering the board. Never pass roster data into directory views.
+
+TeamRegistrationPage resolves the event, account and return URL. Preserve the tournament selection through authentication. Require a verified account, an open registration window and an available tournament before accepting a submission. Ignore invalid initial tournament identifiers and default to the first available option. Each team has an independent draft and can override the submitter as coach. Saved team selection copies only club, suffix and a matching category. Submit all rows together or keep the draft for correction. Retain the draft on failure and show the confirmation after success. Scope drafts to the account and event.
+
+### Scorekeeper
+
+Keep route selection and desk access at the route boundary. The scorekeeper feature owns tournament queries, round and match transitions, score validation, and standings presentation. Keep each match score card presentational and preserve the round completion gate before advancing. A score update failure must remain visible without losing the selected match edit state.
+
+### Regulations
+
+Keep event snapshot loading and not-found handling in the page. Extract the event overview and per-tournament rule tables into presentational feature components. Preserve the allowed birth-year summary on this regulations surface and retain the print action and SFV source link.
+
+### Group assignment board
+
+Keep drag state and move/swap calculations in the board hook. The board renders assigned and unassigned teams and delegates changes through `onMoveTeam` and `onSwapTeams`. Preserve within-group ordering, cross-group swapping, unassigning, locked behavior, and same-club warnings.

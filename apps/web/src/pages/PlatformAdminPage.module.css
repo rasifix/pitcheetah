@@ -1,0 +1,18 @@
+.tabs, .form, .row, .actions, .userHead {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.form { align-items: end; flex-wrap: wrap; }
+.form > label, .form > div { flex: 1 1 12rem; }
+.row, .userHead { justify-content: space-between; }
+.row, .user { padding: 0.9rem 0; border-bottom: 1px solid var(--color-border, #d8d5cc); }
+.user:last-child, .row:last-child { border-bottom: 0; }
+.actions { flex-wrap: wrap; justify-content: end; }
+.user { display: grid; gap: 0.4rem; }
+
+@media (max-width: 640px) {
+  .row, .userHead { align-items: flex-start; flex-direction: column; }
+  .actions { justify-content: flex-start; }
+}

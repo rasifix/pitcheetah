@@ -452,7 +452,7 @@ export const de: Dictionary = {
   directory: {
     eyebrow: 'Öffentliches Turnierverzeichnis',
     title: 'Junioren-Fussballturniere',
-    subtitle: 'Live-Spielpläne, Felder, Tabellen und Turnierreglemente — ohne Login.',
+    subtitle: 'Live-Spielpläne, Felder, Tabellen und Turnierreglemente.',
     emptyTitle: 'Keine passenden Turniere gefunden',
     emptyDescription: 'Passe Suchbegriff oder Filter an, um weitere Anlässe zu sehen.',
     clearFilters: 'Filter zurücksetzen',
@@ -840,7 +840,7 @@ export const fr: Dictionary = {
   directory: {
     eyebrow: 'Répertoire public des tournois',
     title: 'Tournois de football juniors',
-    subtitle: 'Horaires en direct, terrains, classements et règlements — sans compte.',
+    subtitle: 'Horaires en direct, terrains, classements et règlements.',
     emptyTitle: 'Aucun tournoi correspondant',
     emptyDescription: 'Ajustez votre recherche ou vos filtres pour voir plus de tournois.',
     clearFilters: 'Réinitialiser les filtres',
@@ -1227,7 +1227,7 @@ export const en: Dictionary = {
   directory: {
     eyebrow: 'Public Tournament Directory',
     title: 'Youth Football Tournaments',
-    subtitle: 'Live match schedules, numbered fields, standings, and regulations — no login required.',
+    subtitle: 'Live match schedules, numbered fields, standings, and regulations.',
     emptyTitle: 'No matching tournaments',
     emptyDescription: 'Adjust your search term or filters to discover more events.',
     clearFilters: 'Clear filters',

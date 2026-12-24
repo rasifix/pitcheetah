@@ -90,14 +90,15 @@
 
 ### 4. GCP-Produktionsumgebung und Kostenkontrolle
 
-- ⬜ GCP-Projekt und Kostenverantwortliche festlegen; Pilotressourcen und Umgebungen klar kennzeichnen.
-- ⬜ Firestore Enterprise mit MongoDB Compatibility in geeigneter Region anlegen und die App-Verbindung mit Produktions-IAM und Secret Manager konfigurieren.
+- ✅ GCP-Projekt `pitcheetah`, Billing-Konto `Pitcheetah Billing` und Region `europe-west6` sind festgelegt; die benötigten GCP-APIs wurden aktiviert. Firebase ist dem Projekt hinzugefügt, die Hosting-Site `pitcheetah.web.app` besteht.
+- 🟡 Firestore Enterprise mit aktiviertem MongoDB-kompatiblem Datenzugriff besteht in `europe-west6`; Produktionsverbindung, IAM und Secret Manager müssen noch eingerichtet und geprüft werden.
 - ⬜ Cloud Run API auf request-based Abrechnung und Skalierung auf null setzen; keine Mindestinstanzen konfigurieren.
-- ⬜ Niedriges Service-Maximum für Instanzen als Schutz gegen Lastspitzen setzen und nach Pilotbeobachtung anpassen. Ein Maximum begrenzt Kapazität, ist aber keine harte Kostengrenze und kann die Verfügbarkeit bei Lastspitzen einschränken.
-- ⬜ Öffentliche Snapshots in einem GCS-Bucket mit passenden Zugriffen und Cache-Regeln speichern.
+- ⬜ Cloud Run per GitHub-Actions-Deployment mit `min=0` und `max=2` konfigurieren. Das Maximum begrenzt Kapazität, ist aber keine harte Kostengrenze und kann die Verfügbarkeit bei Lastspitzen einschränken.
+- ✅ Dedizierter GCS-Bucket `pitcheetah-public-snapshots-pitcheetah` in `europe-west6` ist öffentlich lesbar und für Browser-GET/HEAD konfiguriert; API-Runtime kann Objekte verwalten. Der Bucket ist für öffentliche Snapshotdaten vorgesehen.
 - ⬜ Für Firestore tägliche Read-/Write-Units und dokumentierte Nutzung beobachten; Monitoring-Metriken enthalten unter anderem `api/billable_read_units` und `api/billable_write_units`.
 - ⬜ Cloud Monitoring Dashboard und Alarme für Cloud Run Request-Anzahl, Instanzen, Laufzeit, Fehler/Latenz sowie Firestore Read-/Write-Units einrichten.
-- ⬜ Cloud Billing Budgets mit mehreren Warnschwellen und benannten Empfängern einrichten. Budgetwarnungen stoppen die Ausgaben nicht; Abrechnungsdaten können verzögert eintreffen.
+- ✅ Projektbezogenes monatliches Billing-Budget von 20 CHF mit Benachrichtigungen bei 50 %, 75 %, 90 % und 100 % angelegt. Budgetwarnungen stoppen die Ausgaben nicht; Abrechnungsdaten können verzögert eintreffen.
+- 🟡 GitHub Actions ist der ausschliessliche Weg für Produktions-Deployments. OIDC ist auf `rasifix/pitcheetah` und `main` beschränkt; Deployer- und Runtime-Service-Accounts sowie deren Berechtigungen sind eingerichtet. Workflow und `min=0`/`max=2` sind lokal vorbereitet; Brevo-Key und erster CI/CD-Deploy stehen noch aus.
 - ⬜ Kosten für GCS, Netzwerk, Logs, Builds/Artifact Registry und Firestore-Backups gesondert berücksichtigen.
 - ⬜ Backup- und Wiederherstellungsziel festlegen, Backup-Kosten prüfen und Wiederherstellung praktisch testen.
 - ⬜ Cloud Run-Logs auf notwendige Inhalte und angemessene Aufbewahrung begrenzen; keine Passwörter, Tokens oder unnötigen Spielerdaten protokollieren.

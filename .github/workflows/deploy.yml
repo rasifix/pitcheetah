@@ -1,0 +1,114 @@
+name: Deploy production
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pitcheetah-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Verify and deploy production
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      GCP_PROJECT_ID: pitcheetah
+      GCP_REGION: europe-west6
+      ARTIFACT_REPOSITORY: pitcheetah
+      API_SERVICE: pitcheetah-api
+      API_RUNTIME_SERVICE_ACCOUNT: api-runtime@pitcheetah.iam.gserviceaccount.com
+      SNAPSHOT_BUCKET: pitcheetah-public-snapshots-pitcheetah
+      FIREBASE_SITE_URL: https://pitcheetah.web.app
+      FIRESTORE_MONGODB_URI: mongodb://015e7183-9792-44ea-a97a-01a7c9cb3021.europe-west6.firestore.goog:443/pitcheetah?loadBalanced=true&tls=true&retryWrites=false&authMechanism=MONGODB-OIDC&authMechanismProperties=ENVIRONMENT:gcp,TOKEN_RESOURCE:FIRESTORE
+      GCP_WIF_PROVIDER: projects/858231951898/locations/global/workloadIdentityPools/pitcheetah-github/providers/main
+      GCP_DEPLOY_SERVICE_ACCOUNT: github-deployer@pitcheetah.iam.gserviceaccount.com
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Authenticate to Google Cloud with GitHub OIDC
+        id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ env.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ env.GCP_WIF_PROVIDER }}
+          service_account: ${{ env.GCP_DEPLOY_SERVICE_ACCOUNT }}
+          token_format: access_token
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v3
+        with:
+          project_id: ${{ env.GCP_PROJECT_ID }}
+
+      - name: Log in to Artifact Registry
+        uses: docker/login-action@v3
+        with:
+          registry: europe-west6-docker.pkg.dev
+          username: oauth2accesstoken
+          password: ${{ steps.auth.outputs.auth_token }}
+
+      - name: Build and push API image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          push: true
+          tags: europe-west6-docker.pkg.dev/pitcheetah/pitcheetah/api:${{ github.sha }}
+
+      - name: Deploy API to Cloud Run
+        env:
+          API_IMAGE: europe-west6-docker.pkg.dev/pitcheetah/pitcheetah/api:${{ github.sha }}
+        run: |
+          gcloud run deploy "$API_SERVICE" \
+            --project="$GCP_PROJECT_ID" \
+            --region="$GCP_REGION" \
+            --image="$API_IMAGE" \
+            --service-account="$API_RUNTIME_SERVICE_ACCOUNT" \
+            --min=0 \
+            --max=2 \
+            --cpu=1 \
+            --memory=512Mi \
+            --concurrency=80 \
+            --timeout=60s \
+            --ingress=all \
+            --allow-unauthenticated \
+            --set-env-vars="^|^NODE_ENV=production|DB_DRIVER=mongo|MONGODB_URI=$FIRESTORE_MONGODB_URI|MONGODB_DB=pitcheetah|APP_BASE_URL=$FIREBASE_SITE_URL|SNAPSHOT_STORAGE=gcs|SNAPSHOT_GCS_BUCKET=$SNAPSHOT_BUCKET|BREVO_SENDER_EMAIL=noreply@pitcheetah.ch|BREVO_SENDER_NAME=Pitcheetah" \
+            --set-secrets="SESSION_SECRET=session-secret:latest,INTERNAL_JOB_SECRET=internal-job-secret:latest,BREVO_API_KEY=brevo-api-key:latest" \
+            --quiet
+
+      - name: Build and deploy Firebase Hosting
+        env:
+          VITE_SNAPSHOT_BASE_URL: https://storage.googleapis.com/pitcheetah-public-snapshots-pitcheetah/snapshots
+        run: |
+          npm run build:web
+          npx --yes firebase-tools@16.0.1 deploy \
+            --only hosting \
+            --project "$GCP_PROJECT_ID" \
+            --non-interactive

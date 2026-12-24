@@ -52,7 +52,7 @@ flowchart TB
 | Component | Service & Config | Expected Pilot Cost | Cost Guardrail |
 |---|---|---|---|
 | **Frontend + Reverse Proxy** | **Firebase Hosting** (`europe-west6` rewrite for `/api/**`) | **CHF 0** (Free tier: 10 GB storage, 360 MB/day) | No GCP External HTTPS Load Balancer (~CHF 20/mo saved!) |
-| **Backend API** | **Cloud Run** (`europe-west6`, 512 MiB RAM, 1 vCPU, `min-instances=0`, `max-instances=5`, concurrency=80) | **CHF 0–1 / mo** (Always-Free tier credit) | Never set `min-instances >= 1`; no VPC Connector or Cloud NAT (~CHF 30/mo saved!) |
+| **Backend API** | **Cloud Run** (`europe-west6`, 512 MiB RAM, 1 vCPU, `min-instances=0`, `max-instances=2`, concurrency=80) | **CHF 0–1 / mo** (Always-Free tier credit) | Never set `min-instances >= 1`; no VPC Connector or Cloud NAT (~CHF 30/mo saved!) |
 | **Database** | **Firestore Enterprise (MongoDB compatibility)** (`europe-west6`) | **CHF 0** (Daily Free Tier: 1 GiB, 50k Read Units/d, 40k Write Units/d) | Spectators never touch DB; only write/admin traffic hits Firestore |
 | **Public Result Snapshots** | **Google Cloud Storage** (`europe-west6`, public read, JSON ~10–30 KB) | **< CHF 1 / tournament weekend** | Gzipped JSON + `Cache-Control: public, max-age=5`; write-triggered only |
 | **Daily Privacy Purge** | **Cloud Scheduler** (1 daily job at 03:00 CET) | **CHF 0** (3 free jobs/month) | OIDC auth directly to Cloud Run |
@@ -61,7 +61,7 @@ flowchart TB
 | **Transactional Email** | **Brevo** (existing account, REST API v3) | **CHF 0** (300 emails/day free) | Use native Node 22 `fetch` (zero heavy SDK) |
 | **CI/CD** | **GitHub Actions** | **CHF 0** (2,000 min/month free) | Single build job + OIDC Workload Identity Federation |
 
-> **Hard Budget Safety Net**: Configure a **GCP Billing Budget Alert** at CHF 5, CHF 15, and CHF 30/month from day one, and cap Cloud Run at `--max-instances=5`.
+> **Pilot Budget Alert**: Configure a **GCP Billing Budget Alert** for CHF 20/month with notifications at 50%, 75%, 90%, and 100% of the budget. Budget notifications are not a spending cap. Cap each Cloud Run service at `--max=2` and keep `--min=0`.
 
 ---
 
@@ -209,9 +209,10 @@ Called via native `fetch('https://api.brevo.com/v3/smtp/email', ...)` with `api-
 1. **`ci.yml` (on every Pull Request)**:
    - Node 22 + `npm ci`
    - Run `packages/shared` unit tests, `apps/api` integration tests (against GitHub Actions MongoDB service container), and `apps/web` Vitest + TypeScript + Vite build.
-2. **`deploy.yml` (on push to `main` or manual dispatch)**:
-   - Authenticate to GCP via **Workload Identity Federation (OIDC)** *(zero long-lived JSON keys)*.
-   - Build & push `apps/api` Docker image to Artifact Registry (`europe-west6`) → deploy to Cloud Run (`--region=europe-west6 --min-instances=0 --max-instances=5 --memory=512Mi`).
+2. **`deploy.yml` (on push to `main`)**:
+   - This is the only path that deploys application code. Production deployment is not run manually from a developer workstation.
+   - Authenticate to GCP via **Workload Identity Federation (OIDC)** *(zero long-lived JSON keys)*, restricted to this repository and the `main` branch.
+   - Build & push `apps/api` Docker image to Artifact Registry (`europe-west6`) → deploy to Cloud Run (`--region=europe-west6 --min=0 --max=2 --memory=512Mi`).
    - Build `apps/web` with production `VITE_SNAPSHOT_BASE_URL` → deploy to Firebase Hosting (`firebase deploy --only hosting`).
 
 ---

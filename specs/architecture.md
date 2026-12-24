@@ -119,6 +119,8 @@ pitcheetah/
 
 Using the official `mongodb` Node.js driver against **Firestore with MongoDB compatibility** (`europe-west6`), keeping documents clean, bounded, and privacy-separated:
 
+The API provisions its required MongoDB-compatible indexes during startup. Because Firestore may abort concurrent index creation with cross-transaction contention, the API creates these indexes sequentially and retries transient contention errors with bounded backoff before accepting traffic.
+
 | Collection | Purpose & Key Fields | Key Indexes |
 |---|---|---|
 | `users` | **Unified Account** (`_id`, `email` unique lowercase, `passwordHash`, `name`, `phone`, `defaultClubName`, `emailVerified`, `platformAdmin`, `canCreateEvents`, `verificationTokenHash`, `resetTokenHash`, `resetExpiresAt`, `savedTeams[]` with `masterPlayers[]`, `createdAt`) | `{ email: 1 }` (unique) |

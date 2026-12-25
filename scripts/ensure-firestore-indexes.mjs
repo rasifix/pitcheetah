@@ -40,7 +40,9 @@ function listIndexes() {
 }
 
 function sameDefinition(actual, expected) {
-  return actual.collectionGroup === expected.collection &&
+  const collectionGroup = actual.collectionGroup ??
+    actual.name?.match(/\/collectionGroups\/([^/]+)\/indexes\//)?.[1];
+  return collectionGroup === expected.collection &&
     actual.apiScope === 'MONGODB_COMPATIBLE_API' &&
     actual.queryScope === 'COLLECTION_GROUP' &&
     actual.density === (expected.density ?? 'dense').toUpperCase().replaceAll('-', '_') &&

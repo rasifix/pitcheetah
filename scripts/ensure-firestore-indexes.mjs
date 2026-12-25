@@ -16,7 +16,7 @@ const indexes = [
   { collection: 'platform_admin_audit', fields: [['actorUserId', 1], ['createdAt', -1]] },
   { collection: 'account_deletion_requests', fields: [['userId', 1]], unique: true },
   { collection: 'events', fields: [['published', 1], ['startDate', 1]] },
-  { collection: 'events', fields: [['organizerUserIds', 1]] },
+  { collection: 'events', fields: [['organizerUserIds', 1]], multikey: true },
   { collection: 'events', fields: [['sharedDesk.eventCode', 1]], unique: true },
   { collection: 'tournaments', fields: [['eventId', 1], ['date', 1], ['startTime', 1]] },
   { collection: 'registrations', fields: [['tournamentId', 1], ['status', 1]] },
@@ -43,8 +43,9 @@ function sameDefinition(actual, expected) {
   return actual.collectionGroup === expected.collection &&
     actual.apiScope === 'MONGODB_COMPATIBLE_API' &&
     actual.queryScope === 'COLLECTION_GROUP' &&
-    actual.density === (expected.density ?? 'dense') &&
+    actual.density === (expected.density ?? 'dense').toUpperCase().replaceAll('-', '_') &&
     Boolean(actual.unique) === Boolean(expected.unique) &&
+    (!expected.multikey || Boolean(actual.multikey)) &&
     actual.fields.length === expected.fields.length &&
     actual.fields.every((field, index) =>
       field.fieldPath === expected.fields[index][0] &&
@@ -66,6 +67,7 @@ for (const index of indexes) {
     ...index.fields.map(([fieldPath, direction]) =>
       `--field-config=field-path=${fieldPath},order=${direction === -1 ? 'descending' : 'ascending'}`),
     ...(index.unique ? ['--unique'] : []),
+    ...(index.multikey ? ['--multikey'] : []),
     '--async',
     '--quiet',
   ];

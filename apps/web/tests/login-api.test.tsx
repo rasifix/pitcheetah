@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
@@ -54,26 +54,27 @@ it('retries a rejected login through React and the Fastify session endpoints', a
       if (cookie) sessionCookie = cookie.name + '=' + cookie.value;
       return new Response(reply.statusCode === 204 ? null : reply.body, { status: reply.statusCode });
     });
-    render(
+    const rendered = render(
       <QueryClientProvider client={client}><I18nProvider>
         <MemoryRouter initialEntries={['/login?redirect=%2Ftrainer']}><AppRoutes /></MemoryRouter>
       </I18nProvider></QueryClientProvider>,
     );
-    fireEvent.change(await screen.findByLabelText(/E-Mail/i), { target: { value: email } });
-    const field = screen.getByLabelText<HTMLInputElement>(/Passwort/i);
+    const view = within(rendered.container);
+    fireEvent.change(await view.findByLabelText(/E-Mail/i), { target: { value: email } });
+    const field = view.getByLabelText<HTMLInputElement>(/Passwort/i);
     fireEvent.change(field, { target: { value: 'Wrong password' } });
-    const submit = within(screen.getByRole('main')).getByRole<HTMLButtonElement>('button', { name: 'Anmelden' });
+    const submit = within(view.getByRole('main')).getByRole<HTMLButtonElement>('button', { name: 'Anmelden' });
     fireEvent.click(submit);
     await waitFor(() => expect(submit.getAttribute('aria-busy')).toBe('true'));
     fireEvent.click(submit);
     expect(attempts).toBe(1);
     respond();
     await waitFor(() => expect(submit.disabled).toBe(false));
-    expect(within(screen.getByRole('main')).getByRole('status').textContent).toBeTruthy();
+    expect(within(view.getByRole('main')).getByRole('status').textContent).toBeTruthy();
     expect(field.value).toBe('Wrong password');
     fireEvent.change(field, { target: { value: password } });
     fireEvent.click(submit);
-    expect(await screen.findByRole('heading', { name: 'Test Coach' })).toBeTruthy();
+    expect(await view.findByRole('heading', { name: 'Test Coach' })).toBeTruthy();
     expect(attempts).toBe(2);
     expect(sessionCookie).not.toBe('');
   } finally {

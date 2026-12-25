@@ -73,55 +73,7 @@ export class MongoDatabase implements ApiDatabase {
     });
     await client.connect();
     const db = client.db(dbName);
-    const instance = new MongoDatabase(client, db);
-    await instance.ensureIndexes();
-    return instance;
-  }
-
-  private async ensureIndexes(): Promise<void> {
-    const indexCreations = [
-      () => this.usersCol.createIndex({ email: 1 }, { unique: true }),
-      () => this.usersCol.createIndex({ resetTokenHash: 1 }, { sparse: true }),
-      () => this.verificationsCol.createIndex({ tokenHash: 1 }, { unique: true }),
-      () => this.verificationsCol.createIndex({ purpose: 1, targetId: 1 }),
-      () => this.invitationsCol.createIndex({ tokenHash: 1 }, { unique: true }),
-      () => this.invitationsCol.createIndex({ eventId: 1, status: 1 }),
-      () => this.pilotInvitationsCol.createIndex({ tokenHash: 1 }, { unique: true }),
-      () => this.pilotInvitationsCol.createIndex({ email: 1, status: 1 }),
-      () => this.pilotInvitationsCol.createIndex({ status: 1, createdAt: -1 }),
-      () => this.platformAdminAuditCol.createIndex({ createdAt: -1 }),
-      () => this.platformAdminAuditCol.createIndex({ actorUserId: 1, createdAt: -1 }),
-      () => this.accountDeletionRequestsCol.createIndex({ userId: 1 }, { unique: true }),
-      () => this.eventsCol.createIndex({ published: 1, startDate: 1 }),
-      () => this.eventsCol.createIndex({ organizerUserIds: 1 }),
-      () => this.eventsCol.createIndex(
-        { 'sharedDesk.eventCode': 1 },
-        { unique: true },
-      ),
-      () => this.tournamentsCol.createIndex({ eventId: 1, date: 1, startTime: 1 }),
-      () => this.registrationsCol.createIndex({ tournamentId: 1, status: 1 }),
-      () => this.registrationsCol.createIndex({ eventId: 1 }),
-      () => this.registrationsCol.createIndex({ submitterUserId: 1 }),
-      () => this.registrationsCol.createIndex({ trainerEmail: 1 }),
-      () => this.activityLogsCol.createIndex({ eventId: 1, createdAt: -1 }),
-    ];
-
-    for (const createIndex of indexCreations) {
-      for (let attempt = 0; ; attempt += 1) {
-        try {
-          await createIndex();
-          break;
-        } catch (error) {
-          const isContention =
-            typeof error === 'object' &&
-            error !== null &&
-            'code' in error &&
-            error.code === 112;
-          if (!isContention || attempt >= 4) throw error;
-          await new Promise((resolve) => setTimeout(resolve, 250 * 2 ** attempt));
-        }
-      }
-    }
+    return new MongoDatabase(client, db);
   }
 
   async ping(): Promise<boolean> {

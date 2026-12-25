@@ -119,7 +119,7 @@ pitcheetah/
 
 Using the official `mongodb` Node.js driver against **Firestore with MongoDB compatibility** (`europe-west6`), keeping documents clean, bounded, and privacy-separated:
 
-The API provisions its required MongoDB-compatible indexes during startup. Because Firestore may abort concurrent index creation with cross-transaction contention, the API creates these indexes sequentially and retries transient contention errors with bounded backoff before accepting traffic.
+Required MongoDB-compatible indexes are provisioned by the GitHub Actions deployment workflow before Cloud Run is updated. Firestore index builds are long-running operations and can take several minutes even for an empty database, so the API connects to the database at startup without trying to create indexes. The workflow creates missing indexes asynchronously and waits until all required indexes are ready before deployment.
 
 | Collection | Purpose & Key Fields | Key Indexes |
 |---|---|---|

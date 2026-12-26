@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { isTournamentScheduled } from '@pitcheetah/shared/domain/planner';
 import { evaluateTournamentTimeGuidelines } from '@pitcheetah/shared/domain/schedule';
+import { HttpApiError } from '../../api/client';
+import { useDeleteTournament } from '../../api/queries';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatDurationHoursMinutes } from '../../components/domain/formatHelpers';
 import {
@@ -9,12 +12,13 @@ import {
   Button,
   Card,
   CardBody,
+  ConfirmDialog,
   EmptyState,
   Inline,
   Stack,
   Text,
 } from '../../components/ui';
-import type { OrganizerEventDetailDto } from '../../api/types';
+import type { OrganizerEventDetailDto, OrganizerTournamentDto } from '../../api/types';
 
 export function OverviewTab({
   event,
@@ -26,6 +30,10 @@ export function OverviewTab({
   onOpenPlanner: () => void;
 }) {
   const { t, s2 } = useI18n();
+  const deleteTournament = useDeleteTournament(event.id);
+  const [deleteTarget, setDeleteTarget] =
+    useState<OrganizerTournamentDto | null>(null);
+
   return (
     <Stack gap={4}>
       {event.tournaments.length === 0 ? (
@@ -33,27 +41,33 @@ export function OverviewTab({
           title={s2.organizer.wizard.emptyTournamentsTitle}
           description={s2.organizer.wizard.emptyTournamentsDesc}
           action={
-            <Link to={`/organizer/events/${event.id}/tournaments/new`}>
-              <Button variant="primary">
-                {s2.organizer.wizard.addFirstTournamentBtn}
-              </Button>
-            </Link>
+            !event.published ? (
+              <Link to={`/organizer/events/${event.id}/tournaments/new`}>
+                <Button variant="primary">
+                  {s2.organizer.wizard.addFirstTournamentBtn}
+                </Button>
+              </Link>
+            ) : undefined
           }
         />
       ) : (
         <>
-          <Inline justify="end" gap={2} wrap>
-            {unscheduledCount > 0 && (
-              <Button variant="secondary" size="sm" onClick={onOpenPlanner}>
-                {s2.organizer.wizard.openPlannerBtn}
-              </Button>
-            )}
-            <Link to={`/organizer/events/${event.id}/tournaments/new`}>
-              <Button variant="primary" size="sm">
-                {s2.organizer.addTournamentBtn}
-              </Button>
-            </Link>
-          </Inline>
+          {(!event.published || unscheduledCount > 0) && (
+            <Inline justify="end" gap={2} wrap>
+              {unscheduledCount > 0 && (
+                <Button variant="secondary" size="sm" onClick={onOpenPlanner}>
+                  {s2.organizer.wizard.openPlannerBtn}
+                </Button>
+              )}
+              {!event.published && (
+                <Link to={`/organizer/events/${event.id}/tournaments/new`}>
+                  <Button variant="primary" size="sm">
+                    {s2.organizer.addTournamentBtn}
+                  </Button>
+                </Link>
+              )}
+            </Inline>
+          )}
 
           {unscheduledCount > 0 && (
             <Alert tone="info">
@@ -150,13 +164,27 @@ export function OverviewTab({
                     </Stack>
 
                     <Inline gap={2} wrap>
-                      <Link
-                        to={`/organizer/events/${event.id}/tournaments/new?template=${tour.id}`}
-                      >
-                        <Button variant="secondary" size="sm">
-                          {s2.organizer.duplicateTournamentBtn}
-                        </Button>
-                      </Link>
+                      {!event.published && (
+                        <>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              deleteTournament.reset();
+                              setDeleteTarget(tour);
+                            }}
+                          >
+                            {s2.organizer.deleteTournamentBtn}
+                          </Button>
+                          <Link
+                            to={`/organizer/events/${event.id}/tournaments/new?template=${tour.id}`}
+                          >
+                            <Button variant="secondary" size="sm">
+                              {s2.organizer.duplicateTournamentBtn}
+                            </Button>
+                          </Link>
+                        </>
+                      )}
                       <Link
                         to={`/organizer/events/${event.id}/tournaments/${tour.id}`}
                       >
@@ -172,6 +200,35 @@ export function OverviewTab({
           })}
         </>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        busy={deleteTournament.isPending}
+        title={s2.organizer.deleteTournamentConfirmTitle}
+        confirmLabel={s2.organizer.deleteTournamentBtn}
+        cancelLabel={t.common.cancel}
+        error={
+          deleteTournament.error
+            ? deleteTournament.error instanceof HttpApiError
+              ? deleteTournament.error.message
+              : t.common.actionFailed
+            : null
+        }
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (!deleteTarget) return;
+          deleteTournament.mutate(deleteTarget.id, {
+            onSuccess: () => setDeleteTarget(null),
+          });
+        }}
+      >
+        <Text size="sm">
+          {s2.organizer.deleteTournamentConfirmBody.replace(
+            '{name}',
+            deleteTarget?.customName ?? '',
+          )}
+        </Text>
+      </ConfirmDialog>
     </Stack>
   );
 }

@@ -140,6 +140,9 @@ export interface Slice2Dictionary {
     sent: string; emptyInvitations: string; emptyUsers: string; expiresAt: string;
     invitedBy: string; emailVerification: string; verified: string; unverified: string;
     accessRequired: string; pilotAccessRequired: string; acceptInvitation: string; createEventAccess: string; bootstrapTitle: string;
+    allStatuses: string; createdAt: string; prevPage: string; nextPage: string;
+    appointConfirmTitle: string; appointConfirmBody: string; appointConfirmBtn: string;
+    revokeConfirmTitle: string; revokeConfirmBody: string; revokeConfirmBtn: string;
   };
   accountDeletion: {
     title: string; subtitle: string; requestButton: string; cancelRequest: string;
@@ -153,7 +156,12 @@ export interface Slice2Dictionary {
     cancelledTournamentNote: string; signInRequired: string;
     acceptancePrompt: string;
   };
-  profile: { title: string; subtitle: string; name: string; email: string; phone: string; defaultClub: string; notProvided: string; deleteAccount: string; signInRequired: string };
+  profile: {
+    title: string; subtitle: string; name: string; firstName: string; lastName: string;
+    email: string; phone: string; defaultClub: string; notProvided: string;
+    deleteAccount: string; signInRequired: string;
+    editHeading: string; saveProfileBtn: string; profileSaved: string; profileSaveFailed: string;
+  };
   organizer: {
     authTitle: string;
     authSubtitle: string;
@@ -293,10 +301,49 @@ export interface Slice2Dictionary {
     confirmPublish: string;
     regOpensLabel: string;
     regClosesLabel: string;
+    missingDeadlineBadge: string;
     editRegistrationWindowBtn: string;
+    extendDeadlineBtn: string;
     saveRegistrationWindowBtn: string;
     deadlineMustFollowOpening: string;
     openingTimeLocked: string;
+    eventBasicsHeading: string;
+    saveEventBasicsBtn: string;
+    eventBasicsSaved: string;
+    defaultEntryFeeLabel: string;
+    deleteEventBtn: string;
+    deleteEventConfirmTitle: string;
+    deleteEventConfirmBody: string;
+    unpublishEventBtn: string;
+    unpublishEventConfirmTitle: string;
+    unpublishEventConfirmBody: string;
+    deleteTournamentBtn: string;
+    deleteTournamentConfirmTitle: string;
+    deleteTournamentConfirmBody: string;
+    removeOrganizerConfirmTitle: string;
+    removeOrganizerConfirmBody: string;
+    removeSelfConfirmBody: string;
+    rotateDeskConfirmTitle: string;
+    rotateDeskConfirmBody: string;
+    undoPaidBtn: string;
+    resendCoachVerificationBtn: string;
+    coachVerificationResent: string;
+    cancelRegConfirmTitle: string;
+    cancelRegConfirmBody: string;
+    publishScheduleConfirmTitle: string;
+    publishScheduleConfirmBody: string;
+    forfeitMatchConfirmTitle: string;
+    forfeitMatchConfirmBody: string;
+    penaltyScoreLabel: string;
+    matchStatusLabel: string;
+    editPlayerListBtn: string;
+    savePlayerListBtn: string;
+    playerListSaved: string;
+    addPlayerBtn: string;
+    addManualTeamSubmitBtn: string;
+    purgeConfirmPrompt: string;
+    tabCancelledRegistrations: string;
+    tabNoShowRegistrations: string;
     coOrganizersHeading: string;
     inviteEmailLabel: string;
     inviteBtn: string;
@@ -704,12 +751,29 @@ export const SLICE2_DICTIONARIES: Record<Locale, Slice2Dictionary> = {
       NO_SHOW: 'Nicht erschienen',
     },
     platformAdmin: {
-      title: 'Platform Admin', subtitle: 'Pilotzugang und Benutzerrollen verwalten.', invitations: 'Piloteinladungen', users: 'Benutzer', email: 'E-Mail-Adresse', expiryDays: 'Gültig für (Tage)', sendInvitation: 'Einladung senden', acceptInvitation: 'Piloteinladung annehmen', revoke: 'Widerrufen', pending: 'Offen', accepted: 'Eingelöst', revoked: 'Widerrufen', expired: 'Abgelaufen', searchUsers: 'Benutzer suchen', assignAdmin: 'Zum Platform Admin ernennen', platformAdminRole: 'Platform Admin', eventRoles: 'Event-Rollen', organizerRole: 'Organisator', trainerRole: 'Trainer', trainerAsSubmitter: 'Anmeldende Person', trainerAsCoach: 'bestätigte Trainer-E-Mail', trainerAsBoth: 'Anmeldende Person und Trainer', pilotAccess: 'Darf Events erstellen', yes: 'Ja', no: 'Nein', loadFailed: 'Admin-Daten konnten nicht geladen werden.', sent: 'Einladung wurde versendet.', emptyInvitations: 'Noch keine Piloteinladungen.', emptyUsers: 'Keine Benutzer gefunden.', expiresAt: 'Gültig bis', invitedBy: 'Eingeladen von', emailVerification: 'E-Mail', verified: 'Bestätigt', unverified: 'Nicht bestätigt', accessRequired: 'Platform-Admin-Zugriff erforderlich.', pilotAccessRequired: 'Zum Erstellen eines Anlasses ist eine Piloteinladung erforderlich.', createEventAccess: 'Kann neue Turniere organisieren', bootstrapTitle: 'Initialen Admin sicher per IAM-geschütztem Bootstrap-Job ernennen.'
+      title: 'Platform Admin', subtitle: 'Pilotzugang und Benutzerrollen verwalten.', invitations: 'Piloteinladungen', users: 'Benutzer', email: 'E-Mail-Adresse', expiryDays: 'Gültig für (Tage)', sendInvitation: 'Einladung senden', acceptInvitation: 'Piloteinladung annehmen', revoke: 'Widerrufen', pending: 'Offen', accepted: 'Eingelöst', revoked: 'Widerrufen', expired: 'Abgelaufen', searchUsers: 'Benutzer suchen', assignAdmin: 'Zum Platform Admin ernennen', platformAdminRole: 'Platform Admin', eventRoles: 'Event-Rollen', organizerRole: 'Organisator', trainerRole: 'Trainer', trainerAsSubmitter: 'Anmeldende Person', trainerAsCoach: 'bestätigte Trainer-E-Mail', trainerAsBoth: 'Anmeldende Person und Trainer', pilotAccess: 'Darf Events erstellen', yes: 'Ja', no: 'Nein', loadFailed: 'Admin-Daten konnten nicht geladen werden.', sent: 'Einladung wurde versendet.', emptyInvitations: 'Noch keine Piloteinladungen.', emptyUsers: 'Keine Benutzer gefunden.', expiresAt: 'Gültig bis', invitedBy: 'Eingeladen von', emailVerification: 'E-Mail', verified: 'Bestätigt', unverified: 'Nicht bestätigt', accessRequired: 'Platform-Admin-Zugriff erforderlich.', pilotAccessRequired: 'Zum Erstellen eines Anlasses ist eine Piloteinladung erforderlich.', createEventAccess: 'Kann neue Turniere organisieren', bootstrapTitle: 'Initialen Admin sicher per IAM-geschütztem Bootstrap-Job ernennen.',
+      allStatuses: 'Alle Status', createdAt: 'Erstellt am', prevPage: '← Zurück', nextPage: 'Weiter →',
+      appointConfirmTitle: 'Platform Admin ernennen?',
+      appointConfirmBody: 'Möchtest du {name} ({email}) dauerhaft zum Platform Admin ernennen? Diese Rolle gewährt vollen Zugriff auf Pilotzugänge und Benutzerkonten.',
+      appointConfirmBtn: 'Zum Platform Admin ernennen',
+      revokeConfirmTitle: 'Piloteinladung widerrufen?',
+      revokeConfirmBody: 'Möchtest du die offene Piloteinladung für {email} widerrufen? Der Einladungslink wird sofort ungültig.',
+      revokeConfirmBtn: 'Einladung widerrufen',
     },
     accountDeletion: {
       title: 'Konto löschen', subtitle: 'Aktive Trainer- und Organisatorrollen zuerst übergeben.', requestButton: 'Löschung anfragen', cancelRequest: 'Löschanfrage abbrechen', impactHeading: 'Diese Rollen brauchen einen Nachfolger', noHandover: 'Für aktive Turniere ist keine Rollenübergabe erforderlich. Nach Bestätigung kannst du dein Konto sofort löschen.', activeUntilAccepted: 'Dein Konto bleibt aktiv und nutzbar, bis alle Nachfolger die Übernahme bestätigt haben. Vorher wird es weder deaktiviert noch gelöscht.', roleOrganizer: 'Organisator', roleTrainer: 'Trainer', successorEmail: 'E-Mail des Nachfolgers', pending: 'Bestätigung ausstehend', accepted: 'Übernahme bestätigt', emptyPending: 'Keine offene Löschanfrage.', loadFailed: 'Löschinformationen konnten nicht geladen werden.', requestFailed: 'Die Löschanfrage konnte nicht erstellt werden.', requestCreated: 'Nachfolger wurden benachrichtigt. Dein Konto bleibt aktiv, bis alle Übernahmen bestätigt sind.', acceptButton: 'Rolle übernehmen', acceptFailed: 'Die Rollenübernahme konnte nicht bestätigt werden.', acceptedFeedback: 'Rollenübernahme bestätigt.', deletionComplete: 'Das angefragte Konto wurde gelöscht. Du bleibst angemeldet.', selfDeletionComplete: 'Dein Konto wurde endgültig gelöscht und du wurdest abgemeldet.', confirmTitle: 'Konto endgültig löschen?', confirmBody: 'Das Konto und alle gespeicherten Trainer-Kader werden gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.', confirmButton: 'Konto löschen', cancelConfirm: 'Zurück', replaceButton: 'Nachfolger speichern', emailMismatch: 'Melde dich mit der E-Mail-Adresse an, an die die Übergabe geschickt wurde.', lastAdmin: 'Vor dem Löschen muss ein weiterer Platform Admin ernannt werden.', cancelledTournamentNote: 'Annullierte Turniere brauchen keine Übergabe. Ihre Daten werden drei Monate nach der Annullierung gelöscht.', signInRequired: 'Melde dich an, um die Rollenübergabe anzunehmen.', acceptancePrompt: 'Du wurdest gebeten, eine aktive Event-Rolle zu übernehmen. Prüfe, dass du mit der passenden E-Mail angemeldet bist, bevor du bestätigst.'
     },
-    profile: { title: 'Profil', subtitle: 'Deine Kontaktdaten und Kontoeinstellungen.', name: 'Name', email: 'E-Mail-Adresse', phone: 'Telefonnummer', defaultClub: 'Standardverein', notProvided: 'Nicht angegeben', deleteAccount: 'Konto löschen', signInRequired: 'Melde dich an, um dein Profil anzusehen.' },
+    profile: {
+      title: 'Profil', subtitle: 'Deine Kontaktdaten und Kontoeinstellungen.',
+      name: 'Name', firstName: 'Vorname', lastName: 'Nachname',
+      email: 'E-Mail-Adresse', phone: 'Telefonnummer', defaultClub: 'Standardverein',
+      notProvided: 'Nicht angegeben', deleteAccount: 'Konto löschen',
+      signInRequired: 'Melde dich an, um dein Profil anzusehen.',
+      editHeading: 'Persönliche Angaben bearbeiten',
+      saveProfileBtn: 'Profil speichern',
+      profileSaved: 'Profil gespeichert.',
+      profileSaveFailed: 'Profil konnte nicht gespeichert werden.',
+    },
     organizer: {
       authTitle: 'Organisator-Login',
       authSubtitle: 'Selbstständige Anlass-Erstellung mit Passwortschutz zum Schutz privater Junioren-Spielerlisten.',
@@ -850,10 +914,49 @@ export const SLICE2_DICTIONARIES: Record<Locale, Slice2Dictionary> = {
       confirmPublish: 'Anlass jetzt veröffentlichen',
       regOpensLabel: 'Anmeldung ab',
       regClosesLabel: 'Anmeldung bis',
+      missingDeadlineBadge: 'Anmeldefrist fehlt (Anmeldung geschlossen)',
       editRegistrationWindowBtn: 'Anmeldefrist bearbeiten',
+      extendDeadlineBtn: 'Anmeldefrist verlängern',
       saveRegistrationWindowBtn: 'Anmeldefrist speichern',
       deadlineMustFollowOpening: 'Die Anmeldefrist muss nach dem Anmeldestart liegen.',
       openingTimeLocked: 'Der Anmeldestart kann nach seiner Öffnung nicht mehr geändert werden.',
+      eventBasicsHeading: 'Anlass-Stammdaten',
+      saveEventBasicsBtn: 'Stammdaten speichern',
+      eventBasicsSaved: 'Stammdaten gespeichert.',
+      defaultEntryFeeLabel: 'Standard-Turniereinsatz (CHF)',
+      deleteEventBtn: 'Entwurf löschen',
+      deleteEventConfirmTitle: 'Entwurf unwiderruflich löschen?',
+      deleteEventConfirmBody: 'Möchtest du den privaten Anlass «{name}» inkl. aller enthaltenen Turniere endgültig löschen?',
+      unpublishEventBtn: 'Auf Privat zurücksetzen',
+      unpublishEventConfirmTitle: 'Veröffentlichung aufheben?',
+      unpublishEventConfirmBody: 'Der Anlass «{name}» wird aus dem öffentlichen Verzeichnis entfernt und wieder in den Entwurfsmodus versetzt (nur möglich, solange 0 Anmeldungen vorliegen).',
+      deleteTournamentBtn: 'Löschen',
+      deleteTournamentConfirmTitle: 'Turnier löschen?',
+      deleteTournamentConfirmBody: 'Möchtest du das Turnier «{name}» aus diesem Entwurf entfernen?',
+      removeOrganizerConfirmTitle: 'Organisator entfernen?',
+      removeOrganizerConfirmBody: 'Möchtest du {name} ({email}) als Co-Organisator dieses Anlasses entfernen?',
+      removeSelfConfirmBody: 'Achtung: Du bist dabei, dich selbst als Organisator dieses Anlasses zu entfernen. Danach verlierst du sofort den Zugriff auf diesen Arbeitsbereich.',
+      rotateDeskConfirmTitle: 'Neues Turniertisch-Passwort generieren?',
+      rotateDeskConfirmBody: 'Alle aktuell angemeldeten Turniertisch- und Speaker-Geräte werden sofort abgemeldet und müssen das neue Passwort eingeben.',
+      undoPaidBtn: 'Als unbezahlt markieren',
+      resendCoachVerificationBtn: 'Bestätigung erneut senden',
+      coachVerificationResent: 'Bestätigungs-E-Mail wurde erneut gesendet.',
+      cancelRegConfirmTitle: 'Team-Anmeldung annullieren?',
+      cancelRegConfirmBody: 'Möchtest du die Anmeldung von «{team}» wirklich annullieren? Das Team wird per E-Mail informiert.',
+      publishScheduleConfirmTitle: 'Spielplan jetzt veröffentlichen?',
+      publishScheduleConfirmBody: 'Mit der Veröffentlichung des Spielplans wird die Anmeldung für dieses Turnier automatisch geschlossen und das Turnierformat (Teams, Gruppen, Modus, Zeiten) fixiert.',
+      forfeitMatchConfirmTitle: 'Spiel als Forfait werten?',
+      forfeitMatchConfirmBody: 'Möchtest du die Partie {home} vs. {away} als Forfait für {side} werten? Das im Reglement hinterlegte Forfait-Resultat wird eingetragen.',
+      penaltyScoreLabel: 'Penaltyschiessen',
+      matchStatusLabel: 'Status',
+      editPlayerListBtn: 'Spielerliste bearbeiten',
+      savePlayerListBtn: 'Spielerliste speichern',
+      playerListSaved: 'Spielerliste gespeichert',
+      addPlayerBtn: '+ Spieler/in hinzufügen',
+      addManualTeamSubmitBtn: 'Team hinzufügen',
+      purgeConfirmPrompt: 'Alle privaten Spielerlisten dieses Anlasses werden unwiderruflich gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.',
+      tabCancelledRegistrations: 'Annulliert',
+      tabNoShowRegistrations: 'Nicht erschienen',
       coOrganizersHeading: 'Co-Organisatoren (gleichberechtigt)',
       inviteEmailLabel: 'E-Mail einladen',
       inviteBtn: 'Einladen',

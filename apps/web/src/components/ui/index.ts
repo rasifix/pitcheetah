@@ -10,6 +10,8 @@ export { CheckCircle } from './CheckCircle';
 export type { CheckCircleProps } from './CheckCircle';
 export { ChoiceCard } from './ChoiceCard';
 export type { ChoiceCardProps } from './ChoiceCard';
+export { ConfirmDialog } from './ConfirmDialog';
+export type { ConfirmDialogProps } from './ConfirmDialog';
 export { DateColumn } from './DateColumn';
 export type { DateColumnProps } from './DateColumn';
 export { Drawer } from './Drawer';

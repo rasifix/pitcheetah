@@ -2,7 +2,10 @@ import { failedRead, QueryFailure, QueryLoading } from '../features/query-feedba
 import { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { formatEventDaysSummary } from '@pitcheetah/shared/domain/planner';
-import { isRegistrationWindowOpen } from '@pitcheetah/shared/domain/sfv';
+import {
+  deriveEffectivePublicRegistrationStatus,
+  isRegistrationWindowOpen,
+} from '@pitcheetah/shared/domain/sfv';
 import { useRegistrationWindowClock } from '../features/team-registration';
 import {
   useCurrentUser,
@@ -124,6 +127,11 @@ export function PublicEventPage() {
           </Text>
 
           {event.tournaments.map((tour) => {
+            const effectiveStatus = deriveEffectivePublicRegistrationStatus(
+              event,
+              tour,
+              new Date(registrationNow),
+            );
             const remaining = Math.max(0, tour.maxTeams - tour.confirmedTeamsCount);
             const myRegs = myRegsByTournament.get(tour.id) ?? [];
             const myRegsLabel =
@@ -146,15 +154,15 @@ export function PublicEventPage() {
                           <Badge tone="category">
                             {t.categories[tour.sfvCategory]}
                           </Badge>
-                          {tour.registrationStatus === 'LIVE' && (
+                          {effectiveStatus === 'LIVE' && (
                             <Badge tone="live">{t.common.live}</Badge>
                           )}
-                          {tour.registrationStatus === 'OPEN' && (
+                          {effectiveStatus === 'OPEN' && (
                             <Badge tone="success">
                               {remaining} {t.directory.spotsLeft}
                             </Badge>
                           )}
-                          {tour.registrationStatus === 'WAITLIST' && (
+                          {effectiveStatus === 'WAITLIST' && (
                             <Badge tone="warning">{t.common.waitlist}</Badge>
                           )}
                           {myRegs.length > 0 && (

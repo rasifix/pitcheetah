@@ -9,12 +9,12 @@ import {
   CardBody,
   CardHeader,
   Inline,
-  ScoreStepper,
   Select,
   Stack,
   Text,
 } from '../../components/ui';
 import type { Management } from './useTournamentManagement';
+import { MatchOverrideCard } from './MatchOverrideCard';
 import { TournamentRulesCard } from './TournamentRulesCard';
 
 export function RulesAndControlTab({
@@ -110,7 +110,10 @@ export function RulesAndControlTab({
                     variant="primary"
                     size="sm"
                     disabled={updateGroupOrder.isPending}
-                    loading={updateGroupOrder.isPending && updateGroupOrder.variables.groupId === gs.groupId}
+                    loading={
+                      updateGroupOrder.isPending &&
+                      updateGroupOrder.variables.groupId === gs.groupId
+                    }
                     onClick={() =>
                       updateGroupOrder.mutate(
                         {
@@ -129,11 +132,13 @@ export function RulesAndControlTab({
           </Card>
         );
       })}
+
       <TournamentRulesCard
         tournament={tournament}
         updateTournament={updateTournament}
         handleApiError={handleApiError}
-      />{' '}
+      />
+
       {noShowCandidates.length > 0 && tournament.matches.length > 0 && (
         <Card>
           <CardHeader>
@@ -170,7 +175,10 @@ export function RulesAndControlTab({
                 <Button
                   variant="danger"
                   size="md"
-                  loading={updateReg.isPending && updateReg.variables.patch.status === 'NO_SHOW'}
+                  loading={
+                    updateReg.isPending &&
+                    updateReg.variables.patch.status === 'NO_SHOW'
+                  }
                   disabled={!noShowRegistrationId || updateReg.isPending}
                   onClick={() => {
                     if (!noShowRegistrationId) return;
@@ -193,101 +201,12 @@ export function RulesAndControlTab({
           </CardBody>
         </Card>
       )}
-      {resolvedMatches.length > 0 && (
-        <Card>
-          <CardHeader>
-            <Text as="h2" size="base" weight="bold">
-              {s2.organizer.overrideHeading}
-            </Text>
-          </CardHeader>
-          <CardBody compact>
-            <Stack gap={3}>
-              <Text size="xs" tone="muted">
-                {s2.organizer.overrideDesc}
-              </Text>
-              {resolvedMatches.map((m) => {
-                const score = m.regularScore ?? { home: 0, away: 0 };
-                const saveScore = (home: number, away: number) => overrideMatch.mutate(
-                  { matchId: m.id, body: {
-                    status: m.status === 'SCHEDULED' ? 'FINISHED' : m.status,
-                    regularScore: { home, away },
-                  } },
-                  { onError: handleApiError },
-                );
-                return (
-                  <Inline key={m.id} justify="between" wrap gap={3}>
-                    <Inline gap={2} wrap>
-                      <Badge tone="field">
-                        {t.common.field} {m.fieldNumber}
-                      </Badge>
-                      <Text as="span" size="xs" tabular>
-                        {m.kickoffTime}
-                      </Text>
-                      <Text as="span" size="sm" weight="semibold">
-                        {m.homeDisplayName} — {m.awayDisplayName}
-                      </Text>
-                    </Inline>
 
-                    <Inline gap={2} wrap>
-                      <ScoreStepper
-                        disabled={overrideMatch.isPending}
-                        ariaLabel={`${m.homeDisplayName} override`}
-                        value={score.home}
-                        pendingValue={overrideMatch.isPending && overrideMatch.variables.matchId === m.id ? overrideMatch.variables.body.regularScore?.home : undefined}
-                        onChange={(home) => saveScore(home, score.away)}
-                      />
-                      <Text as="span" weight="bold">
-                        :
-                      </Text>
-                      <ScoreStepper
-                        disabled={overrideMatch.isPending}
-                        ariaLabel={`${m.awayDisplayName} override`}
-                        value={score.away}
-                        pendingValue={overrideMatch.isPending && overrideMatch.variables.matchId === m.id ? overrideMatch.variables.body.regularScore?.away : undefined}
-                        onChange={(away) => saveScore(score.home, away)}
-                      />
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={overrideMatch.isPending}
-                        loading={overrideMatch.isPending && overrideMatch.variables.matchId === m.id && overrideMatch.variables.body.forfeitedSide === 'HOME'}
-                        onClick={() =>
-                          overrideMatch.mutate(
-                            {
-                              matchId: m.id,
-                              body: { forfeitedSide: 'HOME' },
-                            },
-                            { onError: handleApiError },
-                          )
-                        }
-                      >
-                        {s2.organizer.forfeitHome}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={overrideMatch.isPending}
-                        loading={overrideMatch.isPending && overrideMatch.variables.matchId === m.id && overrideMatch.variables.body.forfeitedSide === 'AWAY'}
-                        onClick={() =>
-                          overrideMatch.mutate(
-                            {
-                              matchId: m.id,
-                              body: { forfeitedSide: 'AWAY' },
-                            },
-                            { onError: handleApiError },
-                          )
-                        }
-                      >
-                        {s2.organizer.forfeitAway}
-                      </Button>
-                    </Inline>
-                  </Inline>
-                );
-              })}
-            </Stack>
-          </CardBody>
-        </Card>
-      )}
+      <MatchOverrideCard
+        resolvedMatches={resolvedMatches}
+        overrideMatch={overrideMatch}
+        handleApiError={handleApiError}
+      />
     </Stack>
   );
 }

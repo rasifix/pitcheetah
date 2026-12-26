@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronRight, faClock, faLocationDot } from '@fortawesome/free-solid-svg-icons';
 import { isTournamentScheduled } from '@pitcheetah/shared/domain/planner';
+import { deriveEffectivePublicRegistrationStatus } from '@pitcheetah/shared/domain/sfv';
 import { useI18n } from '../../i18n/I18nContext';
 import { DateColumn, Text } from '../../components/ui';
 import { RegistrationBadge } from './RegistrationBadge';
@@ -91,8 +92,12 @@ export function UpcomingEventDayList({
                 0,
                 tournament.maxTeams - tournament.confirmedTeamsCount,
               );
-              const isOpen = tournament.registrationStatus === 'OPEN';
-              const isWaitlist = tournament.registrationStatus === 'WAITLIST';
+              const effectiveStatus = deriveEffectivePublicRegistrationStatus(
+                event,
+                tournament,
+              );
+              const isOpen = effectiveStatus === 'OPEN';
+              const isWaitlist = effectiveStatus === 'WAITLIST';
 
               return (
                 <div

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { isValidEmail } from '@pitcheetah/shared/domain/validation';
 import { HttpApiError } from '../../api/client';
 import {
+  useCurrentUser,
   useInviteCoOrganizer,
   useRemoveOrganizer,
   useRevokeOrganizerInvitation,
@@ -13,6 +14,7 @@ import {
   Card,
   CardBody,
   CardHeader,
+  ConfirmDialog,
   Inline,
   Input,
   Stack,
@@ -44,6 +46,7 @@ export function OrganizerAccess({
   setActionError: (message: string | null) => void;
 }) {
   const { t, s2 } = useI18n();
+  const me = useCurrentUser();
   const {
     inviteCoOrganizer,
     revokeInvitation,
@@ -51,6 +54,15 @@ export function OrganizerAccess({
     inviteEmail,
     setInviteEmail,
   } = access;
+  const [removeTarget, setRemoveTarget] = useState<{
+    userId: string;
+    name: string;
+    email: string;
+  } | null>(null);
+
+  const isRemovingSelf =
+    Boolean(removeTarget) && removeTarget?.userId === me.data?.id;
+
   return (
     <Card>
       <CardHeader>
@@ -75,12 +87,9 @@ export function OrganizerAccess({
                   variant="ghost"
                   size="sm"
                   disabled={removeOrganizer.isPending}
-                  loading={removeOrganizer.isPending && removeOrganizer.variables === org.userId}
                   onClick={() => {
-                    setActionError(null);
-                    removeOrganizer.mutate(org.userId, {
-                      onError: () => setActionError(t.common.actionFailed),
-                    });
+                    removeOrganizer.reset();
+                    setRemoveTarget(org);
                   }}
                 >
                   {s2.organizer.removeBtn}
@@ -104,7 +113,10 @@ export function OrganizerAccess({
                     variant="ghost"
                     size="sm"
                     disabled={revokeInvitation.isPending}
-                    loading={revokeInvitation.isPending && revokeInvitation.variables === inv.id}
+                    loading={
+                      revokeInvitation.isPending &&
+                      revokeInvitation.variables === inv.id
+                    }
                     onClick={() => {
                       setActionError(null);
                       revokeInvitation.mutate(inv.id, {
@@ -131,7 +143,8 @@ export function OrganizerAccess({
             <Button
               variant="secondary"
               size="sm"
-              loading={inviteCoOrganizer.isPending} disabled={!isValidEmail(inviteEmail)}
+              loading={inviteCoOrganizer.isPending}
+              disabled={!isValidEmail(inviteEmail)}
               onClick={() => {
                 if (!inviteEmail.trim()) return;
                 setActionError(null);
@@ -151,6 +164,37 @@ export function OrganizerAccess({
           </Inline>
         </Stack>
       </CardBody>
+
+      <ConfirmDialog
+        open={Boolean(removeTarget)}
+        busy={removeOrganizer.isPending}
+        title={s2.organizer.removeOrganizerConfirmTitle}
+        confirmLabel={s2.organizer.removeBtn}
+        cancelLabel={t.common.cancel}
+        error={
+          removeOrganizer.error
+            ? removeOrganizer.error instanceof HttpApiError
+              ? removeOrganizer.error.message
+              : t.common.actionFailed
+            : null
+        }
+        onClose={() => setRemoveTarget(null)}
+        onConfirm={() => {
+          if (!removeTarget) return;
+          setActionError(null);
+          removeOrganizer.mutate(removeTarget.userId, {
+            onSuccess: () => setRemoveTarget(null),
+          });
+        }}
+      >
+        <Text size="sm">
+          {isRemovingSelf
+            ? s2.organizer.removeSelfConfirmBody
+            : s2.organizer.removeOrganizerConfirmBody
+                .replace('{name}', removeTarget?.name ?? '')
+                .replace('{email}', removeTarget?.email ?? '')}
+        </Text>
+      </ConfirmDialog>
     </Card>
   );
 }

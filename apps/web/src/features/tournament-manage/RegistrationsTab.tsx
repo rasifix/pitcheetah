@@ -18,6 +18,15 @@ import {
 } from './ManualRegistrationModal';
 import type { ApiRegistrationDto } from '../../api/types';
 
+type RegFilter =
+  | 'ACTIVE'
+  | 'PENDING'
+  | 'CONFIRMED'
+  | 'PAID'
+  | 'WAITLISTED'
+  | 'NO_SHOW'
+  | 'CANCELLED';
+
 export function RegistrationsTab({
   isFull,
   updateReg,
@@ -42,17 +51,21 @@ export function RegistrationsTab({
   | 'addManualReg'
 > & { active: boolean }) {
   const { t, s2 } = useI18n();
-  const [regFilter, setRegFilter] = useState<
-    'ALL' | 'PENDING' | 'CONFIRMED' | 'PAID' | 'WAITLISTED' | 'CANCELLED'
-  >('ALL');
+  const [regFilter, setRegFilter] = useState<RegFilter>('ACTIVE');
 
-  // Manual team modal state
   const [manualOpen, setManualOpen] = useState(false);
   const [mStatus, setMStatus] = useState<ManualStatus>('PENDING');
   const [editing, setEditing] = useState<ApiRegistrationDto | null>(null);
+
+  const activeRegs = registrations.filter((r) => r.status !== 'CANCELLED');
+  const noShowCount = registrations.filter((r) => r.status === 'NO_SHOW').length;
+  const cancelledCount = registrations.filter(
+    (r) => r.status === 'CANCELLED',
+  ).length;
   const filteredRegs = registrations.filter((r) =>
-    regFilter === 'ALL' ? true : r.status === regFilter,
+    regFilter === 'ACTIVE' ? r.status !== 'CANCELLED' : r.status === regFilter,
   );
+
   return (
     <>
       {active && (
@@ -63,9 +76,9 @@ export function RegistrationsTab({
               onChange={setRegFilter}
               items={[
                 {
-                  id: 'ALL',
+                  id: 'ACTIVE',
                   label: t.common.allStatuses,
-                  count: registrations.length,
+                  count: activeRegs.length,
                 },
                 {
                   id: 'PENDING',
@@ -91,11 +104,19 @@ export function RegistrationsTab({
                   count: registrations.filter((r) => r.status === 'WAITLISTED')
                     .length,
                 },
+                ...(noShowCount > 0
+                  ? [
+                      {
+                        id: 'NO_SHOW' as const,
+                        label: s2.organizer.tabNoShowRegistrations,
+                        count: noShowCount,
+                      },
+                    ]
+                  : []),
                 {
                   id: 'CANCELLED',
-                  label: s2.regStatus.CANCELLED,
-                  count: registrations.filter((r) => r.status === 'CANCELLED')
-                    .length,
+                  label: s2.organizer.tabCancelledRegistrations,
+                  count: cancelledCount,
                 },
               ]}
             />

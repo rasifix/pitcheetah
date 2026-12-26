@@ -568,13 +568,72 @@ export function deriveTournamentRegistrationStatus(
   ) {
     return 'FINISHED';
   }
-  if (!tournament.registrationOpen || !isRegistrationWindowOpen(event, now)) {
+  if (
+    !tournament.registrationOpen ||
+    tournament.schedulePublished ||
+    !isRegistrationWindowOpen(event, now)
+  ) {
     return 'CLOSED';
   }
   const confirmedCount = tournament.registrations.filter((r) =>
     isActiveConfirmedRegistration(r.status),
   ).length;
   return confirmedCount >= tournament.maxTeams ? 'WAITLIST' : 'OPEN';
+}
+
+/**
+ * Computes the live registration status for a public snapshot entry against `now`.
+ * Static snapshots (directory.json, events/:id.json, tournaments/:id.json) may have been
+ * generated before `registrationOpensAt` (baking 'CLOSED') or before `registrationClosesAt`
+ * (baking 'OPEN' / 'WAITLIST'). Re-evaluating against `now` ensures the UI never shows a
+ * stale 'CLOSED' or stale 'OPEN' status once the window opens or expires.
+ */
+export function deriveEffectivePublicRegistrationStatus(
+  event: Pick<
+    TournamentEvent,
+    'cancelled' | 'registrationOpensAt' | 'registrationClosesAt'
+  >,
+  tournament: Pick<
+    Tournament,
+    | 'registrationStatus'
+    | 'registrationOpen'
+    | 'schedulePublished'
+    | 'confirmedTeamsCount'
+    | 'maxTeams'
+  >,
+  now: Date = new Date(),
+): Tournament['registrationStatus'] {
+  if (event.cancelled || tournament.registrationStatus === 'CANCELLED') {
+    return 'CANCELLED';
+  }
+  if (
+    tournament.registrationStatus === 'LIVE' ||
+    tournament.registrationStatus === 'FINISHED'
+  ) {
+    return tournament.registrationStatus;
+  }
+  if (
+    !tournament.registrationOpen ||
+    tournament.schedulePublished ||
+    !isRegistrationWindowOpen(
+      {
+        published: true,
+        cancelled: event.cancelled,
+        registrationOpensAt: event.registrationOpensAt,
+        registrationClosesAt: event.registrationClosesAt,
+      },
+      now,
+    )
+  ) {
+    return 'CLOSED';
+  }
+  if (
+    tournament.registrationStatus === 'WAITLIST' ||
+    tournament.confirmedTeamsCount >= tournament.maxTeams
+  ) {
+    return 'WAITLIST';
+  }
+  return 'OPEN';
 }
 
 const swissClock = new Intl.DateTimeFormat('sv-SE', {

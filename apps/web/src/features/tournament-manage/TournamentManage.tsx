@@ -85,7 +85,8 @@ export function TournamentManage({
             {
               id: 'registrations',
               label: s2.organizer.tTabRegistrations,
-              count: registrations.length,
+              count: registrations.filter((r) => r.status !== 'CANCELLED')
+                .length,
             },
             { id: 'players', label: s2.organizer.tTabPlayers },
             { id: 'schedule', label: s2.organizer.tTabSchedule },

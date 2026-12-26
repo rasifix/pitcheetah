@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { isRegistrationWindowOpen } from '@pitcheetah/shared/domain/sfv';
 import { useRegistrationWindowClock } from '../team-registration';
 import type {
   SfvCategory,
@@ -13,23 +12,9 @@ import {
   useTrainerTeams,
 } from '../../api/queries';
 import { useI18n } from '../../i18n/I18nContext';
-import type { DirectoryTournamentEntry, RegistrationIndex } from './types';
+import type { RegistrationIndex } from './types';
 import { getDirectoryDateWindow } from './directoryDateWindow';
-
-function sortChronologically(
-  a: DirectoryTournamentEntry,
-  b: DirectoryTournamentEntry,
-): number {
-  const dateA = a.tournament.date || a.event.startDate || '9999-12-31';
-  const dateB = b.tournament.date || b.event.startDate || '9999-12-31';
-  if (dateA !== dateB) return dateA.localeCompare(dateB);
-
-  const timeA = a.tournament.startTime || '99:99';
-  const timeB = b.tournament.startTime || '99:99';
-  if (timeA !== timeB) return timeA.localeCompare(timeB);
-
-  return a.tournament.customName.localeCompare(b.tournament.customName);
-}
+import { computeDirectoryGroups } from './filterDirectory';
 
 export function useDirectory() {
   const { t } = useI18n();
@@ -40,12 +25,17 @@ export function useDirectory() {
   const regsQuery = useTrainerRegistrations(verifiedUser);
   const { data: trainerRegs = [] } = regsQuery;
   const { data: trainerTeams = [] } = teamsQuery;
-  const registrationNow = useRegistrationWindowClock();
 
   const events = useMemo(
     () => directoryQuery.data?.items ?? [],
     [directoryQuery.data?.items],
   );
+  const windowBoundaries = useMemo(
+    () =>
+      events.flatMap((ev) => [ev.registrationOpensAt, ev.registrationClosesAt]),
+    [events],
+  );
+  const registrationNow = useRegistrationWindowClock(...windowBoundaries);
   const { pastFrom, upcomingThrough } = useMemo(
     () => getDirectoryDateWindow(new Date()),
     [],
@@ -65,7 +55,9 @@ export function useDirectory() {
   const [selectedCategories, setSelectedCategories] = useState<SfvCategory[]>(
     () => trainerCategories,
   );
-  const [selectedStrengthLevels, setSelectedStrengthLevels] = useState<StrengthLevel[]>([]);
+  const [selectedStrengthLevels, setSelectedStrengthLevels] = useState<
+    StrengthLevel[]
+  >([]);
   const [onlyOpenRegistration, setOnlyOpenRegistration] = useState(false);
   const [includeWaitlist, setIncludeWaitlist] = useState(true);
 
@@ -93,6 +85,7 @@ export function useDirectory() {
       }
     return index;
   }, [verifiedUser, trainerRegs]);
+
   const associationCounts = useMemo(() => {
     const counts: Partial<Record<SfvRegionalAssociation, number>> = {};
     for (const ev of events) {
@@ -103,7 +96,9 @@ export function useDirectory() {
           selectedCategories.includes(tour.sfvCategory);
         const strengthOk =
           selectedStrengthLevels.length === 0 ||
-          tour.strengthLevels.some((level) => selectedStrengthLevels.includes(level));
+          tour.strengthLevels.some((level) =>
+            selectedStrengthLevels.includes(level),
+          );
         if (!catOk || !strengthOk) continue;
         counts[ev.regionalAssociation] =
           (counts[ev.regionalAssociation] ?? 0) + 1;
@@ -117,103 +112,37 @@ export function useDirectory() {
     allUpcomingEntries,
     filteredUpcomingEntries,
     pastEntries,
-  } = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const matched: DirectoryTournamentEntry[] = [];
-
-    for (const ev of events) {
-      const assocOk =
-        selectedAssociations.length === 0 ||
-        selectedAssociations.includes(ev.regionalAssociation);
-      if (!assocOk) continue;
-
-      const assocLabel =
-        t.regionalAssociations[ev.regionalAssociation]?.toLowerCase() ?? '';
-      const eventMatchesText =
-        !q ||
-        ev.name.toLowerCase().includes(q) ||
-        ev.clubName.toLowerCase().includes(q) ||
-        ev.venue.toLowerCase().includes(q) ||
-        ev.regionalAssociation.toLowerCase().includes(q) ||
-        assocLabel.includes(q);
-
-      for (const tour of ev.tournaments) {
-        if (tour.registrationStatus === 'CANCELLED') continue;
-        const textOk =
-          eventMatchesText ||
-          tour.customName.toLowerCase().includes(q) ||
-          t.categories[tour.sfvCategory].toLowerCase().includes(q);
-        const catOk =
-          selectedCategories.length === 0 ||
-          selectedCategories.includes(tour.sfvCategory);
-        const strengthOk =
-          selectedStrengthLevels.length === 0 ||
-          tour.strengthLevels.some((level) => selectedStrengthLevels.includes(level));
-        if (textOk && catOk && strengthOk) {
-          matched.push({ event: ev, tournament: tour });
-        }
-      }
-    }
-
-    const live = matched
-      .filter((item) => item.tournament.registrationStatus === 'LIVE')
-      .sort(sortChronologically);
-    const upcoming = matched
-      .filter(
-        (item) =>
-          item.tournament.registrationStatus !== 'LIVE' &&
-          item.tournament.registrationStatus !== 'FINISHED' &&
-          (item.tournament.date || item.event.startDate) <= upcomingThrough,
-      )
-      .sort(sortChronologically);
-    const filteredUpcoming = upcoming.filter(({ event, tournament }) => {
-      if (!includeWaitlist && tournament.registrationStatus === 'WAITLIST') {
-        return false;
-      }
-      if (onlyOpenRegistration) {
-        const regWindowOpen = isRegistrationWindowOpen({
-          published: true,
-          registrationOpensAt: event.registrationOpensAt,
-          registrationClosesAt: event.registrationClosesAt,
-        }, new Date(registrationNow));
-        const actionable =
-          tournament.registrationOpen &&
-          !tournament.schedulePublished &&
-          regWindowOpen &&
-          (tournament.registrationStatus === 'OPEN' ||
-            tournament.registrationStatus === 'WAITLIST');
-        if (!actionable) return false;
-      }
-      return true;
-    });
-    const past = matched
-      .filter(
-        (item) =>
-          item.tournament.registrationStatus === 'FINISHED' &&
-          (item.tournament.date || item.event.startDate) >= pastFrom,
-      )
-      .sort((a, b) => sortChronologically(b, a));
-
-    return {
-      liveEntries: live,
-      allUpcomingEntries: upcoming,
-      filteredUpcomingEntries: filteredUpcoming,
-      pastEntries: past,
-    };
-  }, [
-    events,
-    query,
-    selectedAssociations,
-    selectedCategories,
-    selectedStrengthLevels,
-    onlyOpenRegistration,
-    includeWaitlist,
-    registrationNow,
-    pastFrom,
-    upcomingThrough,
-    t.categories,
-    t.regionalAssociations,
-  ]);
+  } = useMemo(
+    () =>
+      computeDirectoryGroups({
+        events,
+        query,
+        selectedAssociations,
+        selectedCategories,
+        selectedStrengthLevels,
+        onlyOpenRegistration,
+        includeWaitlist,
+        registrationNow,
+        pastFrom,
+        upcomingThrough,
+        categories: t.categories,
+        regionalAssociations: t.regionalAssociations,
+      }),
+    [
+      events,
+      query,
+      selectedAssociations,
+      selectedCategories,
+      selectedStrengthLevels,
+      onlyOpenRegistration,
+      includeWaitlist,
+      registrationNow,
+      pastFrom,
+      upcomingThrough,
+      t.categories,
+      t.regionalAssociations,
+    ],
+  );
 
   const hasAnyResults =
     liveEntries.length > 0 ||
@@ -228,9 +157,12 @@ export function useDirectory() {
     setOnlyOpenRegistration(false);
     setIncludeWaitlist(true);
   };
+
   return {
     isLoading: directoryQuery.isLoading,
-    failedQuery: [directoryQuery, teamsQuery, regsQuery].find(query => query.isError),
+    failedQuery: [directoryQuery, teamsQuery, regsQuery].find(
+      (item) => item.isError,
+    ),
     hasAnyResults,
     resetFilters,
     filters: {
@@ -263,4 +195,5 @@ export function useDirectory() {
     },
   };
 }
+
 export type DirectoryModel = ReturnType<typeof useDirectory>;

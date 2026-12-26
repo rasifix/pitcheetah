@@ -1,5 +1,5 @@
-import { HttpApiError } from '../../api/client';
 import { useState } from 'react';
+import { HttpApiError } from '../../api/client';
 import { useRotateDeskCredentials } from '../../api/queries';
 import { useI18n } from '../../i18n/I18nContext';
 import {
@@ -8,6 +8,7 @@ import {
   Card,
   CardBody,
   CardHeader,
+  ConfirmDialog,
   Inline,
   Stack,
   Text,
@@ -33,6 +34,8 @@ export function DeskAccess({
   const { t, s2 } = useI18n();
   const { rotateDeskCredentials, rotatedDeskCreds, setRotatedDeskCreds } =
     access;
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
   return (
     <Card>
       <CardHeader>
@@ -51,9 +54,6 @@ export function DeskAccess({
             </Text>
           </Stack>
 
-          {rotateDeskCredentials.error && (
-            <Alert tone="danger">{rotateDeskCredentials.error instanceof HttpApiError ? rotateDeskCredentials.error.message : t.common.actionFailed}</Alert>
-          )}
           {rotatedDeskCreds ? (
             <Alert tone="success" title={s2.organizer.newDeskPassword}>
               {s2.organizer.eventCode}:{' '}
@@ -75,9 +75,8 @@ export function DeskAccess({
               size="sm"
               loading={rotateDeskCredentials.isPending}
               onClick={() => {
-                rotateDeskCredentials.mutate(undefined, {
-                  onSuccess: (creds) => setRotatedDeskCreds(creds),
-                });
+                rotateDeskCredentials.reset();
+                setConfirmOpen(true);
               }}
             >
               {s2.organizer.rotatePasswordBtn}
@@ -85,6 +84,33 @@ export function DeskAccess({
           </Inline>
         </Stack>
       </CardBody>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        busy={rotateDeskCredentials.isPending}
+        title={s2.organizer.rotateDeskConfirmTitle}
+        confirmLabel={s2.organizer.rotatePasswordBtn}
+        cancelLabel={t.common.cancel}
+        confirmVariant="primary"
+        error={
+          rotateDeskCredentials.error
+            ? rotateDeskCredentials.error instanceof HttpApiError
+              ? rotateDeskCredentials.error.message
+              : t.common.actionFailed
+            : null
+        }
+        onClose={() => setConfirmOpen(false)}
+        onConfirm={() => {
+          rotateDeskCredentials.mutate(undefined, {
+            onSuccess: (creds) => {
+              setRotatedDeskCreds(creds);
+              setConfirmOpen(false);
+            },
+          });
+        }}
+      >
+        <Text size="sm">{s2.organizer.rotateDeskConfirmBody}</Text>
+      </ConfirmDialog>
     </Card>
   );
 }

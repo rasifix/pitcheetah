@@ -1195,13 +1195,17 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     expect(screen.getByText('co-ok@scbuchsi.ch')).toBeTruthy();
     expect(screen.getByText('Eingeladen')).toBeTruthy();
 
-    await rejectDelayedAction(
-      screen.getByRole('button', { name: /Neues Passwort generieren/i }),
-      'PUT', '/api/organizer/events/ev-1/desk-credentials',
-    );
-    // Rotate shared desk password -> displays plaintext password once
     fireEvent.click(
       screen.getByRole('button', { name: /Neues Passwort generieren/i }),
+    );
+    const deskDialog = within(screen.getByRole('dialog'));
+    await rejectDelayedAction(
+      deskDialog.getByRole('button', { name: /Neues Passwort generieren/i }),
+      'PUT', '/api/organizer/events/ev-1/desk-credentials',
+    );
+    // Retry confirm inside dialog -> displays plaintext password once
+    fireEvent.click(
+      deskDialog.getByRole('button', { name: /Neues Passwort generieren/i }),
     );
     const rotated = await screen.findByTestId('rotated-desk-password');
     expect(rotated.textContent).toContain('NEW-DESK-99');
@@ -1346,22 +1350,37 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
       fireEvent.change(within(card).getByLabelText(/Nachname/), { target: { value: 'Moser' } });
       fireEvent.change(within(card).getByLabelText(/Geburtsdatum/), { target: { value: '2014-05-12' } });
     }
-    await rejectDelayedAction(within(card).getByRole('button', { name }), method, url);
+    if (name === 'Team löschen') {
+      fireEvent.click(within(card).getByRole('button', { name }));
+      const confirmBtn = within(screen.getByRole('dialog')).getByRole('button', { name });
+      await rejectDelayedAction(confirmBtn, method, url);
+    } else {
+      await rejectDelayedAction(within(card).getByRole('button', { name }), method, url);
+    }
     expect(screen.getByTestId('trainer-team-squad-tt-1')).toBe(card);
   });
 
   it.each([
     ['Widerrufen', 'DELETE', '/api/organizer/events/ev-1/organizer-invitations/inv-1', 'Die Aktion ist fehlgeschlagen.'],
-    ['Entfernen', 'DELETE', '/api/organizer/events/ev-1/organizers/u-org', 'Die Aktion ist fehlgeschlagen.'],
+    ['Entfernen', 'DELETE', '/api/organizer/events/ev-1/organizers/u-org', 'Temporärer Serverfehler'],
     ['Einladen', 'POST', '/api/organizer/events/ev-1/organizer-invitations', 'Temporärer Serverfehler'],
-    ['Beschreibung speichern', 'PATCH', '/api/organizer/events/ev-1', 'Die Aktion ist fehlgeschlagen.'],
+    ['Stammdaten speichern', 'PATCH', '/api/organizer/events/ev-1', 'Temporärer Serverfehler'],
   ])('reports a delayed failure in event settings for %s', async (name, method, url, message) => {
     signInTrainer();
     state.organizerEvents['ev-1'].organizers.push({ userId: 'other', name: 'Co-Organizer', email: 'co@example.org' });
     renderApp('/organizer/events/ev-1?tab=settings');
     fireEvent.change(await screen.findByLabelText('E-Mail einladen'), { target: { value: 'new@example.org' } });
+    if (name === 'Stammdaten speichern') {
+      fireEvent.change(screen.getByLabelText(/Beschreibung des Anlasses/), { target: { value: 'Geänderte Beschreibung' } });
+    }
     const buttons = screen.getAllByRole('button', { name });
-    await rejectDelayedAction(buttons[0], method, url, message);
+    if (name === 'Entfernen') {
+      fireEvent.click(buttons[0]);
+      const confirmBtn = within(screen.getByRole('dialog')).getByRole('button', { name });
+      await rejectDelayedAction(confirmBtn, method, url, message);
+    } else {
+      await rejectDelayedAction(buttons[0], method, url, message);
+    }
     expect(screen.getByLabelText<HTMLInputElement>('E-Mail einladen').value).toBe('new@example.org');
   });
 
@@ -1390,7 +1409,13 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     renderApp('/organizer/events/ev-1/tournaments/tour-live');
     fireEvent.click(await screen.findByRole('tab', { name: tab }));
     const buttons = screen.getAllByRole('button', { name });
-    await rejectDelayedAction(buttons[0], method, '/api/organizer/tournaments/tour-live/' + path);
+    if (name === 'Spielplan veröffentlichen' || name === 'Forfait Heim') {
+      fireEvent.click(buttons[0]);
+      const confirmBtn = within(screen.getByRole('dialog')).getByRole('button', { name });
+      await rejectDelayedAction(confirmBtn, method, '/api/organizer/tournaments/tour-live/' + path);
+    } else {
+      await rejectDelayedAction(buttons[0], method, '/api/organizer/tournaments/tour-live/' + path);
+    }
   });
 
   it('reports stalled and rejected round transitions', async () => {
@@ -1523,7 +1548,7 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     fireEvent.click(await screen.findByRole('button', { name: /Team manuell hinzufügen/ }));
     const modal = screen.getByRole('dialog');
     const dialog = within(modal);
-    const save = dialog.getByRole<HTMLButtonElement>('button', { name: 'Turnier speichern' });
+    const save = dialog.getByRole<HTMLButtonElement>('button', { name: 'Team hinzufügen' });
     const club = dialog.getByPlaceholderText<HTMLInputElement>('FC Muster');
     fireEvent.change(club, { target: { value: 'FC Retry' } });
     fireEvent.change(dialog.getByLabelText(/Name Team/), { target: { value: 'Coach' } });
@@ -2438,7 +2463,7 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     renderApp('/organizer/events/ev-1/tournaments/tour-live');
     fireEvent.click(await screen.findByRole('button', { name: /Team manuell hinzufügen/ }));
     const dialog = within(screen.getByRole('dialog'));
-    const save = dialog.getByRole('button', { name: 'Turnier speichern' });
+    const save = dialog.getByRole('button', { name: 'Team hinzufügen' });
     expect(save.hasAttribute('disabled')).toBe(true);
     fireEvent.change(dialog.getByPlaceholderText('FC Muster'), { target: { value: 'FC Test' } });
     fireEvent.change(dialog.getByLabelText(/Name Team/), { target: { value: 'Coach' } });
@@ -2613,6 +2638,53 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
       '/pitcheetah-mark-dark.svg',
     );
     expect(within(deskNav).getByText('Turnierleitung')).toBeTruthy();
+  });
+
+  it('shows open spots instead of Geschlossen on the directory and tournament page when registrationOpensAt is in the past and registrationClosesAt is in the future despite a stale CLOSED snapshot', async () => {
+    const dirEvent = state.directory.items[0];
+    dirEvent.registrationOpensAt = new Date(Date.now() - 3_600_000).toISOString();
+    dirEvent.registrationClosesAt = new Date(Date.now() + 86_400_000).toISOString();
+    dirEvent.tournaments[1].registrationOpen = true;
+    dirEvent.tournaments[1].schedulePublished = false;
+    dirEvent.tournaments[1].registrationStatus = 'CLOSED';
+
+    renderApp('/');
+    const row = await screen.findByTestId('directory-tournament-row-tour-open');
+    expect(within(row).getByText(/5 Plätze frei/i)).toBeTruthy();
+    expect(within(row).queryByText('Geschlossen')).toBeNull();
+
+    // Also included when filtering by "Nur Anmeldung offen"
+    fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /Nur Anmeldung offen/i }));
+    expect(screen.getByTestId('directory-tournament-row-tour-open')).toBeTruthy();
+
+    // And closes immediately once registrationClosesAt is in the past even if snapshot still says OPEN
+    cleanup();
+    dirEvent.registrationClosesAt = new Date(Date.now() - 60_000).toISOString();
+    dirEvent.tournaments[1].registrationStatus = 'OPEN';
+    renderApp('/');
+    const expiredRow = await screen.findByTestId('directory-tournament-row-tour-open');
+    expect(within(expiredRow).getByText('Geschlossen')).toBeTruthy();
+    expect(within(expiredRow).queryByText(/Plätze frei/i)).toBeNull();
+
+    // PublicTournamentPage also shows Register CTA instead of Geschlossen for stale CLOSED snapshot inside open window
+    cleanup();
+    state.publicTournaments['tour-open'] = {
+      ...state.publicTournaments['tour-live'],
+      event: {
+        ...state.publicTournaments['tour-live'].event,
+        registrationOpensAt: new Date(Date.now() - 3_600_000).toISOString(),
+        registrationClosesAt: new Date(Date.now() + 86_400_000).toISOString(),
+      },
+      tournament: {
+        ...dirEvent.tournaments[1],
+        registrationOpen: true,
+        schedulePublished: false,
+        registrationStatus: 'CLOSED',
+      },
+    };
+    renderApp('/tournaments/tour-open');
+    expect(await screen.findByRole('link', { name: /Team anmelden/i })).toBeTruthy();
   });
 
 });

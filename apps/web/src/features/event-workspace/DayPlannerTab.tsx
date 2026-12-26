@@ -36,7 +36,7 @@ export function DayPlannerTab({ event }: { event: OrganizerEventDetailDto }) {
         }
         items={event.tournaments.map((tour) => ({
           id: tour.id,
-          locked: tour.schedulePublished,
+          locked: event.published || tour.schedulePublished,
           customName: tour.customName,
           sfvCategory: tour.sfvCategory,
           strengthLevels: tour.strengthLevels,
@@ -61,8 +61,10 @@ export function DayPlannerTab({ event }: { event: OrganizerEventDetailDto }) {
         onUpdateItem={(id, next) =>
           updateTournament.mutateAsync({ tournamentId: id, patch: next }).then(() => true, () => false)
         }
-        onAddAnother={() =>
-          navigate(`/organizer/events/${event.id}/tournaments/new`)
+        onAddAnother={
+          event.published
+            ? undefined
+            : () => navigate(`/organizer/events/${event.id}/tournaments/new`)
         }
       />
     </Stack>

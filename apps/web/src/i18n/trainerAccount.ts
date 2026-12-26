@@ -46,7 +46,14 @@ export interface TrainerAccountStrings {
   categoryLabel: string;
   categoryPlaceholder: string;
   saveTeamBtn: string;
+  editTeamBtn: string;
+  editTeamModalTitle: string;
   deleteTeamBtn: string;
+  deleteTeamConfirmTitle: string;
+  deleteTeamConfirmBody: string;
+  tabActiveRegistrations: string;
+  tabCancelledRegistrations: string;
+  noCancelledRegistrations: string;
   noTeamsTitle: string;
   noTeamsDesc: string;
   squadHeading: string;
@@ -174,7 +181,14 @@ const de: TrainerAccountStrings = {
   categoryLabel: 'SFV-Kategorie',
   categoryPlaceholder: '— Kategorie wählen —',
   saveTeamBtn: 'Team speichern',
+  editTeamBtn: 'Team bearbeiten',
+  editTeamModalTitle: 'Team bearbeiten',
   deleteTeamBtn: 'Team löschen',
+  deleteTeamConfirmTitle: 'Team und Stammkader löschen?',
+  deleteTeamConfirmBody: 'Möchtest du das Team «{team}» inkl. aller gespeicherten Spieler:innen im Stammkader unwiderruflich löschen?',
+  tabActiveRegistrations: 'Aktiv',
+  tabCancelledRegistrations: 'Annulliert',
+  noCancelledRegistrations: 'Keine annullierten Anmeldungen vorhanden.',
   noTeamsTitle: 'Noch keine Teams erfasst',
   noTeamsDesc:
     'Erstelle dein erstes Team mit SFV-Kategorie und erfasse dein Stammkader — so wählst du Spielerlisten künftig per Klick aus.',

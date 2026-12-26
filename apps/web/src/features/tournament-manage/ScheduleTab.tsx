@@ -1,14 +1,14 @@
-import { getEventTournamentDays } from '@pitcheetah/shared/domain/planner';
+import { useState } from 'react';
 import {
   createEmptyGroups,
   evaluateTournamentTimeGuidelines,
 } from '@pitcheetah/shared/domain/schedule';
 import type { Group } from '@pitcheetah/shared/domain/types';
+import { HttpApiError } from '../../api/client';
 import { useI18n } from '../../i18n/I18nContext';
 import { GroupAssignmentBoard } from '../../components/domain/GroupAssignmentBoard';
 import { GroupPreviewGrid } from '../../components/domain/GroupPreviewGrid';
 import { MatchRow } from '../../components/domain/MatchRow';
-import { TournamentFormFields } from '../../components/domain/TournamentFormFields';
 import { formatDurationHoursMinutes } from '../../components/domain/formatHelpers';
 import {
   Alert,
@@ -17,11 +17,13 @@ import {
   Card,
   CardBody,
   CardHeader,
+  ConfirmDialog,
   Inline,
   Stack,
   Text,
 } from '../../components/ui';
 import type { Management } from './useTournamentManagement';
+import { ScheduleFormatCard } from './ScheduleFormatCard';
 import { ScheduleLinks } from './ScheduleLinks';
 
 export function ScheduleTab({
@@ -49,6 +51,8 @@ export function ScheduleTab({
   | 'handleApiError'
 >) {
   const { t, s2 } = useI18n();
+  const [confirmPublish, setConfirmPublish] = useState(false);
+
   const handleMoveTeamToGroup = (
     teamId: string,
     targetGroupId: string,
@@ -89,6 +93,11 @@ export function ScheduleTab({
     replaceGroups.mutate(nextGroups, { onError: handleApiError });
   };
 
+  const canEditFormat =
+    !tournament.schedulePublished &&
+    !hasStarted &&
+    !(event.published && tournament.matches.length > 0);
+
   return (
     <Stack gap={5}>
       {(() => {
@@ -114,59 +123,14 @@ export function ScheduleTab({
         );
       })()}
 
-      {!tournament.schedulePublished && !hasStarted && (
-        <Card>
-          <CardHeader>
-            <Text as="h2" size="base" weight="bold">
-              {s2.organizer.editFormatHeading}
-            </Text>
-            {previewSchedule && (
-              <Badge tone="neutral">
-                {previewSchedule.matches.length} ·{' '}
-                {s2.organizer.estimatedEndLabel}:{' '}
-                {previewSchedule.estimatedEndTime}
-              </Badge>
-            )}
-          </CardHeader>
-          <CardBody>
-            <TournamentFormFields
-              value={{
-                customName: tournament.customName,
-                sfvCategory: tournament.sfvCategory,
-                strengthLevels: tournament.strengthLevels,
-                date: tournament.date,
-                startTime: tournament.startTime,
-                maxTeams: tournament.maxTeams,
-                groupCount: tournament.groupCount,
-                fieldCount: tournament.fieldCount,
-                playersOnPitch: tournament.playersOnPitch,
-                maxSquadSize: tournament.maxSquadSize,
-                withReferee: tournament.withReferee,
-                entryFeeChf: tournament.entryFeeChf,
-                playingMode: tournament.playingMode,
-                includeLowerPlacementGames:
-                  tournament.includeLowerPlacementGames,
-                playTimeMinutes: tournament.playTimeMinutes,
-                pauseMinutes: tournament.pauseMinutes,
-                tiebreakers: tournament.tiebreakers,
-                showScoresPublicly: tournament.showScoresPublicly,
-                playerListRequired: tournament.playerListRequired,
-                rules: tournament.rules,
-              }}
-              existingTournaments={event.tournaments}
-              excludeTournamentId={tournament.id}
-              eventDays={getEventTournamentDays(event)}
-              minDate={event.startDate}
-              maxDate={event.endDate}
-              onChange={(next) =>
-                updateTournament.mutate(
-                  { tournamentId: tournament.id, patch: next },
-                  { onError: handleApiError },
-                )
-              }
-            />
-          </CardBody>
-        </Card>
+      {canEditFormat && (
+        <ScheduleFormatCard
+          event={event}
+          tournament={tournament}
+          previewSchedule={previewSchedule}
+          updateTournament={updateTournament}
+          handleApiError={handleApiError}
+        />
       )}
 
       <Card>
@@ -198,11 +162,10 @@ export function ScheduleTab({
                     size="sm"
                     loading={publishSchedule.isPending}
                     disabled={generateSchedule.isPending || hasStarted}
-                    onClick={() =>
-                      publishSchedule.mutate(undefined, {
-                        onError: handleApiError,
-                      })
-                    }
+                    onClick={() => {
+                      publishSchedule.reset?.();
+                      setConfirmPublish(true);
+                    }}
                   >
                     {s2.organizer.publishScheduleBtn}
                   </Button>
@@ -289,6 +252,31 @@ export function ScheduleTab({
           </Stack>
         )
       )}
+
+      <ConfirmDialog
+        open={confirmPublish}
+        busy={publishSchedule.isPending}
+        title={s2.organizer.publishScheduleConfirmTitle}
+        confirmLabel={s2.organizer.publishScheduleBtn}
+        cancelLabel={t.common.cancel}
+        confirmVariant="primary"
+        error={
+          publishSchedule.error
+            ? publishSchedule.error instanceof HttpApiError
+              ? publishSchedule.error.message
+              : t.common.actionFailed
+            : null
+        }
+        onClose={() => setConfirmPublish(false)}
+        onConfirm={() => {
+          publishSchedule.mutate(undefined, {
+            onSuccess: () => setConfirmPublish(false),
+            onError: handleApiError,
+          });
+        }}
+      >
+        <Text size="sm">{s2.organizer.publishScheduleConfirmBody}</Text>
+      </ConfirmDialog>
     </Stack>
   );
 }

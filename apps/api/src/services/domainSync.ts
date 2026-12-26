@@ -81,6 +81,7 @@ export function deriveStatusForDoc(
     registrationClosesAt: event.registrationClosesAt,
   } as TournamentEvent;
   const pseudoTour = {
+    cancelled: Boolean(tour.cancelledAt) || tour.registrationStatus === 'CANCELLED',
     confirmedTeamsCount: tour.confirmedTeamsCount,
     maxTeams: tour.maxTeams,
     registrationOpen: tour.registrationOpen,

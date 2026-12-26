@@ -283,11 +283,49 @@ export interface PilotInvitation {
   invitedBy: string; createdAt: string; expiresAt: string;
 }
 export const platformAdminApi = {
-  listInvitations: () => apiRequest<{ items: PilotInvitation[] }>('/api/platform-admin/pilot-invitations?pageSize=100'),
-  createInvitation: (body: { email: string; expiresInDays: number }) => apiRequest<{ id: string; email: string; status: string; expiresAt: string }>('/api/platform-admin/pilot-invitations', { method: 'POST', body }),
-  revokeInvitation: (id: string) => apiRequest<void>(`/api/platform-admin/pilot-invitations/${id}`, { method: 'DELETE' }),
-  listUsers: (q: string) => apiRequest<{ items: PlatformAdminUser[] }>(`/api/platform-admin/users?pageSize=100${q ? `&q=${encodeURIComponent(q)}` : ''}`),
-  appointAdmin: (id: string) => apiRequest<{ userId: string; platformAdmin: boolean }>(`/api/platform-admin/users/${id}/platform-admin`, { method: 'PUT', body: {} }),
+  listInvitations: (opts?: {
+    status?: string;
+    pageSize?: number;
+    pageToken?: string;
+  }) => {
+    const params = new URLSearchParams();
+    params.set('pageSize', String(opts?.pageSize ?? 25));
+    if (opts?.status && opts.status !== 'ALL') params.set('status', opts.status);
+    if (opts?.pageToken) params.set('pageToken', opts.pageToken);
+    return apiRequest<{ items: PilotInvitation[]; nextPageToken?: string }>(
+      `/api/platform-admin/pilot-invitations?${params.toString()}`,
+    );
+  },
+  createInvitation: (body: { email: string; expiresInDays: number }) =>
+    apiRequest<{
+      id: string;
+      email: string;
+      status: string;
+      createdAt: string;
+      expiresAt: string;
+      invitedBy: string;
+    }>('/api/platform-admin/pilot-invitations', { method: 'POST', body }),
+  revokeInvitation: (id: string) =>
+    apiRequest<void>(`/api/platform-admin/pilot-invitations/${id}`, {
+      method: 'DELETE',
+    }),
+  listUsers: (
+    q: string,
+    opts?: { pageSize?: number; pageToken?: string },
+  ) => {
+    const params = new URLSearchParams();
+    params.set('pageSize', String(opts?.pageSize ?? 25));
+    if (q) params.set('q', q);
+    if (opts?.pageToken) params.set('pageToken', opts.pageToken);
+    return apiRequest<{ items: PlatformAdminUser[]; nextPageToken?: string }>(
+      `/api/platform-admin/users?${params.toString()}`,
+    );
+  },
+  appointAdmin: (id: string) =>
+    apiRequest<{ userId: string; platformAdmin: boolean }>(
+      `/api/platform-admin/users/${id}/platform-admin`,
+      { method: 'PUT', body: {} },
+    ),
 };
 
 export const trainerApi = {
@@ -460,6 +498,11 @@ export const organizerApi = {
 
   unpublishEvent: (eventId: string) =>
     apiRequest<void>(`/api/organizer/events/${eventId}/publication`, {
+      method: 'DELETE',
+    }),
+
+  deleteEvent: (eventId: string) =>
+    apiRequest<void>(`/api/organizer/events/${eventId}`, {
       method: 'DELETE',
     }),
 

@@ -135,6 +135,7 @@ describe('Silent mutation error surfacing (B-12)', () => {
     );
 
     fireEvent.click(screen.getAllByRole('button', { name: /Widerrufen/i })[0]);
+    fireEvent.click(screen.getByRole('button', { name: /Einladung widerrufen/i }));
     expect(screen.getByText('Einladung bereits verwendet.')).toBeTruthy();
   });
 

@@ -10,7 +10,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faClock, faLocationDot } from '@fortawesome/free-solid-svg-icons';
 import { resolveDtoMatches } from '../api/projections';
 import { useTournamentSnapshot } from '../api/queries';
-import { isRegistrationWindowOpen } from '@pitcheetah/shared/domain/sfv';
+import { deriveEffectivePublicRegistrationStatus } from '@pitcheetah/shared/domain/sfv';
 import { PublicTournamentSchedule } from '../features/public-tournament/PublicTournamentSchedule';
 import { useRegistrationWindowClock } from '../features/team-registration';
 import { TournamentRules } from '../features/regulations/TournamentRules';
@@ -91,17 +91,13 @@ export function PublicTournamentPage() {
     /^(Junioren|Juniorinnen|Juniors|Juniores|Girls)\s+/i,
     '',
   );
-  const registrationWindowOpen = isRegistrationWindowOpen({
-    published: true,
-    registrationOpensAt: event.registrationOpensAt,
-    registrationClosesAt: event.registrationClosesAt,
-  }, new Date(registrationNow));
+  const effectiveStatus = deriveEffectivePublicRegistrationStatus(
+    event,
+    tournament,
+    new Date(registrationNow),
+  );
   const canRegister =
-    registrationWindowOpen &&
-    tournament.registrationOpen &&
-    !tournament.schedulePublished &&
-    (tournament.registrationStatus === 'OPEN' ||
-      tournament.registrationStatus === 'WAITLIST');
+    effectiveStatus === 'OPEN' || effectiveStatus === 'WAITLIST';
   const tournamentForRules = {
     ...tournament,
     customName: categoryLabel,
@@ -123,7 +119,7 @@ export function PublicTournamentPage() {
                 className={styles.registrationButton}
                 to={`/events/${event.id}/register?tournament=${tournament.id}`}
               >
-                {tournament.registrationStatus === 'WAITLIST'
+                {effectiveStatus === 'WAITLIST'
                   ? t.publicTournament.registrationWaitlist
                   : t.publicTournament.registrationButton}
               </Link>

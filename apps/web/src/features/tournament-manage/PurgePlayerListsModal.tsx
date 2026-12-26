@@ -45,7 +45,7 @@ export function PurgePlayerListsModal({
       }
     >
       {purgePlayerLists.error && <Alert tone="danger">{purgePlayerLists.error.message}</Alert>}
-      <Alert tone="danger">{s2.organizer.purgeConfirm}</Alert>
+      <Alert tone="danger">{s2.organizer.purgeConfirmPrompt}</Alert>
     </Modal>
   );
 }

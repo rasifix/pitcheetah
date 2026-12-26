@@ -100,7 +100,7 @@ export function ManualRegistrationModal({
               );
             }}
           >
-            {s2.organizer.saveTournament}
+            {s2.organizer.addManualTeamSubmitBtn}
           </Button>
         </>
       }

@@ -32,6 +32,7 @@ export interface Dictionary {
     actionFailed: string;
     backToTournament: string;
     close: string;
+    cancel: string;
     field: string;
     allFields: string;
     allTeams: string;
@@ -380,6 +381,7 @@ export const de: Dictionary = {
     actionFailed: 'Die Aktion ist fehlgeschlagen.',
     backToTournament: 'Zurück zum Turnier',
     close: 'Schliessen',
+    cancel: 'Abbrechen',
     field: 'Feld',
     allFields: 'Alle Felder',
     allTeams: 'Alle Teams',

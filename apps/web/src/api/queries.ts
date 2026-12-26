@@ -153,6 +153,16 @@ export function useLogout() {
   });
 }
 
+export function useUpdateProfile() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: identityApi.updateMe,
+    onSuccess: (updated) => {
+      qc.setQueryData(queryKeys.me, updated);
+    },
+  });
+}
+
 export function useAccountDeletionImpact(enabled = true) {
   return useQuery({
     queryKey: queryKeys.accountDeletionImpact,
@@ -263,12 +273,39 @@ export function useAcceptPilotInvitation() {
   return useMutation({ mutationFn: identityApi.acceptPilotInvitation, onSuccess: (user) => { qc.setQueryData(queryKeys.me, user); qc.invalidateQueries({ queryKey: queryKeys.organizerEvents }); } });
 }
 
-export function usePlatformAdminInvitations(enabled = true) {
-  return useQuery({ queryKey: ['platform-admin', 'invitations'], queryFn: platformAdminApi.listInvitations, enabled });
+export function usePlatformAdminInvitations(
+  enabled = true,
+  opts?: { status?: string; pageToken?: string; pageSize?: number },
+) {
+  return useQuery({
+    queryKey: [
+      'platform-admin',
+      'invitations',
+      opts?.status ?? 'ALL',
+      opts?.pageToken ?? '',
+      opts?.pageSize ?? 25,
+    ],
+    queryFn: () => platformAdminApi.listInvitations(opts),
+    enabled,
+  });
 }
 
-export function usePlatformAdminUsers(search: string, enabled = true) {
-  return useQuery({ queryKey: ['platform-admin', 'users', search], queryFn: () => platformAdminApi.listUsers(search), enabled });
+export function usePlatformAdminUsers(
+  search: string,
+  enabled = true,
+  opts?: { pageToken?: string; pageSize?: number },
+) {
+  return useQuery({
+    queryKey: [
+      'platform-admin',
+      'users',
+      search,
+      opts?.pageToken ?? '',
+      opts?.pageSize ?? 25,
+    ],
+    queryFn: () => platformAdminApi.listUsers(search, opts),
+    enabled,
+  });
 }
 
 export function useCreatePilotInvitation() {
@@ -515,6 +552,17 @@ export function useUnpublishEvent(eventId: string) {
   });
 }
 
+export function useDeleteEvent() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (eventId: string) => organizerApi.deleteEvent(eventId),
+    onSuccess: (_data, eventId) => {
+      qc.removeQueries({ queryKey: queryKeys.organizerEvent(eventId) });
+      qc.invalidateQueries({ queryKey: queryKeys.organizerEvents });
+    },
+  });
+}
+
 export function useInviteCoOrganizer(eventId: string) {
   const qc = useQueryClient();
   return useMutation({
@@ -615,6 +663,42 @@ export function useUpdateTournament(eventId: string) {
         queryKey: queryKeys.publicTournament(updated.id),
       });
       qc.invalidateQueries({ queryKey: queryKeys.directory });
+    },
+  });
+}
+
+export function useDeleteTournament(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (tournamentId: string) =>
+      organizerApi.deleteTournament(tournamentId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.organizerEvent(eventId) });
+      qc.invalidateQueries({ queryKey: queryKeys.organizerEvents });
+      qc.invalidateQueries({ queryKey: queryKeys.publicEvent(eventId) });
+      qc.invalidateQueries({ queryKey: queryKeys.directory });
+    },
+  });
+}
+
+export function useOrganizerReplaceRegistrationPlayers(
+  eventId: string,
+  tournamentId: string,
+) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      registrationId,
+      items,
+    }: {
+      registrationId: string;
+      items: Parameters<typeof organizerApi.replaceRegistrationPlayers>[1];
+    }) => organizerApi.replaceRegistrationPlayers(registrationId, items),
+    onSuccess: () => {
+      qc.invalidateQueries({
+        queryKey: queryKeys.organizerRegistrations(tournamentId),
+      });
+      qc.invalidateQueries({ queryKey: queryKeys.organizerEvent(eventId) });
     },
   });
 }

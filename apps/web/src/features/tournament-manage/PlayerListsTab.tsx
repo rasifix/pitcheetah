@@ -7,6 +7,7 @@ import {
 } from '@pitcheetah/shared/domain/sfv';
 import { getEventDataPurgeDate } from '@pitcheetah/shared/domain/retention';
 import type { PrivatePlayer } from '@pitcheetah/shared/domain/types';
+import type { ApiRegistrationDto } from '../../api/types';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   Alert,
@@ -24,6 +25,7 @@ import {
 } from '../../components/ui';
 import type { TableColumn } from '../../components/ui';
 import type { Management } from './useTournamentManagement';
+import { OrganizerPlayerListModal } from './OrganizerPlayerListModal';
 import { PurgePlayerListsModal } from './PurgePlayerListsModal';
 
 export function PlayerListsTab({
@@ -46,6 +48,7 @@ export function PlayerListsTab({
 >) {
   const { t, s2 } = useI18n();
   const [purgeOpen, setPurgeOpen] = useState(false);
+  const [editingReg, setEditingReg] = useState<ApiRegistrationDto | null>(null);
   const purgeDate = getEventDataPurgeDate(event.endDate);
   const playerColumns: TableColumn<PrivatePlayer>[] = [
     {
@@ -97,7 +100,6 @@ export function PlayerListsTab({
 
   return (
     <>
-      {' '}
       <Stack gap={5}>
         <Card>
           <CardHeader>
@@ -119,7 +121,7 @@ export function PlayerListsTab({
               <Select
                 label={s2.organizer.playerListPolicyLabel}
                 value={tournament.playerListRequired ? 'MANDATORY' : 'NONE'}
-                disabled={hasStarted}
+                disabled={hasStarted || updateTournament.isPending}
                 onChange={(e) =>
                   updateTournament.mutate(
                     {
@@ -197,11 +199,20 @@ export function PlayerListsTab({
                         </Badge>
                       )}
                     </Inline>
-                    <Badge
-                      tone={reg.players.length === 0 ? 'warning' : 'neutral'}
-                    >
-                      {reg.players.length} / {tournament.maxSquadSize}
-                    </Badge>
+                    <Inline gap={2} align="center">
+                      <Badge
+                        tone={reg.players.length === 0 ? 'warning' : 'neutral'}
+                      >
+                        {reg.players.length} / {tournament.maxSquadSize}
+                      </Badge>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setEditingReg(reg)}
+                      >
+                        {s2.organizer.editPlayerListBtn}
+                      </Button>
+                    </Inline>
                   </CardHeader>
                   <CardBody compact>
                     {reg.players.length === 0 ? (
@@ -220,6 +231,16 @@ export function PlayerListsTab({
               );
             })}
       </Stack>
+
+      {editingReg && (
+        <OrganizerPlayerListModal
+          eventId={event.id}
+          tournament={tournament}
+          registration={editingReg}
+          onClose={() => setEditingReg(null)}
+        />
+      )}
+
       <PurgePlayerListsModal
         purgePlayerLists={purgePlayerLists}
         handleApiError={handleApiError}

@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 
 export function useRegistrationWindowClock(
-  registrationOpensAt?: string,
-  registrationClosesAt?: string,
+  ...boundaries: Array<string | undefined>
 ): number {
   const [now, setNow] = useState(() => Date.now());
+  const boundaryKey = boundaries.filter(Boolean).join('|');
 
   useEffect(() => {
-    const nextBoundary = [registrationOpensAt, registrationClosesAt]
+    const nextBoundary = boundaryKey
+      .split('|')
       .map((value) => (value ? Date.parse(value) : Number.NaN))
       .filter((value) => Number.isFinite(value) && value > now)
       .sort((a, b) => a - b)[0];
@@ -18,7 +19,7 @@ export function useRegistrationWindowClock(
       Math.min(2_147_000_000, Math.max(0, nextBoundary - Date.now() + 10)),
     );
     return () => window.clearTimeout(timer);
-  }, [now, registrationClosesAt, registrationOpensAt]);
+  }, [now, boundaryKey]);
 
   return now;
 }

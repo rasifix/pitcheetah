@@ -101,7 +101,7 @@ export function TrainerWorkspacePage() {
                 },
                 {
                   id: 'registrations',
-                  label: `${ta.tabRegistrations} (${registrations.length})`,
+                  label: `${ta.tabRegistrations} (${registrations.filter((entry) => entry.registration.status !== 'CANCELLED').length})`,
                 },
               ]}
             />

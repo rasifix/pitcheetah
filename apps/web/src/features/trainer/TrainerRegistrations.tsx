@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useI18n } from '../../i18n/I18nContext';
 import {
@@ -10,6 +10,7 @@ import {
   EmptyState,
   Inline,
   Stack,
+  Tabs,
   Text,
 } from '../../components/ui';
 import type { TrainerRegistrationEntryDto } from '../../api/types';
@@ -21,31 +22,44 @@ export function TrainerRegistrations({
   registrations: TrainerRegistrationEntryDto[];
 }) {
   const { t, ta, s2, locale } = useI18n();
-  const visibleRegistrations = useMemo(
-    () => registrations.filter((entry) => entry.registration.status !== 'CANCELLED'),
+  const [filter, setFilter] = useState<'active' | 'cancelled'>('active');
+
+  const activeRegistrations = useMemo(
+    () =>
+      registrations.filter(
+        (entry) => entry.registration.status !== 'CANCELLED',
+      ),
     [registrations],
   );
+  const cancelledRegistrations = useMemo(
+    () =>
+      registrations.filter(
+        (entry) => entry.registration.status === 'CANCELLED',
+      ),
+    [registrations],
+  );
+
   const { liveRegistrations, upcomingRegistrations, pastRegistrations } =
     useMemo(() => {
       const sortAsc = (
-        a: (typeof visibleRegistrations)[number],
-        b: (typeof visibleRegistrations)[number],
+        a: TrainerRegistrationEntryDto,
+        b: TrainerRegistrationEntryDto,
       ) =>
         `${a.tournament.date || a.event.startDate}-${a.tournament.startTime || '99:99'}`.localeCompare(
           `${b.tournament.date || b.event.startDate}-${b.tournament.startTime || '99:99'}`,
         );
 
-      const live = visibleRegistrations
+      const live = activeRegistrations
         .filter((r) => r.tournament.registrationStatus === 'LIVE')
         .sort(sortAsc);
-      const upcoming = visibleRegistrations
+      const upcoming = activeRegistrations
         .filter(
           (r) =>
             r.tournament.registrationStatus !== 'LIVE' &&
             r.tournament.registrationStatus !== 'FINISHED',
         )
         .sort(sortAsc);
-      const past = visibleRegistrations
+      const past = activeRegistrations
         .filter((r) => r.tournament.registrationStatus === 'FINISHED')
         .sort((a, b) => sortAsc(b, a));
 
@@ -54,14 +68,19 @@ export function TrainerRegistrations({
         upcomingRegistrations: upcoming,
         pastRegistrations: past,
       };
-    }, [visibleRegistrations]);
+    }, [activeRegistrations]);
+
   const renderRegCard = (
-    entry: (typeof registrations)[number],
-    kind: 'live' | 'upcoming' | 'past',
+    entry: TrainerRegistrationEntryDto,
+    kind: 'live' | 'upcoming' | 'past' | 'cancelled',
   ) => {
     const { event, tournament, registration } = entry;
     const cardTone =
-      kind === 'live' ? 'live' : kind === 'past' ? 'subtle' : 'default';
+      kind === 'live'
+        ? 'live'
+        : kind === 'past' || kind === 'cancelled'
+          ? 'subtle'
+          : 'default';
     const dateTone =
       kind === 'live'
         ? 'live'
@@ -107,7 +126,9 @@ export function TrainerRegistrations({
                 <Text size="xs" tone="muted" tabular>
                   {event.name} · {tournament.customName}
                   {tournament.startTime ? ` · ${tournament.startTime}` : ''}
-                  {tournament.playerListRequired && kind !== 'past'
+                  {tournament.playerListRequired &&
+                  kind !== 'past' &&
+                  kind !== 'cancelled'
                     ? ` · ${registration.players.length}/${tournament.maxSquadSize} ${s2.trainerPortal.squadCount}`
                     : ''}
                 </Text>
@@ -152,9 +173,39 @@ export function TrainerRegistrations({
       </Card>
     );
   };
+
   return (
     <Stack gap={5}>
-      {visibleRegistrations.length === 0 ? (
+      {cancelledRegistrations.length > 0 && (
+        <Tabs
+          activeId={filter}
+          onChange={setFilter}
+          items={[
+            {
+              id: 'active',
+              label: ta.tabActiveRegistrations,
+              count: activeRegistrations.length,
+            },
+            {
+              id: 'cancelled',
+              label: ta.tabCancelledRegistrations,
+              count: cancelledRegistrations.length,
+            },
+          ]}
+        />
+      )}
+
+      {filter === 'cancelled' ? (
+        cancelledRegistrations.length === 0 ? (
+          <EmptyState title={ta.noCancelledRegistrations} />
+        ) : (
+          <Stack gap={3} data-testid="trainer-regs-cancelled-section">
+            {cancelledRegistrations.map((entry) =>
+              renderRegCard(entry, 'cancelled'),
+            )}
+          </Stack>
+        )
+      ) : activeRegistrations.length === 0 ? (
         <EmptyState
           title={ta.noRegistrationsTitle}
           description={ta.noRegistrationsDesc}

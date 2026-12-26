@@ -56,7 +56,7 @@ flowchart TB
 | **Database** | **Firestore Enterprise (MongoDB compatibility)** (`europe-west6`) | **CHF 0** (Daily Free Tier: 1 GiB, 50k Read Units/d, 40k Write Units/d) | Spectators never touch DB; only write/admin traffic hits Firestore |
 | **Public Result Snapshots** | **Google Cloud Storage** (`europe-west6`, public read, JSON ~10–30 KB) | **< CHF 1 / tournament weekend** | Gzipped JSON + `Cache-Control: public, max-age=5`; write-triggered only |
 | **Daily Privacy Purge** | **Cloud Scheduler** (1 daily job at 03:00 CET) | **CHF 0** (3 free jobs/month) | OIDC auth directly to Cloud Run |
-| **Container Registry** | **Artifact Registry** (`europe-west6`) | **CHF 0** (< 0.5 GB free tier) | Mandatory cleanup policy: keep only last 3 container images |
+| **Container Registry** | **Artifact Registry** (`europe-west6`) | **CHF 0** (< 0.5 GB free tier) | [Tracked cleanup policy](../infra/artifact-registry-cleanup-policy.json): keep the newest 3 versions per image package; delete older versions after a 1-day grace period |
 | **Secrets** | **GCP Secret Manager** (3–4 secrets) | **CHF 0** (6 active secret versions free) | Keep active versions pruned |
 | **Transactional Email** | **Brevo** (existing account, REST API v3) | **CHF 0** (300 emails/day free) | Use native Node 22 `fetch` (zero heavy SDK) |
 | **CI/CD** | **GitHub Actions** | **CHF 0** (2,000 min/month free) | Single build job + OIDC Workload Identity Federation |
@@ -220,6 +220,18 @@ Called via native `fetch('https://api.brevo.com/v3/smtp/email', ...)` with `api-
    - Authenticate to GCP via **Workload Identity Federation (OIDC)** *(zero long-lived JSON keys)*, restricted to this repository and the `main` branch.
    - Build & push `apps/api` Docker image to Artifact Registry (`europe-west6`) → deploy to Cloud Run (`--region=europe-west6 --min=0 --max=2 --memory=512Mi`).
    - Build `apps/web` with production `VITE_SNAPSHOT_BASE_URL` → deploy to Firebase Hosting (`firebase deploy --only hosting`).
+
+The Artifact Registry cleanup policy is provisioned separately from the application deploy workflow because its GitHub deploy identity only has image-writer access. Apply the tracked policy with an authorized provisioner when creating or changing the repository policy:
+
+```bash
+gcloud artifacts repositories set-cleanup-policies pitcheetah \
+  --project=pitcheetah \
+  --location=europe-west6 \
+  --policy=infra/artifact-registry-cleanup-policy.json \
+  --no-dry-run
+```
+
+Applying cleanup policies requires `artifactregistry.repositories.update`; Artifact Registry's service agent performs eligible deletions. Cleanup runs in the background and may take about one day to take effect.
 
 ---
 

@@ -430,6 +430,7 @@ export function countConfirmedTeams(
 export interface TournamentCapacityCheckInput {
   maxTeams: number;
   cancelled?: boolean;
+  hasStarted?: boolean;
   registrations: Pick<TeamRegistration, 'status'>[];
 }
 
@@ -453,11 +454,39 @@ export function getInitialRegistrationStatus(
   return isTournamentFull(tournament) ? 'WAITLISTED' : 'PENDING';
 }
 
+const ALLOWED_REGISTRATION_TRANSITIONS: Record<
+  TeamRegistrationStatus,
+  readonly TeamRegistrationStatus[]
+> = {
+  PENDING: ['CONFIRMED', 'WAITLISTED', 'CANCELLED'],
+  WAITLISTED: ['CONFIRMED', 'CANCELLED'],
+  CONFIRMED: ['PAID', 'WAITLISTED', 'CANCELLED', 'NO_SHOW'],
+  PAID: ['CONFIRMED', 'CANCELLED', 'NO_SHOW'],
+  CANCELLED: [],
+  NO_SHOW: [],
+};
+
 /**
- * Enforces registration state machine guards:
+ * Counts schedule slots currently occupied (CONFIRMED + PAID + NO_SHOW).
+ * NO_SHOW teams stay in their scheduled slots with forfeited matches, so they
+ * still occupy a tournament slot and cannot be overwritten by new confirmations.
+ */
+export function countOccupiedTournamentSlots(
+  registrations: Pick<TeamRegistration, 'status'>[],
+): number {
+  return registrations.filter(
+    (r) => isActiveConfirmedRegistration(r.status) || r.status === 'NO_SHOW',
+  ).length;
+}
+
+/**
+ * Enforces registration state machine guards (specs/state-machines.md):
  * - No transitions on a cancelled tournament.
- * - PAID teams CANNOT be moved back to WAITLISTED (money already transferred — only cancellation is allowed).
- * - Hard capacity invariant: entering CONFIRMED/PAID is blocked once confirmedTeams >= maxTeams.
+ * - CANCELLED and NO_SHOW are terminal states (no outgoing transitions).
+ * - PENDING / WAITLISTED cannot jump directly to PAID or NO_SHOW.
+ * - PAID teams CANNOT be moved back to WAITLISTED (only CONFIRMED undo, CANCELLED before kickoff, or NO_SHOW).
+ * - Post-kickoff (hasStarted === true): moving to WAITLISTED or CANCELLED is blocked.
+ * - Hard capacity invariant: entering CONFIRMED is blocked once occupied slots >= maxTeams.
  */
 export function canTransitionRegistrationStatus(
   tournament: TournamentCapacityCheckInput,
@@ -466,13 +495,22 @@ export function canTransitionRegistrationStatus(
 ): boolean {
   if (tournament.cancelled) return false;
   if (currentStatus === targetStatus) return false;
-  if (currentStatus === 'PAID' && targetStatus === 'WAITLISTED') {
+  if (!ALLOWED_REGISTRATION_TRANSITIONS[currentStatus].includes(targetStatus)) {
+    return false;
+  }
+  if (
+    tournament.hasStarted &&
+    (targetStatus === 'WAITLISTED' || targetStatus === 'CANCELLED')
+  ) {
     return false;
   }
   const enteringConfirmed =
     isActiveConfirmedRegistration(targetStatus) &&
     !isActiveConfirmedRegistration(currentStatus);
-  if (enteringConfirmed && isTournamentFull(tournament)) {
+  if (
+    enteringConfirmed &&
+    countOccupiedTournamentSlots(tournament.registrations) >= tournament.maxTeams
+  ) {
     return false;
   }
   return true;

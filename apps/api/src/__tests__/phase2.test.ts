@@ -513,6 +513,23 @@ describe('Pitcheetah API — Phase 2 Organizer Events, Tournaments & Trainer Wor
     expect(forbidPaidWaitlist.statusCode).toBe(409);
     expect(forbidPaidWaitlist.json().error.code).toBe('INVALID_STATE_TRANSITION');
 
+    // PAID -> CONFIRMED undo must succeed (and can be marked PAID again)
+    const undoPaidA = await app.inject({
+      method: 'PATCH',
+      url: `/api/organizer/registrations/${regA.id}`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { status: 'CONFIRMED' },
+    });
+    expect(undoPaidA.statusCode).toBe(200);
+    expect(undoPaidA.json().status).toBe('CONFIRMED');
+    const rePaidA = await app.inject({
+      method: 'PATCH',
+      url: `/api/organizer/registrations/${regA.id}`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { status: 'PAID' },
+    });
+    expect(rePaidA.statusCode).toBe(200);
+
     await app.inject({
       method: 'PATCH',
       url: `/api/organizer/registrations/${regB.id}`,

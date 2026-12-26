@@ -679,19 +679,36 @@ export async function registerOrganizerRoutes(
 
         const tournamentRegistrations =
           await deps.db.registrations.listByTournamentId(tour._id);
+        const tourCancelled = tour.registrationStatus === 'CANCELLED';
         const allowed = canTransitionRegistrationStatus(
-          { maxTeams: tour.maxTeams, registrations: tournamentRegistrations },
+          {
+            maxTeams: tour.maxTeams,
+            cancelled: tourCancelled,
+            hasStarted: hasTournamentStarted(tour),
+            registrations: tournamentRegistrations,
+          },
           reg.status,
           'CONFIRMED',
         );
         if (!allowed) {
-          const confirmedTeamsCount = tournamentRegistrations.filter(
-            (item) => item.status === 'CONFIRMED' || item.status === 'PAID',
+          const occupiedSlotsCount = tournamentRegistrations.filter(
+            (item) =>
+              item.status === 'CONFIRMED' ||
+              item.status === 'PAID' ||
+              item.status === 'NO_SHOW',
           ).length;
+          const isCapacityFailure =
+            !tourCancelled &&
+            (reg.status === 'PENDING' || reg.status === 'WAITLISTED') &&
+            occupiedSlotsCount >= tour.maxTeams;
           rejected.push({
             registrationId,
-            code: 'TOURNAMENT_FULL',
-            message: `Turnier ist voll (${confirmedTeamsCount}/${tour.maxTeams} bestätigt).`,
+            code: isCapacityFailure
+              ? 'TOURNAMENT_FULL'
+              : 'INVALID_STATE_TRANSITION',
+            message: isCapacityFailure
+              ? `Turnier ist voll (${occupiedSlotsCount}/${tour.maxTeams} bestätigt).`
+              : `Statuswechsel von ${reg.status} nach CONFIRMED ist nicht zulässig.`,
           });
           continue;
         }
@@ -1109,24 +1126,35 @@ export async function registerOrganizerRoutes(
       let statusChanged = false;
       if (body.status !== undefined && body.status !== reg.status) {
         const allRegs = await deps.db.registrations.listByTournamentId(tour._id);
+        const tourCancelled = tour.registrationStatus === 'CANCELLED';
+        const started = hasTournamentStarted(tour);
         const allowed = canTransitionRegistrationStatus(
           {
             maxTeams: tour.maxTeams,
+            cancelled: tourCancelled,
+            hasStarted: started,
             registrations: allRegs,
           },
           reg.status,
           body.status,
         );
         if (!allowed) {
+          const occupiedSlotsCount = allRegs.filter(
+            (item) =>
+              item.status === 'CONFIRMED' ||
+              item.status === 'PAID' ||
+              item.status === 'NO_SHOW',
+          ).length;
           const isCapacityFailure =
+            !tourCancelled &&
             (reg.status === 'PENDING' || reg.status === 'WAITLISTED') &&
             body.status === 'CONFIRMED' &&
-            tour.confirmedTeamsCount >= tour.maxTeams;
+            occupiedSlotsCount >= tour.maxTeams;
           throw new ApiError(
             409,
             isCapacityFailure ? 'TOURNAMENT_FULL' : 'INVALID_STATE_TRANSITION',
             isCapacityFailure
-              ? `Turnier ist voll (${tour.confirmedTeamsCount}/${tour.maxTeams} bestätigt).`
+              ? `Turnier ist voll (${occupiedSlotsCount}/${tour.maxTeams} bestätigt).`
               : `Statuswechsel von ${reg.status} nach ${body.status} ist nicht zulässig.`,
             isCapacityFailure
               ? {

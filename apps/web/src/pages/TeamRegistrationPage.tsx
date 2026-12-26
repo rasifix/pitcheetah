@@ -32,7 +32,7 @@ export function TeamRegistrationPage() {
   const { eventId } = useParams<{ eventId: string }>();
   const [searchParams] = useSearchParams();
   const location = useLocation();
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
 
   const eventQuery = useEventSnapshot(eventId);
   const session = useCurrentUser();
@@ -55,7 +55,7 @@ export function TeamRegistrationPage() {
   if (eventQuery.isLoading || userLoading) {
     return (
       <Container size="md">
-        <Text tone="muted">{s2.trainerPortal.loadingRegistration}</Text>
+        <Text tone="muted">{t.trainerPortal.loadingRegistration}</Text>
       </Container>
     );
   }
@@ -69,9 +69,9 @@ export function TeamRegistrationPage() {
         <PageHeader
           backTo="/"
           backLabel={t.common.backToDirectory}
-          title={s2.organizer.missingEvent}
+          title={t.organizer.missingEvent}
         />
-        <EmptyState title={s2.organizer.missingEvent} />
+        <EmptyState title={t.organizer.missingEvent} />
       </Container>
     );
   }
@@ -97,22 +97,22 @@ export function TeamRegistrationPage() {
         <PageHeader
           backTo={`/events/${event.id}`}
           backLabel={t.common.backToEvent}
-          eyebrow={s2.registration.eyebrow}
+          eyebrow={t.registration.eyebrow}
           title={event.name}
-          subtitle={s2.registration.subtitle}
+          subtitle={t.registration.subtitle}
         />
 
         {!user ? (
           <Card>
             <CardBody>
               <Stack gap={4}>
-                <Alert tone="info" title={s2.registration.accountRequired}>
-                  {s2.registration.accountHint}
+                <Alert tone="info" title={t.registration.accountRequired}>
+                  {t.registration.accountHint}
                 </Alert>
                 <Inline gap={3}>
                   <Link to={`/login?redirect=${redirectTarget}`}>
                     <Button variant="primary">
-                      {s2.registration.signInOrCreate}
+                      {t.registration.signInOrCreate}
                     </Button>
                   </Link>
                   <Link to={`/events/${event.id}`}>
@@ -123,16 +123,16 @@ export function TeamRegistrationPage() {
             </CardBody>
           </Card>
         ) : !verified ? (
-          <Alert tone="warning" title={s2.registration.verifyTitle}>
-            {s2.registration.verifyHint.replace('{email}', user.email)}
+          <Alert tone="warning" title={t.registration.verifyTitle}>
+            {t.registration.verifyHint.replace('{email}', user.email)}
           </Alert>
         ) : !windowOpen ? (
           <Alert tone="warning">
             {registrationDeadlinePassed
               ? event.registrationClosesAt
-                ? <>{s2.registration.closedNotice}{' '}<strong>{formatDateTimeDisplay(event.registrationClosesAt)}</strong>.</>
-                : s2.registration.closedWithoutDeadline
-              : <>{s2.registration.lockedNotice}{' '}<strong>{formatDateTimeDisplay(event.registrationOpensAt)}</strong>.</>}
+                ? <>{t.registration.closedNotice}{' '}<strong>{formatDateTimeDisplay(event.registrationClosesAt)}</strong>.</>
+                : t.registration.closedWithoutDeadline
+              : <>{t.registration.lockedNotice}{' '}<strong>{formatDateTimeDisplay(event.registrationOpensAt)}</strong>.</>}
           </Alert>
         ) : (
           <RegistrationForm

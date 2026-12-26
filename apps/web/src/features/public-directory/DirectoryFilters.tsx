@@ -41,7 +41,7 @@ export function DirectoryFilters({
   includeWaitlist,
   setIncludeWaitlist,
 }: DirectoryModel['filters']) {
-  const { s2, t } = useI18n();
+  const { t } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
   const panelId = useId();
   const categoryOptions = useMemo<MultiSelectOption[]>(
@@ -49,18 +49,18 @@ export function DirectoryFilters({
       ...SFV_JUNIOREN_CATEGORIES.map((cat) => ({
         value: cat,
         label: t.categories[cat],
-        group: s2.organizer.wizard.categoryGroupJunioren,
+        group: t.organizer.wizard.categoryGroupJunioren,
       })),
       ...SFV_JUNIORINNEN_CATEGORIES.map((cat) => ({
         value: cat,
         label: t.categories[cat],
-        group: s2.organizer.wizard.categoryGroupJuniorinnen,
+        group: t.organizer.wizard.categoryGroupJuniorinnen,
       })),
     ],
     [
       t.categories,
-      s2.organizer.wizard.categoryGroupJunioren,
-      s2.organizer.wizard.categoryGroupJuniorinnen,
+      t.organizer.wizard.categoryGroupJunioren,
+      t.organizer.wizard.categoryGroupJuniorinnen,
     ],
   );
   const activeFilterCount =
@@ -120,7 +120,7 @@ export function DirectoryFilters({
               <Grid columns={2} gap={3}>
                 <div className={styles.filterField}>
                   <Text size="xs" weight="semibold">
-                    {t.common.regionalAssociation}
+                    {t.fields.regionalAssociation}
                   </Text>
                   <SwissAssociationMapFilter
                     selected={selectedAssociations}
@@ -131,7 +131,7 @@ export function DirectoryFilters({
                 <div className={styles.filterFieldStack}>
                   <div className={styles.filterField}>
                     <Text size="xs" weight="semibold">
-                      {t.common.category}
+                      {t.fields.category}
                     </Text>
                     <MultiSelect
                       options={categoryOptions}

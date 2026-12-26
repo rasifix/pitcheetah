@@ -17,8 +17,7 @@ export function ReviewScheduleFields({
     | 'formatDistribution'
   >;
 }) {
-  const { t, s2 } = useI18n();
-  const w = s2.organizer.wizard;
+  const { t } = useI18n();
   const {
     draft,
     updateDraft,
@@ -33,7 +32,7 @@ export function ReviewScheduleFields({
       <Grid columns={3} gap={3}>
         <Select
           size="sm"
-          label={w.stepLabels.teams}
+          label={t.fields.maxTeams}
           value={draft.maxTeams}
           onChange={(e) =>
             updateDraft('maxTeams', Number.parseInt(e.target.value, 10) || 6)
@@ -41,14 +40,14 @@ export function ReviewScheduleFields({
         >
           {TEAM_PRESETS.map((n) => (
             <option key={n} value={n}>
-              {n} {w.teamsCountUnit}
+              {n} {t.fields.teams}
             </option>
           ))}
         </Select>
 
         <Select
           size="sm"
-          label={w.stepLabels.groups}
+          label={t.fields.groupCount}
           value={draft.groupCount}
           disabled={validGroupCounts.length <= 1}
           onChange={(e) =>
@@ -57,7 +56,7 @@ export function ReviewScheduleFields({
         >
           {validGroupCounts.map((g) => (
             <option key={g} value={g}>
-              {g} {g === 1 ? t.common.group : w.groupsCountUnit} (
+              {g} {g === 1 ? t.fields.group : t.fields.groups} (
               {formatDistribution(draft.maxTeams, g)})
             </option>
           ))}
@@ -65,7 +64,7 @@ export function ReviewScheduleFields({
 
         <Select
           size="sm"
-          label={w.stepLabels.fields}
+          label={t.fields.fieldCount}
           value={draft.fieldCount}
           onChange={(e) =>
             updateDraft('fieldCount', Number.parseInt(e.target.value, 10) || 1)
@@ -73,7 +72,7 @@ export function ReviewScheduleFields({
         >
           {FIELD_PRESETS.map((f) => (
             <option key={f} value={f}>
-              {f} {f === 1 ? t.common.field : w.fieldsCountUnit}
+              {f} {f === 1 ? t.fields.field : t.fields.fields}
             </option>
           ))}
         </Select>
@@ -82,7 +81,7 @@ export function ReviewScheduleFields({
       <Grid columns={3} gap={3}>
         <Select
           size="sm"
-          label={w.stepLabels.mode}
+          label={t.fields.playingMode}
           value={draft.playingMode}
           onChange={(e) =>
             updateDraft('playingMode', e.target.value as PlayingMode)
@@ -90,14 +89,14 @@ export function ReviewScheduleFields({
         >
           {validModes.map((m) => (
             <option key={m} value={m}>
-              {s2.organizer.modes[m]}
+              {t.playingModes[m]}
             </option>
           ))}
         </Select>
 
         <Input
           size="sm"
-          label={`${w.stepLabels.playTime} (Min.)`}
+          label={t.fields.playTimeMinutes}
           type="number"
           min={5}
           max={45}
@@ -112,7 +111,7 @@ export function ReviewScheduleFields({
 
         <Input
           size="sm"
-          label={`${w.stepLabels.pause} (Min.)`}
+          label={t.fields.pauseMinutes}
           type="number"
           min={0}
           max={15}
@@ -127,7 +126,7 @@ export function ReviewScheduleFields({
       </Grid>
       {draft.groupCount === 2 && draft.playingMode === 'GROUP_AND_KNOCKOUT' && (
         <Checkbox
-          label={s2.organizer.includeLowerPlacement}
+          label={t.organizer.includeLowerPlacement}
           checked={draft.includeLowerPlacementGames}
           onChange={(e) =>
             updateDraft('includeLowerPlacementGames', e.target.checked)

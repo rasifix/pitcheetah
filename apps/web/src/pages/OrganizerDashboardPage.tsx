@@ -20,7 +20,7 @@ import {
 } from '../components/ui';
 
 export function OrganizerDashboardPage() {
-  const { locale, s2 } = useI18n();
+  const { locale, t } = useI18n();
   const session = useCurrentUser();
   const { data: user, isLoading: userLoading } = session;
   const eventsQuery = useOrganizerEvents(Boolean(user));
@@ -46,12 +46,12 @@ export function OrganizerDashboardPage() {
     <Container size="lg">
       <Stack gap={6}>
         <PageHeader
-          eyebrow={`${s2.organizer.dashboardEyebrow} · ${user.email}`}
-          title={s2.organizer.dashboardTitle}
+          eyebrow={`${t.organizer.dashboardEyebrow} · ${user.email}`}
+          title={t.organizer.dashboardTitle}
           actions={user.canCreateEvents ? (
             <Link to="/organizer/events/new">
               <Button variant="primary" size="sm">
-                {s2.organizer.createEventBtn}
+                {t.organizer.createEventBtn}
               </Button>
             </Link>
           ) : undefined}
@@ -65,15 +65,15 @@ export function OrganizerDashboardPage() {
           </Card>
         ) : myEvents.length === 0 ? (
           <EmptyState
-            title={s2.organizer.dashboardTitle}
+            title={t.organizer.dashboardTitle}
             description={
               !user.canCreateEvents
-                ? s2.platformAdmin.pilotAccessRequired
+                ? t.platformAdmin.pilotAccessRequired
                 : undefined
             }
             action={user.canCreateEvents ? (
               <Link to="/organizer/events/new">
-                <Button variant="primary">{s2.organizer.createEventBtn}</Button>
+                <Button variant="primary">{t.organizer.createEventBtn}</Button>
               </Link>
             ) : undefined}
           />
@@ -90,8 +90,8 @@ export function OrganizerDashboardPage() {
                         </Text>
                         <Badge tone={ev.published ? 'success' : 'warning'}>
                           {ev.published
-                            ? s2.organizer.publishedBadge
-                            : s2.organizer.privateBadge}
+                            ? t.organizer.publishedBadge
+                            : t.organizer.privateBadge}
                         </Badge>
                       </Inline>
                       <Text size="sm" tone="muted">
@@ -99,16 +99,16 @@ export function OrganizerDashboardPage() {
                         {formatEventDaysSummary(ev, locale)}
                       </Text>
                       <Text size="xs" tone="subtle">
-                        {ev.tournamentsCount} {s2.organizer.tournamentsCount}
+                        {ev.tournamentsCount} {t.fields.tournaments}
                         {ev.published && ev.registrationOpensAt
-                          ? ` · ${s2.organizer.regOpensLabel}: ${new Date(ev.registrationOpensAt).toLocaleString('de-CH', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`
+                          ? ` · ${t.fields.registrationOpensAt}: ${new Date(ev.registrationOpensAt).toLocaleString('de-CH', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`
                           : ''}
                       </Text>
                     </Stack>
 
                     <Link to={`/organizer/events/${ev.id}`}>
                       <Button variant="primary" size="sm">
-                        {s2.organizer.openWorkspace}
+                        {t.actions.manage}
                       </Button>
                     </Link>
                   </Inline>

@@ -68,7 +68,7 @@ export function DeskEventPage() {
                         </Inline>
                         <Text size="sm" tone="muted" tabular>
                           {tour.date} · {tour.startTime} · {tour.fieldCount}{' '}
-                          {t.common.field} · {tour.playersOnPitch}
+                          {t.fields.field} · {tour.playersOnPitch}
                         </Text>
                       </Stack>
 

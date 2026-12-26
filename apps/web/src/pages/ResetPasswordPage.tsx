@@ -19,7 +19,6 @@ import {
 
 export function ResetPasswordPage() {
   const { t } = useI18n();
-  const a = t.auth;
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token')?.trim() ?? '';
   const reset = useResetPassword();
@@ -35,7 +34,7 @@ export function ResetPasswordPage() {
     e.preventDefault();
     setValidationError(null);
     if (!isPasswordPolicyValid(newPassword)) {
-      setValidationError(a.passwordPolicyError);
+      setValidationError(t.auth.passwordPolicyError);
       return;
     }
     reset.mutate({ token, newPassword });
@@ -86,7 +85,7 @@ export function ResetPasswordPage() {
                   <PasswordFields
                     password={newPassword}
                     onPasswordChange={setNewPassword}
-                    label={`Neues Passwort (${a.passwordMinHint})`}
+                    label={`Neues Passwort (${t.auth.passwordMinHint})`}
                   />
 
                   <Inline justify="end">

@@ -63,7 +63,7 @@ async function createVerifiedUser(
   };
 }
 
-describe('Pitcheetah API — Phase 2 Organizer Events, Tournaments & Trainer Workspace', () => {
+describe('Events, Tournaments & Trainer Registrations API', () => {
   let app: FastifyInstance;
   let db: InMemoryDatabase;
   let emailService: MemoryEmailService;

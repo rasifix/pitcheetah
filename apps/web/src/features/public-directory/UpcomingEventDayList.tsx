@@ -109,7 +109,7 @@ export function UpcomingEventDayList({
                   <Link
                     to={`/tournaments/${tournament.id}`}
                     className={styles.eventDayRowLink}
-                    aria-label={`${shortCategoryLabel(t.categories[tournament.sfvCategory])} · ${t.directory.viewSchedule}`}
+                    aria-label={`${shortCategoryLabel(t.categories[tournament.sfvCategory])} · ${t.fields.schedule}`}
                   >
                     <FontAwesomeIcon icon={faChevronRight} aria-hidden="true" />
                   </Link>

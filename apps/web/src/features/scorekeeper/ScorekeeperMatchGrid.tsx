@@ -25,7 +25,7 @@ export function ScorekeeperMatchGrid({ fields, columns, matches, groups, editing
                       <Card key={fieldNumber} tone="subtle">
                         <CardHeader>
                           <Badge tone="field">
-                            {t.common.field} {fieldNumber}
+                            {t.fields.field} {fieldNumber}
                           </Badge>
                         </CardHeader>
                         <CardBody>
@@ -53,7 +53,7 @@ export function ScorekeeperMatchGrid({ fields, columns, matches, groups, editing
                       <CardHeader>
                         <Inline gap={2}>
                           <Badge tone="field">
-                            {t.common.field} {fieldNumber}
+                            {t.fields.field} {fieldNumber}
                           </Badge>
                           <Text as="span" size="xs" tone="muted" weight="semibold">
                             {formatStageLabel(match, groups, t)}

@@ -74,7 +74,7 @@ function makeEvent(tournament: OrganizerTournamentDto): OrganizerEventDetailDto 
   };
 }
 
-describe('ScheduleTab (B-3)', () => {
+describe('ScheduleTab', () => {
   it('enables schedule generation with 0 registered teams so private Events can be published', () => {
     const tournament = makeTournament({ teams: [], matches: [], maxTeams: 6 });
     const mutate = vi.fn();

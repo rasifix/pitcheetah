@@ -11,14 +11,13 @@ export function TimeRuler({
   dayStartMin: number;
   layout: ReturnType<typeof trackLayout>;
 }) {
-  const { s2 } = useI18n();
-  const p = s2.organizer.planner;
+  const { t } = useI18n();
   const { totalTrackHeightPx, hourTicks } = layout;
   return (
     <div className={styles.rulerColumn}>
       <div className={styles.rulerHeader}>
         <Text size="xs" tone="subtle" weight="bold">
-          {p.timeLabel}
+          {t.organizer.planner.timeLabel}
         </Text>
       </div>
       <div

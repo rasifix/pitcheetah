@@ -29,8 +29,7 @@ export function DayColumn({
   drag: PlannerDrag;
   actions: PlannerActions;
 }) {
-  const { locale, s2 } = useI18n();
-  const p = s2.organizer.planner;
+  const { locale, t } = useI18n();
   const {
     dragging,
     dragPreview,
@@ -74,12 +73,12 @@ export function DayColumn({
         </Inline>
         <Inline gap={1} wrap>
           {dayEval.hasOverflow ? (
-            <Badge tone="danger">{p.overflowBadge}</Badge>
+            <Badge tone="danger">{t.organizer.planner.overflowBadge}</Badge>
           ) : dayEval.hasOverlap ? (
-            <Badge tone="danger">{p.overlapBadge}</Badge>
+            <Badge tone="danger">{t.organizer.planner.overlapBadge}</Badge>
           ) : (
             <Badge tone="neutral">
-              {p.freeTimeLabel.replace(
+              {t.organizer.planner.freeTimeLabel.replace(
                 '{time}',
                 formatDurationHoursMinutes(Math.max(0, dayEval.freeMinutes)),
               )}
@@ -157,7 +156,7 @@ export function DayColumn({
               )}
             </Text>
             <Text size="xs" tone="muted">
-              {p.dropHereHint}
+              {t.organizer.planner.dropHereHint}
             </Text>
           </div>
         )}

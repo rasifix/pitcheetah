@@ -19,11 +19,11 @@ This file defines repository workflow and engineering conventions for AI coding 
   - `packages/shared` — Pure domain logic (`src/domain/`), Zod validation schemas (`src/schemas/`), and unit tests (`src/domain/__tests__/`).
   - `apps/api` — Fastify + TypeScript Node backend (`src/routes/`, `src/services/`, `src/db/`) and integration tests (`src/__tests__/`).
   - `apps/web` — React + TypeScript + Vite + TanStack Query frontend with **Plain CSS / CSS Modules** (**strictly NO Tailwind**). See [apps/web/AGENTS.md](./apps/web/AGENTS.md) for frontend rules.
-- **UI Strings**: Keep all user-facing UI strings centralized in German (`de`) inside `apps/web/src/i18n/` (`dictionaries.ts`, `slice2.ts`, `trainerAccount.ts`).
+- **UI Strings**: Keep all user-facing UI strings centralized in German (`de`) inside `apps/web/src/i18n/` (`domain.ts` for canonical domain entities, properties, roles, enums, and shared actions defined once; feature modules `public.ts`, `account.ts`, `trainer.ts`, `organizer.ts`; composed in `index.ts` and exposed as `{ t }` via `useI18n()`).
 - **Engineering Hygiene**:
   - Keep React `setState` updaters pure (zero side effects under `<StrictMode>`).
   - Use explicit allowlists for public projections and test privacy boundaries for snapshots, TV, and speaker data.
-  - Add unit tests for new domain rules and regression tests for bug fixes.
+  - Organize tests by domain, feature, or page (incorporating regression tests into existing domain/feature suites rather than creating phase-, wave-, or bug-ID-named test files).
   - Do not add or widen legacy `max-lines` ceilings in `apps/web/eslint.config.js`; remove each ceiling once compliant.
 
 ---

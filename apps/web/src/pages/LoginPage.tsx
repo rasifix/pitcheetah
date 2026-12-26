@@ -30,8 +30,7 @@ import {
 } from '../components/ui';
 
 export function LoginPage() {
-  const { t, s2 } = useI18n();
-  const a = t.auth;
+  const { t } = useI18n();
   const { data: user, isLoading } = useCurrentUser();
   const login = useLogin();
   const requestReset = useRequestPasswordReset();
@@ -60,9 +59,9 @@ export function LoginPage() {
     if (mode === 'forgot') {
       try {
         await requestReset.mutateAsync(email.trim());
-        setInfoMessage(a.resetSentInfo);
+        setInfoMessage(t.auth.resetSentInfo);
       } catch (err) {
-        setError(err instanceof HttpApiError ? err.message : a.resetError);
+        setError(err instanceof HttpApiError ? err.message : t.auth.resetError);
       }
       return;
     }
@@ -72,7 +71,7 @@ export function LoginPage() {
       navigate(redirectTo, { replace: true });
     } catch (err) {
       setError(
-        err instanceof HttpApiError ? err.message : s2.organizer.invalidLogin,
+        err instanceof HttpApiError ? err.message : t.auth.invalidLogin,
       );
     }
   };
@@ -87,10 +86,10 @@ export function LoginPage() {
     <Container size="sm">
       <Stack gap={6}>
         <PageHeader
-          eyebrow={a.eyebrow}
-          title={mode === 'forgot' ? a.forgotPasswordTitle : a.loginTitle}
+          eyebrow={t.auth.eyebrow}
+          title={mode === 'forgot' ? t.auth.forgotPasswordTitle : t.actions.signIn}
           subtitle={
-            mode === 'forgot' ? a.forgotPasswordSubtitle : a.loginSubtitle
+            mode === 'forgot' ? t.auth.forgotPasswordSubtitle : t.auth.loginSubtitle
           }
         />
 
@@ -102,7 +101,7 @@ export function LoginPage() {
                 {infoMessage && <Alert tone="success">{infoMessage}</Alert>}
 
                 <Input
-                  label={s2.organizer.emailLabel}
+                  label={t.fields.email}
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -111,7 +110,7 @@ export function LoginPage() {
 
                 {mode === 'signin' && (
                   <Input
-                    label={s2.organizer.passwordLabel}
+                    label={t.fields.password}
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -131,7 +130,7 @@ export function LoginPage() {
                         setInfoMessage(null);
                       }}
                     >
-                      {a.forgotPasswordBtn}
+                      {t.auth.forgotPasswordBtn}
                     </Button>
                   ) : (
                     <Button
@@ -144,7 +143,7 @@ export function LoginPage() {
                         setInfoMessage(null);
                       }}
                     >
-                      {a.backToLoginBtn}
+                      {t.auth.backToLoginBtn}
                     </Button>
                   )}
 
@@ -154,10 +153,10 @@ export function LoginPage() {
                     loading={pending} disabled={!canSubmit}
                   >
                     {pending
-                      ? a.pendingBtn
+                      ? t.auth.pendingBtn
                       : mode === 'forgot'
-                        ? a.sendResetBtn
-                        : s2.organizer.signInBtn}
+                        ? t.auth.sendResetBtn
+                        : t.actions.signIn}
                   </Button>
                 </Inline>
               </Stack>
@@ -167,11 +166,11 @@ export function LoginPage() {
           <CardFooter>
             <Inline justify="between" align="center" wrap gap={3}>
               <Text size="sm" tone="muted">
-                {a.noAccountPrompt}
+                {t.auth.noAccountPrompt}
               </Text>
               <Link to={registerHref}>
                 <Button variant="secondary" size="sm">
-                  {a.goToRegisterLink} →
+                  {t.auth.goToRegisterLink} →
                 </Button>
               </Link>
             </Inline>

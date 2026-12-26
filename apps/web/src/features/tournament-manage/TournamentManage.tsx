@@ -33,7 +33,7 @@ export function TournamentManage({
   event: OrganizerEventDetailDto;
   tournament: OrganizerTournamentDto;
 }) {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   const model = useTournamentManagement(event, tournament);
   const { actionError } = model;
   const [tab, setTab] = useState<
@@ -52,15 +52,15 @@ export function TournamentManage({
               <Badge tone="neutral">
                 {isTournamentScheduled(tournament)
                   ? `${tournament.date} · ${tournament.startTime}`
-                  : s2.organizer.wizard.startTimeOpenBadge}
+                  : t.organizer.wizard.startTimeOpenBadge}
               </Badge>
               <Badge tone="neutral">
                 {tournament.confirmedTeamsCount} / {tournament.maxTeams}{' '}
-                {s2.regStatus.CONFIRMED}
+                {t.registrationStatuses.CONFIRMED}
               </Badge>
               {tournament.schedulePublished && (
                 <Badge tone="primary">
-                  {s2.organizer.schedulePublishedBadge}
+                  {t.organizer.schedulePublishedBadge}
                 </Badge>
               )}
             </>
@@ -84,13 +84,13 @@ export function TournamentManage({
           items={[
             {
               id: 'registrations',
-              label: s2.organizer.tTabRegistrations,
+              label: t.fields.registrations,
               count: registrations.filter((r) => r.status !== 'CANCELLED')
                 .length,
             },
-            { id: 'players', label: s2.organizer.tTabPlayers },
-            { id: 'schedule', label: s2.organizer.tTabSchedule },
-            { id: 'rules', label: s2.organizer.tTabRulesMatchday },
+            { id: 'players', label: t.fields.playerLists },
+            { id: 'schedule', label: t.organizer.tTabSchedule },
+            { id: 'rules', label: t.organizer.tTabRulesMatchday },
           ]}
         />
 

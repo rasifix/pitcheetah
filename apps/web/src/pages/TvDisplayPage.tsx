@@ -111,7 +111,7 @@ export function TvDisplayPage() {
                       <div key={m.id} className={styles.liveCard}>
                         <div className={styles.liveHeader}>
                           <span className={styles.fieldPill}>
-                            {t.common.field} {m.fieldNumber}
+                            {t.fields.field} {m.fieldNumber}
                           </span>
                           <span className={styles.livePill}>{t.common.live}</span>
                         </div>
@@ -136,7 +136,7 @@ export function TvDisplayPage() {
                   <div key={m.id} className={styles.upcomingRow}>
                     <span className={styles.upcomingTime}>{m.kickoffTime}</span>
                     <span className={styles.upcomingField}>
-                      {t.common.field} {m.fieldNumber}
+                      {t.fields.field} {m.fieldNumber}
                     </span>
                     <span>
                       {m.homeDisplayName} — {m.awayDisplayName}
@@ -150,18 +150,18 @@ export function TvDisplayPage() {
             </>
           ) : (
             <>
-              <div className={styles.sectionTitle}>{t.tv.standingsTitle}</div>
+              <div className={styles.sectionTitle}>{t.fields.liveStandings}</div>
               <div className={styles.standingsGrid}>
                 {groupStandings.map((gs) => (
                   <div key={gs.groupId} className={styles.tvCard}>
                     <div className={styles.sectionTitle}>
-                      {t.common.group} {gs.groupName}
+                      {t.fields.group} {gs.groupName}
                     </div>
                     <table className={styles.tvTable}>
                       <thead>
                         <tr>
                           <th>{t.publicTournament.tableHeaders.pos}</th>
-                          <th>{t.publicTournament.tableHeaders.team}</th>
+                          <th>{t.fields.team}</th>
                           <th className={styles.numCell}>
                             {t.publicTournament.tableHeaders.played}
                           </th>
@@ -219,14 +219,14 @@ export function TvDisplayPage() {
                 className={`${styles.tvButton} ${effectiveSlide === 'matches' ? styles.tvButtonActive : ''}`}
                 onClick={() => setSlide('matches')}
               >
-                {t.tv.slideMatches}
+                {t.fields.matches}
               </button>
               <button
                 type="button"
                 className={`${styles.tvButton} ${effectiveSlide === 'standings' ? styles.tvButtonActive : ''}`}
                 onClick={() => setSlide('standings')}
               >
-                {t.tv.slideStandings}
+                {t.fields.standings}
               </button>
               <button
                 type="button"

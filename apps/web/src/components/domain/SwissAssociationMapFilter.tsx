@@ -134,7 +134,7 @@ export function SwissAssociationMapFilter({
         <div
           className={styles.popover}
           role="dialog"
-          aria-label={t.common.regionalAssociation}
+          aria-label={t.fields.regionalAssociation}
           data-testid="swiss-association-map-popover"
         >
           <div className={styles.header}>
@@ -144,7 +144,7 @@ export function SwissAssociationMapFilter({
                   <span className={styles.statusStrong}>
                     {t.regionalAssociations[hovered]}
                   </span>{' '}
-                  · {hoveredCount} {t.directory.tournamentsShort}
+                  · {hoveredCount} {t.fields.tournaments}
                 </>
               ) : (
                 t.directory.mapFilterHint
@@ -166,7 +166,7 @@ export function SwissAssociationMapFilter({
               className={styles.svg}
               viewBox={SWISS_MAP_VIEWBOX}
               role="img"
-              aria-label={t.common.regionalAssociation}
+              aria-label={t.fields.regionalAssociation}
               data-testid="swiss-association-map-svg"
             >
               {/* 1. Interactive SFV Regional Associations (outer association boundaries only, no inner canton borders) */}
@@ -207,7 +207,7 @@ export function SwissAssociationMapFilter({
                     }
                   >
                     <title>
-                      {fullName} ({count} {t.directory.tournamentsShort})
+                      {fullName} ({count} {t.fields.tournaments})
                     </title>
                     {/* Pass 1: Outer association outline (inner half will be covered by Pass 2) */}
                     {region.cantonPaths.map((canton) => (

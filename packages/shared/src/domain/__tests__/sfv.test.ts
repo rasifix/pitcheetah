@@ -1,14 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  PROTOTYPE_NOW_DATE,
-  PROTOTYPE_NOW_TIME,
-} from '@pitcheetah/shared/domain/clock';
-import {
-  calculateTournamentDurationMinutes,
-  isTournamentScheduled,
-  parseTimeMinutes,
-} from '@pitcheetah/shared/domain/planner';
-import {
   canTrainerCancelRegistration,
   canTransitionRegistrationStatus,
   canUnpublishEvent,
@@ -25,24 +16,22 @@ import {
   isTournamentFull,
   requiresCancellationPolicyConfirmation,
   toggleStrengthLevel,
-} from '@pitcheetah/shared/domain/sfv';
-import { getEventDataPurgeDate } from '@pitcheetah/shared/domain/retention';
+} from '../sfv.js';
+import { getEventDataPurgeDate } from '../retention.js';
 import {
   generateScheduleForGroups,
   moveTeamBetweenGroups,
   swapTeamsInGroups,
-} from '@pitcheetah/shared/domain/schedule';
+} from '../schedule.js';
 import {
   getRulePresetForCategory,
   PLAYING_FORMATS,
   RULE_PRESETS,
-} from '@pitcheetah/shared/domain/regulations';
-import { createSeedEvents } from '../seed';
-import type { Group } from '@pitcheetah/shared/domain/types';
+} from '../regulations.js';
+import type { Group } from '../types.js';
 
 describe('SFV categories, visibility lifecycle, and group editing rules', () => {
   it('verifies official SFV 2026/27 categories and birth-year eligibility (D7=2014-2015 + 2016, D9, FF-7/9/11/14)', () => {
-    // Season 2026/27 (date 2027-01-30 -> seasonStartYear = 2026)
     const d7 = getSfvAllowedBirthYears('JUNIOREN_D7', '2027-01-30');
     expect(d7.seasonLabel).toBe('2026/27');
     expect(d7.minBirthYear).toBe(2014);
@@ -62,7 +51,6 @@ describe('SFV categories, visibility lifecycle, and group editing rules', () => 
     const ff14 = getSfvAllowedBirthYears('JUNIORINNEN_FF14', '2027-01-30');
     expect(ff14.allowedSummary).toBe('2013–2015 (+2016)');
 
-    // D7 player age checks in 2026/27: 2014 & 2015 regular, 2016 oldest lower year (allowed), 2013 over-age, 2017 under-age
     expect(checkSfvPlayerAge('JUNIOREN_D7', '2014-01-15', '2027-01-30')).toBe('ELIGIBLE');
     expect(checkSfvPlayerAge('JUNIOREN_D7', '2015-06-01', '2027-01-30')).toBe('ELIGIBLE');
     expect(checkSfvPlayerAge('JUNIOREN_D7', '2016-03-10', '2027-01-30')).toBe('YOUNGER_PLAYING_UP');
@@ -72,7 +60,6 @@ describe('SFV categories, visibility lifecycle, and group editing rules', () => 
     expect(checkSfvPlayerAge('JUNIOREN_D7', '2017-02-01', '2027-01-30')).toBe('UNDER_AGE');
     expect(isSfvPlayerBirthYearValid('UNDER_AGE')).toBe(false);
 
-    // FF-11 player age checks in 2026/27: 2016-2017 regular, 2018 lower year allowed, 2015 over-age, 2019 under-age
     expect(checkSfvPlayerAge('JUNIORINNEN_FF11', '2015-05-01', '2027-01-30')).toBe('OVER_AGE');
     expect(checkSfvPlayerAge('JUNIORINNEN_FF11', '2016-05-01', '2027-01-30')).toBe('ELIGIBLE');
     expect(checkSfvPlayerAge('JUNIORINNEN_FF11', '2018-05-01', '2027-01-30')).toBe('YOUNGER_PLAYING_UP');
@@ -160,7 +147,6 @@ describe('SFV categories, visibility lifecycle, and group editing rules', () => 
       },
       moved,
     );
-    // Group A (2 teams) = 1 match; Group B (4 teams) = 6 matches -> 7 total
     expect(regen.matches).toHaveLength(7);
   });
 
@@ -170,64 +156,18 @@ describe('SFV categories, visibility lifecycle, and group editing rules', () => 
       { id: 'gB', name: 'B', teamIds: ['t4', 't5', 't6'] },
     ];
 
-    // Reorder within Group A: move t3 up to index 0 -> [t3, t1, t2]
     const movedUp = moveTeamBetweenGroups(groups, 't3', 'gA', 0);
     expect(movedUp[0].teamIds).toEqual(['t3', 't1', 't2']);
 
-    // Reorder within Group A: move t3 down to index 2 -> [t1, t2, t3]
     const movedDown = moveTeamBetweenGroups(movedUp, 't3', 'gA', 2);
     expect(movedDown[0].teamIds).toEqual(['t1', 't2', 't3']);
 
-    // Swap across groups: t2 (A[1]) <-> t5 (B[1])
     const swapped = swapTeamsInGroups(groups, 't2', 't5');
     expect(swapped[0].teamIds).toEqual(['t1', 't5', 't3']);
     expect(swapped[1].teamIds).toEqual(['t4', 't2', 't6']);
 
-    // Swap unassigned team t9 into t4's slot in Group B
     const swappedUnassigned = swapTeamsInGroups(groups, 't9', 't4');
     expect(swappedUnassigned[1].teamIds).toEqual(['t9', 't5', 't6']);
-  });
-
-  it('ensures at most one tournament is actively LIVE per seeded event and aligns all statuses strictly to prototype now (2027-01-16 09:00)', () => {
-    const events = createSeedEvents();
-    const nowMinutes = parseTimeMinutes(PROTOTYPE_NOW_TIME);
-
-    for (const ev of events) {
-      const liveTours = ev.tournaments.filter(
-        (tour) =>
-          tour.registrationStatus === 'LIVE' ||
-          tour.matches.some((m) => m.status === 'LIVE'),
-      );
-      expect(liveTours.length).toBeLessThanOrEqual(1);
-
-      for (const tour of ev.tournaments) {
-        if (!isTournamentScheduled(tour)) continue;
-        const startMin = parseTimeMinutes(tour.startTime);
-        const endMin = startMin + calculateTournamentDurationMinutes(tour);
-
-        if (tour.registrationStatus === 'LIVE') {
-          expect(tour.date).toBe(PROTOTYPE_NOW_DATE);
-          expect(startMin).toBeLessThanOrEqual(nowMinutes);
-          expect(endMin).toBeGreaterThan(nowMinutes);
-        } else if (tour.registrationStatus === 'FINISHED') {
-          const endedBeforeNow =
-            tour.date < PROTOTYPE_NOW_DATE ||
-            (tour.date === PROTOTYPE_NOW_DATE && endMin <= nowMinutes);
-          expect(endedBeforeNow).toBe(true);
-        } else {
-          const startsAfterNow =
-            tour.date > PROTOTYPE_NOW_DATE ||
-            (tour.date === PROTOTYPE_NOW_DATE && startMin > nowMinutes);
-          expect(startsAfterNow).toBe(true);
-        }
-      }
-    }
-
-    const buchsicup = events.find((e) => e.id === 'buchsicup-2027')!;
-    const liveInBuchsicup = buchsicup.tournaments.filter(
-      (t) => t.registrationStatus === 'LIVE',
-    );
-    expect(liveInBuchsicup.map((t) => t.id)).toEqual(['buchsicup-e']);
   });
 
   it('enforces trainer cancellation before kickoff, policy confirmation for CONFIRMED/PAID, blocks PAID -> WAITLISTED, and blocks unpublishing with registrations', () => {
@@ -244,7 +184,6 @@ describe('SFV categories, visibility lifecycle, and group editing rules', () => 
     expect(requiresCancellationPolicyConfirmation('CONFIRMED')).toBe(true);
     expect(requiresCancellationPolicyConfirmation('PAID')).toBe(true);
 
-    // PAID teams CANNOT be moved back to WAITLISTED (money already transferred)
     const openTour = {
       maxTeams: 8,
       registrations: [{ status: 'PAID' as const }],
@@ -252,7 +191,6 @@ describe('SFV categories, visibility lifecycle, and group editing rules', () => 
     expect(canTransitionRegistrationStatus(openTour, 'PAID', 'WAITLISTED')).toBe(false);
     expect(canTransitionRegistrationStatus(openTour, 'PAID', 'CANCELLED')).toBe(true);
 
-    // PUBLISHED -> PRIVATE is blocked once any team has registered
     expect(
       canUnpublishEvent({
         published: true,
@@ -284,19 +222,15 @@ describe('SFV categories, visibility lifecycle, and group editing rules', () => 
       '11v11',
       'SFV',
     ]);
-    // Futsal: direct free kicks (except back-pass) + ceiling hit halfway line
     expect(RULE_PRESETS.SFV_INDOOR_FUTSAL.freeKicks).toBe('DIRECT_EXCEPT_BACKPASS');
     expect(RULE_PRESETS.SFV_INDOOR_FUTSAL.ceilingHit).toBe(
       'INDIRECT_FREE_KICK_HALFWAY',
     );
-    // General indoor hall: indirect free kicks + ceiling hit halfway line
     expect(RULE_PRESETS.SFV_INDOOR_HALL.freeKicks).toBe('ALL_INDIRECT');
     expect(RULE_PRESETS.SFV_INDOOR_HALL.ceilingHit).toBe(
       'INDIRECT_FREE_KICK_HALFWAY',
     );
-    // Outdoor SFV: ceiling hit not applicable
     expect(RULE_PRESETS.SFV_OUTDOOR.ceilingHit).toBe('NOT_APPLICABLE');
-    // Back-pass rule is waived for categories G, F, FF-7, FF-9 across all presets
     expect(
       getRulePresetForCategory('SFV_INDOOR_FUTSAL', 'JUNIOREN_G').backPassRule,
     ).toBe(false);
@@ -332,7 +266,6 @@ describe('SFV categories, visibility lifecycle, and group editing rules', () => 
   });
 
   it('enforces hard capacity limits, fresh-registration PENDING/WAITLIST rules, and CONFIRMED -> WAITLISTED', () => {
-    // 2 confirmed/paid + 3 pending in a maxTeams=4 tournament -> NOT full yet -> fresh registrations go to PENDING
     const openTour = {
       maxTeams: 4,
       registrations: [
@@ -348,7 +281,6 @@ describe('SFV categories, visibility lifecycle, and group editing rules', () => 
     expect(getInitialRegistrationStatus(openTour)).toBe('PENDING');
     expect(canTransitionRegistrationStatus(openTour, 'PENDING', 'CONFIRMED')).toBe(true);
 
-    // 4 confirmed/paid in maxTeams=4 -> FULL -> fresh registrations automatically WAITLISTED, cannot confirm more!
     const fullTour = {
       maxTeams: 4,
       registrations: [
@@ -364,7 +296,6 @@ describe('SFV categories, visibility lifecycle, and group editing rules', () => 
     expect(getInitialRegistrationStatus(fullTour)).toBe('WAITLISTED');
     expect(canTransitionRegistrationStatus(fullTour, 'PENDING', 'CONFIRMED')).toBe(false);
     expect(canTransitionRegistrationStatus(fullTour, 'WAITLISTED', 'CONFIRMED')).toBe(false);
-    // Moving a confirmed team to WAITLISTED or PAID is allowed even when full
     expect(canTransitionRegistrationStatus(fullTour, 'CONFIRMED', 'WAITLISTED')).toBe(true);
     expect(canTransitionRegistrationStatus(fullTour, 'CONFIRMED', 'PAID')).toBe(true);
   });

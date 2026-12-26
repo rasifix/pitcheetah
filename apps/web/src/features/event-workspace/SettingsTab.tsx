@@ -26,7 +26,7 @@ export function SettingsTab({
   active: boolean;
   setActionError: (message: string | null) => void;
 }) {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   const updateEvent = useUpdateEvent(event.id);
   const basicsDraft = useEventBasicsDraft(event);
   const organizerAccess = useOrganizerAccess(event.id);
@@ -48,7 +48,7 @@ export function SettingsTab({
       <Card>
         <CardHeader>
           <Text as="h2" size="base" weight="bold">
-            {s2.organizer.tournamentDaysLabel}
+            {t.organizer.tournamentDaysLabel}
           </Text>
           <Badge tone="neutral">{eventDays.length}</Badge>
         </CardHeader>

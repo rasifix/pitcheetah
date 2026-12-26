@@ -11,29 +11,28 @@ import {
 } from '../../components/ui';
 
 export function AccountBenefits() {
-  const { t, ta } = useI18n();
-  const a = t.auth;
+  const { t } = useI18n();
 
   const trainerItems = [
-    { title: ta.benefit1Title, desc: ta.benefit1Desc },
-    { title: ta.benefit2Title, desc: ta.benefit2Desc },
-    { title: ta.benefit3Title, desc: ta.benefit3Desc },
+    { title: t.auth.trainerBenefit1Title, desc: t.auth.trainerBenefit1Desc },
+    { title: t.auth.trainerBenefit2Title, desc: t.auth.trainerBenefit2Desc },
+    { title: t.auth.trainerBenefit3Title, desc: t.auth.trainerBenefit3Desc },
   ];
 
   const organizerItems = [
-    { title: a.organizerBenefit1Title, desc: a.organizerBenefit1Desc },
-    { title: a.organizerBenefit2Title, desc: a.organizerBenefit2Desc },
-    { title: a.organizerBenefit3Title, desc: a.organizerBenefit3Desc },
+    { title: t.auth.organizerBenefit1Title, desc: t.auth.organizerBenefit1Desc },
+    { title: t.auth.organizerBenefit2Title, desc: t.auth.organizerBenefit2Desc },
+    { title: t.auth.organizerBenefit3Title, desc: t.auth.organizerBenefit3Desc },
   ];
 
   return (
     <section
-      aria-label={a.benefitsSectionTitle}
+      aria-label={t.auth.benefitsSectionTitle}
       data-testid="account-benefits"
     >
       <Stack gap={4}>
         <Text as="h2" size="lg" weight="bold">
-          {a.benefitsSectionTitle}
+          {t.auth.benefitsSectionTitle}
         </Text>
 
         <Grid columns={2} gap={5}>
@@ -41,9 +40,9 @@ export function AccountBenefits() {
             <CardHeader>
               <Inline justify="between" align="center" wrap gap={2}>
                 <Text as="h3" size="base" weight="bold">
-                  {a.trainerBenefitsTitle}
+                  {t.auth.trainerBenefitsTitle}
                 </Text>
-                <Badge tone="primary">{a.trainerBenefitsBadge}</Badge>
+                <Badge tone="primary">{t.roles.trainer}</Badge>
               </Inline>
             </CardHeader>
             <CardBody>
@@ -66,9 +65,9 @@ export function AccountBenefits() {
             <CardHeader>
               <Inline justify="between" align="center" wrap gap={2}>
                 <Text as="h3" size="base" weight="bold">
-                  {a.organizerBenefitsTitle}
+                  {t.auth.organizerBenefitsTitle}
                 </Text>
-                <Badge tone="field">{a.organizerBenefitsBadge}</Badge>
+                <Badge tone="field">{t.roles.organizer}</Badge>
               </Inline>
             </CardHeader>
             <CardBody>

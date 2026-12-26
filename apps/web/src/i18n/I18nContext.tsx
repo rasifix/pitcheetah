@@ -1,18 +1,12 @@
 import { createContext, useContext, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import type { Locale } from '@pitcheetah/shared/domain/types';
-import { DICTIONARIES } from './dictionaries';
-import type { Dictionary } from './dictionaries';
-import { SLICE2_DICTIONARIES } from './slice2';
-import type { Slice2Dictionary } from './slice2';
-import { TRAINER_ACCOUNT_I18N } from './trainerAccount';
-import type { TrainerAccountStrings } from './trainerAccount';
+import { DICTIONARIES } from './index';
+import type { Dictionary } from './index';
 
 interface I18nContextValue {
   locale: Locale;
   t: Dictionary;
-  s2: Slice2Dictionary;
-  ta: TrainerAccountStrings;
 }
 
 const I18nContext = createContext<I18nContextValue | null>(null);
@@ -20,8 +14,6 @@ const I18nContext = createContext<I18nContextValue | null>(null);
 const VALUE: I18nContextValue = {
   locale: 'de',
   t: DICTIONARIES.de,
-  s2: SLICE2_DICTIONARIES.de,
-  ta: TRAINER_ACCOUNT_I18N.de,
 };
 
 export function I18nProvider({ children }: { children: ReactNode }) {

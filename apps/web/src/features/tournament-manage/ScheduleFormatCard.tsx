@@ -18,16 +18,16 @@ export function ScheduleFormatCard({
   | 'updateTournament'
   | 'handleApiError'
 >) {
-  const { s2 } = useI18n();
+  const { t } = useI18n();
   return (
     <Card>
       <CardHeader>
         <Text as="h2" size="base" weight="bold">
-          {s2.organizer.editFormatHeading}
+          {t.organizer.editFormatHeading}
         </Text>
         {previewSchedule && (
           <Badge tone="neutral">
-            {previewSchedule.matches.length} · {s2.organizer.estimatedEndLabel}:{' '}
+            {previewSchedule.matches.length} · {t.organizer.estimatedEndLabel}:{' '}
             {previewSchedule.estimatedEndTime}
           </Badge>
         )}

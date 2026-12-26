@@ -32,7 +32,7 @@ export function SavedTeams({
   trainerTeams: TrainerTeam[];
   active: boolean;
 }) {
-  const { t, ta } = useI18n();
+  const { t } = useI18n();
   const createTeam = useCreateTrainerTeam();
   const [expandedTeamId, setExpandedTeamId] = useState<string | null>(null);
 
@@ -75,20 +75,20 @@ export function SavedTeams({
       <Stack gap={4}>
         <Inline justify="between" wrap gap={3}>
           <Text as="h2" size="lg" weight="bold">
-            {ta.myTeamsHeading}
+            {t.trainerWorkspace.myTeamsHeading}
           </Text>
           <Button variant="primary" size="sm" onClick={handleOpenNewTeam}>
-            {ta.addTeamBtn}
+            {t.trainerWorkspace.addTeamBtn}
           </Button>
         </Inline>
 
         {trainerTeams.length === 0 ? (
           <EmptyState
-            title={ta.noTeamsTitle}
-            description={ta.noTeamsDesc}
+            title={t.trainerWorkspace.noTeamsTitle}
+            description={t.trainerWorkspace.noTeamsDesc}
             action={
               <Button variant="primary" onClick={handleOpenNewTeam}>
-                {ta.addTeamBtn}
+                {t.trainerWorkspace.addTeamBtn}
               </Button>
             }
           />
@@ -107,8 +107,8 @@ export function SavedTeams({
       </Stack>
       <Modal busy={createTeam.isPending}
         open={newTeamOpen}
-        title={ta.createTeamTitle}
-        closeLabel={t.common.close}
+        title={t.trainerWorkspace.createTeamTitle}
+        closeLabel={t.actions.close}
         onClose={() => setNewTeamOpen(false)}
         footer={
           <>
@@ -118,7 +118,7 @@ export function SavedTeams({
               disabled={createTeam.isPending}
               onClick={() => setNewTeamOpen(false)}
             >
-              {t.common.close}
+              {t.actions.close}
             </Button>
             <Button
               variant="primary"
@@ -129,7 +129,7 @@ export function SavedTeams({
                 void handleCreateTeam(e);
               }}
             >
-              {ta.saveTeamBtn}
+              {t.trainerWorkspace.saveTeamBtn}
             </Button>
           </>
         }
@@ -138,7 +138,7 @@ export function SavedTeams({
           {createTeam.error && <Alert tone="danger">{createTeam.error.message}</Alert>}
           <Stack gap={3}>
             <Input
-              label={ta.clubLabel}
+              label={t.fields.club}
               maxLength={FIELD_MAX_LENGTH.clubName}
               value={newClubName}
               onChange={(e) => setNewClubName(e.target.value)}
@@ -146,21 +146,21 @@ export function SavedTeams({
               required
             />
             <Input
-              label={ta.teamSuffixLabel}
+              label={t.fields.teamSuffix}
               maxLength={FIELD_MAX_LENGTH.teamSuffix}
               value={newTeamSuffix}
               onChange={(e) => setNewTeamSuffix(e.target.value)}
-              placeholder={ta.teamSuffixPlaceholder}
+              placeholder={t.fields.teamSuffixPlaceholder}
             />
             <Select
-              label={ta.categoryLabel}
+              label={t.fields.sfvCategory}
               value={newTeamCategory}
               onChange={(e) =>
                 setNewTeamCategory(e.target.value as SfvCategory | '')
               }
               required
             >
-              <option value="">{ta.categoryPlaceholder}</option>
+              <option value="">{t.trainerWorkspace.categoryPlaceholder}</option>
               {ALL_SFV_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
                   {t.categories[cat]}

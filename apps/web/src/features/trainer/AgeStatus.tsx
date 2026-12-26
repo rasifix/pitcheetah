@@ -7,13 +7,12 @@ export function AgeStatus({
 }: {
   status: ReturnType<typeof checkSfvPlayerAge>;
 }) {
-  const { s2 } = useI18n();
-  const w = s2.organizer.wizard;
+  const { t } = useI18n();
   if (status === 'ELIGIBLE') {
-    return <CheckCircle label={s2.organizer.ageOk} />;
+    return <CheckCircle label={t.organizer.ageOk} />;
   }
   if (status === 'YOUNGER_PLAYING_UP') {
-    return <Badge tone="primary">{w.ageYoungerPlayingUp}</Badge>;
+    return <Badge tone="primary">{t.organizer.wizard.ageYoungerPlayingUp}</Badge>;
   }
-  return <Badge tone="warning">{w.ageInvalidWarning}</Badge>;
+  return <Badge tone="warning">{t.organizer.wizard.ageInvalidWarning}</Badge>;
 }

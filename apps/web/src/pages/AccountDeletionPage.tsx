@@ -21,8 +21,7 @@ function failureMessage(error: unknown, fallback: string, lastAdmin: string): st
 }
 
 export function AccountDeletionPage() {
-  const { s2 } = useI18n();
-  const a = s2.accountDeletion;
+  const { t } = useI18n();
   const [searchParams] = useSearchParams();
   const requestId = searchParams.get('requestId');
   const handoverId = searchParams.get('handoverId');
@@ -52,14 +51,14 @@ export function AccountDeletionPage() {
   if (me.isLoading) return <QueryLoading />;
   if (!me.data) {
     if (deletedSelf) {
-      return <Container size="md"><Alert tone="success">{a.selfDeletionComplete}</Alert></Container>;
+      return <Container size="md"><Alert tone="success">{t.accountDeletion.selfDeletionComplete}</Alert></Container>;
     }
     return (
       <Container size="md">
         <Card><CardBody><Stack gap={3}>
-          <Text>{a.signInRequired}</Text>
+          <Text>{t.accountDeletion.signInRequired}</Text>
           <Link to={`/login?redirect=${encodeURIComponent(acceptanceRedirect)}`}>
-            <Button variant="primary">{s2.organizer.signInBtn}</Button>
+            <Button variant="primary">{t.actions.signIn}</Button>
           </Link>
         </Stack></CardBody></Card>
       </Container>
@@ -72,16 +71,16 @@ export function AccountDeletionPage() {
       setFeedback('');
       acceptHandover.mutate({ requestId, handoverId }, {
         onSuccess: (result) =>
-          setFeedback(result.deletionCompleted ? a.deletionComplete : a.acceptedFeedback),
-        onError: (err) => setError(failureMessage(err, a.acceptFailed, a.lastAdmin)),
+          setFeedback(result.deletionCompleted ? t.accountDeletion.deletionComplete : t.accountDeletion.acceptedFeedback),
+        onError: (err) => setError(failureMessage(err, t.accountDeletion.acceptFailed, t.accountDeletion.lastAdmin)),
       });
     };
     return (
       <Container size="md"><Stack gap={5}>
-        <PageHeader eyebrow="Pitcheetah" title={a.title} subtitle={a.subtitle} />
+        <PageHeader eyebrow="Pitcheetah" title={t.actions.deleteAccount} subtitle={t.accountDeletion.subtitle} />
         <Card><CardBody><Stack gap={3}>
-          <Text>{a.acceptancePrompt}</Text>
-          <Button variant="primary" loading={acceptHandover.isPending} onClick={accept}>{a.acceptButton}</Button>
+          <Text>{t.accountDeletion.acceptancePrompt}</Text>
+          <Button variant="primary" loading={acceptHandover.isPending} onClick={accept}>{t.accountDeletion.acceptButton}</Button>
         </Stack></CardBody></Card>
         {error && <Alert tone="danger">{error}</Alert>}
         {feedback && <Alert tone="success">{feedback}</Alert>}
@@ -93,7 +92,7 @@ export function AccountDeletionPage() {
   if (failedQuery) {
     return (
       <Container size="md"><Stack gap={5}>
-        <PageHeader eyebrow="Pitcheetah" title={a.title} subtitle={a.subtitle} />
+        <PageHeader eyebrow="Pitcheetah" title={t.actions.deleteAccount} subtitle={t.accountDeletion.subtitle} />
         <QueryFailure query={failedQuery} />
       </Stack></Container>
     );
@@ -115,7 +114,7 @@ export function AccountDeletionPage() {
       successorEmail: successors[`${item.scopeId}:${item.role}`]?.trim() ?? '',
     }));
     if (handovers.some((item) => !isValidEmail(item.successorEmail))) {
-      setError(a.requestFailed);
+      setError(t.accountDeletion.requestFailed);
       return;
     }
     createRequest.mutate(handovers, {
@@ -123,12 +122,12 @@ export function AccountDeletionPage() {
         setConfirmOpen(false);
         if ('deletionCompleted' in result && result.deletionCompleted) {
           setDeletedSelf(true);
-          setFeedback(a.selfDeletionComplete);
+          setFeedback(t.accountDeletion.selfDeletionComplete);
         } else {
-          setFeedback(a.requestCreated);
+          setFeedback(t.accountDeletion.requestCreated);
         }
       },
-      onError: (err) => setError(failureMessage(err, a.requestFailed, a.lastAdmin)),
+      onError: (err) => setError(failureMessage(err, t.accountDeletion.requestFailed, t.accountDeletion.lastAdmin)),
     });
   };
 
@@ -137,14 +136,14 @@ export function AccountDeletionPage() {
     if (!pending || !isValidEmail(successorEmail)) return;
     setError('');
     replaceSuccessor.mutate({ requestId: pending.id, handoverId: handover.id, successorEmail }, {
-      onSuccess: () => setFeedback(a.requestCreated),
-      onError: (err) => setError(failureMessage(err, a.requestFailed, a.lastAdmin)),
+      onSuccess: () => setFeedback(t.accountDeletion.requestCreated),
+      onError: (err) => setError(failureMessage(err, t.accountDeletion.requestFailed, t.accountDeletion.lastAdmin)),
     });
   };
 
   return (
     <Container size="md"><Stack gap={5}>
-      <PageHeader eyebrow="Pitcheetah" title={a.title} subtitle={a.subtitle} />
+      <PageHeader eyebrow="Pitcheetah" title={t.actions.deleteAccount} subtitle={t.accountDeletion.subtitle} />
       {error && !confirmOpen && <Alert tone="danger">{error}</Alert>}
       {feedback && <Alert tone="success">{feedback}</Alert>}
       {pending ? (
@@ -158,7 +157,7 @@ export function AccountDeletionPage() {
           onSaveReplacement={saveReplacement}
           onCancelRequest={() =>
             cancelRequest.mutate(undefined, {
-              onError: (err) => setError(failureMessage(err, a.requestFailed, a.lastAdmin)),
+              onError: (err) => setError(failureMessage(err, t.accountDeletion.requestFailed, t.accountDeletion.lastAdmin)),
             })
           }
         />
@@ -179,19 +178,19 @@ export function AccountDeletionPage() {
       )}
       <Modal
         open={confirmOpen}
-        title={a.confirmTitle}
-        closeLabel={a.cancelConfirm}
+        title={t.accountDeletion.confirmTitle}
+        closeLabel={t.actions.back}
         onClose={() => { if (!createRequest.isPending) setConfirmOpen(false); }}
         busy={createRequest.isPending}
         footer={
           <div className={styles.modalActions}>
-            <Button variant="secondary" disabled={createRequest.isPending} onClick={() => setConfirmOpen(false)}>{a.cancelConfirm}</Button>
-            <Button variant="danger" loading={createRequest.isPending} onClick={startDeletion}>{a.confirmButton}</Button>
+            <Button variant="secondary" disabled={createRequest.isPending} onClick={() => setConfirmOpen(false)}>{t.actions.back}</Button>
+            <Button variant="danger" loading={createRequest.isPending} onClick={startDeletion}>{t.actions.deleteAccount}</Button>
           </div>
         }
       >
         <Stack gap={3}>
-          <Text>{a.confirmBody}</Text>
+          <Text>{t.accountDeletion.confirmBody}</Text>
           {error && <Alert tone="danger">{error}</Alert>}
         </Stack>
       </Modal>

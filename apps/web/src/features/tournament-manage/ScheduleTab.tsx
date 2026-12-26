@@ -50,7 +50,7 @@ export function ScheduleTab({
   | 'resolvedMatches'
   | 'handleApiError'
 >) {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   const [confirmPublish, setConfirmPublish] = useState(false);
 
   const handleMoveTeamToGroup = (
@@ -106,11 +106,10 @@ export function ScheduleTab({
         const presenceText = formatDurationHoursMinutes(
           guidelines.maxPresenceMinutes,
         );
-        const tg = s2.organizer.timeGuidelines;
         return (
           <Alert tone="warning">
             {guidelines.isPlayTimeTooShort &&
-              tg.minPlayTimeShortBadge.replace(
+              t.organizer.timeGuidelines.minPlayTimeShortBadge.replace(
                 '{min}',
                 String(guidelines.minPlayTimeMinutes),
               )}
@@ -118,7 +117,7 @@ export function ScheduleTab({
               guidelines.isPresenceTimeTooLong &&
               ' · '}
             {guidelines.isPresenceTimeTooLong &&
-              tg.maxPresenceLongBadge.replace('{presence}', presenceText)}
+              t.organizer.timeGuidelines.maxPresenceLongBadge.replace('{presence}', presenceText)}
           </Alert>
         );
       })()}
@@ -153,7 +152,7 @@ export function ScheduleTab({
                   })
                 }
               >
-                {s2.organizer.autoGenerateBtn}
+                {t.organizer.autoGenerateBtn}
               </Button>
               {tournament.matches.length > 0 &&
                 !tournament.schedulePublished && (
@@ -167,13 +166,13 @@ export function ScheduleTab({
                       setConfirmPublish(true);
                     }}
                   >
-                    {s2.organizer.publishScheduleBtn}
+                    {t.organizer.publishScheduleBtn}
                   </Button>
                 )}
             </Inline>
             {tournament.maxTeams < 2 && (
               <Text size="xs" tone="muted">
-                {s2.organizer.needAtLeastTwoTeams}
+                {t.organizer.needAtLeastTwoTeams}
               </Text>
             )}
           </Inline>
@@ -200,7 +199,7 @@ export function ScheduleTab({
         <Card>
           <CardHeader>
             <Text as="h3" size="base" weight="bold">
-              {t.publicTournament.tabMatches}
+              {t.fields.schedule}
             </Text>
             <Badge tone="neutral">{resolvedMatches.length}</Badge>
           </CardHeader>
@@ -225,20 +224,20 @@ export function ScheduleTab({
               <CardHeader>
                 <Inline gap={2} wrap>
                   <Text as="h3" size="base" weight="bold">
-                    {t.publicTournament.tabMatches}
+                    {t.fields.schedule}
                   </Text>
                   <Badge tone="warning">
-                    {s2.organizer.schedulePreviewBadge}
+                    {t.organizer.schedulePreviewBadge}
                   </Badge>
                 </Inline>
                 <Badge tone="neutral">
                   {previewSchedule.matches.length} ·{' '}
-                  {s2.organizer.estimatedEndLabel}:{' '}
+                  {t.organizer.estimatedEndLabel}:{' '}
                   {previewSchedule.estimatedEndTime}
                 </Badge>
               </CardHeader>
               <CardBody compact>
-                <Alert tone="info">{s2.organizer.schedulePreviewNote}</Alert>
+                <Alert tone="info">{t.organizer.schedulePreviewNote}</Alert>
               </CardBody>
               {previewSchedule.matches.map((m) => (
                 <MatchRow
@@ -256,9 +255,9 @@ export function ScheduleTab({
       <ConfirmDialog
         open={confirmPublish}
         busy={publishSchedule.isPending}
-        title={s2.organizer.publishScheduleConfirmTitle}
-        confirmLabel={s2.organizer.publishScheduleBtn}
-        cancelLabel={t.common.cancel}
+        title={t.organizer.publishScheduleConfirmTitle}
+        confirmLabel={t.organizer.publishScheduleBtn}
+        cancelLabel={t.actions.cancel}
         confirmVariant="primary"
         error={
           publishSchedule.error
@@ -275,7 +274,7 @@ export function ScheduleTab({
           });
         }}
       >
-        <Text size="sm">{s2.organizer.publishScheduleConfirmBody}</Text>
+        <Text size="sm">{t.organizer.publishScheduleConfirmBody}</Text>
       </ConfirmDialog>
     </Stack>
   );

@@ -18,7 +18,7 @@ export function EventTournamentActions({
   registrationOpensAt?: PublicEventSnapshotDto['registrationOpensAt'];
   registrationClosesAt?: PublicEventSnapshotDto['registrationClosesAt'];
 }) {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   return (
     <Inline gap={2} wrap>
       {tournament.registrationOpen &&
@@ -26,18 +26,18 @@ export function EventTournamentActions({
         (registrationWindowOpen ? (
           <Link to={`/events/${eventId}/register?tournament=${tournament.id}`}>
             <Button variant="primary" size="sm">
-              {s2.registerTeam}
+              {t.directory.registerShort}
             </Button>
           </Link>
         ) : registrationDeadlinePassed ? (
           <Badge tone="neutral">
             {registrationClosesAt
-              ? `${s2.registration.closedNotice} ${registrationClosesAt.replace('T', ' ').slice(0, 16)}`
-              : s2.registration.closedWithoutDeadline}
+              ? `${t.registration.closedNotice} ${registrationClosesAt.replace('T', ' ').slice(0, 16)}`
+              : t.registration.closedWithoutDeadline}
           </Badge>
         ) : (
           <Badge tone="neutral">
-            {s2.registrationOpensAt}{' '}
+            {t.fields.registrationOpensAt}{' '}
             {registrationOpensAt?.replace('T', ' ').slice(0, 16)}
           </Badge>
         ))}
@@ -51,9 +51,9 @@ export function EventTournamentActions({
               ? t.common.viewLive
               : tournament.registrationStatus === 'FINISHED'
                 ? tournament.showScoresPublicly
-                  ? t.directory.viewStandings
-                  : t.directory.viewSchedule
-                : t.directory.viewSchedule}
+                  ? t.fields.standings
+                  : t.fields.schedule
+                : t.fields.schedule}
           </Button>
         </Link>
       )}

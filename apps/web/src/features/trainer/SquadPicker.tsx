@@ -41,9 +41,8 @@ export function SquadPicker({
   showQuickNewPlayer: boolean;
   setShowQuickNewPlayer: React.Dispatch<React.SetStateAction<boolean>>;
 }) {
-  const { t, ta, s2 } = useI18n();
+  const { t } = useI18n();
   const [selectedSquadTeamId, setSelectedSquadTeamId] = useState<string>('');
-  const w = s2.organizer.wizard;
   const activeSquadTeam =
     savedTrainerTeams.find((tm) => tm.id === selectedSquadTeamId) ??
     savedTrainerTeams.find((tm) => tm.sfvCategory === tournament.sfvCategory) ??
@@ -82,10 +81,10 @@ export function SquadPicker({
           <CardHeader>
             <Stack gap={1}>
               <Text as="h4" size="base" weight="bold">
-                {ta.pickerTitle}
+                {t.trainerWorkspace.pickerTitle}
               </Text>
               <Text size="xs" tone="muted">
-                {ta.pickerDesc}
+                {t.trainerWorkspace.pickerDesc}
               </Text>
             </Stack>
             <Badge
@@ -95,7 +94,7 @@ export function SquadPicker({
                   : 'primary'
               }
             >
-              {ta.pickerSelectedCounter
+              {t.trainerWorkspace.pickerSelectedCounter
                 .replace('{selected}', String(players.length))
                 .replace('{max}', String(tournament.maxSquadSize))}
             </Badge>
@@ -105,7 +104,7 @@ export function SquadPicker({
               {savedTrainerTeams.length > 1 && (
                 <Select
                   size="sm"
-                  label={ta.pickerTeamSelectLabel}
+                  label={t.trainerWorkspace.pickerTeamSelectLabel}
                   value={activeSquadTeam.id}
                   onChange={(e) => setSelectedSquadTeamId(e.target.value)}
                 >
@@ -120,7 +119,7 @@ export function SquadPicker({
 
               {players.length >= tournament.maxSquadSize && (
                 <Alert tone="info">
-                  {ta.pickerMaxReachedNote.replace(
+                  {t.trainerWorkspace.pickerMaxReachedNote.replace(
                     '{max}',
                     String(tournament.maxSquadSize),
                   )}
@@ -129,7 +128,7 @@ export function SquadPicker({
 
               {activeSquadTeam.players.length === 0 ? (
                 <Text size="xs" tone="muted">
-                  {ta.noSquadPlayersYet}
+                  {t.trainerWorkspace.noSquadPlayersYet}
                 </Text>
               ) : (
                 <Grid columns={2} gap={2}>
@@ -159,7 +158,7 @@ export function SquadPicker({
                             />
                             {invalid && (
                               <Badge tone="warning">
-                                {w.ageInvalidWarning}
+                                {t.organizer.wizard.ageInvalidWarning}
                               </Badge>
                             )}
                           </Inline>
@@ -176,11 +175,11 @@ export function SquadPicker({
                   size="sm"
                   onClick={() => setShowQuickNewPlayer((prev) => !prev)}
                 >
-                  {ta.pickerAddNewToggle}
+                  {t.trainerWorkspace.pickerAddNewToggle}
                 </Button>
                 <Link to="/trainer">
                   <Button variant="ghost" size="sm">
-                    {ta.pickerManageTeamsLink}
+                    {t.trainerWorkspace.pickerManageTeamsLink}
                   </Button>
                 </Link>
               </Inline>
@@ -201,10 +200,10 @@ export function SquadPicker({
         <>
           <Alert tone="info">
             <Inline justify="between" wrap gap={2}>
-              <span>{ta.pickerNoTeamsHint}</span>
+              <span>{t.trainerWorkspace.pickerNoTeamsHint}</span>
               <Link to="/trainer">
                 <Button variant="secondary" size="sm">
-                  {ta.pickerManageTeamsLink}
+                  {t.trainerWorkspace.pickerManageTeamsLink}
                 </Button>
               </Link>
             </Inline>

@@ -46,20 +46,20 @@ export function PlayerListsTab({
   | 'purgePlayerLists'
   | 'handleApiError'
 >) {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   const [purgeOpen, setPurgeOpen] = useState(false);
   const [editingReg, setEditingReg] = useState<ApiRegistrationDto | null>(null);
   const purgeDate = getEventDataPurgeDate(event.endDate);
   const playerColumns: TableColumn<PrivatePlayer>[] = [
     {
       key: 'jersey',
-      header: s2.trainerPortal.jerseyNumber,
+      header: t.fields.jerseyNumber,
       numeric: true,
       render: (p) => `#${p.jerseyNumber}`,
     },
     {
       key: 'name',
-      header: `${s2.trainerPortal.firstName} / ${s2.trainerPortal.lastName}`,
+      header: `${t.fields.firstName} / ${t.fields.lastName}`,
       render: (p) => (
         <Text as="span" weight="semibold">
           {p.firstName} {p.lastName}
@@ -68,7 +68,7 @@ export function PlayerListsTab({
     },
     {
       key: 'dob',
-      header: s2.trainerPortal.dateOfBirth,
+      header: t.fields.dateOfBirth,
       numeric: true,
       render: (p) => p.dateOfBirth,
     },
@@ -82,17 +82,17 @@ export function PlayerListsTab({
           tournament.date,
         );
         if (check === 'ELIGIBLE') {
-          return <CheckCircle label={s2.organizer.ageOk} />;
+          return <CheckCircle label={t.organizer.ageOk} />;
         }
         if (check === 'YOUNGER_PLAYING_UP') {
           return (
             <Badge tone="primary">
-              {s2.organizer.wizard.ageYoungerPlayingUp}
+              {t.organizer.wizard.ageYoungerPlayingUp}
             </Badge>
           );
         }
         return (
-          <Badge tone="warning">{s2.organizer.wizard.ageInvalidWarning}</Badge>
+          <Badge tone="warning">{t.organizer.wizard.ageInvalidWarning}</Badge>
         );
       },
     },
@@ -104,7 +104,7 @@ export function PlayerListsTab({
         <Card>
           <CardHeader>
             <Text as="h2" size="base" weight="bold">
-              {s2.organizer.playersPrivacyHeading}
+              {t.organizer.playersPrivacyHeading}
             </Text>
             {tournament.playerListRequired && (
               <Button
@@ -112,14 +112,14 @@ export function PlayerListsTab({
                 size="sm"
                 onClick={() => setPurgeOpen(true)}
               >
-                {s2.organizer.purgeNowBtn}
+                {t.organizer.purgeNowBtn}
               </Button>
             )}
           </CardHeader>
           <CardBody>
             <Stack gap={4}>
               <Checkbox
-                label={s2.organizer.playerListPolicyLabel}
+                label={t.fields.playerList}
                 checked={tournament.playerListRequired}
                 disabled={hasStarted || updateTournament.isPending}
                 onChange={(e) =>
@@ -136,7 +136,7 @@ export function PlayerListsTab({
               />
 
               {!tournament.playerListRequired ? (
-                <Alert tone="info">{s2.organizer.noPlayerListNotice}</Alert>
+                <Alert tone="info">{t.organizer.noPlayerListNotice}</Alert>
               ) : (
                 (() => {
                   const allowed = getSfvAllowedBirthYears(
@@ -146,14 +146,14 @@ export function PlayerListsTab({
                   return (
                     <Alert tone="info">
                       <strong>
-                        {s2.organizer.wizard.allowedBirthYearsLabel} (
+                        {t.organizer.wizard.allowedBirthYearsLabel} (
                         {t.categories[tournament.sfvCategory]} ·{' '}
                         {allowed.seasonLabel}):
                       </strong>{' '}
-                      {allowed.allowedSummary} · {s2.organizer.purgeNotice}:{' '}
+                      {allowed.allowedSummary} · {t.organizer.purgeNotice}:{' '}
                       <strong>{purgeDate}</strong>
                       {event.playerListsPurgedAt
-                        ? ` (${s2.organizer.purgedDone} ${event.playerListsPurgedAt.slice(0, 10)})`
+                        ? ` (${t.organizer.purgedDone} ${event.playerListsPurgedAt.slice(0, 10)})`
                         : ''}
                     </Alert>
                   );
@@ -190,7 +190,7 @@ export function PlayerListsTab({
                       {invalidCount > 0 && (
                         <Badge tone="warning">
                           {invalidCount} ×{' '}
-                          {s2.organizer.wizard.ageInvalidWarning}
+                          {t.organizer.wizard.ageInvalidWarning}
                         </Badge>
                       )}
                     </Inline>
@@ -205,7 +205,7 @@ export function PlayerListsTab({
                         size="sm"
                         onClick={() => setEditingReg(reg)}
                       >
-                        {s2.organizer.editPlayerListBtn}
+                        {t.organizer.editPlayerListBtn}
                       </Button>
                     </Inline>
                   </CardHeader>

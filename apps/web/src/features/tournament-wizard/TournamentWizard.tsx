@@ -40,26 +40,36 @@ export function TournamentWizard(props: TournamentWizardProps) {
     addedInSessionCount,
     availableTemplates,
   } = model;
-  const { s2 } = useI18n();
-  const w = s2.organizer.wizard;
+  const { t } = useI18n();
+  const stepLabelById = {
+    category: t.fields.sfvCategory,
+    strengthLevel: t.fields.strengthLevel,
+    name: t.fields.tournamentName,
+    teams: t.fields.maxTeams,
+    groups: t.fields.groupCount,
+    fields: t.fields.fieldCount,
+    mode: t.fields.playingMode,
+    playTime: t.fields.playTime,
+    templateConfirm: t.organizer.wizard.templateConfirmStepLabel,
+    review: t.organizer.wizard.reviewStepLabel,
+  } as const;
   const progressSteps = flowSteps.map((id) => ({
     id,
-    label:
-      id === 'templateConfirm' ? w.templateConfirmStepLabel : w.stepLabels[id],
+    label: stepLabelById[id],
   }));
 
-  const stepCounterText = w.stepOf
+  const stepCounterText = t.organizer.wizard.stepOf
     .replace('{current}', String(currentFlowIndex + 1))
     .replace('{total}', String(flowSteps.length));
 
   const durationSummaryLine = (
     <>
-      <strong>{w.totalDurationLabel}:</strong>{' '}
+      <strong>{t.organizer.wizard.totalDurationLabel}:</strong>{' '}
       <strong>
         {formatDurationHoursMinutes(preview.totalDurationMinutes)}
       </strong>{' '}
       ·{' '}
-      {s2.organizer.timeGuidelines.summaryStats
+      {t.organizer.timeGuidelines.summaryStats
         .replace('{min}', String(preview.guidelines.minPlayTimeMinutes))
         .replace(
           '{presence}',
@@ -73,7 +83,7 @@ export function TournamentWizard(props: TournamentWizardProps) {
       <Inline justify="between" wrap gap={2}>
         {currentFlowIndex > 0 ? (
           <Button variant="secondary" onClick={goBack}>
-            {s2.organizer.prevStep}
+            {t.actions.back}
           </Button>
         ) : (
           <span />
@@ -83,7 +93,7 @@ export function TournamentWizard(props: TournamentWizardProps) {
           disabled={!canProceedCurrent}
           onClick={goNext}
         >
-          {s2.organizer.nextStep}
+          {t.actions.next}
         </Button>
       </Inline>
     </CardFooter>
@@ -101,7 +111,7 @@ export function TournamentWizard(props: TournamentWizardProps) {
 
         {addedInSessionCount > 0 && currentStepId === 'category' && (
           <Alert tone="success">
-            {w.tournamentSavedBanner.replace(
+            {t.organizer.wizard.tournamentSavedBanner.replace(
               '{count}',
               String(availableTemplates.length),
             )}

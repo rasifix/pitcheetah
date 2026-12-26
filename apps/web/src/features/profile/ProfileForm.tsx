@@ -33,8 +33,7 @@ export interface ProfileFormInitial {
 }
 
 export function ProfileForm({ initial }: { initial: ProfileFormInitial }) {
-  const { s2 } = useI18n();
-  const profile = s2.profile;
+  const { t } = useI18n();
   const updateProfile = useUpdateProfile();
   const [firstName, setFirstName] = useState(initial.firstName);
   const [lastName, setLastName] = useState(initial.lastName);
@@ -81,7 +80,7 @@ export function ProfileForm({ initial }: { initial: ProfileFormInitial }) {
       <form onSubmit={handleSubmit}>
         <CardHeader>
           <Text as="h2" size="base" weight="bold">
-            {profile.editHeading}
+            {t.profile.editHeading}
           </Text>
         </CardHeader>
         <CardBody>
@@ -90,12 +89,12 @@ export function ProfileForm({ initial }: { initial: ProfileFormInitial }) {
               <Alert tone="danger">
                 {updateProfile.error instanceof HttpApiError
                   ? updateProfile.error.message
-                  : profile.profileSaveFailed}
+                  : t.profile.profileSaveFailed}
               </Alert>
             )}
             <Grid columns={2} gap={4}>
               <Input
-                label={profile.firstName}
+                label={t.fields.firstName}
                 maxLength={FIELD_MAX_LENGTH.personNamePart}
                 value={firstName}
                 onChange={(e) => {
@@ -105,7 +104,7 @@ export function ProfileForm({ initial }: { initial: ProfileFormInitial }) {
                 required
               />
               <Input
-                label={profile.lastName}
+                label={t.fields.lastName}
                 maxLength={FIELD_MAX_LENGTH.personNamePart}
                 value={lastName}
                 onChange={(e) => {
@@ -115,13 +114,13 @@ export function ProfileForm({ initial }: { initial: ProfileFormInitial }) {
                 required
               />
               <Input
-                label={profile.email}
+                label={t.fields.emailAddress}
                 type="email"
                 value={initial.email}
                 disabled
               />
               <Input
-                label={profile.phone}
+                label={t.fields.phone}
                 type="tel"
                 maxLength={FIELD_MAX_LENGTH.phone}
                 value={phone}
@@ -132,7 +131,7 @@ export function ProfileForm({ initial }: { initial: ProfileFormInitial }) {
                 placeholder="+41 79 123 45 67"
               />
               <Input
-                label={profile.defaultClub}
+                label={t.fields.defaultClub}
                 maxLength={FIELD_MAX_LENGTH.clubName}
                 value={defaultClubName}
                 onChange={(e) => {
@@ -146,7 +145,7 @@ export function ProfileForm({ initial }: { initial: ProfileFormInitial }) {
         <CardFooter>
           <Inline justify="between">
             {saved ? (
-              <Badge tone="success">{profile.profileSaved}</Badge>
+              <Badge tone="success">{t.profile.profileSaved}</Badge>
             ) : (
               <span />
             )}
@@ -157,7 +156,7 @@ export function ProfileForm({ initial }: { initial: ProfileFormInitial }) {
               loading={updateProfile.isPending}
               disabled={!isValid || !isDirty || updateProfile.isPending}
             >
-              {profile.saveProfileBtn}
+              {t.profile.saveProfileBtn}
             </Button>
           </Inline>
         </CardFooter>

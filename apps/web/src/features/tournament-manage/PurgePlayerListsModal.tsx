@@ -11,12 +11,12 @@ export function PurgePlayerListsModal({
   purgeOpen: boolean;
   setPurgeOpen: (open: boolean) => void;
 }) {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   return (
     <Modal busy={purgePlayerLists.isPending}
       open={purgeOpen}
-      title={s2.organizer.purgeNowBtn}
-      closeLabel={t.common.close}
+      title={t.organizer.purgeNowBtn}
+      closeLabel={t.actions.close}
       onClose={() => setPurgeOpen(false)}
       footer={
         <>
@@ -26,7 +26,7 @@ export function PurgePlayerListsModal({
             disabled={purgePlayerLists.isPending}
             onClick={() => setPurgeOpen(false)}
           >
-            {t.common.close}
+            {t.actions.close}
           </Button>
           <Button
             variant="danger"
@@ -39,13 +39,13 @@ export function PurgePlayerListsModal({
               });
             }}
           >
-            {s2.organizer.purgeNowBtn}
+            {t.organizer.purgeNowBtn}
           </Button>
         </>
       }
     >
       {purgePlayerLists.error && <Alert tone="danger">{purgePlayerLists.error.message}</Alert>}
-      <Alert tone="danger">{s2.organizer.purgeConfirmPrompt}</Alert>
+      <Alert tone="danger">{t.organizer.purgeConfirmPrompt}</Alert>
     </Modal>
   );
 }

@@ -39,7 +39,7 @@ export function TournamentMeta({
       {isTournamentScheduled(tournament) ? `${tournament.startTime} · ` : ''}
       {event.name}{' '}
       · {event.regionalAssociation} · {event.venue} ·{' '}
-      {tournament.playersOnPitch} · {tournament.fieldCount} {t.common.field}
+      {tournament.playersOnPitch} · {tournament.fieldCount} {t.fields.field}
       {fee ? ` · ${fee}` : ''}
     </Text>
   );

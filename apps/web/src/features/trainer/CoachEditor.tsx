@@ -35,7 +35,7 @@ export function CoachEditor({
   tournamentStarted: boolean;
   setErrorMessage: (message: string | null) => void;
 }) {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   const { registration } = activeEntry;
   const updateCoach = useUpdateRegistrationCoach(registration.id);
   const resendCoachVerification = useRequestEmailVerification();
@@ -66,7 +66,7 @@ export function CoachEditor({
       setErrorMessage(
         err instanceof HttpApiError
           ? err.message
-          : s2.trainerPortal.coachSaveFailed,
+          : t.trainerPortal.coachSaveFailed,
       );
     }
   };
@@ -76,33 +76,33 @@ export function CoachEditor({
       <CardHeader>
         <Inline gap={2} wrap align="center">
           <Text as="h3" size="base" weight="bold">
-            {s2.trainerPortal.teamResponsibleHeading}
+            {t.roles.teamResponsible}
           </Text>
           {!registration.trainerEmailVerified && (
-            <Badge tone="warning">{s2.trainerPortal.unverifiedCoach}</Badge>
+            <Badge tone="warning">{t.trainerPortal.unverifiedCoach}</Badge>
           )}
         </Inline>
         {registration.registeredByName && (
           <Badge tone="neutral">
-            {s2.registration.registeredByLabel}: {registration.registeredByName}
+            {t.registration.registeredByLabel}: {registration.registeredByName}
           </Badge>
         )}
       </CardHeader>
       <CardBody>
         <Stack gap={4}>
           <Text size="xs" tone="muted">
-            {s2.trainerPortal.teamResponsibleHint}
+            {t.trainerPortal.teamResponsibleHint}
           </Text>
 
           {!registration.trainerEmailVerified && (
             <Alert tone="warning">
               <Inline justify="between" align="center" wrap gap={2}>
                 <span>
-                  {s2.trainerPortal.verifyCoach.replace(
+                  {t.trainerPortal.verifyCoach.replace(
                     '{email}',
                     registration.trainerEmail,
                   )}
-                  {coachResentFlag && ' ' + s2.organizer.contactSent}
+                  {coachResentFlag && ' ' + t.organizer.contactSent}
                 </span>
                 <Button
                   size="sm"
@@ -128,7 +128,7 @@ export function CoachEditor({
                     );
                   }}
                 >
-                  {s2.organizer.resendContactCode}
+                  {t.organizer.resendContactCode}
                 </Button>
               </Inline>
             </Alert>
@@ -137,7 +137,7 @@ export function CoachEditor({
           <Grid columns={3} gap={3}>
             <Input
               size="sm"
-              label={s2.registration.teamResponsibleNameLabel}
+              label={t.registration.teamResponsibleNameLabel}
               maxLength={FIELD_MAX_LENGTH.fullName}
               value={coachName}
               disabled={tournamentStarted}
@@ -150,7 +150,7 @@ export function CoachEditor({
             <Input
               size="sm"
               type="email"
-              label={s2.registration.teamResponsibleEmailLabel}
+              label={t.registration.teamResponsibleEmailLabel}
               maxLength={FIELD_MAX_LENGTH.email}
               value={coachEmail}
               disabled={tournamentStarted}
@@ -163,7 +163,7 @@ export function CoachEditor({
             <Input
               size="sm"
               type="tel"
-              label={s2.registration.teamResponsiblePhoneLabel}
+              label={t.registration.teamResponsiblePhoneLabel}
               maxLength={FIELD_MAX_LENGTH.phone}
               value={coachPhone}
               disabled={tournamentStarted}
@@ -179,7 +179,7 @@ export function CoachEditor({
             <Inline justify="between" align="center">
               {coachSavedFlag ? (
                 <Badge tone="success">
-                  {s2.trainerPortal.responsibleSavedFeedback}
+                  {t.trainerPortal.responsibleSavedFeedback}
                 </Badge>
               ) : (
                 <span />
@@ -190,7 +190,7 @@ export function CoachEditor({
                 loading={updateCoach.isPending} disabled={!canSaveCoach}
                 onClick={handleSaveCoach}
               >
-                {s2.trainerPortal.saveResponsibleBtn}
+                {t.trainerPortal.saveResponsibleBtn}
               </Button>
             </Inline>
           )}

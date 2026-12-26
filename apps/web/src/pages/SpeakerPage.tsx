@@ -136,7 +136,7 @@ export function SpeakerPage() {
   const rosterColumns: TableColumn<SpeakerPlayer>[] = [
     {
       key: 'jersey',
-      header: t.desk.jerseyHeader,
+      header: t.fields.jerseyNumber,
       numeric: true,
       render: (p) => (
         <Text as="span" weight="bold" tabular>
@@ -232,7 +232,7 @@ export function SpeakerPage() {
               >
                 <CardHeader>
                   <Badge tone="field">
-                    {t.common.field} {fieldNumber}
+                    {t.fields.field} {fieldNumber}
                   </Badge>
                   {currentMatch?.status === 'LIVE' && (
                     <Badge tone="live">{t.common.live}</Badge>
@@ -343,7 +343,7 @@ export function SpeakerPage() {
                 },
                 {
                   id: 'standings',
-                  label: t.desk.speakerTabStandings,
+                  label: t.fields.standings,
                 },
               ]}
             />
@@ -355,7 +355,7 @@ export function SpeakerPage() {
                 items={[
                   {
                     id: 'all',
-                    label: t.desk.speakerFilterAll,
+                    label: t.common.all,
                     count: resolvedMatches.length,
                   },
                   {
@@ -409,7 +409,7 @@ export function SpeakerPage() {
           open={Boolean(selectedTeam && activeTournament.playerListRequired)}
           title={selectedTeam?.name ?? t.desk.speakerRosterDrawerTitle}
           subtitle={t.desk.speakerRosterDrawerTitle}
-          closeLabel={t.common.close}
+          closeLabel={t.actions.close}
           onClose={() => setRosterTeamId(null)}
         >
           <Stack gap={4}>

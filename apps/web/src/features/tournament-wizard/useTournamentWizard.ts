@@ -30,8 +30,7 @@ export function useTournamentWizard({
   onSaveAndFinish,
   onSaveAndAddAnother,
 }: TournamentWizardProps) {
-  const { t, s2 } = useI18n();
-  const w = s2.organizer.wizard;
+  const { t } = useI18n();
 
   const getAutoNameFor = (cat: SfvCategory, levels: StrengthLevel[]) =>
     `${t.categories[cat]} · ${formatStrengthLevels(levels, t.strengthLevels)}`;
@@ -217,9 +216,9 @@ export function useTournamentWizard({
     const base = Math.floor(teams / groups);
     const rem = teams % groups;
     if (rem === 0) {
-      return `${groups} × ${base} ${w.teamsCountUnit}`;
+      return `${groups} × ${base} ${t.fields.teams}`;
     }
-    return `${rem} × ${base + 1}, ${groups - rem} × ${base} ${w.teamsCountUnit}`;
+    return `${rem} × ${base + 1}, ${groups - rem} × ${base} ${t.fields.teams}`;
   };
 
   return {

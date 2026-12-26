@@ -39,7 +39,7 @@ export function RulesAndControlTab({
   | 'updateTournament'
   | 'standings'
 > & { registrations: ApiRegistrationDto[]; active: boolean }) {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   // No-Show selector (holds real registrationId, never slot ID)
   const [noShowRegistrationId, setNoShowRegistrationId] = useState('');
   const noShowCandidates = registrations.filter((reg) =>
@@ -68,14 +68,14 @@ export function RulesAndControlTab({
           <Card key={gs.groupId} tone="live">
             <CardHeader>
               <Text as="h3" size="base" weight="bold">
-                {s2.organizer.tieResolverTitle} — {t.common.group}{' '}
+                {t.organizer.tieResolverTitle} — {t.fields.group}{' '}
                 {gs.groupName}
               </Text>
             </CardHeader>
             <CardBody>
               <Stack gap={3}>
                 <Text size="sm" tone="muted">
-                  {s2.organizer.tieResolverDesc}
+                  {t.organizer.tieResolverDesc}
                 </Text>
                 {currentOrder.map((teamId, idx) => {
                   const row = gs.rows.find((r) => r.teamId === teamId);
@@ -91,7 +91,7 @@ export function RulesAndControlTab({
                           disabled={idx === 0}
                           onClick={() => swapOrder(idx, idx - 1)}
                         >
-                          {s2.organizer.moveUp}
+                          {t.organizer.moveUp}
                         </Button>
                         <Button
                           variant="secondary"
@@ -99,7 +99,7 @@ export function RulesAndControlTab({
                           disabled={idx === currentOrder.length - 1}
                           onClick={() => swapOrder(idx, idx + 1)}
                         >
-                          {s2.organizer.moveDown}
+                          {t.organizer.moveDown}
                         </Button>
                       </Inline>
                     </Inline>
@@ -124,7 +124,7 @@ export function RulesAndControlTab({
                       )
                     }
                   >
-                    {s2.organizer.confirmOrderBtn}
+                    {t.organizer.confirmOrderBtn}
                   </Button>
                 </Inline>
               </Stack>
@@ -143,7 +143,7 @@ export function RulesAndControlTab({
         <Card>
           <CardHeader>
             <Text as="h2" size="base" weight="bold">
-              {s2.organizer.forfeitHeading}
+              {t.organizer.forfeitHeading}
             </Text>
             <Badge tone="warning">
               {tournament.rules.forfeitScore.winner}:
@@ -153,7 +153,7 @@ export function RulesAndControlTab({
           <CardBody>
             <Stack gap={3}>
               <Text size="sm" tone="muted">
-                {s2.organizer.forfeitDesc}{' '}
+                {t.organizer.forfeitDesc}{' '}
                 <strong>
                   {tournament.rules.forfeitScore.winner}:
                   {tournament.rules.forfeitScore.loser}
@@ -161,7 +161,7 @@ export function RulesAndControlTab({
               </Text>
               <Inline gap={3} align="end" wrap>
                 <Select
-                  label={s2.organizer.selectNoShowTeam}
+                  label={t.organizer.selectNoShowTeam}
                   value={noShowRegistrationId}
                   onChange={(e) => setNoShowRegistrationId(e.target.value)}
                 >
@@ -194,7 +194,7 @@ export function RulesAndControlTab({
                     );
                   }}
                 >
-                  {s2.organizer.markNoShowBtn}
+                  {t.organizer.markNoShowBtn}
                 </Button>
               </Inline>
             </Stack>

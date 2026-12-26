@@ -15,12 +15,12 @@ export function RegistrationBadge({
   registrations?: RegistrationSummary[];
   compact?: boolean;
 }) {
-  const { ta } = useI18n();
+  const { t } = useI18n();
   if (!registrations.length) return null;
   const myRegsLabel =
     registrations.length === 1
-      ? ta.registeredOneTeamBadge
-      : ta.registeredMultiTeamsBadge.replace(
+      ? t.registration.registeredOneTeamBadge
+      : t.registration.registeredMultiTeamsBadge.replace(
           '{count}',
           String(registrations.length),
         );

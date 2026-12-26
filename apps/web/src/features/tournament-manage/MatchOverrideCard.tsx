@@ -22,7 +22,7 @@ export function MatchOverrideCard({
   overrideMatch,
   handleApiError,
 }: Pick<Management, 'resolvedMatches' | 'overrideMatch' | 'handleApiError'>) {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   const [forfeitTarget, setForfeitTarget] = useState<{
     match: ResolvedMatch;
     side: 'HOME' | 'AWAY';
@@ -34,13 +34,13 @@ export function MatchOverrideCard({
     <Card>
       <CardHeader>
         <Text as="h2" size="base" weight="bold">
-          {s2.organizer.overrideHeading}
+          {t.organizer.overrideHeading}
         </Text>
       </CardHeader>
       <CardBody compact>
         <Stack gap={3}>
           <Text size="xs" tone="muted">
-            {s2.organizer.overrideDesc}
+            {t.organizer.overrideDesc}
           </Text>
           {resolvedMatches.map((m) => {
             const score = m.regularScore ?? { home: 0, away: 0 };
@@ -112,7 +112,7 @@ export function MatchOverrideCard({
                 <Inline justify="between" wrap gap={3}>
                   <Inline gap={2} wrap>
                     <Badge tone="field">
-                      {t.common.field} {m.fieldNumber}
+                      {t.fields.field} {m.fieldNumber}
                     </Badge>
                     <Text as="span" size="xs" tabular>
                       {m.kickoffTime}
@@ -125,7 +125,7 @@ export function MatchOverrideCard({
                   <Inline gap={2} wrap align="center">
                     <Select
                       size="sm"
-                      aria-label={`${s2.organizer.matchStatusLabel} ${m.homeDisplayName} — ${m.awayDisplayName}`}
+                      aria-label={`${t.fields.status} ${m.homeDisplayName} — ${m.awayDisplayName}`}
                       value={m.status}
                       disabled={overrideMatch.isPending}
                       onChange={(e) =>
@@ -173,7 +173,7 @@ export function MatchOverrideCard({
                         setForfeitTarget({ match: m, side: 'HOME' });
                       }}
                     >
-                      {s2.organizer.forfeitHome}
+                      {t.organizer.forfeitHome}
                     </Button>
                     <Button
                       variant="ghost"
@@ -184,7 +184,7 @@ export function MatchOverrideCard({
                         setForfeitTarget({ match: m, side: 'AWAY' });
                       }}
                     >
-                      {s2.organizer.forfeitAway}
+                      {t.organizer.forfeitAway}
                     </Button>
                   </Inline>
                 </Inline>
@@ -192,7 +192,7 @@ export function MatchOverrideCard({
                 {showPenalties && (
                   <Inline justify="end" gap={2} align="center" wrap>
                     <Text size="xs" tone="muted" weight="semibold">
-                      {s2.organizer.penaltyScoreLabel}:
+                      {t.fields.penaltyShootout}:
                     </Text>
                     <ScoreStepper
                       disabled={overrideMatch.isPending}
@@ -230,13 +230,13 @@ export function MatchOverrideCard({
       <ConfirmDialog
         open={Boolean(forfeitTarget)}
         busy={overrideMatch.isPending}
-        title={s2.organizer.forfeitMatchConfirmTitle}
+        title={t.organizer.forfeitMatchConfirmTitle}
         confirmLabel={
           forfeitTarget?.side === 'HOME'
-            ? s2.organizer.forfeitHome
-            : s2.organizer.forfeitAway
+            ? t.organizer.forfeitHome
+            : t.organizer.forfeitAway
         }
-        cancelLabel={t.common.cancel}
+        cancelLabel={t.actions.cancel}
         error={
           overrideMatch.error
             ? overrideMatch.error instanceof HttpApiError
@@ -260,7 +260,7 @@ export function MatchOverrideCard({
         }}
       >
         <Text size="sm">
-          {s2.organizer.forfeitMatchConfirmBody
+          {t.organizer.forfeitMatchConfirmBody
             .replace('{home}', forfeitTarget?.match.homeDisplayName ?? '')
             .replace('{away}', forfeitTarget?.match.awayDisplayName ?? '')
             .replace(

@@ -1,5 +1,4 @@
 export * from './domain/types.js';
-export * from './domain/clock.js';
 export * from './domain/sfv.js';
 export * from './domain/planner.js';
 export * from './domain/regulations.js';
@@ -14,5 +13,6 @@ export * from './domain/validation.js';
 export * from './domain/swissMap.js';
 export * from './schemas/auth.js';
 export * from './schemas/accountDeletion.js';
-export * from './schemas/phase2.js';
-export * from './schemas/phase3.js';
+export * from './schemas/events.js';
+export * from './schemas/registrations.js';
+export * from './schemas/matchday.js';

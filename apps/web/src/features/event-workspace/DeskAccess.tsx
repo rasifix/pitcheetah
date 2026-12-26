@@ -31,7 +31,7 @@ export function DeskAccess({
   access: ReturnType<typeof useDeskAccess>;
   event: OrganizerEventDetailDto;
 }) {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   const { rotateDeskCredentials, rotatedDeskCreds, setRotatedDeskCreds } =
     access;
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -40,14 +40,14 @@ export function DeskAccess({
     <Card>
       <CardHeader>
         <Text as="h2" size="base" weight="bold">
-          {s2.organizer.sharedDeskHeading}
+          {t.organizer.sharedDeskHeading}
         </Text>
       </CardHeader>
       <CardBody>
         <Stack gap={3}>
           <Stack gap={1}>
             <Text size="xs" tone="subtle" weight="bold">
-              {s2.organizer.eventCode}
+              {t.fields.eventCode}
             </Text>
             <Text size="lg" weight="bold" tabular>
               {event.sharedDesk.eventCode}
@@ -55,17 +55,17 @@ export function DeskAccess({
           </Stack>
 
           {rotatedDeskCreds ? (
-            <Alert tone="success" title={s2.organizer.newDeskPassword}>
-              {s2.organizer.eventCode}:{' '}
+            <Alert tone="success" title={t.organizer.newDeskPassword}>
+              {t.fields.eventCode}:{' '}
               <strong>{rotatedDeskCreds.eventCode}</strong> ·
-              {s2.organizer.deskPasswordLabel}:{' '}
+              {t.fields.password}:{' '}
               <strong data-testid="rotated-desk-password">
                 {rotatedDeskCreds.password}
               </strong>
             </Alert>
           ) : (
             <Text size="xs" tone="muted">
-              {s2.organizer.deskPasswordHint}
+              {t.organizer.deskPasswordHint}
             </Text>
           )}
 
@@ -79,7 +79,7 @@ export function DeskAccess({
                 setConfirmOpen(true);
               }}
             >
-              {s2.organizer.rotatePasswordBtn}
+              {t.organizer.rotatePasswordBtn}
             </Button>
           </Inline>
         </Stack>
@@ -88,9 +88,9 @@ export function DeskAccess({
       <ConfirmDialog
         open={confirmOpen}
         busy={rotateDeskCredentials.isPending}
-        title={s2.organizer.rotateDeskConfirmTitle}
-        confirmLabel={s2.organizer.rotatePasswordBtn}
-        cancelLabel={t.common.cancel}
+        title={t.organizer.rotateDeskConfirmTitle}
+        confirmLabel={t.organizer.rotatePasswordBtn}
+        cancelLabel={t.actions.cancel}
         confirmVariant="primary"
         error={
           rotateDeskCredentials.error
@@ -109,7 +109,7 @@ export function DeskAccess({
           });
         }}
       >
-        <Text size="sm">{s2.organizer.rotateDeskConfirmBody}</Text>
+        <Text size="sm">{t.organizer.rotateDeskConfirmBody}</Text>
       </ConfirmDialog>
     </Card>
   );

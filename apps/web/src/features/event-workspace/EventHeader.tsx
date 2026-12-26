@@ -34,7 +34,7 @@ export function EventHeader({
   event: OrganizerEventDetailDto;
   setActionError: (message: string | null) => void;
 }) {
-  const { locale, t, s2 } = useI18n();
+  const { locale, t } = useI18n();
   const navigate = useNavigate();
   const unpublishEvent = useUnpublishEvent(event.id);
   const deleteEvent = useDeleteEvent();
@@ -63,7 +63,7 @@ export function EventHeader({
     <>
       <PageHeader
         backTo="/organizer"
-        backLabel={s2.organizer.dashboardTitle}
+        backLabel={t.organizer.dashboardTitle}
         eyebrow={`${event.clubName} · ${event.regionalAssociation}`}
         title={event.name}
         subtitle={`${event.venue} · ${formatEventDaysSummary(event, locale)}`}
@@ -71,25 +71,25 @@ export function EventHeader({
           <>
             <Badge tone={event.published ? 'success' : 'warning'}>
               {event.published
-                ? s2.organizer.publishedBadge
-                : s2.organizer.privateBadge}
+                ? t.organizer.publishedBadge
+                : t.organizer.privateBadge}
             </Badge>
             {!event.contactEmailVerified && (
-              <Badge tone="warning">{s2.organizer.unverifiedContact}</Badge>
+              <Badge tone="warning">{t.organizer.unverifiedContact}</Badge>
             )}
             {event.published && event.registrationOpensAt && (
               <Badge tone="neutral">
-                {s2.organizer.regOpensLabel}:{' '}
+                {t.fields.registrationOpensAt}:{' '}
                 {formatLocalDateTime(event.registrationOpensAt)}
               </Badge>
             )}
             {event.published && event.registrationClosesAt ? (
               <Badge tone={deadlinePassed ? 'warning' : 'neutral'}>
-                {s2.organizer.regClosesLabel}:{' '}
+                {t.fields.registrationClosesAt}:{' '}
                 {formatLocalDateTime(event.registrationClosesAt)}
               </Badge>
             ) : event.published ? (
-              <Badge tone="warning">{s2.organizer.missingDeadlineBadge}</Badge>
+              <Badge tone="warning">{t.organizer.missingDeadlineBadge}</Badge>
             ) : null}
           </>
         }
@@ -104,8 +104,8 @@ export function EventHeader({
                     onClick={() => setPublishOpen(true)}
                   >
                     {deadlinePassed
-                      ? s2.organizer.extendDeadlineBtn
-                      : s2.organizer.editRegistrationWindowBtn}
+                      ? t.organizer.extendDeadlineBtn
+                      : t.organizer.editRegistrationWindowTitle}
                   </Button>
                 )}
                 {canUnpublish && (
@@ -117,7 +117,7 @@ export function EventHeader({
                       setConfirmUnpublish(true);
                     }}
                   >
-                    {s2.organizer.unpublishEventBtn}
+                    {t.organizer.unpublishEventBtn}
                   </Button>
                 )}
               </>
@@ -131,7 +131,7 @@ export function EventHeader({
                     setConfirmDelete(true);
                   }}
                 >
-                  {s2.organizer.deleteEventBtn}
+                  {t.organizer.deleteEventBtn}
                 </Button>
                 <Button
                   variant="primary"
@@ -139,12 +139,12 @@ export function EventHeader({
                   disabled={!event.contactEmailVerified}
                   title={
                     !event.contactEmailVerified
-                      ? s2.organizer.verifyBeforePublish
+                      ? t.organizer.verifyBeforePublish
                       : undefined
                   }
                   onClick={() => setPublishOpen(true)}
                 >
-                  {s2.organizer.publishEventBtn}
+                  {t.organizer.publishEventBtn}
                 </Button>
               </>
             )}
@@ -164,9 +164,9 @@ export function EventHeader({
       <ConfirmDialog
         open={confirmUnpublish}
         busy={unpublishEvent.isPending}
-        title={s2.organizer.unpublishEventConfirmTitle}
-        confirmLabel={s2.organizer.unpublishEventBtn}
-        cancelLabel={t.common.cancel}
+        title={t.organizer.unpublishEventConfirmTitle}
+        confirmLabel={t.organizer.unpublishEventBtn}
+        cancelLabel={t.actions.cancel}
         error={
           unpublishEvent.error
             ? unpublishEvent.error instanceof HttpApiError
@@ -182,16 +182,16 @@ export function EventHeader({
         }}
       >
         <Text size="sm">
-          {s2.organizer.unpublishEventConfirmBody.replace('{name}', event.name)}
+          {t.organizer.unpublishEventConfirmBody.replace('{name}', event.name)}
         </Text>
       </ConfirmDialog>
 
       <ConfirmDialog
         open={confirmDelete}
         busy={deleteEvent.isPending}
-        title={s2.organizer.deleteEventConfirmTitle}
-        confirmLabel={s2.organizer.deleteEventBtn}
-        cancelLabel={t.common.cancel}
+        title={t.organizer.deleteEventConfirmTitle}
+        confirmLabel={t.organizer.deleteEventBtn}
+        cancelLabel={t.actions.cancel}
         error={
           deleteEvent.error
             ? deleteEvent.error instanceof HttpApiError
@@ -210,7 +210,7 @@ export function EventHeader({
         }}
       >
         <Text size="sm">
-          {s2.organizer.deleteEventConfirmBody.replace('{name}', event.name)}
+          {t.organizer.deleteEventConfirmBody.replace('{name}', event.name)}
         </Text>
       </ConfirmDialog>
     </>

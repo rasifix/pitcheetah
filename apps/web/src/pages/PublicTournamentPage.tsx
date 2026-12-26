@@ -79,9 +79,9 @@ export function PublicTournamentPage() {
         <PageHeader
           backTo="/"
           backLabel={t.common.backToDirectory}
-          title={t.publicTournament.notFound}
+          title={t.common.tournamentNotFound}
         />
-        <EmptyState title={t.publicTournament.notFound} />
+        <EmptyState title={t.common.tournamentNotFound} />
       </Container>
     );
   }
@@ -123,7 +123,7 @@ export function PublicTournamentPage() {
               >
                 {effectiveStatus === 'WAITLIST'
                   ? t.publicTournament.registrationWaitlist
-                  : t.publicTournament.registrationButton}
+                  : t.actions.registerTeam}
               </Link>
             ) : showClosedBadge ? (
               <Badge tone="neutral">{t.common.closed}</Badge>
@@ -160,7 +160,7 @@ export function PublicTournamentPage() {
           activeId={activeTab}
           onChange={setActiveTab}
           items={[
-            { id: 'matches', label: t.publicTournament.tabMatches, count: resolvedMatches.length },
+            { id: 'matches', label: t.fields.schedule, count: resolvedMatches.length },
             { id: 'rules', label: t.publicTournament.tabRules },
           ]}
         />

@@ -11,7 +11,7 @@ import { AppRoutes } from '../src/App';
 import { I18nProvider } from '../src/i18n/I18nContext';
 
 // Keep Fastify and its dependencies in the Node realm while rendering React into a DOM.
-vi.hoisted(async () => {
+await vi.hoisted(async () => {
   const { JSDOM } = await import('jsdom');
   const { window } = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost/' });
   for (const key of ['window', 'document', 'HTMLElement', 'HTMLInputElement', 'Event', 'Node', 'MutationObserver', 'localStorage'] as const) {

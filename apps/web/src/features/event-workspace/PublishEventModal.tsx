@@ -58,7 +58,7 @@ export function PublishEventModal({
   onClose: () => void;
   setActionError: (message: string | null) => void;
 }) {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   const publishEvent = usePublishEvent(event.id);
   const registrationIsOpen = isRegistrationWindowOpen(event);
   const registrationHasStarted = Boolean(
@@ -128,10 +128,10 @@ export function PublishEventModal({
       open={open}
       title={
         event.published
-          ? s2.organizer.editRegistrationWindowTitle
-          : s2.organizer.publishModalTitle
+          ? t.organizer.editRegistrationWindowTitle
+          : t.organizer.publishModalTitle
       }
-      closeLabel={t.common.close}
+      closeLabel={t.actions.close}
       onClose={onClose}
       footer={
         <>
@@ -141,7 +141,7 @@ export function PublishEventModal({
             disabled={publishEvent.isPending}
             onClick={onClose}
           >
-            {t.common.close}
+            {t.actions.close}
           </Button>
           <Button
             variant="primary"
@@ -151,8 +151,8 @@ export function PublishEventModal({
             onClick={handleConfirmPublish}
           >
             {event.published
-              ? s2.organizer.saveRegistrationWindowBtn
-              : s2.organizer.confirmPublish}
+              ? t.organizer.saveRegistrationWindowBtn
+              : t.organizer.publishModalTitle}
           </Button>
         </>
       }
@@ -162,7 +162,7 @@ export function PublishEventModal({
           <Alert tone="danger">
             {publishEvent.error instanceof HttpApiError
               ? publishEvent.error.message
-              : s2.organizer.publishFailed}
+              : t.organizer.publishFailed}
           </Alert>
         )}
         {(!event.published || !registrationHasStarted) && (
@@ -171,8 +171,8 @@ export function PublishEventModal({
             activeId={publishMode}
             onChange={setPublishMode}
             items={[
-              { id: 'now', label: s2.organizer.publishNowOption },
-              { id: 'scheduled', label: s2.organizer.publishScheduledOption },
+              { id: 'now', label: t.organizer.publishNowOption },
+              { id: 'scheduled', label: t.organizer.publishScheduledOption },
             ]}
           />
         )}
@@ -180,13 +180,13 @@ export function PublishEventModal({
           publishMode === 'scheduled' && (
             <Grid columns={2} gap={3}>
               <Input
-                label={s2.organizer.publishDateLabel}
+                label={t.fields.date}
                 type="date"
                 value={openDate}
                 onChange={(e) => setOpenDate(e.target.value)}
               />
               <Input
-                label={s2.organizer.publishTimeLabel}
+                label={t.organizer.publishTimeLabel}
                 type="time"
                 value={openTime}
                 onChange={(e) => setOpenTime(e.target.value)}
@@ -195,13 +195,13 @@ export function PublishEventModal({
           )}
         <Grid columns={2} gap={3}>
           <Input
-            label={s2.organizer.publishCloseDateLabel}
+            label={t.organizer.publishCloseDateLabel}
             type="date"
             value={closeDate}
             onChange={(e) => setCloseDate(e.target.value)}
           />
           <Input
-            label={s2.organizer.publishCloseTimeLabel}
+            label={t.organizer.publishCloseTimeLabel}
             type="time"
             value={closeTime}
             onChange={(e) => setCloseTime(e.target.value)}
@@ -209,12 +209,12 @@ export function PublishEventModal({
         </Grid>
         {!canPublish && closeDate && (
           <Text size="xs" tone="muted">
-            {s2.organizer.deadlineMustFollowOpening}
+            {t.organizer.deadlineMustFollowOpening}
           </Text>
         )}
         {event.published && registrationIsOpen && (
           <Text size="xs" tone="muted">
-            {s2.organizer.openingTimeLocked}
+            {t.organizer.openingTimeLocked}
           </Text>
         )}
       </Stack>

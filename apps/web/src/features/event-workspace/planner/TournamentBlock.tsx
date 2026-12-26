@@ -29,9 +29,7 @@ export function TournamentBlock({
   const { dragging, handleDragStartItem, handleDragEnd } = drag;
   const { getDisplayName, handleNudge, openEditModal, handleUnschedule } =
     actions;
-  const { s2 } = useI18n();
-  const p = s2.organizer.planner;
-  const w = s2.organizer.wizard;
+  const { t } = useI18n();
   const guidelines = evaluateTournamentTimeGuidelines(item);
   const topPx = Math.max(
     0,
@@ -75,7 +73,7 @@ export function TournamentBlock({
             <Badge tone={pl.hasFitIssue ? 'danger' : 'primary'}>
               {formatDurationHoursMinutes(pl.durationMinutes)}
             </Badge>
-            {item.locked && <Badge tone="neutral">{p.lockedBadge}</Badge>}
+            {item.locked && <Badge tone="neutral">{t.organizer.planner.lockedBadge}</Badge>}
           </Inline>
         </div>
 
@@ -83,8 +81,8 @@ export function TournamentBlock({
 
         {heightPx >= 82 && (
           <div className={styles.blockMeta}>
-            {item.maxTeams} {w.teamsCountUnit} · {item.groupCount}{' '}
-            {p.groupsShort} · {item.fieldCount} {p.fieldsShort} ·{' '}
+            {item.maxTeams} {t.fields.teams} · {item.groupCount}{' '}
+            {t.organizer.planner.groupsShort} · {item.fieldCount} {t.organizer.planner.fieldsShort} ·{' '}
             {item.playTimeMinutes}+{item.pauseMinutes} min
           </div>
         )}
@@ -92,9 +90,9 @@ export function TournamentBlock({
         {heightPx >= 104 && (pl.overflowsDayEnd || pl.hasOverlap) && (
           <Inline gap={1} wrap>
             {pl.overflowsDayEnd && (
-              <Badge tone="danger">{p.overflowBadge}</Badge>
+              <Badge tone="danger">{t.organizer.planner.overflowBadge}</Badge>
             )}
-            {pl.hasOverlap && <Badge tone="danger">{p.overlapBadge}</Badge>}
+            {pl.hasOverlap && <Badge tone="danger">{t.organizer.planner.overlapBadge}</Badge>}
           </Inline>
         )}
       </div>
@@ -108,8 +106,8 @@ export function TournamentBlock({
             type="button"
             className={styles.miniBtn}
             onClick={() => handleNudge(item, -PLANNER_SNAP_MINUTES)}
-            aria-label={p.earlierBtn}
-            title={p.earlierBtn}
+            aria-label={t.organizer.planner.earlierBtn}
+            title={t.organizer.planner.earlierBtn}
           >
             ↑
           </button>
@@ -117,8 +115,8 @@ export function TournamentBlock({
             type="button"
             className={styles.miniBtn}
             onClick={() => handleNudge(item, PLANNER_SNAP_MINUTES)}
-            aria-label={p.laterBtn}
-            title={p.laterBtn}
+            aria-label={t.organizer.planner.laterBtn}
+            title={t.organizer.planner.laterBtn}
           >
             ↓
           </button>
@@ -127,14 +125,14 @@ export function TournamentBlock({
             className={styles.miniBtn}
             onClick={() => openEditModal(item)}
           >
-            {p.editBtn}
+            {t.actions.edit}
           </button>
           <button
             type="button"
             className={`${styles.miniBtn} ${styles.miniBtnDanger}`}
             onClick={() => handleUnschedule(item)}
-            aria-label={p.unscheduleBtn}
-            title={p.unscheduleBtn}
+            aria-label={t.actions.remove}
+            title={t.actions.remove}
           >
             ×
           </button>

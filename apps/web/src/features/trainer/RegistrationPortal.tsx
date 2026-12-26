@@ -14,7 +14,7 @@ export function RegistrationPortal({
   activeEntry: TrainerRegistrationEntryDto;
   savedTrainerTeams: TrainerTeam[];
 }) {
-  const { ta, s2 } = useI18n();
+  const { t } = useI18n();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const { event, tournament, registration } = activeEntry;
   const tournamentStarted =
@@ -28,9 +28,9 @@ export function RegistrationPortal({
       <Stack gap={5}>
         <PageHeader
           backTo="/trainer/registrations"
-          backLabel={ta.tabRegistrations}
-          eyebrow={`${s2.trainerPortal.eyebrow} · ${event.name}`}
-          title={s2.trainerPortal.title}
+          backLabel={t.trainerWorkspace.tabRegistrations}
+          eyebrow={`${t.trainerPortal.eyebrow} · ${event.name}`}
+          title={t.trainerPortal.title}
           subtitle={`${registration.trainerName} · ${registration.trainerEmail} · ${registration.trainerPhone}`}
         />
 
@@ -39,7 +39,7 @@ export function RegistrationPortal({
         <RegistrationDetails activeEntry={activeEntry} />
         <CancelRegistration key={registration.id} entry={activeEntry} />
         {tournament.playerListRequired && isPendingConfirmation && (
-          <Alert tone="warning">{s2.trainerPortal.playerListAfterConfirmation}</Alert>
+          <Alert tone="warning">{t.trainerPortal.playerListAfterConfirmation}</Alert>
         )}
         {!isCancelled && (
           <CoachEditor

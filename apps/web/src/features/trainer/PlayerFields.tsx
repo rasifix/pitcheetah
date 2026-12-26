@@ -35,7 +35,7 @@ export function PlayerFields({
   count: number;
   required?: boolean;
 }) {
-  const { ta } = useI18n();
+  const { t } = useI18n();
   const {
     playerFirstName,
     setPlayerFirstName,
@@ -50,7 +50,7 @@ export function PlayerFields({
     <Grid columns={4} gap={2}>
       <Input
         size="sm"
-        label={ta.firstNameLabel}
+        label={t.fields.firstName}
         maxLength={FIELD_MAX_LENGTH.playerNamePart}
         value={playerFirstName}
         onChange={(e) => setPlayerFirstName(e.target.value)}
@@ -59,7 +59,7 @@ export function PlayerFields({
       />
       <Input
         size="sm"
-        label={ta.lastNameLabel}
+        label={t.fields.lastName}
         maxLength={FIELD_MAX_LENGTH.playerNamePart}
         value={playerLastName}
         onChange={(e) => setPlayerLastName(e.target.value)}
@@ -69,7 +69,7 @@ export function PlayerFields({
       <Input
         size="sm"
         type="date"
-        label={ta.dobLabel}
+        label={t.fields.dateOfBirth}
         value={playerDob}
         onChange={(e) => setPlayerDob(e.target.value)}
         required={required}
@@ -79,7 +79,7 @@ export function PlayerFields({
         type="number"
         min={1}
         max={99}
-        label={ta.jerseyLabel}
+        label={t.fields.jerseyNumber}
         value={playerJersey}
         onChange={(e) => setPlayerJersey(e.target.value)}
         placeholder={String(count + 1)}

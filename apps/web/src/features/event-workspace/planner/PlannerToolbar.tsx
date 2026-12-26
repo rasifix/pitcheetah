@@ -40,9 +40,7 @@ export function PlannerToolbar({
   scheduledCount: number;
   anyDayHasIssues: boolean;
 }) {
-  const { s2 } = useI18n();
-  const p = s2.organizer.planner;
-  const w = s2.organizer.wizard;
+  const { t } = useI18n();
   const lockedDates = useMemo(
     () =>
       Array.from(
@@ -66,7 +64,7 @@ export function PlannerToolbar({
                 <>
                   <Input
                     size="sm"
-                    label={s2.organizer.dayStartTime}
+                    label={t.organizer.dayStartTime}
                     type="time"
                     value={dayStartTime}
                     onChange={(e) =>
@@ -78,7 +76,7 @@ export function PlannerToolbar({
                   />
                   <Input
                     size="sm"
-                    label={s2.organizer.dayEndTime}
+                    label={t.organizer.dayEndTime}
                     type="time"
                     value={dayEndTime}
                     onChange={(e) =>
@@ -91,7 +89,7 @@ export function PlannerToolbar({
                 </>
               ) : (
                 <Text size="sm" tone="muted" tabular>
-                  {p.dailyWindowLabel}:{' '}
+                  {t.organizer.planner.dailyWindowLabel}:{' '}
                   <strong>
                     {dayStartTime} – {dayEndTime}
                   </strong>
@@ -106,7 +104,7 @@ export function PlannerToolbar({
                       : 'neutral'
                 }
               >
-                {p.scheduledCount
+                {t.organizer.planner.scheduledCount
                   .replace('{scheduled}', String(scheduledCount))
                   .replace('{total}', String(items.length))}
               </Badge>
@@ -114,7 +112,7 @@ export function PlannerToolbar({
 
             {onAddAnother && (
               <Button variant="secondary" size="sm" onClick={onAddAnother}>
-                {w.addAnotherTournamentBtn}
+                {t.organizer.wizard.addAnotherTournamentBtn}
               </Button>
             )}
           </Inline>
@@ -122,7 +120,7 @@ export function PlannerToolbar({
             <div className={styles.daysEditorSection}>
               <Stack gap={2}>
                 <Text size="xs" weight="bold" tone="muted">
-                  {s2.organizer.tournamentDaysLabel} ({days.length})
+                  {t.organizer.tournamentDaysLabel} ({days.length})
                 </Text>
                 <TournamentDaysEditor
                   days={days}
@@ -135,9 +133,9 @@ export function PlannerToolbar({
           )}
         </CardBody>
       </Card>
-      {anyDayHasIssues && <Alert tone="danger">{p.fitWarningBanner}</Alert>}
+      {anyDayHasIssues && <Alert tone="danger">{t.organizer.planner.fitWarningBanner}</Alert>}
       {items.length > 0 && allScheduled && !anyDayHasIssues && (
-        <Alert tone="success">{p.allFitBanner}</Alert>
+        <Alert tone="success">{t.organizer.planner.allFitBanner}</Alert>
       )}
     </>
   );

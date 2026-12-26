@@ -33,7 +33,7 @@ export function RegistrationForm({
   preselectedId: string;
   openTournaments: OpenTournaments;
 }) {
-  const { ta, t, s2 } = useI18n();
+  const { t } = useI18n();
   const teamsQuery = useTrainerTeams(openTournaments.length > 0);
   const registrationsQuery = useTrainerRegistrations(
     openTournaments.length > 0,
@@ -74,7 +74,7 @@ export function RegistrationForm({
       />
     );
   if (!openTournaments.length) {
-    return <EmptyState title={s2.registration.noOpenTournaments} />;
+    return <EmptyState title={t.registration.noOpenTournaments} />;
   }
   const failedLookup = [teamsQuery, registrationsQuery].find(query => failedRead(query));
   if (failedLookup) return <QueryFailure query={failedLookup} />;
@@ -93,8 +93,8 @@ export function RegistrationForm({
               <Stack gap={2}>
                 <Text size="sm" weight="bold">
                   {existingEventRegs.length === 1
-                    ? ta.alreadyRegisteredEventNoticeSingle
-                    : ta.alreadyRegisteredEventNoticeMulti.replace(
+                    ? t.registration.alreadyRegisteredEventNoticeSingle
+                    : t.registration.alreadyRegisteredEventNoticeMulti.replace(
                         '{count}',
                         String(existingEventRegs.length),
                       )}
@@ -104,11 +104,11 @@ export function RegistrationForm({
                     <Text size="xs">
                       <strong>{registration.teamName}</strong> ·{' '}
                       {tournament.customName} (
-                      {s2.regStatus[registration.status]})
+                      {t.registrationStatuses[registration.status]})
                     </Text>
                     <Link to={`/trainer/registrations/${registration.id}`}>
                       <Button variant="ghost" size="sm">
-                        {ta.manageExistingBtn}
+                        {t.registration.manageExistingBtn}
                       </Button>
                     </Link>
                   </Inline>
@@ -121,14 +121,14 @@ export function RegistrationForm({
         <Card>
           <CardHeader>
             <Text as="h2" size="base" weight="bold">
-              {s2.registration.trainerSectionHeading}
+              {t.registration.trainerSectionHeading}
             </Text>
           </CardHeader>
           <CardBody>
             <Stack gap={4}>
               <Grid columns={3} gap={3}>
                 <Input
-                  label={s2.registration.trainerNameLabel}
+                  label={t.fields.fullName}
                   maxLength={FIELD_MAX_LENGTH.fullName}
                   value={trainerName}
                   onChange={(e) => setTrainerName(e.target.value)}
@@ -136,7 +136,7 @@ export function RegistrationForm({
                   required
                 />
                 <Input
-                  label={s2.registration.trainerEmailLabel}
+                  label={t.fields.email}
                   type="email"
                   maxLength={FIELD_MAX_LENGTH.email}
                   value={trainerEmail}
@@ -145,7 +145,7 @@ export function RegistrationForm({
                   required
                 />
                 <Input
-                  label={s2.registration.trainerPhoneLabel}
+                  label={t.fields.phone}
                   type="tel"
                   maxLength={FIELD_MAX_LENGTH.phone}
                   value={trainerPhone}
@@ -161,10 +161,10 @@ export function RegistrationForm({
         <Card>
           <CardHeader>
             <Text as="h2" size="base" weight="bold">
-              {s2.registration.selectTeamsHeading}
+              {t.registration.selectTeamsHeading}
             </Text>
             <Button variant="secondary" size="sm" onClick={handleAddRow}>
-              {s2.registration.addAnotherTeam}
+              {t.registration.addAnotherTeam}
             </Button>
           </CardHeader>
           <CardBody>
@@ -195,8 +195,8 @@ export function RegistrationForm({
                   loading={isPending} disabled={!canSubmit}
                 >
                   {isPending
-                    ? s2.registration.sending
-                    : s2.registration.submitButton}
+                    ? t.registration.sending
+                    : t.registration.submitButton}
                 </Button>
               </Inline>
             </Stack>

@@ -13,7 +13,7 @@ export function DirectoryStrengthLevelFilter({
   selected: StrengthLevel[];
   onChange: (next: StrengthLevel[]) => void;
 }) {
-  const { s2, t } = useI18n();
+  const { t } = useI18n();
   const options = useMemo<MultiSelectOption[]>(
     () =>
       STRENGTH_LEVELS.map((level) => ({
@@ -26,14 +26,14 @@ export function DirectoryStrengthLevelFilter({
   return (
     <div className={styles.filterField}>
       <Text size="xs" weight="semibold">
-        {s2.organizer.wizard.stepLabels.strengthLevel}
+        {t.fields.strengthLevel}
       </Text>
       <MultiSelect
         options={options}
         selected={selected}
         onChange={(next) => onChange(next as StrengthLevel[])}
         placeholder={t.directory.allStrengthLevels}
-        ariaLabel={s2.organizer.wizard.stepLabels.strengthLevel}
+        ariaLabel={t.fields.strengthLevel}
         selectedSummary={(count) =>
           t.directory.strengthLevelsSelectedCount.replace(
             '{count}',

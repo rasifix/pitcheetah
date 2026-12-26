@@ -5,7 +5,7 @@ import type {
   SlotSource,
   StrengthLevel,
 } from '@pitcheetah/shared/domain/types';
-import type { Dictionary } from '../../i18n/dictionaries';
+import type { Dictionary } from '../../i18n';
 
 function formatMatchRef(matchId: string, t: Dictionary): string {
   const qfMatch = /-m-qf(\d+)$/.exec(matchId);
@@ -59,7 +59,7 @@ export function formatStageLabel(
 ): string {
   if (match.stage === 'GROUP') {
     const groupName = groups.find((g) => g.id === match.groupId)?.name;
-    return groupName ? `${t.common.group} ${groupName}` : t.stages.GROUP;
+    return groupName ? `${t.fields.group} ${groupName}` : t.stages.GROUP;
   }
   if (match.stage === 'PLACEMENT' && match.placementRank) {
     return `${t.stages.PLACEMENT} (${match.placementRank}/${match.placementRank + 1})`;

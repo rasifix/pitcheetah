@@ -17,7 +17,7 @@ export function GroupAssignmentBoard({
   onMoveTeam,
   onSwapTeams,
 }: GroupAssignmentBoardProps) {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   const {
     draggingTeamId, dragOverZone, cardHover, setCardHover, effectiveGroups, unassignedTeams,
     handleDragStart, handleDragEnd, handleDragOverZone, handleDragLeaveZone,
@@ -82,19 +82,19 @@ export function GroupAssignmentBoard({
         </div>
 
         {hoverForThis === 'SWAP' ? (
-          <Badge tone="primary">{s2.organizer.swapBadge}</Badge>
+          <Badge tone="primary">{t.organizer.swapBadge}</Badge>
         ) : !locked ? (
           <Select
             size="sm"
-            aria-label={`${s2.organizer.moveToGroupLabel} ${tm.name}`}
+            aria-label={`${t.fields.group} ${tm.name}`}
             value={groupId}
             onClick={(e) => e.stopPropagation()}
             onChange={(e) => onMoveTeam(tm.id, e.target.value)}
           >
-            <option value="">{s2.organizer.unassignedOption}</option>
+            <option value="">{t.organizer.unassignedOption}</option>
             {effectiveGroups.map((g) => (
               <option key={g.id} value={g.id}>
-                {t.common.group} {g.name}
+                {t.fields.group} {g.name}
               </option>
             ))}
           </Select>
@@ -118,17 +118,17 @@ export function GroupAssignmentBoard({
       <Stack gap={1}>
         <Inline justify="between" wrap gap={2}>
           <Text as="h3" size="base" weight="bold">
-            {s2.organizer.groupBoardHeading}
+            {t.organizer.groupBoardHeading}
           </Text>
           {unassignedTeams.length > 0 && (
             <Badge tone="warning">
-              {unassignedTeams.length} {s2.organizer.unassignedOption}
+              {unassignedTeams.length} {t.organizer.unassignedOption}
             </Badge>
           )}
         </Inline>
         {!locked && (
           <Text size="xs" tone="muted">
-            {s2.organizer.groupBoardHint}
+            {t.organizer.groupBoardHint}
           </Text>
         )}
       </Stack>
@@ -146,7 +146,7 @@ export function GroupAssignmentBoard({
         >
           <div className={styles.dropZoneHeader}>
             <Text as="h4" size="sm" weight="bold">
-              {s2.organizer.unassignedTeamsHeading}
+              {t.organizer.unassignedTeamsHeading}
             </Text>
             <Badge tone="warning">{unassignedTeams.length}</Badge>
           </div>
@@ -204,13 +204,13 @@ export function GroupAssignmentBoard({
             >
               <div className={styles.dropZoneHeader}>
                 <Text as="h4" size="base" weight="bold">
-                  {t.common.group} {grp.name}
+                  {t.fields.group} {grp.name}
                 </Text>
                 <Badge tone="neutral">{groupTeams.length}</Badge>
               </div>
               <div className={styles.dropZoneBody}>
                 {hasSameClubClash && (
-                  <Alert tone="warning">{s2.organizer.sameClubWarning}</Alert>
+                  <Alert tone="warning">{t.organizer.sameClubWarning}</Alert>
                 )}
 
                 {groupTeams.length === 0 ? (
@@ -219,7 +219,7 @@ export function GroupAssignmentBoard({
                       isOver ? styles.emptyDropHintActive : ''
                     }`}
                   >
-                    {s2.organizer.dropTeamHere}
+                    {t.organizer.dropTeamHere}
                   </div>
                 ) : (
                   groupTeams.map((tm, idx) => {
@@ -247,7 +247,7 @@ export function GroupAssignmentBoard({
           onDragLeave={(e) => handleDragLeaveZone(e, '__UNASSIGNED__')}
           onDrop={(e) => handleDropOnZone(e, '')}
         >
-          {s2.organizer.unassignDropHint}
+          {t.organizer.unassignDropHint}
         </div>
       )}
     </Stack>

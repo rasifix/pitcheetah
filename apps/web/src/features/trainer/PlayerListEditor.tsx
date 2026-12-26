@@ -35,7 +35,7 @@ export function PlayerListEditor({
   setErrorMessage: (message: string | null) => void;
   savedTrainerTeams: TrainerTeam[];
 }) {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   const { event, tournament, registration } = activeEntry;
   const replacePlayers = useReplaceRegistrationPlayers(registration.id);
   const [players, setPlayers] = useState<PrivatePlayer[]>(registration.players);
@@ -46,7 +46,6 @@ export function PlayerListEditor({
     tournament.sfvCategory,
     tournament.date,
   );
-  const w = s2.organizer.wizard;
   const hasInvalidBirthYear = players.some(
     (p) =>
       p.dateOfBirth.trim() !== '' &&
@@ -73,7 +72,7 @@ export function PlayerListEditor({
       setErrorMessage(
         err instanceof HttpApiError
           ? err.message
-          : s2.trainerPortal.playersSaveFailed,
+          : t.trainerPortal.playersSaveFailed,
       );
     }
   };
@@ -83,11 +82,11 @@ export function PlayerListEditor({
       <CardHeader>
         <Inline gap={2} wrap>
           <Text as="h3" size="base" weight="bold">
-            {s2.trainerPortal.playerListHeading}
+            {t.trainerPortal.playerListHeading}
           </Text>
           <Badge tone={players.length === 0 ? 'warning' : 'neutral'}>
             {players.length} / {tournament.maxSquadSize}{' '}
-            {s2.trainerPortal.squadCount}
+            {t.trainerPortal.squadCount}
           </Badge>
         </Inline>
         {!tournamentStarted && (
@@ -96,7 +95,7 @@ export function PlayerListEditor({
             size="sm"
             onClick={() => setShowQuickNewPlayer(true)}
           >
-            {s2.trainerPortal.addPlayer}
+            {t.actions.addPlayer}
           </Button>
         )}
       </CardHeader>
@@ -104,25 +103,25 @@ export function PlayerListEditor({
         <Stack gap={4}>
           {players.length === 0 && !tournamentStarted && (
             <Alert tone="warning">
-              {s2.trainerPortal.playerListMissingWarning}
+              {t.trainerPortal.playerListMissingWarning}
             </Alert>
           )}
           <Alert tone="info">
             <strong>
-              {w.allowedBirthYearsLabel} ({t.categories[tournament.sfvCategory]}{' '}
+              {t.organizer.wizard.allowedBirthYearsLabel} ({t.categories[tournament.sfvCategory]}{' '}
               · {allowedBirthYears.seasonLabel}):
             </strong>{' '}
             {allowedBirthYears.allowedSummary} ·{' '}
-            {s2.trainerPortal.privacyBanner} ({purgeDate})
+            {t.trainerPortal.privacyBanner} ({purgeDate})
           </Alert>
           {hasInvalidBirthYear && (
-            <Alert tone="warning">{w.birthYearWarningBanner}</Alert>
+            <Alert tone="warning">{t.organizer.wizard.birthYearWarningBanner}</Alert>
           )}
           {players.length > tournament.maxSquadSize && (
-            <Alert tone="warning">{s2.trainerPortal.squadOverLimit}</Alert>
+            <Alert tone="warning">{t.trainerPortal.squadOverLimit}</Alert>
           )}
           {tournamentStarted && (
-            <Alert tone="warning">{s2.trainerPortal.lockedAfterKickoff}</Alert>
+            <Alert tone="warning">{t.trainerPortal.lockedAfterKickoff}</Alert>
           )}
           {!tournamentStarted && (
             <SquadPicker
@@ -146,13 +145,13 @@ export function PlayerListEditor({
           )}
           {hasIncompleteRow && !tournamentStarted && (
             <Alert tone="warning">
-              {s2.trainerPortal.incompletePlayersWarning}
+              {t.trainerPortal.incompletePlayersWarning}
             </Alert>
           )}
           {!tournamentStarted && (
             <Inline justify="between" align="center">
               {savedFlag ? (
-                <Badge tone="success">{s2.trainerPortal.savedFeedback}</Badge>
+                <Badge tone="success">{t.trainerPortal.savedFeedback}</Badge>
               ) : (
                 <span />
               )}
@@ -162,7 +161,7 @@ export function PlayerListEditor({
                 disabled={hasIncompleteRow || replacePlayers.isPending}
                 onClick={handleSavePlayers}
               >
-                {s2.trainerPortal.savePlayers}
+                {t.actions.savePlayerList}
               </Button>
             </Inline>
           )}

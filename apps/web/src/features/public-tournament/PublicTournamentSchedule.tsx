@@ -121,7 +121,7 @@ export function PublicTournamentSchedule({
                       {nextMatch.kickoffTime}
                     </Text>
                     <Badge tone="field">
-                      {t.common.field} {nextMatch.fieldNumber}
+                      {t.fields.field} {nextMatch.fieldNumber}
                     </Badge>
                   </Inline>
                 </Inline>
@@ -130,16 +130,16 @@ export function PublicTournamentSchedule({
           )}
 
           {groupsWithTeams.length > 0 && (
-            <section aria-label={t.publicTournament.groupsHeading}>
+            <section aria-label={t.fields.groups}>
               <Text as="h2" size="lg" weight="bold">
-                {t.publicTournament.groupsHeading}
+                {t.fields.groups}
               </Text>
               <div className={styles.groupGrid}>
                 {groupsWithTeams.map((group) => (
                   <Card key={group.id}>
                     <CardHeader>
                       <Text as="h3" size="base" weight="bold">
-                        {t.common.group} {group.name}
+                        {t.fields.group} {group.name}
                       </Text>
                     </CardHeader>
                     <CardBody compact>

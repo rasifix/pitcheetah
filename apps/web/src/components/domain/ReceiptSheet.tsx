@@ -5,8 +5,7 @@ import { Badge, Text } from '../ui';
 import styles from './ReceiptSheet.module.css';
 
 export function ReceiptSheet({ data }: { data: ReceiptData }) {
-  const { t, ta } = useI18n();
-  const r = ta.receipt;
+  const { t } = useI18n();
 
   return (
     <article className={styles.sheet} data-testid="trainer-receipt-sheet">
@@ -19,85 +18,85 @@ export function ReceiptSheet({ data }: { data: ReceiptData }) {
               className={styles.brandLogo}
             />
           </div>
-          <h2 className={styles.docTitle}>{r.documentTitle}</h2>
+          <h2 className={styles.docTitle}>{t.receipt.documentTitle}</h2>
         </div>
         <div className={styles.receiptMeta}>
-          <div>{r.receiptNumber}</div>
+          <div>{t.receipt.receiptNumber}</div>
           <div className={styles.receiptNumber}>{data.receiptNumber}</div>
           <div>
-            {r.issuedDate}: {data.issuedDate}
+            {t.receipt.issuedDate}: {data.issuedDate}
           </div>
         </div>
       </header>
 
       <div className={styles.body}>
         <Text size="sm" tone="muted">
-          {r.documentSubtitle}
+          {t.receipt.documentSubtitle}
         </Text>
 
         <dl className={styles.details}>
           <div className={styles.detailRow}>
-            <dt className={styles.detailLabel}>{r.organizerLabel}</dt>
+            <dt className={styles.detailLabel}>{t.receipt.organizerLabel}</dt>
             <dd className={styles.detailValue}>
               {data.organizerClub} ({data.organizerEmail})
             </dd>
           </div>
           <div className={styles.detailRow}>
-            <dt className={styles.detailLabel}>{r.eventLabel}</dt>
+            <dt className={styles.detailLabel}>{t.fields.event}</dt>
             <dd className={styles.detailValue}>{data.eventName}</dd>
           </div>
           <div className={styles.detailRow}>
-            <dt className={styles.detailLabel}>{r.venueLabel}</dt>
+            <dt className={styles.detailLabel}>{t.fields.venue}</dt>
             <dd className={styles.detailValue}>{data.venue}</dd>
           </div>
           <div className={styles.detailRow}>
-            <dt className={styles.detailLabel}>{r.tournamentLabel}</dt>
+            <dt className={styles.detailLabel}>{t.fields.tournament}</dt>
             <dd className={styles.detailValue}>{data.tournamentName}</dd>
           </div>
           <div className={styles.detailRow}>
-            <dt className={styles.detailLabel}>{r.categoryLabel}</dt>
+            <dt className={styles.detailLabel}>{t.fields.sfvCategory}</dt>
             <dd className={styles.detailValue}>
               {t.categories[data.sfvCategory]}
             </dd>
           </div>
           <div className={styles.detailRow}>
-            <dt className={styles.detailLabel}>{r.dateLabel}</dt>
+            <dt className={styles.detailLabel}>{t.receipt.dateLabel}</dt>
             <dd className={styles.detailValue}>{data.tournamentDate}</dd>
           </div>
           <div className={styles.detailRow}>
-            <dt className={styles.detailLabel}>{r.teamLabel}</dt>
+            <dt className={styles.detailLabel}>{t.fields.team}</dt>
             <dd className={styles.detailValue}>{data.teamName}</dd>
           </div>
           <div className={styles.detailRow}>
-            <dt className={styles.detailLabel}>{r.clubLabel}</dt>
+            <dt className={styles.detailLabel}>{t.fields.club}</dt>
             <dd className={styles.detailValue}>{data.clubName}</dd>
           </div>
           <div className={styles.detailRow}>
-            <dt className={styles.detailLabel}>{r.coachLabel}</dt>
+            <dt className={styles.detailLabel}>{t.roles.teamResponsibleShort}</dt>
             <dd className={styles.detailValue}>
               {data.trainerName} ({data.trainerEmail})
             </dd>
           </div>
           <div className={styles.detailRow}>
-            <dt className={styles.detailLabel}>{r.paymentStatusLabel}</dt>
+            <dt className={styles.detailLabel}>{t.receipt.paymentStatusLabel}</dt>
             <dd className={styles.detailValue}>
-              <Badge tone="success">{r.paymentStatusValue}</Badge>
+              <Badge tone="success">{t.registrationStatuses.PAID}</Badge>
             </dd>
           </div>
         </dl>
 
         <div className={styles.totalBox}>
-          <span className={styles.totalLabel}>{r.amountPaidLabel}</span>
+          <span className={styles.totalLabel}>{t.receipt.amountPaidLabel}</span>
           <span className={styles.totalAmount}>
             {formatChfAmount(data.amountChf)}
           </span>
         </div>
 
         <Text size="sm" tone="muted">
-          {r.confirmationText}
+          {t.receipt.confirmationText}
         </Text>
 
-        <div className={styles.footerNote}>{r.footerNote}</div>
+        <div className={styles.footerNote}>{t.receipt.footerNote}</div>
       </div>
     </article>
   );

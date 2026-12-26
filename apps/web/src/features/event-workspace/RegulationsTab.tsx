@@ -33,7 +33,7 @@ export function RegulationsTab({
   event: OrganizerEventDetailDto;
   active: boolean;
 }) {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   const updateEvent = useUpdateEvent(event.id);
   const [regsDraft, setRegsDraft] = useState<EventRegulations | null>(null);
   const [regsSaved, setRegsSaved] = useState(false);
@@ -47,7 +47,7 @@ export function RegulationsTab({
     <Card>
       <CardHeader>
         <Text as="h2" size="base" weight="bold">
-          {s2.organizer.wsTabRegulations}
+          {t.organizer.wsTabRegulations}
         </Text>
         {event.published && (
           <Link to={`/events/${event.id}/regulations`}>
@@ -128,7 +128,7 @@ export function RegulationsTab({
             }}
           />
 
-          <Text>{s2.trainerPortal.cancelPolicy}</Text>
+          <Text>{t.trainerPortal.cancelPolicy}</Text>
           <Textarea
             label={t.regulations.eventRuleLabels.cancellation}
             maxLength={FIELD_MAX_LENGTH.regulationText}
@@ -187,7 +187,7 @@ export function RegulationsTab({
               );
             }}
           >
-            {s2.organizer.saveEventRegs}
+            {t.organizer.saveEventRegs}
           </Button>
         </Inline>
       </CardFooter>

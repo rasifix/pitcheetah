@@ -20,8 +20,7 @@ import {
 import styles from './PlatformAdminTabs.module.css';
 
 export function PlatformAdminUsersTab({ enabled }: { enabled: boolean }) {
-  const { t, s2 } = useI18n();
-  const a = s2.platformAdmin;
+  const { t } = useI18n();
   const [search, setSearch] = useState('');
   const [tokenStack, setTokenStack] = useState<string[]>(['']);
   const [appointTarget, setAppointTarget] =
@@ -42,7 +41,7 @@ export function PlatformAdminUsersTab({ enabled }: { enabled: boolean }) {
     <Stack gap={4}>
       <Inline justify="between" align="end" wrap gap={3}>
         <Input
-          label={a.searchUsers}
+          label={t.platformAdmin.searchUsers}
           maxLength={FIELD_MAX_LENGTH.clubName}
           value={search}
           onChange={(event) => {
@@ -57,7 +56,7 @@ export function PlatformAdminUsersTab({ enabled }: { enabled: boolean }) {
             disabled={tokenStack.length <= 1 || users.isFetching}
             onClick={() => setTokenStack((prev) => prev.slice(0, -1))}
           >
-            {a.prevPage}
+            {t.platformAdmin.prevPage}
           </Button>
           <Button
             variant="secondary"
@@ -69,7 +68,7 @@ export function PlatformAdminUsersTab({ enabled }: { enabled: boolean }) {
               }
             }}
           >
-            {a.nextPage}
+            {t.platformAdmin.nextPage}
           </Button>
         </Inline>
       </Inline>
@@ -81,7 +80,7 @@ export function PlatformAdminUsersTab({ enabled }: { enabled: boolean }) {
           <CardBody>
             <Stack gap={3}>
               {(users.data?.items.length ?? 0) === 0 ? (
-                <Text tone="muted">{a.emptyUsers}</Text>
+                <Text tone="muted">{t.platformAdmin.emptyUsers}</Text>
               ) : (
                 users.data?.items.map((user) => (
                   <section className={styles.user} key={user.id}>
@@ -90,12 +89,12 @@ export function PlatformAdminUsersTab({ enabled }: { enabled: boolean }) {
                         <Text weight="semibold">{user.name}</Text>
                         <Text size="sm" tone="muted">
                           {user.email} ·{' '}
-                          {user.emailVerified ? a.verified : a.unverified}
+                          {user.emailVerified ? t.registrationStatuses.CONFIRMED : t.platformAdmin.unverified}
                         </Text>
                       </div>
                       <div className={styles.actions}>
                         {user.platformAdmin ? (
-                          <span>{a.platformAdminRole}</span>
+                          <span>{t.roles.platformAdmin}</span>
                         ) : (
                           user.emailVerified && (
                             <Button
@@ -111,17 +110,17 @@ export function PlatformAdminUsersTab({ enabled }: { enabled: boolean }) {
                                 setAppointTarget(user);
                               }}
                             >
-                              {a.assignAdmin}
+                              {t.platformAdmin.assignAdmin}
                             </Button>
                           )
                         )}
                       </div>
                     </div>
                     <Text size="sm">
-                      {a.pilotAccess}: {user.canCreateEvents ? a.yes : a.no}
+                      {t.platformAdmin.pilotAccess}: {user.canCreateEvents ? t.common.yes : t.common.no}
                     </Text>
                     <Text size="sm" weight="semibold">
-                      {a.eventRoles}
+                      {t.platformAdmin.eventRoles}
                     </Text>
                     {user.eventRoles.length ? (
                       user.eventRoles.map((role) => (
@@ -130,12 +129,12 @@ export function PlatformAdminUsersTab({ enabled }: { enabled: boolean }) {
                           {role.roles
                             .map((item) =>
                               item === 'ORGANIZER'
-                                ? a.organizerRole
-                                : a.trainerRole,
+                                ? t.roles.organizer
+                                : t.roles.trainer,
                             )
                             .join(' · ')}
                           {role.trainerRelationship
-                            ? ` (${role.trainerRelationship === 'SUBMITTER' ? a.trainerAsSubmitter : role.trainerRelationship === 'ASSIGNED_COACH' ? a.trainerAsCoach : a.trainerAsBoth})`
+                            ? ` (${role.trainerRelationship === 'SUBMITTER' ? t.platformAdmin.trainerAsSubmitter : role.trainerRelationship === 'ASSIGNED_COACH' ? t.platformAdmin.trainerAsCoach : t.platformAdmin.trainerAsBoth})`
                             : ''}
                         </Text>
                       ))
@@ -155,9 +154,9 @@ export function PlatformAdminUsersTab({ enabled }: { enabled: boolean }) {
       <ConfirmDialog
         open={Boolean(appointTarget)}
         busy={appoint.isPending}
-        title={a.appointConfirmTitle}
-        confirmLabel={a.appointConfirmBtn}
-        cancelLabel={t.common.cancel}
+        title={t.platformAdmin.appointConfirmTitle}
+        confirmLabel={t.platformAdmin.assignAdmin}
+        cancelLabel={t.actions.cancel}
         error={appointError}
         onClose={() => setAppointTarget(null)}
         onConfirm={() => {
@@ -170,7 +169,7 @@ export function PlatformAdminUsersTab({ enabled }: { enabled: boolean }) {
         }}
       >
         <Text size="sm">
-          {a.appointConfirmBody
+          {t.platformAdmin.appointConfirmBody
             .replace('{name}', appointTarget?.name ?? '')
             .replace('{email}', appointTarget?.email ?? '')}
         </Text>

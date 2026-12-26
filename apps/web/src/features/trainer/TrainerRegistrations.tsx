@@ -21,7 +21,7 @@ export function TrainerRegistrations({
 }: {
   registrations: TrainerRegistrationEntryDto[];
 }) {
-  const { t, ta, s2, locale } = useI18n();
+  const { locale, t } = useI18n();
   const [filter, setFilter] = useState<'active' | 'cancelled'>('active');
 
   const activeRegistrations = useMemo(
@@ -120,7 +120,7 @@ export function TrainerRegistrations({
                     <Badge tone="live">{t.common.live}</Badge>
                   )}
                   <Badge tone={regTone(registration.status)}>
-                    {s2.regStatus[registration.status]}
+                    {t.registrationStatuses[registration.status]}
                   </Badge>
                 </Inline>
                 <Text size="xs" tone="muted" tabular>
@@ -129,7 +129,7 @@ export function TrainerRegistrations({
                   {tournament.playerListRequired &&
                   kind !== 'past' &&
                   kind !== 'cancelled'
-                    ? ` · ${registration.players.length}/${tournament.maxSquadSize} ${s2.trainerPortal.squadCount}`
+                    ? ` · ${registration.players.length}/${tournament.maxSquadSize} ${t.trainerPortal.squadCount}`
                     : ''}
                 </Text>
               </Stack>
@@ -147,15 +147,15 @@ export function TrainerRegistrations({
                 <Link to={`/tournaments/${tournament.id}`}>
                   <Button variant="secondary" size="sm">
                     {tournament.showScoresPublicly
-                      ? t.directory.viewStandings
-                      : t.directory.viewSchedule}
+                      ? t.fields.standings
+                      : t.fields.schedule}
                   </Button>
                 </Link>
               )}
               {receiptReady && (
                 <Link to={`/trainer/registrations/${registration.id}/receipt`}>
                   <Button variant="secondary" size="sm">
-                    {ta.receipt.openReceiptBtn}
+                    {t.receipt.openReceiptBtn}
                   </Button>
                 </Link>
               )}
@@ -164,7 +164,7 @@ export function TrainerRegistrations({
                   variant={kind === 'upcoming' ? 'primary' : 'ghost'}
                   size="sm"
                 >
-                  {s2.trainerPortal.magicAccess.manageTeamBtn}
+                  {t.actions.manageTeam}
                 </Button>
               </Link>
             </Inline>
@@ -183,12 +183,12 @@ export function TrainerRegistrations({
           items={[
             {
               id: 'active',
-              label: ta.tabActiveRegistrations,
+              label: t.common.active,
               count: activeRegistrations.length,
             },
             {
               id: 'cancelled',
-              label: ta.tabCancelledRegistrations,
+              label: t.registrationStatuses.CANCELLED,
               count: cancelledRegistrations.length,
             },
           ]}
@@ -197,7 +197,7 @@ export function TrainerRegistrations({
 
       {filter === 'cancelled' ? (
         cancelledRegistrations.length === 0 ? (
-          <EmptyState title={ta.noCancelledRegistrations} />
+          <EmptyState title={t.trainerWorkspace.noCancelledRegistrations} />
         ) : (
           <Stack gap={3} data-testid="trainer-regs-cancelled-section">
             {cancelledRegistrations.map((entry) =>
@@ -207,11 +207,11 @@ export function TrainerRegistrations({
         )
       ) : activeRegistrations.length === 0 ? (
         <EmptyState
-          title={ta.noRegistrationsTitle}
-          description={ta.noRegistrationsDesc}
+          title={t.trainerWorkspace.noRegistrationsTitle}
+          description={t.trainerWorkspace.noRegistrationsDesc}
           action={
             <Link to="/">
-              <Button variant="primary">{ta.browseMatchingBtn}</Button>
+              <Button variant="primary">{t.trainerWorkspace.browseMatchingBtn}</Button>
             </Link>
           }
         />

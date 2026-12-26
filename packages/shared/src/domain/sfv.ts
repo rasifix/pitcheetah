@@ -1,4 +1,3 @@
-import { getPrototypeNow, PROTOTYPE_NOW_DATE } from './clock.js';
 import {
   calculateTournamentDurationMinutes,
   isTournamentScheduled,
@@ -141,7 +140,7 @@ export function getSfvSeason(tournamentDate?: string): SfvSeasonInfo {
   const effectiveDate =
     tournamentDate && tournamentDate.length >= 7
       ? tournamentDate
-      : PROTOTYPE_NOW_DATE;
+      : new Date().toISOString().slice(0, 10);
   const year = Number.parseInt(effectiveDate.slice(0, 4), 10) || 2027;
   const month = Number.parseInt(effectiveDate.slice(5, 7), 10) || 1;
   const startYear = month >= 7 ? year : year - 1;
@@ -545,7 +544,7 @@ export function requiresCancellationPolicyConfirmation(
 export function deriveTournamentRegistrationStatus(
   event: TournamentEvent,
   tournament: Tournament,
-  now: Date = getPrototypeNow(),
+  now: Date = new Date(),
 ): Tournament['registrationStatus'] {
   if (event.cancelled || tournament.cancelled) return 'CANCELLED';
   const hasDoneMatch = tournament.matches.some(

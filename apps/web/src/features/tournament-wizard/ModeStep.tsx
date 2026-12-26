@@ -21,18 +21,17 @@ export function ModeStep({
   model: Pick<WizardModel, 'draft' | 'updateDraft' | 'validModes' | 'preview'>;
   footerNav: ReactNode;
 }) {
-  const { t, s2 } = useI18n();
-  const w = s2.organizer.wizard;
+  const { t } = useI18n();
   const { draft, updateDraft, validModes, preview } = model;
   return (
     <Card>
       <CardHeader>
         <Stack gap={1}>
           <Text as="h2" size="xl" weight="bold">
-            {w.qModeTitle}
+            {t.organizer.wizard.qModeTitle}
           </Text>
           <Text size="sm" tone="muted">
-            {w.qModeSubtitle}
+            {t.organizer.wizard.qModeSubtitle}
           </Text>
         </Stack>
       </CardHeader>
@@ -42,8 +41,8 @@ export function ModeStep({
             {validModes.map((m: PlayingMode) => (
               <ChoiceCard
                 key={m}
-                title={s2.organizer.modes[m]}
-                description={w.modeDescriptions[m]}
+                title={t.playingModes[m]}
+                description={t.organizer.wizard.modeDescriptions[m]}
                 selected={draft.playingMode === m}
                 onClick={() => updateDraft('playingMode', m)}
               />
@@ -53,7 +52,7 @@ export function ModeStep({
           {draft.groupCount === 2 &&
             draft.playingMode === 'GROUP_AND_KNOCKOUT' && (
               <Checkbox
-                label={s2.organizer.includeLowerPlacement}
+                label={t.organizer.includeLowerPlacement}
                 checked={draft.includeLowerPlacementGames}
                 onChange={(e) =>
                   updateDraft('includeLowerPlacementGames', e.target.checked)
@@ -62,10 +61,10 @@ export function ModeStep({
             )}
 
           <Alert tone="info">
-            <strong>{w.matchesSummaryHint}:</strong> {preview.matches.length}{' '}
-            {w.matchesCountUnit} · {draft.fieldCount}{' '}
-            {draft.fieldCount === 1 ? t.common.field : w.fieldsCountUnit} ·{' '}
-            {w.totalDurationLabel}:{' '}
+            <strong>{t.organizer.wizard.matchesSummaryHint}:</strong> {preview.matches.length}{' '}
+            {t.fields.matches} · {draft.fieldCount}{' '}
+            {draft.fieldCount === 1 ? t.fields.field : t.fields.fields} ·{' '}
+            {t.organizer.wizard.totalDurationLabel}:{' '}
             <strong>
               {formatDurationHoursMinutes(preview.totalDurationMinutes)}
             </strong>

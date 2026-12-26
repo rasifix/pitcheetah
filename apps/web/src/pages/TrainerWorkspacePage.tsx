@@ -27,7 +27,7 @@ import { SavedTeams } from '../features/trainer/SavedTeams';
 import { TrainerRegistrations } from '../features/trainer/TrainerRegistrations';
 
 export function TrainerWorkspacePage() {
-  const { ta, s2 } = useI18n();
+  const { t } = useI18n();
   const { tab: routeTab } = useParams<{ tab?: string }>();
   const [searchParams] = useSearchParams();
   const location = useLocation();
@@ -52,7 +52,7 @@ export function TrainerWorkspacePage() {
   if (userLoading) {
     return (
       <Container size="md">
-        <Text tone="muted">{s2.trainerPortal.loadingWorkspace}</Text>
+        <Text tone="muted">{t.trainerPortal.loadingWorkspace}</Text>
       </Container>
     );
   }
@@ -69,7 +69,7 @@ export function TrainerWorkspacePage() {
     <Container size="lg">
       <Stack gap={5}>
         <PageHeader
-          eyebrow={ta.eyebrow}
+          eyebrow={t.trainerWorkspace.eyebrow}
           title={user.name}
           subtitle={[user.defaultClubName, user.email, user.phone]
             .filter(Boolean)
@@ -77,15 +77,15 @@ export function TrainerWorkspacePage() {
           actions={
             <Link to="/">
               <Button variant="primary" size="sm">
-                {ta.browseMatchingBtn}
+                {t.trainerWorkspace.browseMatchingBtn}
               </Button>
             </Link>
           }
         />
 
         {!verified ? (
-          <Alert tone="warning" title={s2.trainerPortal.verificationRequired}>
-            {s2.trainerPortal.verifyAccount.replace('{email}', user.email)}
+          <Alert tone="warning" title={t.trainerPortal.verificationRequired}>
+            {t.trainerPortal.verifyAccount.replace('{email}', user.email)}
           </Alert>
         ) : (
           <>
@@ -97,11 +97,11 @@ export function TrainerWorkspacePage() {
               items={[
                 {
                   id: 'teams',
-                  label: `${ta.tabTeams} (${trainerTeams.length})`,
+                  label: `${t.trainerWorkspace.tabTeams} (${trainerTeams.length})`,
                 },
                 {
                   id: 'registrations',
-                  label: `${ta.tabRegistrations} (${registrations.filter((entry) => entry.registration.status !== 'CANCELLED').length})`,
+                  label: `${t.trainerWorkspace.tabRegistrations} (${registrations.filter((entry) => entry.registration.status !== 'CANCELLED').length})`,
                 },
               ]}
             />

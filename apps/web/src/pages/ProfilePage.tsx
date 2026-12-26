@@ -14,14 +14,13 @@ import {
 import styles from './ProfilePage.module.css';
 
 export function ProfilePage() {
-  const { s2, t } = useI18n();
-  const profile = s2.profile;
+  const { t } = useI18n();
   const currentUser = useCurrentUser();
 
   if (currentUser.isLoading) {
     return (
       <Container size="md">
-        <Text tone="muted">{s2.loadingDirectory}</Text>
+        <Text tone="muted">{t.directory.loading}</Text>
       </Container>
     );
   }
@@ -31,9 +30,9 @@ export function ProfilePage() {
         <Card>
           <CardBody>
             <Stack gap={3}>
-              <Text>{profile.signInRequired}</Text>
+              <Text>{t.profile.signInRequired}</Text>
               <Link to={`/login?redirect=${encodeURIComponent('/profile')}`}>
-                <Button variant="primary">{s2.organizer.signInBtn}</Button>
+                <Button variant="primary">{t.actions.signIn}</Button>
               </Link>
             </Stack>
           </CardBody>
@@ -48,8 +47,8 @@ export function ProfilePage() {
       <Stack gap={5}>
         <PageHeader
           eyebrow={t.appName}
-          title={profile.title}
-          subtitle={profile.subtitle}
+          title={t.profile.title}
+          subtitle={t.profile.subtitle}
         />
         <ProfileForm
           key={`${user.id}-${user.firstName}-${user.lastName}-${user.phone ?? ''}-${user.defaultClubName ?? ''}`}
@@ -63,7 +62,7 @@ export function ProfilePage() {
         />
         <div className={styles.deleteAction}>
           <Link to="/account/deletion">
-            <Button variant="danger">{profile.deleteAccount}</Button>
+            <Button variant="danger">{t.actions.deleteAccount}</Button>
           </Link>
         </div>
       </Stack>

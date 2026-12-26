@@ -63,7 +63,7 @@ export function DeskLoginPage() {
                 {error && <Alert tone="danger">{error}</Alert>}
 
                 <Input
-                  label={t.desk.eventCodeLabel}
+                  label={t.fields.eventCode}
                   value={eventCode}
                   onChange={(e) => setEventCode(e.target.value)}
                   placeholder="EVENTCODE"
@@ -87,7 +87,7 @@ export function DeskLoginPage() {
                     variant="primary"
                     loading={deskLogin.isPending} disabled={!eventCode.trim() || password.length === 0}
                   >
-                    {deskLogin.isPending ? 'Wird angemeldet…' : t.desk.signIn}
+                    {deskLogin.isPending ? 'Wird angemeldet…' : t.actions.signIn}
                   </Button>
                 </Inline>
               </Stack>

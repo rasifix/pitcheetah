@@ -40,7 +40,7 @@ export function MatchRow({
       <div className={styles.metaCol}>
         <span className={styles.kickoff}>{match.kickoffTime}</span>
         <Badge tone="field">
-          {t.common.field} {match.fieldNumber}
+          {t.fields.field} {match.fieldNumber}
         </Badge>
       </div>
 

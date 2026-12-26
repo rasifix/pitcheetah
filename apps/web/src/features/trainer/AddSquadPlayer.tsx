@@ -19,7 +19,7 @@ import type { TrainerTeam } from '../../api/types';
 import { PlayerFields, usePlayerFields } from './PlayerFields';
 
 export function AddSquadPlayer({ tm }: { tm: TrainerTeam }) {
-  const { ta } = useI18n();
+  const { t } = useI18n();
   const addPlayer = useAddSquadPlayer();
   const fields = usePlayerFields();
   const { playerFirstName, playerLastName, playerDob, playerJersey } = fields;
@@ -58,7 +58,7 @@ export function AddSquadPlayer({ tm }: { tm: TrainerTeam }) {
         <CardBody compact>
           <Stack gap={3}>
             <Text size="sm" weight="bold">
-              {ta.addSquadPlayerBtn}
+              {t.trainerWorkspace.addSquadPlayerBtn}
             </Text>
             {addPlayer.error && <Alert tone="danger">{addPlayer.error.message}</Alert>}
           <PlayerFields fields={fields} count={tm.players.length} required />
@@ -69,7 +69,7 @@ export function AddSquadPlayer({ tm }: { tm: TrainerTeam }) {
                 size="sm"
                 loading={addPlayer.isPending} disabled={!canSubmit}
               >
-                {ta.savePlayerBtn}
+                {t.trainerWorkspace.savePlayerBtn}
               </Button>
             </Inline>
           </Stack>

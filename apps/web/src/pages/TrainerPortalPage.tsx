@@ -11,7 +11,7 @@ import { RegistrationPortal } from '../features/trainer/RegistrationPortal';
 
 export function TrainerPortalPage() {
   const { registrationId } = useParams<{ registrationId: string }>();
-  const { s2, ta } = useI18n();
+  const { t } = useI18n();
 
   const session = useCurrentUser();
   const { data: user, isLoading: userLoading } = session;
@@ -25,7 +25,7 @@ export function TrainerPortalPage() {
   if (userLoading) {
     return (
       <Container size="md">
-        <Text tone="muted">{s2.trainerPortal.loadingRegistration}</Text>
+        <Text tone="muted">{t.trainerPortal.loadingRegistration}</Text>
       </Container>
     );
   }
@@ -41,7 +41,7 @@ export function TrainerPortalPage() {
   if (regQuery.isLoading) {
     return (
       <Container size="md">
-        <Text tone="muted">{s2.trainerPortal.loadingRegistration}</Text>
+        <Text tone="muted">{t.trainerPortal.loadingRegistration}</Text>
       </Container>
     );
   }
@@ -54,10 +54,10 @@ export function TrainerPortalPage() {
       <Container size="md">
         <PageHeader
           backTo="/trainer/registrations"
-          backLabel={ta.tabRegistrations}
-          title={s2.trainerPortal.title}
+          backLabel={t.trainerWorkspace.tabRegistrations}
+          title={t.trainerPortal.title}
         />
-        <EmptyState title={s2.trainerPortal.missingRegistration} />
+        <EmptyState title={t.trainerPortal.missingRegistration} />
       </Container>
     );
   }

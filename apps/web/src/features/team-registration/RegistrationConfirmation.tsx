@@ -25,23 +25,23 @@ export function RegistrationConfirmation({
   event: PublicEventSnapshotDto;
   trainerEmail: string;
 }) {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   return (
     <Card tone="highlight">
       <CardHeader>
         <Text as="h2" size="lg" weight="bold">
-          {s2.registration.confirmedTitle}
+          {t.registration.confirmedTitle}
         </Text>
         <Badge tone="primary">{submitted.length}</Badge>
       </CardHeader>
       <CardBody>
         <Stack gap={4}>
           <Text size="sm">
-            {s2.registration.confirmedEmailHint} <strong>{trainerEmail}</strong>
+            {t.registration.confirmedEmailHint} <strong>{trainerEmail}</strong>
           </Text>
 
           {submitted.some((r) => !r.trainerEmailVerified) && (
-            <Alert tone="info">{s2.registration.coachVerificationSent} </Alert>
+            <Alert tone="info">{t.registration.coachVerificationSent} </Alert>
           )}
 
           <Stack gap={2}>
@@ -59,7 +59,7 @@ export function RegistrationConfirmation({
                           {tour?.customName} · {reg.clubName}
                         </Text>
                         <Text size="xs" tone="subtle" tabular>
-                          {s2.registration.teamResponsibleHeading}:{' '}
+                          {t.roles.teamResponsible}:{' '}
                           <strong>{reg.trainerName}</strong> ·{' '}
                           {reg.trainerEmail} · {reg.trainerPhone}
                         </Text>
@@ -70,11 +70,11 @@ export function RegistrationConfirmation({
                             reg.status === 'WAITLISTED' ? 'warning' : 'primary'
                           }
                         >
-                          {s2.regStatus[reg.status]}
+                          {t.registrationStatuses[reg.status]}
                         </Badge>
                         <Link to={`/trainer/registrations/${reg.id}`}>
                           <Button variant="secondary" size="sm">
-                            {s2.trainerPortal.magicAccess.manageTeamBtn}
+                            {t.actions.manageTeam}
                           </Button>
                         </Link>
                       </Inline>
@@ -94,7 +94,7 @@ export function RegistrationConfirmation({
               }
             >
               <Button variant="primary">
-                {s2.registration.openManagePortal}
+                {t.registration.openManagePortal}
               </Button>
             </Link>
             <Link to={`/events/${event.id}`}>

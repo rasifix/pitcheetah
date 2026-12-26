@@ -39,16 +39,15 @@ export function PendingDeletionCard({
   onSaveReplacement: (handover: AccountDeletionHandover) => void;
   onCancelRequest: () => void;
 }) {
-  const { s2 } = useI18n();
-  const a = s2.accountDeletion;
+  const { t } = useI18n();
 
   return (
     <>
-      <Alert tone="info">{a.activeUntilAccepted}</Alert>
+      <Alert tone="info">{t.accountDeletion.activeUntilAccepted}</Alert>
       <Card>
         <CardBody>
           <Stack gap={4}>
-            <Text weight="semibold">{a.impactHeading}</Text>
+            <Text weight="semibold">{t.accountDeletion.impactHeading}</Text>
             {pending.handovers.map((handover) => {
               const draftEmail =
                 replacementDrafts[handover.id] ?? handover.successorEmail;
@@ -63,8 +62,8 @@ export function PendingDeletionCard({
                       </Text>
                       <Text size="sm" tone="muted">
                         {handover.role === 'ORGANIZER'
-                          ? a.roleOrganizer
-                          : a.roleTrainer}
+                          ? t.roles.organizer
+                          : t.roles.trainer}
                       </Text>
                     </div>
                     <span
@@ -74,7 +73,7 @@ export function PendingDeletionCard({
                           : styles.pending
                       }
                     >
-                      {handover.status === 'ACCEPTED' ? a.accepted : a.pending}
+                      {handover.status === 'ACCEPTED' ? t.accountDeletion.accepted : t.accountDeletion.pending}
                     </span>
                   </div>
                   {handover.status === 'PENDING' && (
@@ -86,7 +85,7 @@ export function PendingDeletionCard({
                       }}
                     >
                       <Input
-                        label={a.successorEmail}
+                        label={t.accountDeletion.successorEmail}
                         type="email"
                         maxLength={FIELD_MAX_LENGTH.email}
                         required
@@ -104,7 +103,7 @@ export function PendingDeletionCard({
                         disabled={replacePending || !isValidEmail(draftEmail)}
                         type="submit"
                       >
-                        {a.replaceButton}
+                        {t.accountDeletion.replaceButton}
                       </Button>
                     </form>
                   )}
@@ -122,7 +121,7 @@ export function PendingDeletionCard({
               disabled={replacePending}
               onClick={onCancelRequest}
             >
-              {a.cancelRequest}
+              {t.accountDeletion.cancelRequest}
             </Button>
           </Stack>
         </CardBody>

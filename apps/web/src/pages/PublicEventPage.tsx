@@ -32,7 +32,7 @@ import styles from './PublicEventPage.module.css';
 
 export function PublicEventPage() {
   const { eventId } = useParams<{ eventId: string }>();
-  const { locale, t, ta } = useI18n();
+  const { locale, t } = useI18n();
   const eventQuery = useEventSnapshot(eventId);
   const { data: user } = useCurrentUser();
   const registrations = useTrainerRegistrations(
@@ -135,8 +135,8 @@ export function PublicEventPage() {
             const myRegs = myRegsByTournament.get(tour.id) ?? [];
             const myRegsLabel =
               myRegs.length === 1
-                ? ta.registeredOneTeamBadge
-                : ta.registeredMultiTeamsBadge.replace(
+                ? t.registration.registeredOneTeamBadge
+                : t.registration.registeredMultiTeamsBadge.replace(
                     '{count}',
                     String(myRegs.length),
                   );
@@ -181,8 +181,8 @@ export function PublicEventPage() {
                         </Text>
                         <Text size="xs" tone="subtle">
                           {tour.withReferee
-                            ? t.common.withReferee
-                            : t.common.withoutReferee}
+                            ? t.fields.withReferee
+                            : t.fields.withoutReferee}
                           {formatEntryFeeChf(tour.entryFeeChf)
                             ? ` · ${formatEntryFeeChf(tour.entryFeeChf)}`
                             : ''}

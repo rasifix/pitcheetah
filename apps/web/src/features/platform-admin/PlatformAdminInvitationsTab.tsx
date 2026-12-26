@@ -26,8 +26,7 @@ import {
 import styles from './PlatformAdminTabs.module.css';
 
 export function PlatformAdminInvitationsTab({ enabled }: { enabled: boolean }) {
-  const { t, s2 } = useI18n();
-  const a = s2.platformAdmin;
+  const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [expiry, setExpiry] = useState('14');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -76,7 +75,7 @@ export function PlatformAdminInvitationsTab({ enabled }: { enabled: boolean }) {
                 {
                   onSuccess: () => {
                     setEmail('');
-                    setMessage(a.sent);
+                    setMessage(t.platformAdmin.sent);
                   },
                   onError: (err) => setActionError(formatError(err)),
                 },
@@ -84,7 +83,7 @@ export function PlatformAdminInvitationsTab({ enabled }: { enabled: boolean }) {
             }}
           >
             <Input
-              label={a.email}
+              label={t.fields.emailAddress}
               type="email"
               maxLength={FIELD_MAX_LENGTH.email}
               value={email}
@@ -92,7 +91,7 @@ export function PlatformAdminInvitationsTab({ enabled }: { enabled: boolean }) {
               required
             />
             <Input
-              label={a.expiryDays}
+              label={t.platformAdmin.expiryDays}
               type="number"
               min="1"
               max="30"
@@ -106,7 +105,7 @@ export function PlatformAdminInvitationsTab({ enabled }: { enabled: boolean }) {
               loading={create.isPending}
               disabled={!canSendInvite}
             >
-              {a.sendInvitation}
+              {t.platformAdmin.sendInvitation}
             </Button>
           </form>
         </CardBody>
@@ -115,18 +114,18 @@ export function PlatformAdminInvitationsTab({ enabled }: { enabled: boolean }) {
       <Inline justify="between" align="end" wrap gap={3}>
         <Select
           size="sm"
-          label={a.invitations}
+          label={t.platformAdmin.invitations}
           value={statusFilter}
           onChange={(e) => {
             setStatusFilter(e.target.value);
             setTokenStack(['']);
           }}
         >
-          <option value="ALL">{a.allStatuses}</option>
-          <option value="PENDING">{a.pending}</option>
-          <option value="ACCEPTED">{a.accepted}</option>
-          <option value="REVOKED">{a.revoked}</option>
-          <option value="EXPIRED">{a.expired}</option>
+          <option value="ALL">{t.common.allStatuses}</option>
+          <option value="PENDING">{t.platformAdmin.invitationStatuses.PENDING}</option>
+          <option value="ACCEPTED">{t.platformAdmin.invitationStatuses.ACCEPTED}</option>
+          <option value="REVOKED">{t.platformAdmin.invitationStatuses.REVOKED}</option>
+          <option value="EXPIRED">{t.platformAdmin.invitationStatuses.EXPIRED}</option>
         </Select>
         <Inline gap={2}>
           <Button
@@ -135,7 +134,7 @@ export function PlatformAdminInvitationsTab({ enabled }: { enabled: boolean }) {
             disabled={tokenStack.length <= 1 || invites.isFetching}
             onClick={() => setTokenStack((prev) => prev.slice(0, -1))}
           >
-            {a.prevPage}
+            {t.platformAdmin.prevPage}
           </Button>
           <Button
             variant="secondary"
@@ -150,7 +149,7 @@ export function PlatformAdminInvitationsTab({ enabled }: { enabled: boolean }) {
               }
             }}
           >
-            {a.nextPage}
+            {t.platformAdmin.nextPage}
           </Button>
         </Inline>
       </Inline>
@@ -161,32 +160,24 @@ export function PlatformAdminInvitationsTab({ enabled }: { enabled: boolean }) {
         <Card>
           <CardBody>
             <Stack gap={3}>
-              <Text weight="semibold">{a.invitations}</Text>
+              <Text weight="semibold">{t.platformAdmin.invitations}</Text>
               {(invites.data?.items.length ?? 0) === 0 ? (
-                <Text tone="muted">{a.emptyInvitations}</Text>
+                <Text tone="muted">{t.platformAdmin.emptyInvitations}</Text>
               ) : (
                 invites.data?.items.map((item) => (
                   <div className={styles.row} key={item.id}>
                     <div>
                       <Text weight="semibold">{item.email}</Text>
                       <Text size="sm" tone="muted">
-                        {a.invitedBy}: {item.invitedBy} · {a.createdAt}:{' '}
+                        {t.platformAdmin.invitedBy}: {item.invitedBy} · {t.platformAdmin.createdAt}:{' '}
                         {new Date(item.createdAt).toLocaleDateString('de-CH')} ·{' '}
-                        {a.expiresAt}:{' '}
+                        {t.platformAdmin.expiresAt}:{' '}
                         {new Date(item.expiresAt).toLocaleDateString('de-CH')}
                       </Text>
                     </div>
                     <div className={styles.actions}>
                       <span>
-                        {
-                          a[
-                            item.status.toLowerCase() as
-                              | 'pending'
-                              | 'accepted'
-                              | 'revoked'
-                              | 'expired'
-                          ]
-                        }
+                        {t.platformAdmin.invitationStatuses[item.status]}
                       </span>
                       {item.status === 'PENDING' && (
                         <Button
@@ -201,7 +192,7 @@ export function PlatformAdminInvitationsTab({ enabled }: { enabled: boolean }) {
                             setRevokeTarget(item);
                           }}
                         >
-                          {a.revoke}
+                          {t.actions.revoke}
                         </Button>
                       )}
                     </div>
@@ -216,9 +207,9 @@ export function PlatformAdminInvitationsTab({ enabled }: { enabled: boolean }) {
       <ConfirmDialog
         open={Boolean(revokeTarget)}
         busy={revoke.isPending}
-        title={a.revokeConfirmTitle}
-        confirmLabel={a.revokeConfirmBtn}
-        cancelLabel={t.common.cancel}
+        title={t.platformAdmin.revokeConfirmTitle}
+        confirmLabel={t.platformAdmin.revokeConfirmBtn}
+        cancelLabel={t.actions.cancel}
         error={revokeError}
         onClose={() => setRevokeTarget(null)}
         onConfirm={() => {
@@ -231,7 +222,7 @@ export function PlatformAdminInvitationsTab({ enabled }: { enabled: boolean }) {
         }}
       >
         <Text size="sm">
-          {a.revokeConfirmBody.replace('{email}', revokeTarget?.email ?? '')}
+          {t.platformAdmin.revokeConfirmBody.replace('{email}', revokeTarget?.email ?? '')}
         </Text>
       </ConfirmDialog>
     </Stack>

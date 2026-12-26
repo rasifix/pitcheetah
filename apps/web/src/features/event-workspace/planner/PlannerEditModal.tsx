@@ -31,8 +31,7 @@ export function PlannerEditModal({
   getDisplayName: PlannerActions['getDisplayName'];
   closeEditModal: () => void;
 }) {
-  const { s2, t } = useI18n();
-  const p = s2.organizer.planner;
+  const { t } = useI18n();
   const editingId = item.id;
   const [editDraft, setEditDraft] = useState(() => tournamentFields(item));
   const [saving, setSaving] = useState(false);
@@ -92,13 +91,13 @@ export function PlannerEditModal({
     <Modal
       open
       busy={saving}
-      title={p.editModalTitle}
-      closeLabel={t.common.close}
+      title={t.organizer.planner.editModalTitle}
+      closeLabel={t.actions.close}
       onClose={closeEditModal}
       footer={
         <>
           <Button variant="secondary" size="sm" disabled={saving} onClick={closeEditModal}>
-            {t.common.close}
+            {t.actions.close}
           </Button>
           <Button
             variant="primary"
@@ -107,7 +106,7 @@ export function PlannerEditModal({
             disabled={!canSaveEdit}
             onClick={handleSaveEdit}
           >
-            {p.saveEditBtn}
+            {t.actions.applyChanges}
           </Button>
         </>
       }
@@ -123,7 +122,7 @@ export function PlannerEditModal({
                 : 'info'
           }
         >
-          <strong>{p.durationChangeLabel}:</strong>{' '}
+          <strong>{t.organizer.planner.durationChangeLabel}:</strong>{' '}
           {formatDurationHoursMinutes(originalDurationMin)} →{' '}
           <strong>{formatDurationHoursMinutes(editedDurationMin)}</strong>
           {durationDelta !== 0 &&
@@ -131,7 +130,7 @@ export function PlannerEditModal({
           {editedGuidelines && (
             <>
               {' · '}
-              {s2.organizer.timeGuidelines.summaryStats
+              {t.organizer.timeGuidelines.summaryStats
                 .replace('{min}', String(editedGuidelines.minPlayTimeMinutes))
                 .replace(
                   '{presence}',

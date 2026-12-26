@@ -24,7 +24,7 @@ export function useTournamentManagement(
   event: OrganizerEventDetailDto,
   tournament: OrganizerTournamentDto,
 ) {
-  const { s2 } = useI18n();
+  const { t } = useI18n();
   const eventId = event.id;
   const tournamentId = tournament.id;
   const addManualReg = useAddManualRegistration(eventId, tournamentId);
@@ -39,12 +39,12 @@ export function useTournamentManagement(
   const [actionError, setActionError] = useState<string | null>(null);
   const hasStarted = tournament.matches.some((m) => m.status !== 'SCHEDULED');
   const isFull = tournament.confirmedTeamsCount >= tournament.maxTeams;
-  const capacityFullMsg = s2.organizer.capacityFullWarning
+  const capacityFullMsg = t.organizer.capacityFullWarning
     .replace('{confirmed}', String(tournament.confirmedTeamsCount))
     .replace('{max}', String(tournament.maxTeams));
   const handleApiError = (err: unknown) => {
     setActionError(
-      err instanceof HttpApiError ? err.message : s2.organizer.saveChangeError,
+      err instanceof HttpApiError ? err.message : t.common.saveChangeError,
     );
   };
 

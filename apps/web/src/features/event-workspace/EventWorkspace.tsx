@@ -28,7 +28,7 @@ export function EventWorkspace({
   tab: WorkspaceTab;
   handleTabChange: (tab: WorkspaceTab) => void;
 }) {
-  const { s2 } = useI18n();
+  const { t } = useI18n();
   const [actionError, setActionError] = useState<string | null>(null);
   const unscheduledCount = event.tournaments.filter(
     (tour) => !isTournamentScheduled(tour),
@@ -45,17 +45,17 @@ export function EventWorkspace({
           items={[
             {
               id: 'overview',
-              label: s2.organizer.wsTabOverview,
+              label: t.organizer.wsTabOverview,
               count: event.tournaments.length,
             },
             {
               id: 'planner',
-              label: s2.organizer.wsTabPlanner,
+              label: t.fields.planner,
               count: unscheduledCount > 0 ? unscheduledCount : undefined,
             },
             {
               id: 'registrations',
-              label: s2.organizer.wsTabRegistrations,
+              label: t.fields.registrations,
               count:
                 event.tournaments.reduce(
                   (sum, tournament) =>
@@ -65,10 +65,10 @@ export function EventWorkspace({
             },
             {
               id: 'activity',
-              label: s2.organizer.wsTabActivity,
+              label: t.fields.activityLog,
             },
-            { id: 'regulations', label: s2.organizer.wsTabRegulations },
-            { id: 'settings', label: s2.organizer.wsTabSettings },
+            { id: 'regulations', label: t.organizer.wsTabRegulations },
+            { id: 'settings', label: t.organizer.wsTabSettings },
           ]}
         />
 

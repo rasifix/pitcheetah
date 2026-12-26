@@ -20,8 +20,7 @@ export function SchedulePreview({
     'preview' | 'schedulePreviewOpen' | 'setSchedulePreviewOpen'
   >;
 }) {
-  const { t, s2 } = useI18n();
-  const w = s2.organizer.wizard;
+  const { t } = useI18n();
   const { preview, schedulePreviewOpen, setSchedulePreviewOpen } = model;
   return (
     <Accordion>
@@ -33,13 +32,13 @@ export function SchedulePreview({
           <Inline justify="between" align="center" wrap gap={2}>
             <Inline gap={2} wrap align="center">
               <Text as="span" size="base" weight="bold">
-                {t.publicTournament.tabMatches}
+                {t.fields.schedule}
               </Text>
-              <Badge tone="warning">{s2.organizer.schedulePreviewBadge}</Badge>
+              <Badge tone="warning">{t.organizer.schedulePreviewBadge}</Badge>
             </Inline>
             <Badge tone="neutral">
-              {preview.matches.length} {w.matchesCountUnit} ·{' '}
-              {w.totalDurationLabel}:{' '}
+              {preview.matches.length} {t.fields.matches} ·{' '}
+              {t.organizer.wizard.totalDurationLabel}:{' '}
               {formatDurationHoursMinutes(preview.totalDurationMinutes)}
             </Badge>
           </Inline>
@@ -49,7 +48,7 @@ export function SchedulePreview({
           {preview.guidelines.hasWarning && (
             <Alert tone="warning">
               {preview.guidelines.isPlayTimeTooShort &&
-                s2.organizer.timeGuidelines.minPlayTimeShortBadge.replace(
+                t.organizer.timeGuidelines.minPlayTimeShortBadge.replace(
                   '{min}',
                   String(preview.guidelines.minPlayTimeMinutes),
                 )}
@@ -57,7 +56,7 @@ export function SchedulePreview({
                 preview.guidelines.isPresenceTimeTooLong &&
                 ' · '}
               {preview.guidelines.isPresenceTimeTooLong &&
-                s2.organizer.timeGuidelines.maxPresenceLongBadge.replace(
+                t.organizer.timeGuidelines.maxPresenceLongBadge.replace(
                   '{presence}',
                   formatDurationHoursMinutes(
                     preview.guidelines.maxPresenceMinutes,
@@ -65,7 +64,7 @@ export function SchedulePreview({
                 )}
             </Alert>
           )}
-          <Alert tone="info">{s2.organizer.schedulePreviewNote}</Alert>
+          <Alert tone="info">{t.organizer.schedulePreviewNote}</Alert>
           <div>
             {preview.matches.map((m) => (
               <MatchRow

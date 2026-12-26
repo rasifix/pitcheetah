@@ -20,7 +20,7 @@ export function RegistrationDetails({
 }: {
   activeEntry: TrainerRegistrationEntryDto;
 }) {
-  const { t, ta, s2 } = useI18n();
+  const { t } = useI18n();
   const { tournament, registration } = activeEntry;
   const receiptAvailable =
     tournament.registrationStatus === 'FINISHED' &&
@@ -58,9 +58,9 @@ export function RegistrationDetails({
                   ? t.common.viewLive
                   : tournament.registrationStatus === 'FINISHED'
                     ? tournament.showScoresPublicly
-                      ? t.directory.viewStandings
-                      : t.directory.viewSchedule
-                    : t.directory.viewSchedule}
+                      ? t.fields.standings
+                      : t.fields.schedule
+                    : t.fields.schedule}
               </Button>
             </Link>
           )}
@@ -71,10 +71,10 @@ export function RegistrationDetails({
           <Inline gap={4} align="center" wrap>
             <Stack gap={1}>
               <Text size="xs" tone="subtle" weight="bold">
-                {s2.trainerPortal.statusLabel}
+                {t.trainerPortal.statusLabel}
               </Text>
               <Badge tone={regTone(registration.status)}>
-                {s2.regStatus[registration.status]}
+                {t.registrationStatuses[registration.status]}
               </Badge>
             </Stack>
           </Inline>
@@ -85,18 +85,18 @@ export function RegistrationDetails({
                 <Inline justify="between" align="center" wrap gap={3}>
                   <Stack gap={1}>
                     <Text size="sm" weight="bold">
-                      {ta.receipt.documentTitle} ·{' '}
+                      {t.receipt.documentTitle} ·{' '}
                       {formatChfAmount(tournament.entryFeeChf ?? 0)}
                     </Text>
                     <Text size="xs" tone="muted">
-                      {ta.receipt.documentSubtitle}
+                      {t.receipt.documentSubtitle}
                     </Text>
                   </Stack>
                   <Link
                     to={`/trainer/registrations/${registration.id}/receipt`}
                   >
                     <Button variant="primary" size="sm">
-                      {ta.receipt.openReceiptBtn}
+                      {t.receipt.openReceiptBtn}
                     </Button>
                   </Link>
                 </Inline>
@@ -105,7 +105,7 @@ export function RegistrationDetails({
           )}
 
           {receiptPendingEnd && (
-            <Alert tone="info">{ta.receipt.availableAfterTournamentNote}</Alert>
+            <Alert tone="info">{t.receipt.availableAfterTournamentNote}</Alert>
           )}
         </Stack>
       </CardBody>

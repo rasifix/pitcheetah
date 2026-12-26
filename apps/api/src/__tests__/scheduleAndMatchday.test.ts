@@ -61,7 +61,7 @@ async function createVerifiedOrganizer(
   return { userId, cookie };
 }
 
-describe('Pitcheetah API — Phase 3 Schedule, Matchday Desk, Public Snapshots & Daily +7d Purge', () => {
+describe('Schedule, Matchday Desk, Public Snapshots & Retention Purge API', () => {
   let app: FastifyInstance;
   let db: InMemoryDatabase;
   let emailService: MemoryEmailService;
@@ -717,7 +717,7 @@ describe('Pitcheetah API — Phase 3 Schedule, Matchday Desk, Public Snapshots &
     expect((await db.events.findById(futureEventId))?.playerListsPurgedAt).toBeUndefined();
   });
 
-  it('rejects default INTERNAL_JOB_SECRET in production and verifies Cloud Scheduler OIDC JWTs (B-2)', async () => {
+  it('rejects default INTERNAL_JOB_SECRET in production and verifies Cloud Scheduler OIDC JWTs', async () => {
     expect(() =>
       loadConfig({
         NODE_ENV: 'production',

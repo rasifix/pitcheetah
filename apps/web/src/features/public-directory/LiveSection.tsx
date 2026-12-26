@@ -18,7 +18,7 @@ export function LiveSection({
   liveEntries,
   myRegsByTournament,
 }: Pick<DirectoryModel['results'], 'liveEntries' | 'myRegsByTournament'>) {
-  const { t, locale } = useI18n();
+  const { locale, t } = useI18n();
   return (
     <section data-testid="directory-live-section">
       <Stack gap={3}>

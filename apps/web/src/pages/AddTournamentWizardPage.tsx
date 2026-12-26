@@ -22,7 +22,7 @@ export function AddTournamentWizardPage() {
   const [searchParams] = useSearchParams();
   const location = useLocation();
   const initialTemplateId = searchParams.get('template') ?? undefined;
-  const { s2 } = useI18n();
+  const { t } = useI18n();
   const session = useCurrentUser();
   const { data: user, isLoading: userLoading } = session;
   const eventQuery = useOrganizerEvent(user ? eventId : undefined);
@@ -56,7 +56,7 @@ export function AddTournamentWizardPage() {
       <Container size="md">
         <PageHeader
           backTo="/organizer"
-          backLabel={s2.organizer.dashboardTitle}
+          backLabel={t.organizer.dashboardTitle}
           title="Anlass nicht gefunden"
         />
         <EmptyState title="Anlass nicht gefunden" />
@@ -69,7 +69,7 @@ export function AddTournamentWizardPage() {
       backTo={`/organizer/events/${event.id}`}
       backLabel={event.name}
       eyebrow={event.name}
-      title={s2.organizer.addTournamentTitle}
+      title={t.organizer.addTournamentTitle}
       defaultEntryFeeChf={
         event.defaultEntryFeeChf ?? event.tournaments[0]?.entryFeeChf
       }

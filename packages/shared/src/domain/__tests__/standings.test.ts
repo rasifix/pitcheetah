@@ -6,10 +6,9 @@ import {
   canFinishMatch,
   isTournamentCompleted,
   resolveTournamentMatches,
-} from '@pitcheetah/shared/domain/standings';
-import { RULE_PRESETS } from '@pitcheetah/shared/domain/regulations';
-import { createSeedEvents } from '../seed';
-import type { Group, Match, Team, Tournament } from '@pitcheetah/shared/domain/types';
+} from '../standings.js';
+import { RULE_PRESETS } from '../regulations.js';
+import type { Group, Match, Team, Tournament } from '../types.js';
 
 function makeTeam(id: string, name: string, groupId = 'gA'): Team {
   return { id, name, clubName: name, groupId, players: [] };
@@ -42,9 +41,9 @@ describe('standings & tiebreakers engine', () => {
     const teams = [makeTeam('a', 'FC Alpha'), makeTeam('b', 'FC Beta'), makeTeam('c', 'FC Gamma')];
     const group: Group = { id: 'gA', name: 'A', teamIds: ['a', 'b', 'c'] };
     const matches = [
-      makeGroupMatch('m1', 'a', 'b', 1, 1), // draw
-      makeGroupMatch('m2', 'a', 'c', 3, 0), // a: 4 pts, GD +3
-      makeGroupMatch('m3', 'b', 'c', 2, 0), // b: 4 pts, GD +2
+      makeGroupMatch('m1', 'a', 'b', 1, 1),
+      makeGroupMatch('m2', 'a', 'c', 3, 0),
+      makeGroupMatch('m3', 'b', 'c', 2, 0),
     ];
 
     const result = calculateGroupStandings(group, teams, matches, [
@@ -62,27 +61,29 @@ describe('standings & tiebreakers engine', () => {
   });
 
   it('breaks ties using Head-to-Head when configured before Goal Difference', () => {
-    const teams = [makeTeam('a', 'FC Alpha'), makeTeam('b', 'FC Beta'), makeTeam('c', 'FC Gamma')];
-    const t4 = [...teams, makeTeam('d', 'FC Delta')];
+    const teams = [
+      makeTeam('a', 'FC Alpha'),
+      makeTeam('b', 'FC Beta'),
+      makeTeam('c', 'FC Gamma'),
+      makeTeam('d', 'FC Delta'),
+    ];
     const g4: Group = { id: 'gA', name: 'A', teamIds: ['a', 'b', 'c', 'd'] };
     const matches = [
-      makeGroupMatch('m1', 'a', 'b', 1, 0), // Alpha beat Beta directly
+      makeGroupMatch('m1', 'a', 'b', 1, 0),
       makeGroupMatch('m2', 'a', 'c', 1, 0),
-      makeGroupMatch('m3', 'a', 'd', 0, 2), // Alpha: 6 pts, GD 0
+      makeGroupMatch('m3', 'a', 'd', 0, 2),
       makeGroupMatch('m4', 'b', 'c', 4, 0),
-      makeGroupMatch('m5', 'b', 'd', 3, 0), // Beta: 6 pts, GD +6
-      makeGroupMatch('m6', 'c', 'd', 0, 1), // Delta: 6 pts? Wait: Delta beat a (2-0) and c (1-0) -> 6 pts too.
+      makeGroupMatch('m5', 'b', 'd', 3, 0),
+      makeGroupMatch('m6', 'c', 'd', 2, 0),
     ];
-    // Make c beat d so only Alpha and Beta have 6 pts:
-    matches[5] = makeGroupMatch('m6', 'c', 'd', 2, 0);
 
-    const result = calculateGroupStandings(g4, t4, matches, [
+    const result = calculateGroupStandings(g4, teams, matches, [
       'POINTS',
       'HEAD_TO_HEAD',
       'GOAL_DIFFERENCE',
     ]);
 
-    expect(result.rows[0].teamId).toBe('a'); // Alpha wins on H2H despite lower GD
+    expect(result.rows[0].teamId).toBe('a');
     expect(result.rows[1].teamId).toBe('b');
   });
 
@@ -194,19 +195,104 @@ describe('standings & tiebreakers engine', () => {
   });
 
   it('computes complete 1..6 Final Standings (Schlussrangliste) after placement & final matches', () => {
-    const events = createSeedEvents();
-    const neujahr = events.find((e) => e.id === 'neujahr-cup-2027')!;
-    const junE = neujahr.tournaments.find((t) => t.id === 'neujahr-e')!;
+    const teams = [
+      makeTeam('a1', 'FC Alpha', 'gA'),
+      makeTeam('a2', 'FC Beta', 'gA'),
+      makeTeam('a3', 'FC Gamma', 'gA'),
+      makeTeam('b1', 'SC Delta', 'gB'),
+      makeTeam('b2', 'SC Epsilon', 'gB'),
+      makeTeam('b3', 'SC Zeta', 'gB'),
+    ];
+    const groups: Group[] = [
+      { id: 'gA', name: 'A', teamIds: ['a1', 'a2', 'a3'] },
+      { id: 'gB', name: 'B', teamIds: ['b1', 'b2', 'b3'] },
+    ];
+    const matches: Match[] = [
+      makeGroupMatch('ga1', 'a1', 'a2', 2, 0, 'gA'),
+      makeGroupMatch('ga2', 'a1', 'a3', 3, 0, 'gA'),
+      makeGroupMatch('ga3', 'a2', 'a3', 2, 1, 'gA'),
+      makeGroupMatch('gb1', 'b1', 'b2', 2, 0, 'gB'),
+      makeGroupMatch('gb2', 'b1', 'b3', 3, 0, 'gB'),
+      makeGroupMatch('gb3', 'b2', 'b3', 2, 1, 'gB'),
+      {
+        id: 'p56',
+        tournamentId: 't1',
+        stage: 'PLACEMENT',
+        placementLabel: 'Spiel um Platz 5',
+        fieldNumber: 1,
+        kickoffTime: '11:00',
+        homeSlot: { type: 'GROUP_RANK', groupId: 'gA', rank: 3 },
+        awaySlot: { type: 'GROUP_RANK', groupId: 'gB', rank: 3 },
+        status: 'FINISHED',
+        regularScore: { home: 2, away: 1 },
+      },
+      {
+        id: 'p34',
+        tournamentId: 't1',
+        stage: 'THIRD_PLACE',
+        placementLabel: 'Spiel um Platz 3',
+        fieldNumber: 2,
+        kickoffTime: '11:00',
+        homeSlot: { type: 'GROUP_RANK', groupId: 'gA', rank: 2 },
+        awaySlot: { type: 'GROUP_RANK', groupId: 'gB', rank: 2 },
+        status: 'FINISHED',
+        regularScore: { home: 1, away: 2 },
+      },
+      {
+        id: 'final',
+        tournamentId: 't1',
+        stage: 'FINAL',
+        placementLabel: 'Final',
+        fieldNumber: 1,
+        kickoffTime: '11:15',
+        homeSlot: { type: 'GROUP_RANK', groupId: 'gA', rank: 1 },
+        awaySlot: { type: 'GROUP_RANK', groupId: 'gB', rank: 1 },
+        status: 'FINISHED',
+        regularScore: { home: 3, away: 2 },
+      },
+    ];
 
-    const groupStandings = junE.groups.map((g) =>
-      calculateGroupStandings(g, junE.teams, junE.matches, junE.tiebreakers),
+    const tournament: Tournament = {
+      id: 't1',
+      eventId: 'e1',
+      customName: 'Junioren E',
+      sfvCategory: 'JUNIOREN_E',
+      strengthLevels: ['LEVEL_1'],
+      date: '2027-01-10',
+      startTime: '09:00',
+      maxTeams: 6,
+      confirmedTeamsCount: 6,
+      groupCount: 2,
+      fieldCount: 2,
+      playersOnPitch: '5v5',
+      maxSquadSize: 9,
+      withReferee: true,
+      playingMode: 'GROUP_AND_PLACEMENT',
+      includeLowerPlacementGames: true,
+      playTimeMinutes: 10,
+      pauseMinutes: 2,
+      tiebreakers: ['POINTS', 'GOAL_DIFFERENCE', 'GOALS_SCORED'],
+      showScoresPublicly: true,
+      playerListRequired: true,
+      schedulePublished: true,
+      registrationOpen: false,
+      registrationStatus: 'FINISHED',
+      rules: RULE_PRESETS.SFV_INDOOR_FUTSAL,
+      registrations: [],
+      teams,
+      groups,
+      matches,
+    };
+
+    const groupStandings = tournament.groups.map((g) =>
+      calculateGroupStandings(g, tournament.teams, tournament.matches, tournament.tiebreakers),
     );
-    const resolved = resolveTournamentMatches(junE, groupStandings);
+    const resolved = resolveTournamentMatches(tournament, groupStandings);
     expect(isTournamentCompleted(resolved)).toBe(true);
 
-    const finalRankings = calculateFinalRankings(junE, groupStandings, resolved);
+    const finalRankings = calculateFinalRankings(tournament, groupStandings, resolved);
     expect(finalRankings).toHaveLength(6);
     expect(finalRankings.map((r) => r.rank)).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(new Set(finalRankings.map((r) => r.teamId)).size).toBe(6);
+    expect(finalRankings.map((r) => r.teamId)).toEqual(['a1', 'b1', 'b2', 'a2', 'a3', 'b3']);
   });
 });

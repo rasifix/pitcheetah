@@ -5,7 +5,7 @@ import { Alert, Button, NavigationBar, NavUserStatus, Stack, Text } from '../ui'
 import styles from './AppHeader.module.css';
 
 export function AppHeader() {
-  const { t, s2, ta } = useI18n();
+  const { t } = useI18n();
   const { data: user } = useCurrentUser();
   const logout = useLogout();
   const location = useLocation();
@@ -27,7 +27,7 @@ export function AppHeader() {
   const links = [
     {
       to: '/',
-      label: t.nav.directory,
+      label: t.fields.tournaments,
       active:
         location.pathname === '/' ||
         location.pathname.startsWith('/events') ||
@@ -35,15 +35,15 @@ export function AppHeader() {
     },
     {
       to: '/trainer',
-      label: user ? ta.navLoggedInPrefix : ta.navLabel,
+      label: user ? t.roles.trainer : t.roles.trainer,
       active: location.pathname.startsWith('/trainer'),
     },
     {
       to: '/organizer',
-      label: s2.navOrganizer,
+      label: t.roles.organizer,
       active: location.pathname.startsWith('/organizer'),
     },
-    ...(user?.platformAdmin ? [{ to: '/platform-admin', label: s2.platformAdmin.title, active: location.pathname.startsWith('/platform-admin') }] : []),
+    ...(user?.platformAdmin ? [{ to: '/platform-admin', label: t.roles.platformAdmin, active: location.pathname.startsWith('/platform-admin') }] : []),
   ];
 
   return (
@@ -53,22 +53,22 @@ export function AppHeader() {
       brandTo="/"
       brandName={t.appName}
       links={links}
-      menuOpenLabel={t.nav.openMenu}
-      menuCloseLabel={t.nav.closeMenu}
+      menuOpenLabel={t.common.openMenu}
+      menuCloseLabel={t.common.closeMenu}
       rightSlot={
         user ? (
           <NavUserStatus
             tone="light"
             name={user.name || user.email}
-            logoutLabel={ta.signOutBtn}
-            profileLabel={s2.profile.title}
+            logoutLabel={t.actions.signOut}
+            profileLabel={t.profile.title}
             loading={logout.isPending}
             onLogout={() => handleLogout()}
           />
         ) : (
           <Link to="/login">
             <Button variant="secondary" size="sm">
-              {s2.organizer.signInBtn}
+              {t.actions.signIn}
             </Button>
           </Link>
         )
@@ -88,13 +88,13 @@ export function AppHeader() {
               loading={logout.isPending}
               onClick={() => handleLogout(closeMenu)}
             >
-              {ta.signOutBtn}
+              {t.actions.signOut}
             </Button>
           </Stack>
         ) : (
           <Link to="/login" onClick={closeMenu}>
             <Button variant="primary" size="md" fullWidth>
-              {s2.organizer.signInBtn}
+              {t.actions.signIn}
             </Button>
           </Link>
         )

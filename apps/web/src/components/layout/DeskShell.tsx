@@ -27,8 +27,8 @@ export function DeskShell({ children }: { children: ReactNode }) {
         brandTo={activeEvent ? '/desk' : '/desk/login'}
         brandName={t.appName}
         areaTag={t.nav.desk}
-        menuOpenLabel={t.nav.openMenu}
-        menuCloseLabel={t.nav.closeMenu}
+        menuOpenLabel={t.common.openMenu}
+        menuCloseLabel={t.common.closeMenu}
         links={
           activeEvent
             ? [
@@ -50,7 +50,7 @@ export function DeskShell({ children }: { children: ReactNode }) {
                   id: 'signout',
                   loading: deskLogout.isPending,
                   closeOnSelect: false,
-                  label: t.nav.signOutDesk,
+                  label: t.actions.signOut,
                   danger: true,
                   onSelect: () => handleDeskLogout(),
                 },
@@ -68,7 +68,7 @@ export function DeskShell({ children }: { children: ReactNode }) {
                   loading={deskLogout.isPending}
                   onClick={() => handleDeskLogout(closeMenu)}
                 >
-                  {t.nav.signOutDesk}
+                  {t.actions.signOut}
                 </Button>
               )
             : undefined

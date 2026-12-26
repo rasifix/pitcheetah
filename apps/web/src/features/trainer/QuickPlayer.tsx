@@ -33,7 +33,7 @@ export function QuickPlayer({
   activeSquadTeam: TrainerTeam | null;
   setShowQuickNewPlayer: (open: boolean) => void;
 }) {
-  const { ta } = useI18n();
+  const { t } = useI18n();
   const addSquadPlayer = useAddSquadPlayer();
   const [saveNewToMasterSquad, setSaveNewToMasterSquad] = useState(true);
   const fields = usePlayerFields();
@@ -81,7 +81,7 @@ export function QuickPlayer({
       <CardBody compact>
         <Stack gap={3}>
           <Text size="sm" weight="bold">
-            {ta.pickerCreateNewPlayerHeading}
+            {t.trainerWorkspace.pickerCreateNewPlayerHeading}
           </Text>
           {addSquadPlayer.error && <Alert tone="danger">{addSquadPlayer.error.message}</Alert>}
           <PlayerFields fields={fields} count={players.length} />
@@ -89,7 +89,7 @@ export function QuickPlayer({
             <Checkbox
               checked={saveNewToMasterSquad}
               onChange={(e) => setSaveNewToMasterSquad(e.target.checked)}
-              label={ta.pickerSaveToSquadCheckbox}
+              label={t.trainerWorkspace.pickerSaveToSquadCheckbox}
             />
           )}
           <Inline justify="end" gap={2}>
@@ -99,7 +99,7 @@ export function QuickPlayer({
                 size="sm"
                 onClick={() => setShowQuickNewPlayer(false)}
               >
-                {ta.cancelEditBtn}
+                {t.actions.cancel}
               </Button>
             )}
             <Button
@@ -113,7 +113,7 @@ export function QuickPlayer({
               loading={addSquadPlayer.isPending}
               onClick={handleAddQuickNewPlayer}
             >
-              {ta.pickerAddNewPlayerBtn}
+              {t.trainerWorkspace.pickerAddNewPlayerBtn}
             </Button>
           </Inline>
         </Stack>

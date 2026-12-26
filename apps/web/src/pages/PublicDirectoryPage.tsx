@@ -16,7 +16,7 @@ import { useDirectory } from '../features/public-directory/useDirectory';
 import styles from './PublicDirectoryPage.module.css';
 
 export function PublicDirectoryPage() {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   const { isLoading, failedQuery, hasAnyResults, filters, results, resetFilters } =
     useDirectory();
   return (
@@ -36,7 +36,7 @@ export function PublicDirectoryPage() {
           {isLoading ? (
             <Card>
               <CardBody>
-                <Text tone="muted">{s2.loadingDirectory}</Text>
+                <Text tone="muted">{t.directory.loading}</Text>
               </CardBody>
             </Card>
           ) : failedQuery ? (

@@ -19,18 +19,17 @@ export function TeamsStep({
   model: Pick<WizardModel, 'draft' | 'updateDraft'>;
   footerNav: ReactNode;
 }) {
-  const { s2 } = useI18n();
-  const w = s2.organizer.wizard;
+  const { t } = useI18n();
   const { draft, updateDraft } = model;
   return (
     <Card>
       <CardHeader>
         <Stack gap={1}>
           <Text as="h2" size="xl" weight="bold">
-            {w.qTeamsTitle}
+            {t.organizer.wizard.qTeamsTitle}
           </Text>
           <Text size="sm" tone="muted">
-            {w.qTeamsSubtitle}
+            {t.organizer.wizard.qTeamsSubtitle}
           </Text>
         </Stack>
       </CardHeader>

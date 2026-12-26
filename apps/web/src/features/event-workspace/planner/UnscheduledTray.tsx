@@ -31,9 +31,7 @@ export function UnscheduledTray({
     handleDragEnd,
   } = drag;
   const { getDisplayName, handlePlaceOnDay, openEditModal } = actions;
-  const { locale, t, s2 } = useI18n();
-  const p = s2.organizer.planner;
-  const w = s2.organizer.wizard;
+  const { locale, t } = useI18n();
   return (
     <div
       data-testid="planner-unscheduled-tray"
@@ -44,7 +42,7 @@ export function UnscheduledTray({
     >
       <div className={styles.trayHeader}>
         <Text as="h3" size="sm" weight="bold">
-          {p.unscheduledHeading}
+          {t.organizer.planner.unscheduledHeading}
         </Text>
         <Badge tone={unscheduledItems.length > 0 ? 'warning' : 'success'}>
           {unscheduledItems.length}
@@ -52,7 +50,7 @@ export function UnscheduledTray({
       </div>
       <div className={styles.trayBody}>
         <Text size="xs" tone="muted">
-          {unscheduledItems.length > 0 ? p.dragHint : p.unscheduledEmpty}
+          {unscheduledItems.length > 0 ? t.organizer.planner.dragHint : t.organizer.planner.unscheduledEmpty}
         </Text>
 
         {unscheduledItems.map((item) => {
@@ -92,10 +90,10 @@ export function UnscheduledTray({
               </div>
 
               <Text size="xs" tone="muted" tabular>
-                {item.maxTeams} {w.teamsCountUnit} · {item.groupCount}{' '}
-                {item.groupCount === 1 ? t.common.group : w.groupsCountUnit} ·{' '}
+                {item.maxTeams} {t.fields.teams} · {item.groupCount}{' '}
+                {item.groupCount === 1 ? t.fields.group : t.fields.groups} ·{' '}
                 {item.fieldCount}{' '}
-                {item.fieldCount === 1 ? t.common.field : w.fieldsCountUnit} ·{' '}
+                {item.fieldCount === 1 ? t.fields.field : t.fields.fields} ·{' '}
                 {item.playTimeMinutes}+{item.pauseMinutes} min
               </Text>
 
@@ -103,7 +101,7 @@ export function UnscheduledTray({
                 <Inline gap={1} wrap>
                   {guidelines.isPlayTimeTooShort && (
                     <Badge tone="warning">
-                      {s2.organizer.timeGuidelines.minPlayTimeShortBadge.replace(
+                      {t.organizer.timeGuidelines.minPlayTimeShortBadge.replace(
                         '{min}',
                         String(guidelines.minPlayTimeMinutes),
                       )}
@@ -111,7 +109,7 @@ export function UnscheduledTray({
                   )}
                   {guidelines.isPresenceTimeTooLong && (
                     <Badge tone="warning">
-                      {s2.organizer.timeGuidelines.maxPresenceLongBadge.replace(
+                      {t.organizer.timeGuidelines.maxPresenceLongBadge.replace(
                         '{presence}',
                         formatDurationHoursMinutes(
                           guidelines.maxPresenceMinutes,
@@ -130,7 +128,7 @@ export function UnscheduledTray({
                     disabled={item.locked}
                     className={styles.miniBtn}
                     onClick={() => handlePlaceOnDay(item, d)}
-                    title={`${p.placeOnDayLabel} ${d}`}
+                    title={`${t.organizer.planner.placeOnDayLabel} ${d}`}
                   >
                     + {formatDayShortLabel(d, locale)}
                   </button>
@@ -141,7 +139,7 @@ export function UnscheduledTray({
                   className={styles.miniBtn}
                   onClick={() => openEditModal(item)}
                 >
-                  {p.editBtn}
+                  {t.actions.edit}
                 </button>
               </div>
             </div>

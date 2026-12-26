@@ -9,8 +9,7 @@ import { useI18n } from '../../i18n/I18nContext';
 
 export function CancelRegistration({ entry }: { entry: TrainerRegistrationEntryDto }) {
   const { registration, tournament, role } = entry;
-  const { t, s2, locale } = useI18n();
-  const labels = s2.trainerPortal;
+  const { locale, t } = useI18n();
   const [open, setOpen] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const cancel = useCancelRegistration(registration.id);
@@ -22,8 +21,8 @@ export function CancelRegistration({ entry }: { entry: TrainerRegistrationEntryD
 
   const amount = ((tournament.entryFeeChf ?? 0) * percent / 100)
     .toLocaleString(locale + '-CH', { style: 'currency', currency: 'CHF' });
-  const charge = labels.cancelCharge + ' ' + percent + ' % (' + amount + ')';
-  if (cancel.isSuccess) return <Alert tone="success" title={labels.cancelSuccess}>{charge}</Alert>;
+  const charge = t.trainerPortal.cancelCharge + ' ' + percent + ' % (' + amount + ')';
+  if (cancel.isSuccess) return <Alert tone="success" title={t.trainerPortal.cancelSuccess}>{charge}</Alert>;
   const needsAcceptance = requiresCancellationPolicyConfirmation(registration.status);
   const close = () => setOpen(false);
   return (
@@ -32,19 +31,19 @@ export function CancelRegistration({ entry }: { entry: TrainerRegistrationEntryD
         cancel.reset();
         setAccepted(false);
         setOpen(true);
-      }}>{labels.cancelRegistration}</Button>
+      }}>{t.trainerPortal.cancelRegistration}</Button>
       <Modal open={open} busy={cancel.isPending} onClose={close}
-        title={labels.cancelRegistration} closeLabel={t.common.close}
+        title={t.trainerPortal.cancelRegistration} closeLabel={t.actions.close}
         footer={
           <Button variant="danger" loading={cancel.isPending}
             disabled={needsAcceptance && !accepted}
             onClick={() => cancel.mutate(accepted, { onSuccess: close })}>
-            {labels.cancelRegistration}
+            {t.trainerPortal.cancelRegistration}
           </Button>
         }>
         <Stack gap={4}>
           <Text weight="bold">{registration.teamName} · {tournament.customName}</Text>
-          <Text>{labels.cancelPolicy}</Text>
+          <Text>{t.trainerPortal.cancelPolicy}</Text>
           <Text size="sm">
             <Link
               to={`/events/${entry.event.id}/regulations`}
@@ -56,7 +55,7 @@ export function CancelRegistration({ entry }: { entry: TrainerRegistrationEntryD
           </Text>
           <Text weight="bold">{charge}</Text>
           {needsAcceptance && (
-            <Checkbox label={labels.cancelAccept} checked={accepted} disabled={cancel.isPending}
+            <Checkbox label={t.trainerPortal.cancelAccept} checked={accepted} disabled={cancel.isPending}
               onChange={event => setAccepted(event.target.checked)} />
           )}
           {cancel.isError && <Alert tone="danger">{cancel.error instanceof HttpApiError ? cancel.error.message : t.common.actionFailed}</Alert>}

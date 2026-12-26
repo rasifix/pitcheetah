@@ -19,7 +19,7 @@ export function RegulationsPage() {
   if (!event) return <Container size="md"><PageHeader backTo="/" backLabel={t.common.backToDirectory} title="Anlass nicht gefunden" /><EmptyState title="Anlass nicht gefunden" /></Container>;
 
   return <Container size="md"><Stack gap={6}>
-    <PageHeader backTo={`/events/${event.id}`} backLabel={t.common.backToEvent} eyebrow={t.regulations.eyebrow} title={`${t.regulations.title} — ${event.name}`} subtitle={`${event.clubName} · ${event.venue} · ${formatEventDaysSummary(event, locale)}`} actions={<div data-no-print="true"><Button variant="primary" size="sm" onClick={() => window.print()}>{t.common.printPdf}</Button></div>} />
+    <PageHeader backTo={`/events/${event.id}`} backLabel={t.common.backToEvent} eyebrow={t.regulations.eyebrow} title={`${t.regulations.title} — ${event.name}`} subtitle={`${event.clubName} · ${event.venue} · ${formatEventDaysSummary(event, locale)}`} actions={<div data-no-print="true"><Button variant="primary" size="sm" onClick={() => window.print()}>{t.actions.printPdf}</Button></div>} />
     <RegulationsOverview event={event} />
     <TournamentRules tournaments={event.tournaments} />
     <Text size="xs" tone="subtle">{t.event.contactLabel}: {event.contactEmail}</Text>

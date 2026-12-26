@@ -1399,7 +1399,7 @@ export async function registerOrganizerRoutes(
   );
 
   // =========================================================================
-  // PHASE 3 — GROUPS, SCHEDULE, TIEBREAKERS & MATCH OVERRIDES (UC-13..15, 19, 20)
+  // GROUPS, SCHEDULE, TIEBREAKERS & MATCH OVERRIDES (UC-13..15, 19, 20)
   // =========================================================================
 
   // PUT /api/organizer/tournaments/:tournamentId/schedule (UC-13)

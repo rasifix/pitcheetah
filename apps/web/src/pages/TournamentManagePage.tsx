@@ -16,7 +16,7 @@ export function TournamentManagePage() {
     tournamentId: string;
   }>();
   const location = useLocation();
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
 
   const session = useCurrentUser();
   const { data: user, isLoading: userLoading } = session;
@@ -29,7 +29,7 @@ export function TournamentManagePage() {
   if (userLoading || eventQuery.isLoading) {
     return (
       <Container size="lg">
-        <Text tone="muted">{s2.organizer.loadingTournament}</Text>
+        <Text tone="muted">{t.organizer.loadingTournament}</Text>
       </Container>
     );
   }
@@ -54,9 +54,9 @@ export function TournamentManagePage() {
         <PageHeader
           backTo={`/organizer/events/${eventId ?? ''}`}
           backLabel={t.common.backToEvent}
-          title={s2.organizer.missingTournament}
+          title={t.common.tournamentNotFound}
         />
-        <EmptyState title={s2.organizer.missingTournament} />
+        <EmptyState title={t.common.tournamentNotFound} />
       </Container>
     );
   }

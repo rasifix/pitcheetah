@@ -18,7 +18,7 @@ export function EventWorkspacePage() {
   const { eventId } = useParams<{ eventId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
-  const { s2 } = useI18n();
+  const { t } = useI18n();
   const session = useCurrentUser();
   const { data: user, isLoading: userLoading } = session;
   const eventQuery = useOrganizerEvent(user ? eventId : undefined);
@@ -26,7 +26,7 @@ export function EventWorkspacePage() {
   if (userLoading || eventQuery.isLoading) {
     return (
       <Container size="lg">
-        <Text tone="muted">{s2.organizer.loadingEvent}</Text>
+        <Text tone="muted">{t.organizer.loadingEvent}</Text>
       </Container>
     );
   }
@@ -48,10 +48,10 @@ export function EventWorkspacePage() {
       <Container size="lg">
         <PageHeader
           backTo="/organizer"
-          backLabel={s2.organizer.dashboardTitle}
-          title={s2.organizer.missingEvent}
+          backLabel={t.organizer.dashboardTitle}
+          title={t.organizer.missingEvent}
         />
-        <EmptyState title={s2.organizer.missingEvent} />
+        <EmptyState title={t.organizer.missingEvent} />
       </Container>
     );
   }

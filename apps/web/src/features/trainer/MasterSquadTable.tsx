@@ -18,7 +18,7 @@ import playerTableStyles from './PlayerTable.module.css';
 import { AgeStatus } from './AgeStatus';
 
 export function MasterSquadTable({ tm }: { tm: TrainerTeam }) {
-  const { t, ta } = useI18n();
+  const { t } = useI18n();
   const updatePlayer = useUpdateSquadPlayer();
   const removePlayer = useRemoveSquadPlayer();
   const [editingPlayerId, setEditingPlayerId] = useState<string | null>(null);
@@ -58,7 +58,7 @@ export function MasterSquadTable({ tm }: { tm: TrainerTeam }) {
   const squadColumns: TableColumn<TrainerSquadPlayer>[] = [
     {
       key: 'jersey',
-      header: ta.jerseyLabel,
+      header: t.fields.jerseyNumber,
       render: (p) =>
         editingPlayerId === p.id ? (
           <div className={playerTableStyles.jerseyInput}>
@@ -67,7 +67,7 @@ export function MasterSquadTable({ tm }: { tm: TrainerTeam }) {
               type="number"
               min={1}
               max={99}
-              aria-label={ta.jerseyLabel}
+              aria-label={t.fields.jerseyNumber}
               value={editJersey}
               onChange={(e) => setEditJersey(e.target.value)}
               required
@@ -85,7 +85,7 @@ export function MasterSquadTable({ tm }: { tm: TrainerTeam }) {
           <div className={playerTableStyles.nameEditPair}>
             <Input
               size="sm"
-              aria-label={ta.firstNameLabel}
+              aria-label={t.fields.firstName}
               maxLength={FIELD_MAX_LENGTH.playerNamePart}
               value={editFirstName}
               onChange={(e) => setEditFirstName(e.target.value)}
@@ -93,7 +93,7 @@ export function MasterSquadTable({ tm }: { tm: TrainerTeam }) {
             />
             <Input
               size="sm"
-              aria-label={ta.lastNameLabel}
+              aria-label={t.fields.lastName}
               maxLength={FIELD_MAX_LENGTH.playerNamePart}
               value={editLastName}
               onChange={(e) => setEditLastName(e.target.value)}
@@ -108,7 +108,7 @@ export function MasterSquadTable({ tm }: { tm: TrainerTeam }) {
     },
     {
       key: 'dob',
-      header: ta.dobLabel,
+      header: t.fields.dateOfBirth,
       numeric: true,
       render: (p) =>
         editingPlayerId === p.id ? (
@@ -116,7 +116,7 @@ export function MasterSquadTable({ tm }: { tm: TrainerTeam }) {
             <Input
               size="sm"
               type="date"
-              aria-label={ta.dobLabel}
+              aria-label={t.fields.dateOfBirth}
               value={editDob}
               onChange={(e) => setEditDob(e.target.value)}
               required
@@ -149,7 +149,7 @@ export function MasterSquadTable({ tm }: { tm: TrainerTeam }) {
               size="sm"
               onClick={() => setEditingPlayerId(null)}
             >
-              {ta.cancelEditBtn}
+              {t.actions.cancel}
             </Button>
             <Button
               variant="primary"
@@ -162,7 +162,7 @@ export function MasterSquadTable({ tm }: { tm: TrainerTeam }) {
               loading={updatePlayer.isPending}
               onClick={handleSaveEditPlayer}
             >
-              {ta.saveChangesBtn}
+              {t.actions.save}
             </Button>
           </div>
         ) : (
@@ -172,7 +172,7 @@ export function MasterSquadTable({ tm }: { tm: TrainerTeam }) {
               size="sm"
               onClick={() => handleStartEditPlayer(p)}
             >
-              {ta.editPlayerBtn}
+              {t.actions.edit}
             </Button>
             <Button
               variant="ghost"
@@ -186,7 +186,7 @@ export function MasterSquadTable({ tm }: { tm: TrainerTeam }) {
                 })
               }
             >
-              {ta.removePlayerBtn}
+              {t.actions.remove}
             </Button>
           </div>
         ),
@@ -198,7 +198,7 @@ export function MasterSquadTable({ tm }: { tm: TrainerTeam }) {
       {removePlayer.error && <Alert tone="danger">{removePlayer.error.message}</Alert>}
           {tm.players.length === 0 ? (
         <Text size="sm" tone="muted">
-          {ta.noSquadPlayersYet}
+          {t.trainerWorkspace.noSquadPlayersYet}
         </Text>
       ) : (
         <Table

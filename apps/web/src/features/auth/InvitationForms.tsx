@@ -31,7 +31,6 @@ export function InvitationSignupForm({
   onSubmit,
 }: InvitationSignupFormProps) {
   const { t } = useI18n();
-  const a = t.auth;
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
@@ -49,7 +48,7 @@ export function InvitationSignupForm({
     e.preventDefault();
     onValidationError(null);
     if (!canSubmit) {
-      onValidationError(a.passwordPolicyError);
+      onValidationError(t.auth.passwordPolicyError);
       return;
     }
     onSubmit({
@@ -74,18 +73,18 @@ export function InvitationSignupForm({
         <Stack gap={2}>
           <Grid columns={2} gap={3}>
             <Input
-              label={a.firstNameLabel}
+              label={t.fields.firstName}
               autoComplete="given-name"
-              placeholder={a.firstNamePlaceholder}
+              placeholder={t.auth.firstNamePlaceholder}
               maxLength={FIELD_MAX_LENGTH.personNamePart}
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
               required
             />
             <Input
-              label={a.lastNameLabel}
+              label={t.fields.lastName}
               autoComplete="family-name"
-              placeholder={a.lastNamePlaceholder}
+              placeholder={t.auth.lastNamePlaceholder}
               maxLength={FIELD_MAX_LENGTH.personNamePart}
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
@@ -93,12 +92,12 @@ export function InvitationSignupForm({
             />
           </Grid>
           <Text size="xs" tone="muted">
-            {a.personalNameHint}
+            {t.auth.personalNameHint}
           </Text>
         </Stack>
 
         <Input
-          label={a.phoneOptionalLabel}
+          label={t.auth.phoneOptionalLabel}
           maxLength={FIELD_MAX_LENGTH.phone}
           value={phone}
           onChange={(e) => setPhone(e.target.value)}

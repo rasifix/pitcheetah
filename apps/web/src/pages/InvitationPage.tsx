@@ -141,7 +141,7 @@ export function InvitationPage() {
                     <Button loading={preview.isPending} onClick={() => {
                       setRetryingPreview(true);
                       previewToken(token, { onSettled: () => setRetryingPreview(false) });
-                    }}>{t.common.retry}</Button>
+                    }}>{t.actions.retry}</Button>
                     <Link to="/">
                       <Button variant="secondary">Zur Turnierübersicht</Button>
                     </Link>

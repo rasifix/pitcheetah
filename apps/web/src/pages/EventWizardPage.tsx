@@ -15,7 +15,7 @@ import {
 } from '../components/ui';
 
 export function EventWizardPage() {
-  const { s2 } = useI18n();
+  const { t } = useI18n();
   const wizard = useEventWizard();
   const { user, userLoading } = wizard;
 
@@ -42,15 +42,15 @@ export function EventWizardPage() {
       <Stack gap={5}>
         <PageHeader
           backTo="/organizer"
-          backLabel={s2.organizer.dashboardTitle}
-          eyebrow={s2.organizer.dashboardEyebrow}
-          title={s2.organizer.wizardTitle}
+          backLabel={t.organizer.dashboardTitle}
+          eyebrow={t.organizer.dashboardEyebrow}
+          title={t.organizer.wizardTitle}
         />
 
         {!user.canCreateEvents ? (
-          <Alert tone="warning">{s2.platformAdmin.pilotAccessRequired}</Alert>
+          <Alert tone="warning">{t.platformAdmin.pilotAccessRequired}</Alert>
         ) : !user.emailVerified ? (
-          <Alert tone="warning" title={s2.trainerPortal.verificationRequired}>
+          <Alert tone="warning" title={t.trainerPortal.verificationRequired}>
             <Inline justify="between" align="center" wrap gap={3}>
               <span>
                 Bitte bestätige zuerst deine E-Mail-Adresse ({user.email}),

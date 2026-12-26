@@ -11,15 +11,15 @@ type Tournament = EventSnapshot['tournaments'][number];
 type RuleRow = { id: string; label: string; value: string };
 
 export function RegulationsOverview({ event }: { event: EventSnapshot }) {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   const overviewColumns: TableColumn<Tournament>[] = [
-    { key: 'name', header: t.regulations.overviewHeaders.tournament, render: tour => {
+    { key: 'name', header: t.fields.tournamentOrCategory, render: tour => {
       const years = getSfvAllowedBirthYears(tour.sfvCategory, tour.date || event.startDate);
-      return <Stack gap={1}><Text as="span" weight="bold">{tour.customName}</Text><Text as="span" size="xs" tone="muted">{t.categories[tour.sfvCategory]} · {s2.organizer.wizard.birthYearShortPrefix} {years.allowedSummary}</Text></Stack>;
+      return <Stack gap={1}><Text as="span" weight="bold">{tour.customName}</Text><Text as="span" size="xs" tone="muted">{t.categories[tour.sfvCategory]} · {t.organizer.wizard.birthYearShortPrefix} {years.allowedSummary}</Text></Stack>;
     } },
-    { key: 'date', header: t.regulations.overviewHeaders.dateStart, render: tour => <Text as="span" tabular>{isTournamentScheduled(tour) ? `${tour.date} · ${tour.startTime}` : s2.organizer.wizard.startTimeOpenBadge}</Text> },
-    { key: 'format', header: t.regulations.overviewHeaders.format, render: tour => <Stack gap={1}><Text as="span">{tour.fieldCount} {t.common.field} · {tour.playersOnPitch === 'SFV' ? t.regulations.ruleValues.SFV_FORMAT_DESC : tour.playersOnPitch}</Text><Text as="span" size="xs" tone="muted">{t.common.maxSquad}: {tour.maxSquadSize} · {tour.withReferee ? t.common.withReferee : t.common.withoutReferee}</Text></Stack> },
-    { key: 'playTime', header: t.regulations.overviewHeaders.playTime, render: tour => <Text as="span" tabular>{tour.playTimeMinutes} {t.common.minPlay} / {tour.pauseMinutes} {t.common.minPause}</Text> },
+    { key: 'date', header: t.regulations.overviewHeaders.dateStart, render: tour => <Text as="span" tabular>{isTournamentScheduled(tour) ? `${tour.date} · ${tour.startTime}` : t.organizer.wizard.startTimeOpenBadge}</Text> },
+    { key: 'format', header: t.regulations.overviewHeaders.format, render: tour => <Stack gap={1}><Text as="span">{tour.fieldCount} {t.fields.field} · {tour.playersOnPitch === 'SFV' ? t.regulations.ruleValues.SFV_FORMAT_DESC : tour.playersOnPitch}</Text><Text as="span" size="xs" tone="muted">{t.common.maxSquad}: {tour.maxSquadSize} · {tour.withReferee ? t.fields.withReferee : t.fields.withoutReferee}</Text></Stack> },
+    { key: 'playTime', header: t.fields.playTime, render: tour => <Text as="span" tabular>{tour.playTimeMinutes} {t.common.minPlay} / {tour.pauseMinutes} {t.common.minPause}</Text> },
     { key: 'fee', header: t.regulations.overviewHeaders.entryFee, numeric: true, render: tour => formatEntryFeeChf(tour.entryFeeChf) ?? '—' },
   ];
   const ruleColumns: TableColumn<RuleRow>[] = [
@@ -27,7 +27,7 @@ export function RegulationsOverview({ event }: { event: EventSnapshot }) {
     { key: 'value', header: '', render: row => row.value },
   ];
   const extraTerms = event.regulations.cancellationPolicyText;
-  const standard = s2.trainerPortal.cancelPolicy;
+  const standard = t.trainerPortal.cancelPolicy;
   const cancellation = extraTerms === 'Abmeldung bis 14 Tage vor Turnierbeginn kostenlos.'
     ? standard : [standard, extraTerms].filter(Boolean).join(' ');
   const rules: RuleRow[] = [

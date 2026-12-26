@@ -19,7 +19,7 @@ export function CoachModal({
   reg: ApiRegistrationDto;
   onClose: () => void;
 }) {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   const [eCoachName, setECoachName] = useState(reg.trainerName);
   const [eCoachEmail, setECoachEmail] = useState(reg.trainerEmail);
   const [eCoachPhone, setECoachPhone] = useState(reg.trainerPhone);
@@ -27,13 +27,13 @@ export function CoachModal({
   return (
     <Modal busy={updateReg.isPending}
       open
-      title={s2.trainerPortal.teamResponsibleHeading}
-      closeLabel={t.common.close}
+      title={t.roles.teamResponsible}
+      closeLabel={t.actions.close}
       onClose={onClose}
       footer={
         <>
           <Button variant="secondary" size="sm" disabled={updateReg.isPending} onClick={onClose}>
-            {t.common.close}
+            {t.actions.close}
           </Button>
           <Button
             variant="primary"
@@ -64,7 +64,7 @@ export function CoachModal({
               );
             }}
           >
-            {s2.trainerPortal.saveResponsibleBtn}
+            {t.trainerPortal.saveResponsibleBtn}
           </Button>
         </>
       }
@@ -72,7 +72,7 @@ export function CoachModal({
       {updateReg.error && <Alert tone="danger">{updateReg.error.message}</Alert>}
       <Stack gap={3}>
         <Input
-          label={s2.registration.teamResponsibleNameLabel}
+          label={t.registration.teamResponsibleNameLabel}
           maxLength={FIELD_MAX_LENGTH.fullName}
           value={eCoachName}
           onChange={(e) => setECoachName(e.target.value)}
@@ -80,7 +80,7 @@ export function CoachModal({
         />
         <Input
           type="email"
-          label={s2.registration.teamResponsibleEmailLabel}
+          label={t.registration.teamResponsibleEmailLabel}
           maxLength={FIELD_MAX_LENGTH.email}
           value={eCoachEmail}
           onChange={(e) => setECoachEmail(e.target.value)}
@@ -88,7 +88,7 @@ export function CoachModal({
         />
         <Input
           type="tel"
-          label={s2.registration.teamResponsiblePhoneLabel}
+          label={t.registration.teamResponsiblePhoneLabel}
           maxLength={FIELD_MAX_LENGTH.phone}
           value={eCoachPhone}
           onChange={(e) => setECoachPhone(e.target.value)}

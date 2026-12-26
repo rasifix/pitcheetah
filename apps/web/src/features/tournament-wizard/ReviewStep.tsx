@@ -32,8 +32,7 @@ export function ReviewStep({
   model: WizardModel;
   durationSummaryLine: ReactNode;
 }) {
-  const { t, s2 } = useI18n();
-  const w = s2.organizer.wizard;
+  const { t } = useI18n();
   const {
     draft,
     activeTemplateName,
@@ -55,10 +54,10 @@ export function ReviewStep({
         <CardHeader>
           <Stack gap={1}>
             <Text as="h2" size="xl" weight="bold">
-              {w.qReviewTitle}
+              {t.organizer.wizard.qReviewTitle}
             </Text>
             <Text size="sm" tone="muted">
-              {w.defaultsReviewHint}
+              {t.organizer.wizard.defaultsReviewHint}
             </Text>
           </Stack>
         </CardHeader>
@@ -68,36 +67,36 @@ export function ReviewStep({
               <Alert tone="success" data-testid="template-applied-banner">
                 <Inline justify="between" align="center" wrap gap={2}>
                   <span>
-                    {w.templateAppliedBanner.replace(
+                    {t.organizer.wizard.templateAppliedBanner.replace(
                       '{name}',
                       activeTemplateName,
                     )}
                   </span>
                   <Button variant="ghost" size="sm" onClick={resetFromTemplate}>
-                    {w.resetTemplateBtn}
+                    {t.organizer.wizard.resetTemplateBtn}
                   </Button>
                 </Inline>
               </Alert>
             )}
-            <Alert tone="info">{w.startTimeOpenHint}</Alert>
+            <Alert tone="info">{t.organizer.wizard.startTimeOpenHint}</Alert>
             {/* Category & Name */}
             <Grid columns={2} gap={3}>
               <Select
                 size="sm"
-                label={w.stepLabels.category}
+                label={t.fields.sfvCategory}
                 value={draft.sfvCategory}
                 onChange={(e) =>
                   handleCategoryChange(e.target.value as SfvCategory, false)
                 }
               >
-                <optgroup label={w.categoryGroupJunioren}>
+                <optgroup label={t.organizer.wizard.categoryGroupJunioren}>
                   {SFV_JUNIOREN_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
                       {t.categories[cat]}
                     </option>
                   ))}
                 </optgroup>
-                <optgroup label={w.categoryGroupJuniorinnen}>
+                <optgroup label={t.organizer.wizard.categoryGroupJuniorinnen}>
                   {SFV_JUNIORINNEN_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
                       {t.categories[cat]}
@@ -108,7 +107,7 @@ export function ReviewStep({
 
               <Input
                 size="sm"
-                label={w.stepLabels.name}
+                label={t.fields.tournamentName}
                 value={draft.customName}
                 onChange={(e) => handleNameInputChange(e.target.value)}
                 placeholder={defaultDisplayName}
@@ -118,7 +117,7 @@ export function ReviewStep({
             {/* Strength Levels (Inline Toggles) */}
             <Stack gap={2}>
               <Text size="xs" weight="semibold" tone="muted">
-                {w.stepLabels.strengthLevel}
+                {t.fields.strengthLevel}
               </Text>
               <Inline gap={2} wrap>
                 {STRENGTH_LEVELS.map((lvl) => {
@@ -147,7 +146,7 @@ export function ReviewStep({
         <CardFooter>
           <Inline justify="between" wrap gap={2}>
             <Button variant="secondary" onClick={goBack}>
-              {s2.organizer.prevStep}
+              {t.actions.back}
             </Button>
             <Inline gap={2} wrap>
               <Button
@@ -156,7 +155,7 @@ export function ReviewStep({
                 disabled={!canSave || Boolean(model.pendingAction)}
                 onClick={handleSaveAndAnother}
               >
-                {w.saveAndAddAnotherBtn}
+                {t.organizer.wizard.saveAndAddAnotherBtn}
               </Button>
               <Button
                 variant="primary"
@@ -164,7 +163,7 @@ export function ReviewStep({
                 disabled={!canSave || Boolean(model.pendingAction)}
                 onClick={handleSaveAndPlanner}
               >
-                {w.saveAndOpenPlannerBtn}
+                {t.organizer.wizard.saveAndOpenPlannerBtn}
               </Button>
             </Inline>
           </Inline>

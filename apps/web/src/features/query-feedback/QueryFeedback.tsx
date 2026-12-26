@@ -33,7 +33,7 @@ export function QueryRefreshNotice({ query }: { query: ReadState }) {
           loading={query.isFetching}
           onClick={() => void query.refetch()}
         >
-          {t.common.retry}
+          {t.actions.retry}
         </Button>
       </Inline>
     </Alert>
@@ -47,7 +47,7 @@ export function QueryFailure({ query }: { query: ReadState }) {
       <Stack gap={2}>
         <Alert tone="danger">{t.common.readFailed}</Alert>
         <Button loading={query.isFetching} onClick={() => void query.refetch()}>
-          {t.common.retry}
+          {t.actions.retry}
         </Button>
       </Stack>
     </Container>

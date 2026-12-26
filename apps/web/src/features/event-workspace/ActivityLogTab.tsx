@@ -66,22 +66,21 @@ export function ActivityLogTab({
   event: OrganizerEventDetailDto;
   active: boolean;
 }) {
-  const { s2 } = useI18n();
+  const { t } = useI18n();
   const [activityFilter, setActivityFilter] = useState<ActivityFilter>('ALL');
 
   const activitiesQuery = useEventActivities(event.id, activityFilter, active);
   const filteredActivities = activitiesQuery.data ?? [];
-  const al = s2.organizer.activityLog;
   if (!active) return null;
   return (
     <Card data-testid="event-activity-log">
       <CardHeader>
         <Stack gap={1}>
           <Text as="h2" size="base" weight="bold">
-            {al.heading}
+            {t.fields.activityLog}
           </Text>
           <Text size="xs" tone="muted">
-            {al.subtitle}
+            {t.organizer.activityLog.subtitle}
           </Text>
         </Stack>
         <Badge tone="neutral">{filteredActivities.length}</Badge>
@@ -91,10 +90,10 @@ export function ActivityLogTab({
           <Inline gap={2} wrap>
             {(
               [
-                ['ALL', al.filterAll],
-                ['REGISTRATIONS', al.filterRegistrations],
-                ['CANCELLATIONS', al.filterCancellations],
-                ['OPERATIONS', al.filterOperations],
+                ['ALL', t.common.all],
+                ['REGISTRATIONS', t.organizer.activityLog.filterRegistrations],
+                ['CANCELLATIONS', t.organizer.activityLog.filterCancellations],
+                ['OPERATIONS', t.organizer.activityLog.filterOperations],
               ] as Array<[ActivityFilter, string]>
             ).map(([filterId, label]) => (
               <Button
@@ -109,11 +108,11 @@ export function ActivityLogTab({
           </Inline>
 
           {activitiesQuery.isLoading ? (
-            <Text tone="muted">{s2.organizer.loadingActivities}</Text>
+            <Text tone="muted">{t.organizer.loadingActivities}</Text>
           ) : failedRead(activitiesQuery) ? (
             <QueryFailure query={activitiesQuery} />
           ) : filteredActivities.length === 0 ? (
-            <EmptyState title={al.emptyTitle} description={al.emptyDesc} />
+            <EmptyState title={t.organizer.activityLog.emptyTitle} description={t.organizer.activityLog.emptyDesc} />
           ) : (
             <Stack gap={3}>
               {filteredActivities.map((entry) => (
@@ -130,11 +129,11 @@ export function ActivityLogTab({
                             {formatActivityTimestamp(entry.createdAt)}
                           </Text>
                           <Badge tone={activityBadgeTone(entry.type)}>
-                            {al.types[entry.type]}
+                            {t.organizer.activityLog.types[entry.type]}
                           </Badge>
                           {entry.emailSentTo && (
                             <Badge tone="neutral">
-                              ✉ {al.emailSentPrefix} {entry.emailSentTo}
+                              ✉ {t.organizer.activityLog.emailSentPrefix} {entry.emailSentTo}
                             </Badge>
                           )}
                         </Inline>
@@ -145,7 +144,7 @@ export function ActivityLogTab({
                       {entry.actionLink && (
                         <Link to={entry.actionLink}>
                           <Button variant="ghost" size="sm">
-                            {al.openLinkBtn}
+                            {t.organizer.activityLog.openLinkBtn}
                           </Button>
                         </Link>
                       )}

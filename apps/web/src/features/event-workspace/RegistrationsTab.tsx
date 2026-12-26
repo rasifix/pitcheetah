@@ -20,7 +20,7 @@ import {
 } from '../../components/ui';
 
 export function RegistrationsTab({ event }: { event: OrganizerEventDetailDto }) {
-  const { s2, locale } = useI18n();
+  const { locale, t } = useI18n();
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const batchConfirm = useBatchConfirmRegistrations(event.id);
   const registrationQueries = useEventTournamentRegistrations(
@@ -47,7 +47,7 @@ export function RegistrationsTab({ event }: { event: OrganizerEventDetailDto }) 
     pendingIds.length > 0 && pendingIds.every((id) => selectedIds.has(id));
 
   if (failedQuery) return <QueryFailure query={failedQuery} />;
-  if (isLoading) return <Text tone="muted">{s2.organizer.eventRegistrationsLoading}</Text>;
+  if (isLoading) return <Text tone="muted">{t.common.loadingRegistrations}</Text>;
 
   const toggleRegistration = (registrationId: string, checked: boolean) => {
     setSelectedIds((current) => {
@@ -66,14 +66,14 @@ export function RegistrationsTab({ event }: { event: OrganizerEventDetailDto }) 
   return (
     <Stack gap={4}>
       <Text size="sm" tone="muted">
-        {s2.organizer.eventRegistrationsSubtitle}
+        {t.organizer.eventRegistrationsSubtitle}
       </Text>
 
       {batchConfirm.data && (
         <Stack gap={2}>
           {batchConfirm.data.updated.length > 0 && (
             <Alert tone="success">
-              {s2.organizer.batchConfirmSuccess.replace(
+              {t.organizer.batchConfirmSuccess.replace(
                 '{count}',
                 String(batchConfirm.data.updated.length),
               )}
@@ -83,7 +83,7 @@ export function RegistrationsTab({ event }: { event: OrganizerEventDetailDto }) 
             <Alert tone="warning">
               <Stack gap={2}>
                 <Text>
-                  {s2.organizer.batchConfirmRejected.replace(
+                  {t.organizer.batchConfirmRejected.replace(
                     '{count}',
                     String(batchConfirm.data.rejected.length),
                   )}
@@ -99,11 +99,11 @@ export function RegistrationsTab({ event }: { event: OrganizerEventDetailDto }) 
         </Stack>
       )}
       {batchConfirm.isError && (
-        <Alert tone="danger">{s2.organizer.actionFailed}</Alert>
+        <Alert tone="danger">{t.organizer.actionFailed}</Alert>
       )}
 
       {entries.length === 0 ? (
-        <EmptyState title={s2.organizer.eventRegistrationsEmpty} />
+        <EmptyState title={t.organizer.eventRegistrationsEmpty} />
       ) : (
         <>
           <Inline justify="between" align="center" wrap gap={3}>
@@ -119,11 +119,11 @@ export function RegistrationsTab({ event }: { event: OrganizerEventDetailDto }) 
                 }
               >
                 {allPendingSelected
-                  ? s2.organizer.clearSelection
-                  : s2.organizer.selectAllPending}
+                  ? t.organizer.clearSelection
+                  : t.organizer.selectAllPending}
               </Button>
               <Badge tone="neutral">
-                {s2.organizer.selectedCount.replace(
+                {t.organizer.selectedCount.replace(
                   '{count}',
                   String(selectedIds.size),
                 )}
@@ -141,8 +141,8 @@ export function RegistrationsTab({ event }: { event: OrganizerEventDetailDto }) 
               }
             >
               {batchConfirm.isPending
-                ? s2.organizer.confirmingSelected
-                : s2.organizer.confirmSelected}
+                ? t.organizer.confirmingSelected
+                : t.organizer.confirmSelected}
             </Button>
           </Inline>
           {event.tournaments.map((tournament) => {
@@ -162,7 +162,7 @@ export function RegistrationsTab({ event }: { event: OrganizerEventDetailDto }) 
                         {tournament.customName}
                       </Text>
                       <Badge tone={pendingCount ? 'warning' : 'neutral'}>
-                        {pendingCount} {s2.regStatus.PENDING}
+                        {pendingCount} {t.registrationStatuses.PENDING}
                       </Badge>
                     </Inline>
                     {tournamentEntries.map(({ registration }) => {
@@ -193,7 +193,7 @@ export function RegistrationsTab({ event }: { event: OrganizerEventDetailDto }) 
                               </Text>
                             )}
                             <Badge tone="neutral">
-                              {s2.regStatus[registration.status]}
+                              {t.registrationStatuses[registration.status]}
                             </Badge>
                           </Inline>
                           <Text size="xs" tone="muted" tabular>

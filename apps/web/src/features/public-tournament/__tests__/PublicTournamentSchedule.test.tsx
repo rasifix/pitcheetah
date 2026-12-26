@@ -1,0 +1,122 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { RULE_PRESETS } from '@pitcheetah/shared/domain/regulations';
+import type { ResolvedMatch } from '@pitcheetah/shared/domain/types';
+import type { PublicTournamentSnapshotDto } from '../../../api/types';
+import { I18nProvider } from '../../../i18n/I18nContext';
+import { PublicTournamentSchedule } from '../PublicTournamentSchedule';
+
+afterEach(() => {
+  cleanup();
+});
+
+function makeSnapshot(
+  overrides: Partial<PublicTournamentSnapshotDto['tournament']> = {},
+): PublicTournamentSnapshotDto {
+  return {
+    generatedAt: '2027-01-16T12:00:00Z',
+    event: {
+      id: 'ev-1',
+      name: '30. Buchsi-Cup',
+      clubName: 'SC Buchsi',
+      regionalAssociation: 'FVBJ',
+      venue: 'Bodenacker',
+    },
+    tournament: {
+      id: 'tour-1',
+      eventId: 'ev-1',
+      customName: 'Junioren E · 1. Stärkeklasse',
+      sfvCategory: 'JUNIOREN_E',
+      strengthLevels: ['LEVEL_1'],
+      date: '2027-01-16',
+      startTime: '09:00',
+      maxTeams: 4,
+      confirmedTeamsCount: 2,
+      fieldCount: 1,
+      playersOnPitch: '5v5',
+      maxSquadSize: 9,
+      withReferee: true,
+      playTimeMinutes: 12,
+      pauseMinutes: 2,
+      showScoresPublicly: true,
+      schedulePublished: true,
+      registrationOpen: false,
+      registrationStatus: 'FINISHED',
+      ...overrides,
+    },
+    rules: { ...RULE_PRESETS.SFV_INDOOR_FUTSAL },
+    teams: [
+      { id: 't1', name: 'FC Belp', clubName: 'FC Belp', groupId: 'g1' },
+      { id: 't2', name: 'SC Bern', clubName: 'SC Bern', groupId: 'g1' },
+      { id: 't3', name: 'FC Thun', clubName: 'FC Thun', groupId: 'g1' },
+    ],
+    groups: [{ id: 'g1', name: 'A', teamIds: ['t1', 't2'] }],
+    matches: [],
+    groupStandings: [],
+    finalStandings: [
+      { rank: 1, teamId: 't1', teamName: 'FC Belp', clubName: 'FC Belp' },
+      { rank: 2, teamId: 't2', teamName: 'SC Bern', clubName: 'SC Bern' },
+    ],
+  };
+}
+
+const sampleMatch: ResolvedMatch = {
+  id: 'm1',
+  tournamentId: 'tour-1',
+  stage: 'GROUP',
+  groupId: 'g1',
+  fieldNumber: 1,
+  kickoffTime: '09:00',
+  homeSlot: { type: 'TEAM', teamId: 't1' },
+  awaySlot: { type: 'TEAM', teamId: 't2' },
+  homeTeamId: 't1',
+  awayTeamId: 't2',
+  homeDisplayName: 'FC Belp',
+  awayDisplayName: 'SC Bern',
+  status: 'FINISHED',
+  regularScore: { home: 2, away: 1 },
+};
+
+describe('PublicTournamentSchedule', () => {
+  it('keeps the team filter select accessible when filteredMatches is empty so users are never trapped', () => {
+    const onChange = vi.fn();
+    render(
+      <I18nProvider>
+        <PublicTournamentSchedule
+          snapshot={makeSnapshot({ registrationStatus: 'LIVE' })}
+          resolvedMatches={[sampleMatch]}
+          selectedTeamId="t3"
+          onSelectedTeamChange={onChange}
+        />
+      </I18nProvider>,
+    );
+
+    expect(
+      screen.getByText('Keine Spiele für das gewählte Team gefunden.'),
+    ).toBeTruthy();
+    const select = screen.getByLabelText('Mein Team filtern') as HTMLSelectElement;
+    expect(select.value).toBe('t3');
+    fireEvent.change(select, { target: { value: 'ALL' } });
+    expect(onChange).toHaveBeenCalledWith('ALL');
+  });
+
+  it('promotes Final Standings above matches for finished tournaments', () => {
+    render(
+      <I18nProvider>
+        <PublicTournamentSchedule
+          snapshot={makeSnapshot({ registrationStatus: 'FINISHED' })}
+          resolvedMatches={[sampleMatch]}
+          selectedTeamId="ALL"
+          onSelectedTeamChange={vi.fn()}
+        />
+      </I18nProvider>,
+    );
+
+    const standingsHeading = screen.getByText('Schlussrangliste');
+    const matchesHeading = screen.getByText('Gruppenphase');
+    expect(
+      standingsHeading.compareDocumentPosition(matchesHeading) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+});

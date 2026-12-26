@@ -13,7 +13,7 @@ import {
 import type { Management } from './useTournamentManagement';
 
 export function ScheduleLinks({ tournament }: Pick<Management, 'tournament'>) {
-  const { s2 } = useI18n();
+  const { t } = useI18n();
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const publicUrl = `${window.location.origin}/tournaments/${tournament.id}`;
   const tvUrl = `${window.location.origin}/tournaments/${tournament.id}/tv`;
@@ -28,7 +28,7 @@ export function ScheduleLinks({ tournament }: Pick<Management, 'tournament'>) {
     <Card tone="highlight">
       <CardHeader>
         <Text as="h3" size="base" weight="bold">
-          {s2.organizer.shareLinksHeading}
+          {t.organizer.shareLinksHeading}
         </Text>
       </CardHeader>
       <CardBody>
@@ -36,7 +36,7 @@ export function ScheduleLinks({ tournament }: Pick<Management, 'tournament'>) {
           <Stack gap={3}>
             <Stack gap={1}>
               <Text size="xs" weight="bold" tone="muted">
-                {s2.organizer.publicLinkLabel}
+                {t.organizer.publicLinkLabel}
               </Text>
               <Inline gap={2} wrap>
                 <Text as="span" size="sm" tabular>
@@ -48,15 +48,15 @@ export function ScheduleLinks({ tournament }: Pick<Management, 'tournament'>) {
                   onClick={() => copyText('pub', publicUrl)}
                 >
                   {copiedKey === 'pub'
-                    ? s2.organizer.copied
-                    : s2.organizer.copyLink}
+                    ? t.actions.copied
+                    : t.actions.copy}
                 </Button>
               </Inline>
             </Stack>
 
             <Stack gap={1}>
               <Text size="xs" weight="bold" tone="muted">
-                {s2.organizer.tvLinkLabel}
+                {t.organizer.tvLinkLabel}
               </Text>
               <Inline gap={2} wrap>
                 <Text as="span" size="sm" tabular>
@@ -68,8 +68,8 @@ export function ScheduleLinks({ tournament }: Pick<Management, 'tournament'>) {
                   onClick={() => copyText('tv', tvUrl)}
                 >
                   {copiedKey === 'tv'
-                    ? s2.organizer.copied
-                    : s2.organizer.copyLink}
+                    ? t.actions.copied
+                    : t.actions.copy}
                 </Button>
               </Inline>
             </Stack>
@@ -82,7 +82,7 @@ export function ScheduleLinks({ tournament }: Pick<Management, 'tournament'>) {
               size="sm"
               onClick={() => window.print()}
             >
-              {s2.organizer.printQr}
+              {t.organizer.printQr}
             </Button>
           </Stack>
         </Inline>

@@ -66,7 +66,7 @@ export function OrganizerPlayerListModal({
   registration: ApiRegistrationDto;
   onClose: () => void;
 }) {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   const replacePlayers = useOrganizerReplaceRegistrationPlayers(
     eventId,
     tournament.id,
@@ -125,8 +125,8 @@ export function OrganizerPlayerListModal({
     <Modal
       open
       busy={replacePlayers.isPending}
-      title={`${s2.organizer.editPlayerListBtn} — ${registration.teamName}`}
-      closeLabel={t.common.close}
+      title={`${t.organizer.editPlayerListBtn} — ${registration.teamName}`}
+      closeLabel={t.actions.close}
       onClose={onClose}
       footer={
         <Inline gap={2} justify="end">
@@ -136,7 +136,7 @@ export function OrganizerPlayerListModal({
             disabled={replacePlayers.isPending}
             onClick={onClose}
           >
-            {t.common.cancel}
+            {t.actions.cancel}
           </Button>
           <Button
             variant="primary"
@@ -145,7 +145,7 @@ export function OrganizerPlayerListModal({
             disabled={!canSave}
             onClick={handleSave}
           >
-            {s2.organizer.savePlayerListBtn}
+            {t.actions.savePlayerList}
           </Button>
         </Inline>
       }
@@ -160,7 +160,7 @@ export function OrganizerPlayerListModal({
         )}
 
         {rows.length > tournament.maxSquadSize && (
-          <Alert tone="warning">{s2.trainerPortal.squadOverLimit}</Alert>
+          <Alert tone="warning">{t.trainerPortal.squadOverLimit}</Alert>
         )}
 
         {rows.map((row, idx) => {
@@ -176,7 +176,7 @@ export function OrganizerPlayerListModal({
               <Grid columns={4} gap={2}>
                 <Input
                   size="sm"
-                  label={s2.trainerPortal.firstName}
+                  label={t.fields.firstName}
                   maxLength={FIELD_MAX_LENGTH.playerNamePart}
                   value={row.firstName}
                   onChange={(e) => updateRow(idx, 'firstName', e.target.value)}
@@ -184,7 +184,7 @@ export function OrganizerPlayerListModal({
                 />
                 <Input
                   size="sm"
-                  label={s2.trainerPortal.lastName}
+                  label={t.fields.lastName}
                   maxLength={FIELD_MAX_LENGTH.playerNamePart}
                   value={row.lastName}
                   onChange={(e) => updateRow(idx, 'lastName', e.target.value)}
@@ -193,7 +193,7 @@ export function OrganizerPlayerListModal({
                 <Input
                   size="sm"
                   type="date"
-                  label={s2.trainerPortal.dateOfBirth}
+                  label={t.fields.dateOfBirth}
                   value={row.dateOfBirth}
                   onChange={(e) =>
                     updateRow(idx, 'dateOfBirth', e.target.value)
@@ -205,7 +205,7 @@ export function OrganizerPlayerListModal({
                   type="number"
                   min={1}
                   max={99}
-                  label={s2.trainerPortal.jerseyNumber}
+                  label={t.fields.jerseyNumber}
                   value={row.jerseyNumber}
                   onChange={(e) =>
                     updateRow(idx, 'jerseyNumber', e.target.value)
@@ -216,7 +216,7 @@ export function OrganizerPlayerListModal({
               <Inline justify="between" align="center">
                 {ageStatus && !isSfvPlayerBirthYearValid(ageStatus) ? (
                   <Badge tone="warning">
-                    {s2.organizer.wizard.ageInvalidWarning}
+                    {t.organizer.wizard.ageInvalidWarning}
                   </Badge>
                 ) : (
                   <span />
@@ -227,7 +227,7 @@ export function OrganizerPlayerListModal({
                   disabled={replacePlayers.isPending}
                   onClick={() => removeRow(idx)}
                 >
-                  {s2.trainerPortal.remove}
+                  {t.actions.remove}
                 </Button>
               </Inline>
             </Stack>
@@ -247,7 +247,7 @@ export function OrganizerPlayerListModal({
             disabled={replacePlayers.isPending}
             onClick={addRow}
           >
-            {s2.organizer.addPlayerBtn}
+            {t.actions.addPlayer}
           </Button>
         </Inline>
       </Stack>

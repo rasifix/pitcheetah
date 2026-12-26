@@ -45,7 +45,7 @@ export function OrganizerAccess({
   event: OrganizerEventDetailDto;
   setActionError: (message: string | null) => void;
 }) {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   const me = useCurrentUser();
   const {
     inviteCoOrganizer,
@@ -67,7 +67,7 @@ export function OrganizerAccess({
     <Card>
       <CardHeader>
         <Text as="h2" size="base" weight="bold">
-          {s2.organizer.coOrganizersHeading}
+          {t.organizer.coOrganizersHeading}
         </Text>
       </CardHeader>
       <CardBody>
@@ -92,7 +92,7 @@ export function OrganizerAccess({
                     setRemoveTarget(org);
                   }}
                 >
-                  {s2.organizer.removeBtn}
+                  {t.actions.remove}
                 </Button>
               )}
             </Inline>
@@ -101,13 +101,13 @@ export function OrganizerAccess({
           {event.pendingOrganizerInvitations.length > 0 && (
             <Stack gap={2}>
               <Text size="xs" tone="subtle" weight="bold">
-                {s2.organizer.pendingInvitesTitle}
+                {t.organizer.pendingInvitesTitle}
               </Text>
               {event.pendingOrganizerInvitations.map((inv) => (
                 <Inline key={inv.id} justify="between" align="center" gap={2}>
                   <Inline gap={2} align="center" wrap>
                     <Text size="sm">{inv.email}</Text>
-                    <Badge tone="warning">{s2.organizer.invitedStatus}</Badge>
+                    <Badge tone="warning">{t.organizer.invitedStatus}</Badge>
                   </Inline>
                   <Button
                     variant="ghost"
@@ -124,7 +124,7 @@ export function OrganizerAccess({
                       });
                     }}
                   >
-                    {s2.organizer.revokeInvite}
+                    {t.actions.revoke}
                   </Button>
                 </Inline>
               ))}
@@ -135,7 +135,7 @@ export function OrganizerAccess({
             <Input
               size="sm"
               type="email"
-              label={s2.organizer.inviteEmailLabel}
+              label={t.organizer.inviteEmailLabel}
               value={inviteEmail}
               onChange={(e) => setInviteEmail(e.target.value)}
               placeholder="co-ok@verein.ch"
@@ -154,12 +154,12 @@ export function OrganizerAccess({
                     setActionError(
                       err instanceof HttpApiError
                         ? err.message
-                        : s2.organizer.inviteFailed,
+                        : t.organizer.inviteFailed,
                     ),
                 });
               }}
             >
-              {s2.organizer.inviteBtn}
+              {t.organizer.inviteBtn}
             </Button>
           </Inline>
         </Stack>
@@ -168,9 +168,9 @@ export function OrganizerAccess({
       <ConfirmDialog
         open={Boolean(removeTarget)}
         busy={removeOrganizer.isPending}
-        title={s2.organizer.removeOrganizerConfirmTitle}
-        confirmLabel={s2.organizer.removeBtn}
-        cancelLabel={t.common.cancel}
+        title={t.organizer.removeOrganizerConfirmTitle}
+        confirmLabel={t.actions.remove}
+        cancelLabel={t.actions.cancel}
         error={
           removeOrganizer.error
             ? removeOrganizer.error instanceof HttpApiError
@@ -189,8 +189,8 @@ export function OrganizerAccess({
       >
         <Text size="sm">
           {isRemovingSelf
-            ? s2.organizer.removeSelfConfirmBody
-            : s2.organizer.removeOrganizerConfirmBody
+            ? t.organizer.removeSelfConfirmBody
+            : t.organizer.removeOrganizerConfirmBody
                 .replace('{name}', removeTarget?.name ?? '')
                 .replace('{email}', removeTarget?.email ?? '')}
         </Text>

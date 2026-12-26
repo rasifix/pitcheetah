@@ -27,7 +27,7 @@ import {
 
 export function TrainerReceiptPage() {
   const { registrationId } = useParams<{ registrationId: string }>();
-  const { t, ta } = useI18n();
+  const { t } = useI18n();
   const session = useCurrentUser();
   const { data: user, isLoading: userLoading } = session;
   const receiptQuery = useRegistrationReceipt(
@@ -58,12 +58,12 @@ export function TrainerReceiptPage() {
         <Stack gap={5}>
           <PageHeader
             backTo={`/trainer/registrations/${registrationId ?? ''}`}
-            backLabel={ta.receipt.backToPortal}
-            title={ta.receipt.documentTitle}
+            backLabel={t.receipt.backToPortal}
+            title={t.receipt.documentTitle}
           />
           <EmptyState
-            title={ta.receipt.notAvailableTitle}
-            description={ta.receipt.notAvailableDesc}
+            title={t.receipt.notAvailableTitle}
+            description={t.receipt.notAvailableDesc}
           />
         </Stack>
       </Container>
@@ -87,27 +87,26 @@ export function TrainerReceiptPage() {
     amountChf: receipt.entryFeeChf,
   };
 
-  const r = ta.receipt;
   const pdfLabels: ReceiptPdfLabels = {
-    documentTitle: r.documentTitle,
-    documentSubtitle: r.documentSubtitle,
-    receiptNumber: r.receiptNumber,
-    issuedDate: r.issuedDate,
-    organizerLabel: r.organizerLabel,
-    eventLabel: r.eventLabel,
-    venueLabel: r.venueLabel,
-    tournamentLabel: r.tournamentLabel,
-    categoryLabel: r.categoryLabel,
+    documentTitle: t.receipt.documentTitle,
+    documentSubtitle: t.receipt.documentSubtitle,
+    receiptNumber: t.receipt.receiptNumber,
+    issuedDate: t.receipt.issuedDate,
+    organizerLabel: t.receipt.organizerLabel,
+    eventLabel: t.fields.event,
+    venueLabel: t.fields.venue,
+    tournamentLabel: t.fields.tournament,
+    categoryLabel: t.fields.sfvCategory,
     categoryDisplay: t.categories[data.sfvCategory],
-    dateLabel: r.dateLabel,
-    teamLabel: r.teamLabel,
-    clubLabel: r.clubLabel,
-    coachLabel: r.coachLabel,
-    paymentStatusLabel: r.paymentStatusLabel,
-    paymentStatusValue: r.paymentStatusValue,
-    amountPaidLabel: r.amountPaidLabel,
-    confirmationText: r.confirmationText,
-    footerNote: r.footerNote,
+    dateLabel: t.receipt.dateLabel,
+    teamLabel: t.fields.team,
+    clubLabel: t.fields.club,
+    coachLabel: t.roles.teamResponsibleShort,
+    paymentStatusLabel: t.receipt.paymentStatusLabel,
+    paymentStatusValue: t.registrationStatuses.PAID,
+    amountPaidLabel: t.receipt.amountPaidLabel,
+    confirmationText: t.receipt.confirmationText,
+    footerNote: t.receipt.footerNote,
   };
 
   return (
@@ -116,10 +115,10 @@ export function TrainerReceiptPage() {
         <div data-no-print="true">
           <PageHeader
             backTo={`/trainer/registrations/${registrationId ?? ''}`}
-            backLabel={r.backToPortal}
+            backLabel={t.receipt.backToPortal}
             eyebrow={data.eventName}
-            title={r.documentTitle}
-            subtitle={r.documentSubtitle}
+            title={t.receipt.documentTitle}
+            subtitle={t.receipt.documentSubtitle}
             actions={
               <Inline gap={2} wrap>
                 <Button
@@ -127,14 +126,14 @@ export function TrainerReceiptPage() {
                   size="sm"
                   onClick={() => downloadReceiptPdf(data, pdfLabels)}
                 >
-                  {r.downloadPdfBtn}
+                  {t.receipt.downloadPdfBtn}
                 </Button>
                 <Button
                   variant="secondary"
                   size="sm"
                   onClick={() => window.print()}
                 >
-                  {r.printBtn}
+                  {t.actions.print}
                 </Button>
               </Inline>
             }

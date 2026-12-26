@@ -26,7 +26,7 @@ export function TournamentRulesCard({
   updateTournament,
   handleApiError,
 }: Pick<Management, 'tournament' | 'updateTournament' | 'handleApiError'>) {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   const updateRules = (patch: Partial<TournamentRules>) => {
     updateTournament.mutate(
       {
@@ -47,7 +47,7 @@ export function TournamentRulesCard({
       <CardBody>
         <Stack gap={4}>
           <Checkbox
-            label={s2.organizer.showScoresPublicly}
+            label={t.fields.showScoresPublicly}
             checked={tournament.showScoresPublicly}
             disabled={updateTournament.isPending}
             onChange={(e) =>
@@ -97,7 +97,7 @@ export function TournamentRulesCard({
             </Select>
 
             <Input
-              label={`${t.regulations.ruleLabels.forfeit} ${s2.organizer.forfeitWinnerGoalsSuffix}`}
+              label={`${t.regulations.ruleLabels.forfeit} ${t.organizer.forfeitWinnerGoalsSuffix}`}
               type="number"
               min={1}
               max={10}

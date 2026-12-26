@@ -38,7 +38,7 @@ export function MasterSquadEditor({
   isOpen: boolean;
   setExpandedTeamId: (id: string | null) => void;
 }) {
-  const { t, ta } = useI18n();
+  const { t } = useI18n();
   const deleteTeam = useDeleteTrainerTeam();
   const updateTeam = useUpdateTrainerTeam();
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -94,7 +94,7 @@ export function MasterSquadEditor({
           </Text>
           <Badge tone="category">{t.categories[tm.sfvCategory]}</Badge>
           <Badge tone={isOpen ? 'primary' : 'neutral'}>
-            {ta.squadCountBadge.replace('{count}', String(tm.players.length))}
+            {t.trainerWorkspace.squadCountBadge.replace('{count}', String(tm.players.length))}
           </Badge>
         </>
       }
@@ -102,11 +102,11 @@ export function MasterSquadEditor({
       <Stack gap={4}>
         <Inline justify="between" wrap gap={2}>
           <Text size="sm" weight="bold">
-            {displayName} — {ta.squadHeading}
+            {displayName} — {t.fields.masterSquad}
           </Text>
           <Inline gap={2}>
             <Button variant="secondary" size="sm" onClick={openEditModal}>
-              {ta.editTeamBtn}
+              {t.trainerWorkspace.editTeamBtn}
             </Button>
             <Button
               variant="ghost"
@@ -116,11 +116,11 @@ export function MasterSquadEditor({
                 setConfirmDelete(true);
               }}
             >
-              {ta.deleteTeamBtn}
+              {t.trainerWorkspace.deleteTeamBtn}
             </Button>
           </Inline>
         </Inline>
-        <Alert tone="info">{ta.squadEmptyHint}</Alert>
+        <Alert tone="info">{t.trainerWorkspace.squadEmptyHint}</Alert>
         <AddSquadPlayer tm={tm} />
         <MasterSquadTable tm={tm} />
       </Stack>
@@ -128,8 +128,8 @@ export function MasterSquadEditor({
       <Modal
         open={editOpen}
         busy={updateTeam.isPending}
-        title={ta.editTeamModalTitle}
-        closeLabel={t.common.close}
+        title={t.trainerWorkspace.editTeamBtn}
+        closeLabel={t.actions.close}
         onClose={() => setEditOpen(false)}
         footer={
           <Inline gap={2} justify="end">
@@ -139,7 +139,7 @@ export function MasterSquadEditor({
               disabled={updateTeam.isPending}
               onClick={() => setEditOpen(false)}
             >
-              {ta.cancelEditBtn}
+              {t.actions.cancel}
             </Button>
             <Button
               variant="primary"
@@ -151,7 +151,7 @@ export function MasterSquadEditor({
                 handleSaveEdit(e);
               }}
             >
-              {ta.saveChangesBtn}
+              {t.actions.save}
             </Button>
           </Inline>
         }
@@ -166,21 +166,21 @@ export function MasterSquadEditor({
               </Alert>
             )}
             <Input
-              label={ta.clubLabel}
+              label={t.fields.club}
               maxLength={FIELD_MAX_LENGTH.clubName}
               value={clubName}
               onChange={(e) => setClubName(e.target.value)}
               required
             />
             <Input
-              label={ta.teamSuffixLabel}
+              label={t.fields.teamSuffix}
               maxLength={FIELD_MAX_LENGTH.teamSuffix}
               value={teamSuffix}
               onChange={(e) => setTeamSuffix(e.target.value)}
-              placeholder={ta.teamSuffixPlaceholder}
+              placeholder={t.fields.teamSuffixPlaceholder}
             />
             <Select
-              label={ta.categoryLabel}
+              label={t.fields.sfvCategory}
               value={sfvCategory}
               onChange={(e) => setSfvCategory(e.target.value as SfvCategory)}
             >
@@ -197,9 +197,9 @@ export function MasterSquadEditor({
       <ConfirmDialog
         open={confirmDelete}
         busy={deleteTeam.isPending}
-        title={ta.deleteTeamConfirmTitle}
-        confirmLabel={ta.deleteTeamBtn}
-        cancelLabel={ta.cancelEditBtn}
+        title={t.trainerWorkspace.deleteTeamConfirmTitle}
+        confirmLabel={t.trainerWorkspace.deleteTeamBtn}
+        cancelLabel={t.actions.cancel}
         error={
           deleteTeam.error
             ? deleteTeam.error instanceof HttpApiError
@@ -218,7 +218,7 @@ export function MasterSquadEditor({
         }}
       >
         <Text size="sm">
-          {ta.deleteTeamConfirmBody.replace('{team}', displayName)}
+          {t.trainerWorkspace.deleteTeamConfirmBody.replace('{team}', displayName)}
         </Text>
       </ConfirmDialog>
     </AccordionItem>

@@ -29,7 +29,7 @@ export function OverviewTab({
   unscheduledCount: number;
   onOpenPlanner: () => void;
 }) {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   const deleteTournament = useDeleteTournament(event.id);
   const [deleteTarget, setDeleteTarget] =
     useState<OrganizerTournamentDto | null>(null);
@@ -38,13 +38,13 @@ export function OverviewTab({
     <Stack gap={4}>
       {event.tournaments.length === 0 ? (
         <EmptyState
-          title={s2.organizer.wizard.emptyTournamentsTitle}
-          description={s2.organizer.wizard.emptyTournamentsDesc}
+          title={t.organizer.wizard.emptyTournamentsTitle}
+          description={t.organizer.wizard.emptyTournamentsDesc}
           action={
             !event.published ? (
               <Link to={`/organizer/events/${event.id}/tournaments/new`}>
                 <Button variant="primary">
-                  {s2.organizer.wizard.addFirstTournamentBtn}
+                  {t.organizer.wizard.addFirstTournamentBtn}
                 </Button>
               </Link>
             ) : undefined
@@ -56,13 +56,13 @@ export function OverviewTab({
             <Inline justify="end" gap={2} wrap>
               {unscheduledCount > 0 && (
                 <Button variant="secondary" size="sm" onClick={onOpenPlanner}>
-                  {s2.organizer.wizard.openPlannerBtn}
+                  {t.organizer.wizard.openPlannerBtn}
                 </Button>
               )}
               {!event.published && (
                 <Link to={`/organizer/events/${event.id}/tournaments/new`}>
                   <Button variant="primary" size="sm">
-                    {s2.organizer.addTournamentBtn}
+                    {t.organizer.addTournamentBtn}
                   </Button>
                 </Link>
               )}
@@ -73,13 +73,13 @@ export function OverviewTab({
             <Alert tone="info">
               <Inline justify="between" align="center" wrap gap={3}>
                 <span>
-                  {s2.organizer.wizard.unscheduledBanner.replace(
+                  {t.organizer.wizard.unscheduledBanner.replace(
                     '{count}',
                     String(unscheduledCount),
                   )}
                 </span>
                 <Button variant="primary" size="sm" onClick={onOpenPlanner}>
-                  {s2.organizer.wizard.openPlannerBtn}
+                  {t.organizer.wizard.openPlannerBtn}
                 </Button>
               </Inline>
             </Alert>
@@ -89,7 +89,7 @@ export function OverviewTab({
             (tour) => evaluateTournamentTimeGuidelines(tour).hasWarning,
           ) && (
             <Alert tone="warning">
-              {s2.organizer.timeGuidelines.overviewWarningBanner}
+              {t.organizer.timeGuidelines.overviewWarningBanner}
             </Alert>
           )}
 
@@ -100,7 +100,6 @@ export function OverviewTab({
             const presenceText = formatDurationHoursMinutes(
               guidelines.maxPresenceMinutes,
             );
-            const tg = s2.organizer.timeGuidelines;
             return (
               <Card key={tour.id} interactive>
                 <CardBody>
@@ -115,17 +114,17 @@ export function OverviewTab({
                         </Badge>
                         {tour.schedulePublished && (
                           <Badge tone="primary">
-                            {s2.organizer.schedulePublishedBadge}
+                            {t.organizer.schedulePublishedBadge}
                           </Badge>
                         )}
                         {!isTournamentScheduled(tour) && (
                           <Badge tone="neutral">
-                            {s2.organizer.wizard.startTimeOpenBadge}
+                            {t.organizer.wizard.startTimeOpenBadge}
                           </Badge>
                         )}
                         {guidelines.isPlayTimeTooShort && (
                           <Badge tone="warning">
-                            {tg.minPlayTimeShortBadge.replace(
+                            {t.organizer.timeGuidelines.minPlayTimeShortBadge.replace(
                               '{min}',
                               String(guidelines.minPlayTimeMinutes),
                             )}
@@ -133,7 +132,7 @@ export function OverviewTab({
                         )}
                         {guidelines.isPresenceTimeTooLong && (
                           <Badge tone="warning">
-                            {tg.maxPresenceLongBadge.replace(
+                            {t.organizer.timeGuidelines.maxPresenceLongBadge.replace(
                               '{presence}',
                               presenceText,
                             )}
@@ -143,18 +142,18 @@ export function OverviewTab({
                       <Text size="sm" tone="muted" tabular>
                         {isTournamentScheduled(tour)
                           ? `${tour.date} · ${tour.startTime}`
-                          : s2.organizer.wizard.startTimeOpenBadge}{' '}
+                          : t.organizer.wizard.startTimeOpenBadge}{' '}
                         · {tour.playersOnPitch} · {tour.confirmedTeamsCount}/
-                        {tour.maxTeams} {s2.regStatus.CONFIRMED}
+                        {tour.maxTeams} {t.registrationStatuses.CONFIRMED}
                         {pendingCount > 0
-                          ? ` · ${pendingCount} ${s2.regStatus.PENDING}`
+                          ? ` · ${pendingCount} ${t.registrationStatuses.PENDING}`
                           : ''}
                         {waitlistCount > 0
-                          ? ` · ${waitlistCount} ${s2.regStatus.WAITLISTED}`
+                          ? ` · ${waitlistCount} ${t.registrationStatuses.WAITLISTED}`
                           : ''}
                       </Text>
                       <Text size="xs" tone="subtle" tabular>
-                        {tg.summaryStats
+                        {t.organizer.timeGuidelines.summaryStats
                           .replace(
                             '{min}',
                             String(guidelines.minPlayTimeMinutes),
@@ -174,13 +173,13 @@ export function OverviewTab({
                               setDeleteTarget(tour);
                             }}
                           >
-                            {s2.organizer.deleteTournamentBtn}
+                            {t.actions.delete}
                           </Button>
                           <Link
                             to={`/organizer/events/${event.id}/tournaments/new?template=${tour.id}`}
                           >
                             <Button variant="secondary" size="sm">
-                              {s2.organizer.duplicateTournamentBtn}
+                              {t.organizer.duplicateTournamentBtn}
                             </Button>
                           </Link>
                         </>
@@ -189,7 +188,7 @@ export function OverviewTab({
                         to={`/organizer/events/${event.id}/tournaments/${tour.id}`}
                       >
                         <Button variant="primary" size="sm">
-                          {s2.organizer.manageTournament}
+                          {t.organizer.manageTournament}
                         </Button>
                       </Link>
                     </Inline>
@@ -204,9 +203,9 @@ export function OverviewTab({
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         busy={deleteTournament.isPending}
-        title={s2.organizer.deleteTournamentConfirmTitle}
-        confirmLabel={s2.organizer.deleteTournamentBtn}
-        cancelLabel={t.common.cancel}
+        title={t.organizer.deleteTournamentConfirmTitle}
+        confirmLabel={t.actions.delete}
+        cancelLabel={t.actions.cancel}
         error={
           deleteTournament.error
             ? deleteTournament.error instanceof HttpApiError
@@ -223,7 +222,7 @@ export function OverviewTab({
         }}
       >
         <Text size="sm">
-          {s2.organizer.deleteTournamentConfirmBody.replace(
+          {t.organizer.deleteTournamentConfirmBody.replace(
             '{name}',
             deleteTarget?.customName ?? '',
           )}

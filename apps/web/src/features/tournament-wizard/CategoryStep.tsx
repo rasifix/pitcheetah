@@ -34,8 +34,7 @@ export function CategoryStep({
   >;
   footerNav: ReactNode;
 }) {
-  const { t, s2 } = useI18n();
-  const w = s2.organizer.wizard;
+  const { t } = useI18n();
   const {
     selectedCategory,
     availableTemplates,
@@ -68,27 +67,27 @@ export function CategoryStep({
             <Stack gap={3}>
               <Stack gap={1}>
                 <Text as="h2" size="base" weight="bold">
-                  {w.templateCardTitle}
+                  {t.organizer.wizard.templateCardTitle}
                 </Text>
                 <Text size="xs" tone="muted">
-                  {w.templateCardSubtitle}
+                  {t.organizer.wizard.templateCardSubtitle}
                 </Text>
               </Stack>
               <Inline gap={2} align="end" wrap>
                 <div style={{ flex: '1 1 240px', minWidth: 0 }}>
                   <Select
                     size="sm"
-                    label={w.templateSelectLabel}
+                    label={t.organizer.wizard.templateSelectLabel}
                     value={effectiveTemplateId}
                     onChange={(e) => setSelectedTemplateId(e.target.value)}
                   >
                     {availableTemplates.map((tpl) => (
                       <option key={tpl.id} value={tpl.id}>
-                        {tpl.customName} ({tpl.maxTeams} {w.teamsCountUnit},{' '}
+                        {tpl.customName} ({tpl.maxTeams} {t.fields.teams},{' '}
                         {tpl.groupCount}{' '}
                         {tpl.groupCount === 1
-                          ? t.common.group
-                          : w.groupsCountUnit}
+                          ? t.fields.group
+                          : t.fields.groups}
                         , {tpl.playTimeMinutes} min)
                       </option>
                     ))}
@@ -104,7 +103,7 @@ export function CategoryStep({
                     if (found) applyTemplate(found);
                   }}
                 >
-                  {w.applyTemplateBtn}
+                  {t.organizer.wizard.applyTemplateBtn}
                 </Button>
               </Inline>
             </Stack>
@@ -116,10 +115,10 @@ export function CategoryStep({
         <CardHeader>
           <Stack gap={1}>
             <Text as="h2" size="xl" weight="bold">
-              {w.qCategoryTitle}
+              {t.organizer.wizard.qCategoryTitle}
             </Text>
             <Text size="sm" tone="muted">
-              {w.qCategorySubtitle}
+              {t.organizer.wizard.qCategorySubtitle}
             </Text>
           </Stack>
         </CardHeader>
@@ -127,7 +126,7 @@ export function CategoryStep({
           <Stack gap={5}>
             <Stack gap={2}>
               <Text size="xs" weight="semibold" tone="muted">
-                {w.categoryGroupJunioren}
+                {t.organizer.wizard.categoryGroupJunioren}
               </Text>
               <Grid columns={4} gap={2}>
                 {SFV_JUNIOREN_CATEGORIES.map((cat) => (
@@ -144,7 +143,7 @@ export function CategoryStep({
 
             <Stack gap={2}>
               <Text size="xs" weight="semibold" tone="muted">
-                {w.categoryGroupJuniorinnen}
+                {t.organizer.wizard.categoryGroupJuniorinnen}
               </Text>
               <Grid columns={3} gap={2}>
                 {SFV_JUNIORINNEN_CATEGORIES.map((cat) => (

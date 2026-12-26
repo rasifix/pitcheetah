@@ -22,19 +22,18 @@ export function PasswordFields({
   context,
   label,
 }: PasswordFieldsProps) {
-  const { t, s2 } = useI18n();
-  const a = t.auth;
+  const { t } = useI18n();
   const [visible, setVisible] = useState(false);
   const evaluation = evaluatePasswordStrength(password, context);
 
   const strengthText =
-    evaluation.level === 'empty' ? null : a.passwordStrength[evaluation.level];
+    evaluation.level === 'empty' ? null : t.auth.passwordStrength[evaluation.level];
   const firstIssue = password.length > 0 ? evaluation.issues[0] : undefined;
   const issueText =
     firstIssue === 'too_short'
-      ? a.passwordRemaining.replace('{count}', String(evaluation.remainingChars))
+      ? t.auth.passwordRemaining.replace('{count}', String(evaluation.remainingChars))
       : firstIssue
-        ? a.passwordIssues[firstIssue]
+        ? t.auth.passwordIssues[firstIssue]
         : null;
 
   const toneClass =
@@ -47,7 +46,7 @@ export function PasswordFields({
   return (
     <Stack gap={2}>
       <Input
-        label={label ?? `${s2.organizer.passwordLabel} (${a.passwordMinHint})`}
+        label={label ?? `${t.fields.password} (${t.auth.passwordMinHint})`}
         type={visible ? 'text' : 'password'}
         autoComplete="new-password"
         autoCapitalize="none"
@@ -61,7 +60,7 @@ export function PasswordFields({
 
       <Inline justify="between" align="center" wrap gap={2}>
         <Text size="xs" tone="muted">
-          {a.passwordHelp}
+          {t.auth.passwordHelp}
         </Text>
         <Button
           type="button"
@@ -70,7 +69,7 @@ export function PasswordFields({
           aria-pressed={visible}
           onClick={() => setVisible((v) => !v)}
         >
-          {visible ? a.hidePassword : a.showPassword}
+          {visible ? t.auth.hidePassword : t.auth.showPassword}
         </Button>
       </Inline>
 
@@ -80,7 +79,7 @@ export function PasswordFields({
         aria-live="polite"
       >
         <div className={styles.header}>
-          <span className={styles.label}>{a.passwordStrengthLabel}</span>
+          <span className={styles.label}>{t.auth.passwordStrengthLabel}</span>
           {strengthText && (
             <span
               className={`${styles.strengthText} ${toneClass}`}
@@ -105,7 +104,7 @@ export function PasswordFields({
             {issueText}
           </span>
         ) : (
-          <span className={styles.tip}>{a.passwordTip}</span>
+          <span className={styles.tip}>{t.auth.passwordTip}</span>
         )}
       </div>
     </Stack>

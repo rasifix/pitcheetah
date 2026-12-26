@@ -45,7 +45,7 @@ export function RegistrationCard({
   Management,
   'isFull' | 'updateReg' | 'handleApiError' | 'tournament' | 'hasStarted'
 > & { reg: ApiRegistrationDto; onEdit: (reg: ApiRegistrationDto) => void }) {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   const resendVerification = useRequestEmailVerification();
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [resentNotice, setResentNotice] = useState(false);
@@ -76,32 +76,32 @@ export function RegistrationCard({
                 {reg.teamName}
               </Text>
               <Badge tone={regTone(reg.status)}>
-                {s2.regStatus[reg.status]}
+                {t.registrationStatuses[reg.status]}
               </Badge>
               {!reg.trainerEmailVerified && (
-                <Badge tone="warning">{s2.trainerPortal.unverifiedCoach}</Badge>
+                <Badge tone="warning">{t.trainerPortal.unverifiedCoach}</Badge>
               )}
               {tournament.playerListRequired && (
                 <Badge tone={reg.players.length === 0 ? 'warning' : 'neutral'}>
-                  {reg.players.length} {s2.trainerPortal.squadCount}
+                  {reg.players.length} {t.trainerPortal.squadCount}
                 </Badge>
               )}
               {resentNotice && (
-                <Badge tone="success">{s2.organizer.coachVerificationResent}</Badge>
+                <Badge tone="success">{t.organizer.coachVerificationResent}</Badge>
               )}
             </Inline>
             <Text size="xs" tone="muted" tabular>
               {reg.clubName} · {reg.trainerName} ({reg.trainerEmail}
               {reg.trainerPhone ? ` · ${reg.trainerPhone}` : ''})
               {reg.registeredByName
-                ? ` · ${s2.registration.registeredByLabel}: ${reg.registeredByName}`
+                ? ` · ${t.registration.registeredByLabel}: ${reg.registeredByName}`
                 : ''}
             </Text>
           </Stack>
 
           <Inline gap={2} wrap>
             <Button variant="ghost" size="sm" onClick={() => onEdit(reg)}>
-              {s2.trainerPortal.editResponsibleBtn}
+              {t.trainerPortal.editResponsibleBtn}
             </Button>
 
             {canResendCoachVerification && (
@@ -121,7 +121,7 @@ export function RegistrationCard({
                   );
                 }}
               >
-                {s2.organizer.resendCoachVerificationBtn}
+                {t.organizer.resendCoachVerificationBtn}
               </Button>
             )}
 
@@ -134,7 +134,7 @@ export function RegistrationCard({
                   disabled={updateReg.isPending || isFull}
                   onClick={() => setStatus('CONFIRMED')}
                 >
-                  {s2.organizer.confirmBtn}
+                  {t.actions.confirm}
                 </Button>
                 <Button
                   variant="secondary"
@@ -143,7 +143,7 @@ export function RegistrationCard({
                   disabled={updateReg.isPending}
                   onClick={() => setStatus('WAITLISTED')}
                 >
-                  {s2.organizer.waitlistBtn}
+                  {t.common.waitlist}
                 </Button>
                 <Button
                   variant="ghost"
@@ -152,7 +152,7 @@ export function RegistrationCard({
                   disabled={updateReg.isPending}
                   onClick={() => setStatus('CANCELLED')}
                 >
-                  {s2.organizer.cancelBtn}
+                  {t.organizer.cancelBtn}
                 </Button>
               </>
             )}
@@ -166,7 +166,7 @@ export function RegistrationCard({
                   disabled={updateReg.isPending || isFull}
                   onClick={() => setStatus('CONFIRMED')}
                 >
-                  {s2.organizer.promoteBtn}
+                  {t.organizer.promoteBtn}
                 </Button>
                 <Button
                   variant="ghost"
@@ -175,7 +175,7 @@ export function RegistrationCard({
                   disabled={updateReg.isPending}
                   onClick={() => setStatus('CANCELLED')}
                 >
-                  {s2.organizer.cancelBtn}
+                  {t.organizer.cancelBtn}
                 </Button>
               </>
             )}
@@ -189,7 +189,7 @@ export function RegistrationCard({
                   disabled={updateReg.isPending}
                   onClick={() => setStatus('PAID')}
                 >
-                  {s2.organizer.markPaidBtn}
+                  {t.organizer.markPaidBtn}
                 </Button>
                 {!hasStarted && (
                   <>
@@ -200,7 +200,7 @@ export function RegistrationCard({
                       disabled={updateReg.isPending}
                       onClick={() => setStatus('WAITLISTED')}
                     >
-                      {s2.organizer.waitlistBtn}
+                      {t.common.waitlist}
                     </Button>
                     <Button
                       variant="ghost"
@@ -211,7 +211,7 @@ export function RegistrationCard({
                         setConfirmCancel(true);
                       }}
                     >
-                      {s2.organizer.cancelBtn}
+                      {t.organizer.cancelBtn}
                     </Button>
                   </>
                 )}
@@ -227,7 +227,7 @@ export function RegistrationCard({
                   disabled={updateReg.isPending}
                   onClick={() => setStatus('CONFIRMED')}
                 >
-                  {s2.organizer.undoPaidBtn}
+                  {t.organizer.undoPaidBtn}
                 </Button>
                 {!hasStarted && (
                   <Button
@@ -239,7 +239,7 @@ export function RegistrationCard({
                       setConfirmCancel(true);
                     }}
                   >
-                    {s2.organizer.cancelBtn}
+                    {t.organizer.cancelBtn}
                   </Button>
                 )}
               </>
@@ -251,9 +251,9 @@ export function RegistrationCard({
       <ConfirmDialog
         open={confirmCancel}
         busy={pendingStatus === 'CANCELLED'}
-        title={s2.organizer.cancelRegConfirmTitle}
-        confirmLabel={s2.organizer.cancelBtn}
-        cancelLabel={t.common.cancel}
+        title={t.organizer.cancelRegConfirmTitle}
+        confirmLabel={t.organizer.cancelBtn}
+        cancelLabel={t.actions.cancel}
         error={
           updateReg.error
             ? updateReg.error instanceof HttpApiError
@@ -273,7 +273,7 @@ export function RegistrationCard({
         }}
       >
         <Text size="sm">
-          {s2.organizer.cancelRegConfirmBody.replace('{team}', reg.teamName)}
+          {t.organizer.cancelRegConfirmBody.replace('{team}', reg.teamName)}
         </Text>
       </ConfirmDialog>
     </Card>

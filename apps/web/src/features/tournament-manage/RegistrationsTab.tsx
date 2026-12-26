@@ -50,7 +50,7 @@ export function RegistrationsTab({
   | 'capacityFullMsg'
   | 'addManualReg'
 > & { active: boolean }) {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   const [regFilter, setRegFilter] = useState<RegFilter>('ACTIVE');
 
   const [manualOpen, setManualOpen] = useState(false);
@@ -82,25 +82,25 @@ export function RegistrationsTab({
                 },
                 {
                   id: 'PENDING',
-                  label: s2.regStatus.PENDING,
+                  label: t.registrationStatuses.PENDING,
                   count: registrations.filter((r) => r.status === 'PENDING')
                     .length,
                 },
                 {
                   id: 'CONFIRMED',
-                  label: s2.regStatus.CONFIRMED,
+                  label: t.registrationStatuses.CONFIRMED,
                   count: registrations.filter((r) => r.status === 'CONFIRMED')
                     .length,
                 },
                 {
                   id: 'PAID',
-                  label: s2.regStatus.PAID,
+                  label: t.registrationStatuses.PAID,
                   count: registrations.filter((r) => r.status === 'PAID')
                     .length,
                 },
                 {
                   id: 'WAITLISTED',
-                  label: s2.regStatus.WAITLISTED,
+                  label: t.registrationStatuses.WAITLISTED,
                   count: registrations.filter((r) => r.status === 'WAITLISTED')
                     .length,
                 },
@@ -108,14 +108,14 @@ export function RegistrationsTab({
                   ? [
                       {
                         id: 'NO_SHOW' as const,
-                        label: s2.organizer.tabNoShowRegistrations,
+                        label: t.registrationStatuses.NO_SHOW,
                         count: noShowCount,
                       },
                     ]
                   : []),
                 {
                   id: 'CANCELLED',
-                  label: s2.organizer.tabCancelledRegistrations,
+                  label: t.registrationStatuses.CANCELLED,
                   count: cancelledCount,
                 },
               ]}
@@ -128,16 +128,16 @@ export function RegistrationsTab({
                 setManualOpen(true);
               }}
             >
-              {s2.organizer.addTeamManualBtn}
+              {t.organizer.addTeamManualBtn}
             </Button>
           </Inline>
 
           {isFull && <Alert tone="warning">{capacityFullMsg}</Alert>}
 
           {registrationsLoading ? (
-            <Text tone="muted">{s2.organizer.loadingRegistrations}</Text>
+            <Text tone="muted">{t.common.loadingRegistrations}</Text>
           ) : filteredRegs.length === 0 ? (
-            <EmptyState title={s2.organizer.tTabRegistrations} />
+            <EmptyState title={t.fields.registrations} />
           ) : (
             <Stack gap={3}>
               {filteredRegs.map((reg) => (

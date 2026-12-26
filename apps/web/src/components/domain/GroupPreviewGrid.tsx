@@ -17,7 +17,7 @@ export interface GroupPreviewGridProps {
 }
 
 export function GroupPreviewGrid({ groups, teams }: GroupPreviewGridProps) {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   if (groups.length === 0) return null;
 
   const teamsById = new Map(teams.map((tm) => [tm.id, tm]));
@@ -35,13 +35,13 @@ export function GroupPreviewGrid({ groups, teams }: GroupPreviewGridProps) {
     <Stack gap={3}>
       <Inline justify="between" wrap gap={2}>
         <Text as="h3" size="base" weight="bold">
-          {s2.organizer.groupsPreviewHeading}
+          {t.organizer.groupsPreviewHeading}
         </Text>
         <Badge tone="neutral">
           {groups.length}{' '}
           {groups.length === 1
-            ? t.common.group
-            : s2.organizer.wizard.groupsCountUnit}
+            ? t.fields.group
+            : t.fields.groups}
         </Badge>
       </Inline>
 
@@ -50,7 +50,7 @@ export function GroupPreviewGrid({ groups, teams }: GroupPreviewGridProps) {
           <Card key={grp.id}>
             <CardHeader>
               <Text as="h4" size="sm" weight="bold">
-                {t.common.group} {grp.name}
+                {t.fields.group} {grp.name}
               </Text>
               <Badge tone="neutral">{grp.teamIds.length}</Badge>
             </CardHeader>

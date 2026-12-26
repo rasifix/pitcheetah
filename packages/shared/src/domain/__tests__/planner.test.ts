@@ -11,10 +11,9 @@ import {
   isTournamentScheduled,
   normalizeTournamentDays,
   type PlannerTournamentItem,
-} from '@pitcheetah/shared/domain/planner';
-import { hasTournamentTimeOverlap } from '@pitcheetah/shared/domain/sfv';
-import { createSeedEvents } from '../seed';
-import type { Tournament } from '@pitcheetah/shared/domain/types';
+} from '../planner.js';
+import { hasTournamentTimeOverlap } from '../sfv.js';
+import type { Tournament } from '../types.js';
 
 function makePlannerItem(
   overrides: Partial<PlannerTournamentItem> = {},
@@ -122,17 +121,15 @@ describe('Event Day-Slot Planner domain engine', () => {
         pauseMinutes: 2,
       }),
     );
-    // 4 teams, 1 group = 6 matches on 2 fields = 3 rounds -> 2*(10+2) + 10 = 34 min
     expect(shortTour).toBe(34);
-    // 8 teams, 2 groups, 12 group + 12 KO = 24 matches across 12 slots -> 11*13 + 11 = 154 min
     expect(fullKoTour).toBe(154);
     expect(fullKoTour).toBeGreaterThan(shortTour);
   });
 
   it('detects overlaps and day-window overflows accurately', () => {
-    const t1 = makePlannerItem({ id: 't1', date: '2027-06-12', startTime: '08:00' }); // 154 min -> 10:34
-    const t2Overlap = makePlannerItem({ id: 't2', date: '2027-06-12', startTime: '10:00' }); // overlaps t1!
-    const t3Overflow = makePlannerItem({ id: 't3', date: '2027-06-12', startTime: '17:30' }); // ends 20:04 > 19:00!
+    const t1 = makePlannerItem({ id: 't1', date: '2027-06-12', startTime: '08:00' });
+    const t2Overlap = makePlannerItem({ id: 't2', date: '2027-06-12', startTime: '10:00' });
+    const t3Overflow = makePlannerItem({ id: 't3', date: '2027-06-12', startTime: '17:30' });
 
     const res = evaluateDaySchedule(
       '2027-06-12',
@@ -149,7 +146,7 @@ describe('Event Day-Slot Planner domain engine', () => {
   });
 
   it('finds the next snapped non-overlapping slot on a day', () => {
-    const t1 = makePlannerItem({ id: 't1', date: '2027-06-12', startTime: '08:00' }); // 08:00–10:34
+    const t1 = makePlannerItem({ id: 't1', date: '2027-06-12', startTime: '08:00' });
     const nextSlot = findNextAvailableSlotOnDay(
       '2027-06-12',
       154,
@@ -157,7 +154,6 @@ describe('Event Day-Slot Planner domain engine', () => {
       '08:00',
       '19:00',
     );
-    // 10:34 snapped up to 15-min boundary = 10:45
     expect(nextSlot).toBe('10:45');
   });
 
@@ -178,50 +174,41 @@ describe('Event Day-Slot Planner domain engine', () => {
     ).toBe(true);
   });
 
-  it('schedules all 12 Buchsi-Cup 2027 tournaments across 4 days without overlaps or overflows', () => {
-    const buchsicup = createSeedEvents().find((e) => e.id === 'buchsicup-2027')!;
-    expect(buchsicup.tournamentDays).toEqual([
-      '2027-01-16',
-      '2027-01-17',
-      '2027-01-30',
-      '2027-01-31',
-    ]);
-    const day1 = evaluateDaySchedule(
-      '2027-01-16',
-      buchsicup.tournaments,
-      buchsicup.dayStartTime,
-      buchsicup.dayEndTime,
-    );
+  it('schedules multiple tournaments cleanly across non-contiguous event days without overlaps or overflows', () => {
+    const days = ['2027-01-16', '2027-01-17', '2027-01-30', '2027-01-31'];
+    const tournaments: PlannerTournamentItem[] = [
+      makePlannerItem({ id: 'd1-a', date: '2027-01-16', startTime: '08:00' }),
+      makePlannerItem({ id: 'd1-b', date: '2027-01-16', startTime: '11:00' }),
+      makePlannerItem({ id: 'd1-c', date: '2027-01-16', startTime: '14:00' }),
+      makePlannerItem({ id: 'd1-d', date: '2027-01-16', startTime: '16:45', maxTeams: 6, groupCount: 1, playingMode: 'GROUP_ONLY', playTimeMinutes: 10 }),
+      makePlannerItem({ id: 'd2-a', date: '2027-01-17', startTime: '08:30' }),
+      makePlannerItem({ id: 'd2-b', date: '2027-01-17', startTime: '12:00' }),
+      makePlannerItem({ id: 'd3-a', date: '2027-01-30', startTime: '09:00' }),
+      makePlannerItem({ id: 'd4-a', date: '2027-01-31', startTime: '09:00' }),
+    ];
+
+    const day1 = evaluateDaySchedule('2027-01-16', tournaments, '08:00', '19:30');
     expect(day1.placements).toHaveLength(4);
-    for (const d of buchsicup.tournamentDays) {
-      const evaluated = evaluateDaySchedule(
-        d,
-        buchsicup.tournaments,
-        buchsicup.dayStartTime,
-        buchsicup.dayEndTime,
-      );
+    for (const d of days) {
+      const evaluated = evaluateDaySchedule(d, tournaments, '08:00', '19:30');
       expect(evaluated.hasOverlap).toBe(false);
       expect(evaluated.hasOverflow).toBe(false);
     }
   });
 
   it('computes Saturday+Sunday of the next weekend cleanly from weekday, Saturday, or Sunday', () => {
-    // Sunday 2027-01-17 -> next weekend is Sat 2027-01-23 & Sun 2027-01-24
     expect(getNextWeekendDates('2027-01-17')).toEqual([
       '2027-01-23',
       '2027-01-24',
     ]);
-    // Saturday 2027-01-16 -> next weekend is Sat 2027-01-23 & Sun 2027-01-24
     expect(getNextWeekendDates('2027-01-16')).toEqual([
       '2027-01-23',
       '2027-01-24',
     ]);
-    // Wednesday 2027-01-13 -> upcoming weekend is Sat 2027-01-16 & Sun 2027-01-17
     expect(getNextWeekendDates('2027-01-13')).toEqual([
       '2027-01-16',
       '2027-01-17',
     ]);
-    // Month boundary: Sunday 2027-01-24 -> Sat 2027-01-30 & Sun 2027-01-31
     expect(getNextWeekendDates('2027-01-24')).toEqual([
       '2027-01-30',
       '2027-01-31',

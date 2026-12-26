@@ -53,7 +53,7 @@ export function TournamentDaysEditor({
   minDays = 1,
   compact = false,
 }: TournamentDaysEditorProps) {
-  const { s2 } = useI18n();
+  const { t } = useI18n();
   const normalized = normalizeTournamentDays(days);
   const lastDay = normalized[normalized.length - 1];
 
@@ -99,10 +99,10 @@ export function TournamentDaysEditor({
       {!compact && (
         <Stack gap={1}>
           <Text size="sm" weight="semibold">
-            {s2.organizer.tournamentDaysLabel} ({normalized.length})
+            {t.organizer.tournamentDaysLabel} ({normalized.length})
           </Text>
           <Text size="xs" tone="muted">
-            {s2.organizer.tournamentDaysHint}
+            {t.organizer.tournamentDaysHint}
           </Text>
         </Stack>
       )}
@@ -114,10 +114,10 @@ export function TournamentDaysEditor({
             const isLocked = lockedSet.has(iso);
             const disableRemove = normalized.length <= minDays || isLocked;
             const title = isLocked
-              ? s2.organizer.dayHasTournamentsHint
+              ? t.organizer.dayHasTournamentsHint
               : normalized.length <= minDays
-                ? s2.organizer.atLeastOneDayHint
-                : s2.organizer.removeDayAria;
+                ? t.organizer.atLeastOneDayHint
+                : t.organizer.removeDayAria;
             return (
               <span
                 key={iso}
@@ -131,7 +131,7 @@ export function TournamentDaysEditor({
                   className={styles.removeBtn}
                   disabled={disableRemove || Boolean(pending)}
                   aria-busy={pending === iso || undefined}
-                  aria-label={`${s2.organizer.removeDayAria} ${iso}`}
+                  aria-label={`${t.organizer.removeDayAria} ${iso}`}
                   title={title}
                   onClick={() => handleRemoveDate(iso)}
                 >
@@ -143,7 +143,7 @@ export function TournamentDaysEditor({
         </div>
       ) : (
         <Text size="xs" tone="subtle">
-          {s2.organizer.atLeastOneDayHint}
+          {t.organizer.atLeastOneDayHint}
         </Text>
       )}
 
@@ -151,8 +151,8 @@ export function TournamentDaysEditor({
         <div className={styles.dateInputWrap}>
           <Input
             size={compact ? 'sm' : 'md'}
-            label={compact ? undefined : s2.organizer.addDayInputLabel}
-            aria-label={s2.organizer.addDayInputLabel}
+            label={compact ? undefined : t.organizer.addDayInputLabel}
+            aria-label={t.organizer.addDayInputLabel}
             type="date"
             value={draftDate}
             onChange={(e) => setDraftDate(e.target.value)}
@@ -166,7 +166,7 @@ export function TournamentDaysEditor({
           disabled={!draftDate || Boolean(pending)}
           onClick={() => handleAddDates([draftDate], 'date')}
         >
-          {s2.organizer.addDayBtn}
+          {t.organizer.addDayBtn}
         </Button>
       </div>
 
@@ -180,7 +180,7 @@ export function TournamentDaysEditor({
             disabled={Boolean(pending)}
             onClick={() => handleAddDates([nextDay], 'next')}
           >
-            {s2.organizer.addNextDayBtn} ({nextDay.slice(8, 10)}.
+            {t.organizer.addNextDayBtn} ({nextDay.slice(8, 10)}.
             {nextDay.slice(5, 7)}.)
           </Button>
           <Button
@@ -191,7 +191,7 @@ export function TournamentDaysEditor({
             disabled={Boolean(pending)}
             onClick={() => handleAddDates(nextWeekend, 'weekend')}
           >
-            {s2.organizer.addNextWeekendBtn} (
+            {t.organizer.addNextWeekendBtn} (
             {formatWeekendShortRange(nextWeekend[0], nextWeekend[1])})
           </Button>
         </div>

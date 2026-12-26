@@ -10,10 +10,8 @@ import {
   isValidTime24,
 } from '../validation.js';
 import { createUserBodySchema } from '../../schemas/auth.js';
-import {
-  createEventBodySchema,
-  createTrainerTeamBodySchema,
-} from '../../schemas/phase2.js';
+import { createEventBodySchema } from '../../schemas/events.js';
+import { createTrainerTeamBodySchema } from '../../schemas/registrations.js';
 
 describe('shared form format validators', () => {
   it('validates email format', () => {

@@ -32,7 +32,7 @@ export function TeamRow({
   onChange: (patch: Partial<Omit<DraftTeamRow, 'key'>>) => void;
   onRemove?: () => void;
 }) {
-  const { t, s2, ta } = useI18n();
+  const { t } = useI18n();
   const selectedTour = openTournaments.find((x) => x.id === row.tournamentId);
   const willWaitlist =
     selectedTour !== undefined &&
@@ -44,11 +44,11 @@ export function TeamRow({
         <Stack gap={3}>
           <Inline justify="between">
             <Badge tone="neutral">
-              {s2.registration.teamNumber.replace('{number}', String(idx + 1))}
+              {t.registration.teamNumber.replace('{number}', String(idx + 1))}
             </Badge>
             {onRemove && (
               <Button variant="ghost" size="sm" onClick={onRemove}>
-                {s2.registration.removeTeam}
+                {t.actions.remove}
               </Button>
             )}
           </Inline>
@@ -56,7 +56,7 @@ export function TeamRow({
           {trainerTeams.length > 0 && (
             <Select
               size="sm"
-              label={ta.regSavedTeamPickerLabel}
+              label={t.registration.savedTeamPickerLabel}
               value=""
               onChange={(e) => {
                 const picked = trainerTeams.find(
@@ -74,7 +74,7 @@ export function TeamRow({
                 });
               }}
             >
-              <option value="">{ta.regSavedTeamManualOption}</option>
+              <option value="">{t.registration.savedTeamManualOption}</option>
               {trainerTeams.map((tm) => (
                 <option key={tm.id} value={tm.id}>
                   {formatFullTeamName(tm.clubName, tm.teamSuffix)} (
@@ -86,14 +86,14 @@ export function TeamRow({
 
           <Grid columns={3} gap={3}>
             <Select
-              label={s2.registration.tournamentLabel}
+              label={t.fields.tournamentOrCategory}
               value={selectedTour?.id ?? ''}
               onChange={(e) => onChange({ tournamentId: e.target.value })}
               required
             >
               {!selectedTour && (
                 <option value="" disabled>
-                  {s2.registration.tournamentLabel}
+                  {t.fields.tournamentOrCategory}
                 </option>
               )}
               {openTournaments.map((tour) => {
@@ -113,7 +113,7 @@ export function TeamRow({
             </Select>
 
             <Input
-              label={s2.registration.clubNameLabel}
+              label={t.fields.club}
               maxLength={FIELD_MAX_LENGTH.clubName}
               value={row.clubName}
               onChange={(e) => onChange({ clubName: e.target.value })}
@@ -122,23 +122,23 @@ export function TeamRow({
             />
 
             <Input
-              label={s2.registration.teamNameLabel}
+              label={t.fields.teamSuffix}
               maxLength={FIELD_MAX_LENGTH.teamSuffix}
               value={row.teamName}
               onChange={(e) => onChange({ teamName: e.target.value })}
-              placeholder={s2.registration.teamNamePlaceholder}
+              placeholder={t.fields.teamSuffixPlaceholder}
             />
           </Grid>
 
           {row.clubName.trim() && (
             <Text size="xs" tone="muted">
-              {s2.registration.fullTeamNameLabel}:{' '}
+              {t.registration.fullTeamNameLabel}:{' '}
               <strong>{formatFullTeamName(row.clubName, row.teamName)}</strong>
             </Text>
           )}
 
           <Checkbox
-            label={s2.registration.sameResponsibleLabel}
+            label={t.registration.sameResponsibleLabel}
             checked={row.sameResponsibleAsSubmitter}
             onChange={(e) =>
               onChange({ sameResponsibleAsSubmitter: e.target.checked })
@@ -149,7 +149,7 @@ export function TeamRow({
             <Grid columns={3} gap={3}>
               <Input
                 size="sm"
-                label={s2.registration.teamResponsibleNameLabel}
+                label={t.registration.teamResponsibleNameLabel}
                 maxLength={FIELD_MAX_LENGTH.fullName}
                 value={row.coachName}
                 onChange={(e) => onChange({ coachName: e.target.value })}
@@ -159,7 +159,7 @@ export function TeamRow({
               <Input
                 size="sm"
                 type="email"
-                label={s2.registration.teamResponsibleEmailLabel}
+                label={t.registration.teamResponsibleEmailLabel}
                 maxLength={FIELD_MAX_LENGTH.email}
                 value={row.coachEmail}
                 onChange={(e) => onChange({ coachEmail: e.target.value })}
@@ -169,7 +169,7 @@ export function TeamRow({
               <Input
                 size="sm"
                 type="tel"
-                label={s2.registration.teamResponsiblePhoneLabel}
+                label={t.registration.teamResponsiblePhoneLabel}
                 maxLength={FIELD_MAX_LENGTH.phone}
                 value={row.coachPhone}
                 onChange={(e) => onChange({ coachPhone: e.target.value })}
@@ -180,7 +180,7 @@ export function TeamRow({
           )}
 
           {willWaitlist && (
-            <Alert tone="warning">{s2.registration.waitlistWarning}</Alert>
+            <Alert tone="warning">{t.registration.waitlistWarning}</Alert>
           )}
         </Stack>
       </CardBody>

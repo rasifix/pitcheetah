@@ -10,7 +10,7 @@ export function ContactVerification({
 }: {
   event: OrganizerEventDetailDto;
 }) {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   const requestVerification = useRequestEmailVerification();
   const [contactVerificationSent, setContactVerificationSent] = useState(false);
   const [contactVerifyModalOpen, setContactVerifyModalOpen] = useState(false);
@@ -18,12 +18,12 @@ export function ContactVerification({
     <>
       {requestVerification.error && <Alert tone="danger">{t.common.actionFailed}</Alert>}
       {!event.contactEmailVerified && (
-        <Alert tone="warning" title={s2.organizer.contactWarning}>
+        <Alert tone="warning" title={t.organizer.contactWarning}>
           <Inline justify="between" align="center" wrap gap={3}>
             <span>
-              {s2.organizer.verifyBeforePublish}{' '}
+              {t.organizer.verifyBeforePublish}{' '}
               <strong>{event.contactEmail}</strong>
-              {contactVerificationSent && ' ' + s2.organizer.contactSent}
+              {contactVerificationSent && ' ' + t.organizer.contactSent}
             </span>
             <Inline gap={2} wrap>
               <Button
@@ -31,7 +31,7 @@ export function ContactVerification({
                 size="sm"
                 onClick={() => setContactVerifyModalOpen(true)}
               >
-                {s2.organizer.enterContactCode}
+                {t.organizer.enterContactCode}
               </Button>
               <Button
                 variant="secondary"
@@ -45,7 +45,7 @@ export function ContactVerification({
                   );
                 }}
               >
-                {s2.organizer.resendContactCode}
+                {t.organizer.resendContactCode}
               </Button>
             </Inline>
           </Inline>

@@ -19,18 +19,17 @@ export function FieldsStep({
   model: Pick<WizardModel, 'draft' | 'updateDraft'>;
   footerNav: ReactNode;
 }) {
-  const { t, s2 } = useI18n();
-  const w = s2.organizer.wizard;
+  const { t } = useI18n();
   const { draft, updateDraft } = model;
   return (
     <Card>
       <CardHeader>
         <Stack gap={1}>
           <Text as="h2" size="xl" weight="bold">
-            {w.qFieldsTitle}
+            {t.organizer.wizard.qFieldsTitle}
           </Text>
           <Text size="sm" tone="muted">
-            {w.qFieldsSubtitle}
+            {t.organizer.wizard.qFieldsSubtitle}
           </Text>
         </Stack>
       </CardHeader>
@@ -40,7 +39,7 @@ export function FieldsStep({
             <ChoiceCard
               key={count}
               compact
-              title={`${count} ${count === 1 ? t.common.field : w.fieldsCountUnit}`}
+              title={`${count} ${count === 1 ? t.fields.field : t.fields.fields}`}
               selected={draft.fieldCount === count}
               onClick={() => updateDraft('fieldCount', count)}
             />

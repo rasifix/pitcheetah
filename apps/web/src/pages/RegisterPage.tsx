@@ -39,8 +39,7 @@ import {
 } from '../components/ui';
 
 export function RegisterPage() {
-  const { t, s2 } = useI18n();
-  const a = t.auth;
+  const { t } = useI18n();
   const { data: user, isLoading } = useCurrentUser();
   const createUser = useCreateUser();
 
@@ -78,7 +77,7 @@ export function RegisterPage() {
     setError(null);
 
     if (!isPasswordPolicyValid(password, passwordContext)) {
-      setError(a.passwordPolicyError);
+      setError(t.auth.passwordPolicyError);
       return;
     }
 
@@ -95,7 +94,7 @@ export function RegisterPage() {
       navigate(redirectTo, { replace: true });
     } catch (err) {
       setError(
-        err instanceof HttpApiError ? err.message : s2.organizer.emailExists,
+        err instanceof HttpApiError ? err.message : t.auth.emailExists,
       );
     }
   };
@@ -104,9 +103,9 @@ export function RegisterPage() {
     <Container size="md">
       <Stack gap={6}>
         <PageHeader
-          eyebrow={a.eyebrow}
-          title={a.registerTitle}
-          subtitle={a.registerSubtitle}
+          eyebrow={t.auth.eyebrow}
+          title={t.actions.signUp}
+          subtitle={t.auth.registerSubtitle}
         />
 
         <Card>
@@ -118,18 +117,18 @@ export function RegisterPage() {
                 <Stack gap={2}>
                   <Grid columns={2} gap={4}>
                     <Input
-                      label={a.firstNameLabel}
+                      label={t.fields.firstName}
                       autoComplete="given-name"
-                      placeholder={a.firstNamePlaceholder}
+                      placeholder={t.auth.firstNamePlaceholder}
                       maxLength={FIELD_MAX_LENGTH.personNamePart}
                       value={firstName}
                       onChange={(e) => setFirstName(e.target.value)}
                       required
                     />
                     <Input
-                      label={a.lastNameLabel}
+                      label={t.fields.lastName}
                       autoComplete="family-name"
-                      placeholder={a.lastNamePlaceholder}
+                      placeholder={t.auth.lastNamePlaceholder}
                       maxLength={FIELD_MAX_LENGTH.personNamePart}
                       value={lastName}
                       onChange={(e) => setLastName(e.target.value)}
@@ -137,12 +136,12 @@ export function RegisterPage() {
                     />
                   </Grid>
                   <Text size="xs" tone="muted">
-                    {a.personalNameHint}
+                    {t.auth.personalNameHint}
                   </Text>
                 </Stack>
 
                 <Input
-                  label={s2.organizer.emailLabel}
+                  label={t.fields.email}
                   type="email"
                   autoComplete="email"
                   maxLength={FIELD_MAX_LENGTH.email}
@@ -153,14 +152,14 @@ export function RegisterPage() {
 
                 <Grid columns={2} gap={4}>
                   <Input
-                    label={a.defaultClubLabel}
+                    label={t.auth.defaultClubLabel}
                     maxLength={FIELD_MAX_LENGTH.clubName}
                     value={defaultClubName}
                     onChange={(e) => setDefaultClubName(e.target.value)}
                     placeholder="z.B. FC Herzogenbuchsee"
                   />
                   <Input
-                    label={a.phoneOptionalLabel}
+                    label={t.auth.phoneOptionalLabel}
                     type="tel"
                     autoComplete="tel"
                     maxLength={FIELD_MAX_LENGTH.phone}
@@ -178,7 +177,7 @@ export function RegisterPage() {
 
                 <Inline justify="between" align="center" wrap gap={3}>
                   <Text size="xs" tone="muted">
-                    {a.verificationEmailNote}
+                    {t.auth.verificationEmailNote}
                   </Text>
                   <Button
                     type="submit"
@@ -186,8 +185,8 @@ export function RegisterPage() {
                     loading={createUser.isPending} disabled={!canSubmit}
                   >
                     {createUser.isPending
-                      ? a.pendingBtn
-                      : s2.organizer.signUpBtn}
+                      ? t.auth.pendingBtn
+                      : t.actions.signUp}
                   </Button>
                 </Inline>
               </Stack>
@@ -197,11 +196,11 @@ export function RegisterPage() {
           <CardFooter>
             <Inline justify="between" align="center" wrap gap={3}>
               <Text size="sm" tone="muted">
-                {a.hasAccountPrompt}
+                {t.auth.hasAccountPrompt}
               </Text>
               <Link to={loginHref}>
                 <Button variant="ghost" size="sm">
-                  {a.goToLoginLink}
+                  {t.auth.goToLoginLink}
                 </Button>
               </Link>
             </Inline>

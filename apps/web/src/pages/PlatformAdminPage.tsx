@@ -17,8 +17,7 @@ import {
 import styles from './PlatformAdminPage.module.css';
 
 export function PlatformAdminPage() {
-  const { s2 } = useI18n();
-  const a = s2.platformAdmin;
+  const { t } = useI18n();
   const me = useCurrentUser();
   const [tab, setTab] = useState<'invitations' | 'users'>('invitations');
 
@@ -30,7 +29,7 @@ export function PlatformAdminPage() {
   if (!me.data.platformAdmin) {
     return (
       <Container size="lg">
-        <Alert tone="danger">{a.accessRequired}</Alert>
+        <Alert tone="danger">{t.platformAdmin.accessRequired}</Alert>
       </Container>
     );
   }
@@ -38,19 +37,19 @@ export function PlatformAdminPage() {
   return (
     <Container size="lg">
       <Stack gap={5}>
-        <PageHeader eyebrow="Pitcheetah" title={a.title} subtitle={a.subtitle} />
+        <PageHeader eyebrow="Pitcheetah" title={t.roles.platformAdmin} subtitle={t.platformAdmin.subtitle} />
         <div className={styles.tabs}>
           <Button
             variant={tab === 'invitations' ? 'primary' : 'secondary'}
             onClick={() => setTab('invitations')}
           >
-            {a.invitations}
+            {t.platformAdmin.invitations}
           </Button>
           <Button
             variant={tab === 'users' ? 'primary' : 'secondary'}
             onClick={() => setTab('users')}
           >
-            {a.users}
+            {t.platformAdmin.users}
           </Button>
         </div>
         {tab === 'invitations' ? (

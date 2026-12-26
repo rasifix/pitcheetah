@@ -23,18 +23,17 @@ export function PlayTimeStep({
   footerNav: ReactNode;
   durationSummaryLine: ReactNode;
 }) {
-  const { s2 } = useI18n();
-  const w = s2.organizer.wizard;
+  const { t } = useI18n();
   const { draft, updateDraft, preview } = model;
   return (
     <Card>
       <CardHeader>
         <Stack gap={1}>
           <Text as="h2" size="xl" weight="bold">
-            {w.qPlayTimeTitle}
+            {t.organizer.wizard.qPlayTimeTitle}
           </Text>
           <Text size="sm" tone="muted">
-            {w.qPlayTimeSubtitle}
+            {t.organizer.wizard.qPlayTimeSubtitle}
           </Text>
         </Stack>
       </CardHeader>
@@ -53,7 +52,7 @@ export function PlayTimeStep({
           </Grid>
           <Input
             size="sm"
-            label={w.customNumberLabel}
+            label={t.organizer.wizard.customNumberLabel}
             type="number"
             min={5}
             max={45}

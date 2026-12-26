@@ -87,7 +87,7 @@ export function EventBasicsCard({
   event: OrganizerEventDetailDto;
   draft: ReturnType<typeof useEventBasicsDraft>;
 }) {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   const {
     updateEvent,
     name,
@@ -169,7 +169,7 @@ export function EventBasicsCard({
       <form onSubmit={handleSave}>
         <CardHeader>
           <Text as="h2" size="base" weight="bold">
-            {s2.organizer.eventBasicsHeading}
+            {t.organizer.eventBasicsHeading}
           </Text>
         </CardHeader>
         <CardBody>
@@ -183,7 +183,7 @@ export function EventBasicsCard({
             )}
             <Grid columns={2} gap={4}>
               <Input
-                label={s2.organizer.eventName}
+                label={t.organizer.eventName}
                 maxLength={FIELD_MAX_LENGTH.eventName}
                 value={name}
                 onChange={(e) => {
@@ -193,7 +193,7 @@ export function EventBasicsCard({
                 required
               />
               <Input
-                label={s2.organizer.clubName}
+                label={t.organizer.clubName}
                 maxLength={FIELD_MAX_LENGTH.clubName}
                 value={clubName}
                 onChange={(e) => {
@@ -203,7 +203,7 @@ export function EventBasicsCard({
                 required
               />
               <Input
-                label={s2.organizer.venue}
+                label={t.organizer.venue}
                 maxLength={FIELD_MAX_LENGTH.venue}
                 value={venue}
                 onChange={(e) => {
@@ -213,7 +213,7 @@ export function EventBasicsCard({
                 required
               />
               <Select
-                label={s2.organizer.regionalAssociation}
+                label={t.organizer.regionalAssociation}
                 value={regionalAssociation}
                 onChange={(e) => {
                   setRegionalAssociation(
@@ -229,7 +229,7 @@ export function EventBasicsCard({
                 ))}
               </Select>
               <Input
-                label={s2.organizer.contactEmail}
+                label={t.organizer.contactEmail}
                 type="email"
                 maxLength={FIELD_MAX_LENGTH.email}
                 value={contactEmail}
@@ -240,7 +240,7 @@ export function EventBasicsCard({
                 required
               />
               <Input
-                label={s2.organizer.defaultEntryFeeLabel}
+                label={t.organizer.defaultEntryFeeLabel}
                 type="number"
                 min={0}
                 max={1000}
@@ -251,7 +251,7 @@ export function EventBasicsCard({
                 }}
               />
               <Input
-                label={s2.organizer.dayStartTime}
+                label={t.organizer.dayStartTime}
                 type="time"
                 value={dayStartTime}
                 onChange={(e) => {
@@ -261,7 +261,7 @@ export function EventBasicsCard({
                 required
               />
               <Input
-                label={s2.organizer.dayEndTime}
+                label={t.organizer.dayEndTime}
                 type="time"
                 value={dayEndTime}
                 onChange={(e) => {
@@ -272,14 +272,14 @@ export function EventBasicsCard({
               />
             </Grid>
             <Textarea
-              label={s2.organizer.eventDescription}
+              label={t.organizer.eventDescription}
               maxLength={FIELD_MAX_LENGTH.description}
               value={description}
               onChange={(e) => {
                 setDescription(e.target.value);
                 markDirty();
               }}
-              placeholder={s2.organizer.eventDescriptionPlaceholder}
+              placeholder={t.organizer.eventDescriptionPlaceholder}
               rows={4}
             />
           </Stack>
@@ -287,7 +287,7 @@ export function EventBasicsCard({
         <CardFooter>
           <Inline justify="between">
             {saved ? (
-              <Badge tone="success">{s2.organizer.eventBasicsSaved}</Badge>
+              <Badge tone="success">{t.organizer.eventBasicsSaved}</Badge>
             ) : (
               <span />
             )}
@@ -298,7 +298,7 @@ export function EventBasicsCard({
               loading={updateEvent.isPending}
               disabled={!isValid || !isDirty || updateEvent.isPending}
             >
-              {s2.organizer.saveEventBasicsBtn}
+              {t.organizer.saveEventBasicsBtn}
             </Button>
           </Inline>
         </CardFooter>

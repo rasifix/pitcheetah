@@ -8,7 +8,7 @@ import { TournamentMeta } from './TournamentMeta';
 import type { DirectoryTournamentEntry } from './types';
 
 export function TournamentRow({ event, tournament }: DirectoryTournamentEntry) {
-  const { t, locale } = useI18n();
+  const { locale, t } = useI18n();
   const remaining = Math.max(
     0,
     tournament.maxTeams - tournament.confirmedTeamsCount,
@@ -17,8 +17,8 @@ export function TournamentRow({ event, tournament }: DirectoryTournamentEntry) {
   const dateTone = isFinished ? 'muted' : 'default';
   const label =
     isFinished && tournament.showScoresPublicly
-      ? t.directory.viewStandings
-      : t.directory.viewSchedule;
+      ? t.fields.standings
+      : t.fields.schedule;
 
   return (
     <Link

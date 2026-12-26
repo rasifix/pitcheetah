@@ -23,18 +23,17 @@ export function NameStep({
   >;
   footerNav: ReactNode;
 }) {
-  const { t, s2 } = useI18n();
-  const w = s2.organizer.wizard;
+  const { t } = useI18n();
   const { draft, handleNameInputChange, defaultDisplayName } = model;
   return (
     <Card>
       <CardHeader>
         <Stack gap={1}>
           <Text as="h2" size="xl" weight="bold">
-            {w.qNameTitle}
+            {t.organizer.wizard.qNameTitle}
           </Text>
           <Text size="sm" tone="muted">
-            {w.qNameSubtitle}
+            {t.organizer.wizard.qNameSubtitle}
           </Text>
         </Stack>
       </CardHeader>
@@ -50,7 +49,7 @@ export function NameStep({
           </Inline>
 
           <Input
-            label={w.stepLabels.name}
+            label={t.fields.tournamentName}
             maxLength={FIELD_MAX_LENGTH.tournamentName}
             value={draft.customName}
             onChange={(e) => handleNameInputChange(e.target.value)}

@@ -41,18 +41,17 @@ export function EventDetailsStep({
   canProceed,
   onSubmit,
 }: Props) {
-  const { t, s2 } = useI18n();
-  const w = s2.organizer.wizard;
+  const { t } = useI18n();
 
   return (
     <Card>
       <CardHeader>
         <Stack gap={1}>
           <Text as="h2" size="xl" weight="bold">
-            {w.qEventTitle}
+            {t.organizer.wizard.qEventTitle}
           </Text>
           <Text size="sm" tone="muted">
-            {w.qEventSubtitle}
+            {t.organizer.wizard.qEventSubtitle}
           </Text>
         </Stack>
       </CardHeader>
@@ -60,7 +59,7 @@ export function EventDetailsStep({
         <Stack gap={4}>
           {error && <Alert tone="danger">{error}</Alert>}
           <Input
-            label={s2.organizer.eventName}
+            label={t.organizer.eventName}
             maxLength={FIELD_MAX_LENGTH.eventName}
             value={draft.eventName}
             onChange={(e) => onChange({ eventName: e.target.value })}
@@ -69,7 +68,7 @@ export function EventDetailsStep({
           />
           <Grid columns={2} gap={3}>
             <Input
-              label={s2.organizer.clubName}
+              label={t.organizer.clubName}
               maxLength={FIELD_MAX_LENGTH.clubName}
               value={draft.clubName}
               onChange={(e) => onChange({ clubName: e.target.value })}
@@ -77,7 +76,7 @@ export function EventDetailsStep({
               required
             />
             <Select
-              label={s2.organizer.regionalAssociation}
+              label={t.organizer.regionalAssociation}
               value={draft.regionalAssociation}
               onChange={(e) =>
                 onChange({
@@ -89,7 +88,7 @@ export function EventDetailsStep({
               required
             >
               <option value="">
-                {s2.organizer.regionalAssociationPlaceholder}
+                {t.organizer.regionalAssociationPlaceholder}
               </option>
               {SFV_REGIONAL_ASSOCIATIONS.map((assoc) => (
                 <option key={assoc} value={assoc}>
@@ -99,7 +98,7 @@ export function EventDetailsStep({
             </Select>
           </Grid>
           <Input
-            label={s2.organizer.venue}
+            label={t.organizer.venue}
             maxLength={FIELD_MAX_LENGTH.venue}
             value={draft.venue}
             onChange={(e) => onChange({ venue: e.target.value })}
@@ -107,16 +106,16 @@ export function EventDetailsStep({
             required
           />
           <Textarea
-            label={s2.organizer.eventDescription}
+            label={t.organizer.eventDescription}
             maxLength={FIELD_MAX_LENGTH.description}
             value={draft.description}
             onChange={(e) => onChange({ description: e.target.value })}
-            placeholder={s2.organizer.eventDescriptionPlaceholder}
+            placeholder={t.organizer.eventDescriptionPlaceholder}
             rows={4}
           />
           <Grid columns={2} gap={3}>
             <Input
-              label={s2.organizer.contactEmail}
+              label={t.organizer.contactEmail}
               type="email"
               maxLength={FIELD_MAX_LENGTH.email}
               value={draft.contactEmail}
@@ -124,7 +123,7 @@ export function EventDetailsStep({
               required
             />
             <Input
-              label={s2.organizer.entryFeeDisplay}
+              label={t.fields.entryFee}
               type="number"
               min={0}
               step={5}
@@ -148,7 +147,7 @@ export function EventDetailsStep({
           />
           <Grid columns={2} gap={3}>
             <Input
-              label={s2.organizer.dayStartTime}
+              label={t.organizer.dayStartTime}
               type="time"
               value={draft.dayStartTime}
               onChange={(e) =>
@@ -158,7 +157,7 @@ export function EventDetailsStep({
               }
             />
             <Input
-              label={s2.organizer.dayEndTime}
+              label={t.organizer.dayEndTime}
               type="time"
               value={draft.dayEndTime}
               onChange={(e) =>
@@ -178,7 +177,7 @@ export function EventDetailsStep({
             disabled={!canProceed}
             onClick={onSubmit}
           >
-            {busy ? 'Wird erstellt…' : s2.organizer.createPrivateEvent}
+            {busy ? 'Wird erstellt…' : t.organizer.createPrivateEvent}
           </Button>
         </Inline>
       </CardFooter>

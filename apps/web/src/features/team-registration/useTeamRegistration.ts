@@ -36,7 +36,7 @@ export function useTeamRegistration(
   openTournaments: OpenTournaments,
   preselectedId: string,
 ) {
-  const { s2 } = useI18n();
+  const { t } = useI18n();
   const submitRegistrations = useSubmitEventRegistrations(eventId);
   const [trainerName, setTrainerName] = useState(user.name);
   const [trainerEmail, setTrainerEmail] = useState(user.email);
@@ -100,7 +100,7 @@ export function useTeamRegistration(
     if (submitRegistrations.isPending) return;
     setSubmitError(null);
     if (!canSubmit) {
-      setSubmitError(s2.registration.incomplete);
+      setSubmitError(t.registration.incomplete);
       return;
     }
     try {
@@ -125,7 +125,7 @@ export function useTeamRegistration(
       setSubmitError(
         err instanceof HttpApiError
           ? err.message
-          : s2.registration.submitFailed,
+          : t.registration.submitFailed,
       );
     }
   };

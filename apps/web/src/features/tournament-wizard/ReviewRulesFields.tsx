@@ -16,8 +16,7 @@ export function ReviewRulesFields({
 }: {
   model: Pick<WizardModel, 'draft' | 'updateDraft' | 'setFormat'>;
 }) {
-  const { t, s2 } = useI18n();
-  const w = s2.organizer.wizard;
+  const { t } = useI18n();
   const { draft, updateDraft, setFormat } = model;
   const isOutdoorSfv =
     draft.rules.presetId === 'SFV_OUTDOOR' || draft.playersOnPitch === 'SFV';
@@ -29,7 +28,7 @@ export function ReviewRulesFields({
       <Grid columns={3} gap={3}>
         <Select
           size="sm"
-          label={w.stepLabels.rules}
+          label={t.fields.rules}
           value={draft.rules.presetId}
           onChange={(e) =>
             updateDraft(
@@ -57,7 +56,7 @@ export function ReviewRulesFields({
 
         <Select
           size="sm"
-          label={s2.organizer.playersOnPitch}
+          label={t.fields.playersOnPitch}
           value={draft.playersOnPitch}
           onChange={(e) => {
             const fmt = e.target.value as PlayingFormat;
@@ -73,7 +72,7 @@ export function ReviewRulesFields({
 
         <Input
           size="sm"
-          label={s2.organizer.maxSquadSize}
+          label={t.fields.maxSquadSize}
           type="number"
           min={4}
           max={25}
@@ -97,17 +96,17 @@ export function ReviewRulesFields({
       {/* Default-Active Checkboxes: Referee, Public Scores, Player List */}
       <Grid columns={3} gap={3}>
         <Checkbox
-          label={w.withRefereeTitle}
+          label={t.fields.withReferee}
           checked={draft.withReferee}
           onChange={(e) => updateDraft('withReferee', e.target.checked)}
         />
         <Checkbox
-          label={w.scoresPublicTitle}
+          label={t.organizer.wizard.scoresPublicTitle}
           checked={draft.showScoresPublicly}
           onChange={(e) => updateDraft('showScoresPublicly', e.target.checked)}
         />
         <Checkbox
-          label={w.playerListMandatoryTitle}
+          label={t.organizer.wizard.playerListMandatoryTitle}
           checked={draft.playerListRequired}
           onChange={(e) => updateDraft('playerListRequired', e.target.checked)}
         />

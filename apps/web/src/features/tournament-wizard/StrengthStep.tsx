@@ -18,18 +18,17 @@ export function StrengthStep({
   model: Pick<WizardModel, 'draft' | 'handleToggleStrength'>;
   footerNav: ReactNode;
 }) {
-  const { t, s2 } = useI18n();
-  const w = s2.organizer.wizard;
+  const { t } = useI18n();
   const { draft, handleToggleStrength } = model;
   return (
     <Card>
       <CardHeader>
         <Stack gap={1}>
           <Text as="h2" size="xl" weight="bold">
-            {w.qStrengthTitle}
+            {t.organizer.wizard.qStrengthTitle}
           </Text>
           <Text size="sm" tone="muted">
-            {w.qStrengthSubtitle}
+            {t.organizer.wizard.qStrengthSubtitle}
           </Text>
         </Stack>
       </CardHeader>

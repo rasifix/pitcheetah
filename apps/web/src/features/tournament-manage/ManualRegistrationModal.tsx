@@ -40,7 +40,7 @@ export function ManualRegistrationModal({
   mStatus: ManualStatus;
   setMStatus: (status: ManualStatus) => void;
 }) {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   const [mTeamName, setMTeamName] = useState('');
   const [mClubName, setMClubName] = useState('');
   const [mTrainerName, setMTrainerName] = useState('');
@@ -49,8 +49,8 @@ export function ManualRegistrationModal({
   return (
     <Modal busy={addManualReg.isPending}
       open={manualOpen}
-      title={s2.organizer.addTeamManualBtn}
-      closeLabel={t.common.close}
+      title={t.organizer.addTeamManualBtn}
+      closeLabel={t.actions.close}
       onClose={() => setManualOpen(false)}
       footer={
         <>
@@ -60,7 +60,7 @@ export function ManualRegistrationModal({
             disabled={addManualReg.isPending}
             onClick={() => setManualOpen(false)}
           >
-            {t.common.close}
+            {t.actions.close}
           </Button>
           <Button
             variant="primary"
@@ -100,7 +100,7 @@ export function ManualRegistrationModal({
               );
             }}
           >
-            {s2.organizer.addManualTeamSubmitBtn}
+            {t.organizer.addManualTeamSubmitBtn}
           </Button>
         </>
       }
@@ -109,7 +109,7 @@ export function ManualRegistrationModal({
       <Stack gap={3}>
         <Grid columns={2} gap={3}>
           <Input
-            label={s2.registration.clubNameLabel}
+            label={t.fields.club}
             maxLength={FIELD_MAX_LENGTH.clubName}
             value={mClubName}
             onChange={(e) => setMClubName(e.target.value)}
@@ -117,29 +117,29 @@ export function ManualRegistrationModal({
             required
           />
           <Input
-            label={s2.registration.teamNameLabel}
+            label={t.fields.teamSuffix}
             maxLength={FIELD_MAX_LENGTH.teamSuffix}
             value={mTeamName}
             onChange={(e) => setMTeamName(e.target.value)}
-            placeholder={s2.registration.teamNamePlaceholder}
+            placeholder={t.fields.teamSuffixPlaceholder}
           />
         </Grid>
         {mClubName.trim() && (
           <Text size="xs" tone="muted">
-            {s2.registration.fullTeamNameLabel}:{' '}
+            {t.registration.fullTeamNameLabel}:{' '}
             <strong>{formatFullTeamName(mClubName, mTeamName)}</strong>
           </Text>
         )}
         <Grid columns={3} gap={3}>
           <Input
-            label={s2.registration.teamResponsibleNameLabel}
+            label={t.registration.teamResponsibleNameLabel}
             maxLength={FIELD_MAX_LENGTH.fullName}
             value={mTrainerName}
             onChange={(e) => setMTrainerName(e.target.value)}
             required
           />
           <Input
-            label={s2.registration.teamResponsibleEmailLabel}
+            label={t.registration.teamResponsibleEmailLabel}
             type="email"
             maxLength={FIELD_MAX_LENGTH.email}
             value={mTrainerEmail}
@@ -147,7 +147,7 @@ export function ManualRegistrationModal({
             required
           />
           <Input
-            label={s2.registration.teamResponsiblePhoneLabel}
+            label={t.registration.teamResponsiblePhoneLabel}
             type="tel"
             maxLength={FIELD_MAX_LENGTH.phone}
             value={mTrainerPhone}
@@ -158,7 +158,7 @@ export function ManualRegistrationModal({
         </Grid>
         {isFull && <Alert tone="warning">{capacityFullMsg}</Alert>}
         <Select
-          label={s2.trainerPortal.statusLabel}
+          label={t.trainerPortal.statusLabel}
           value={
             isFull && (mStatus === 'CONFIRMED' || mStatus === 'PAID')
               ? 'WAITLISTED'
@@ -170,13 +170,13 @@ export function ManualRegistrationModal({
             )
           }
         >
-          <option value="PENDING">{s2.regStatus.PENDING}</option>
-          <option value="WAITLISTED">{s2.regStatus.WAITLISTED}</option>
+          <option value="PENDING">{t.registrationStatuses.PENDING}</option>
+          <option value="WAITLISTED">{t.registrationStatuses.WAITLISTED}</option>
           <option value="CONFIRMED" disabled={isFull}>
-            {s2.regStatus.CONFIRMED}
+            {t.registrationStatuses.CONFIRMED}
           </option>
           <option value="PAID" disabled={isFull}>
-            {s2.regStatus.PAID}
+            {t.registrationStatuses.PAID}
           </option>
         </Select>
       </Stack>

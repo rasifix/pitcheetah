@@ -96,10 +96,9 @@ export function TournamentFormFields({
   minDate,
   maxDate,
 }: TournamentFormFieldsProps) {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   const validGroupCounts = getValidGroupCounts(value.maxTeams);
   const validModes = getValidPlayingModes(value.groupCount);
-  const w = s2.organizer.wizard;
   const overlaps = hasTournamentTimeOverlap(
     existingTournaments as Tournament[],
     value,
@@ -130,18 +129,18 @@ export function TournamentFormFields({
     <Stack gap={4}>
       <Grid columns={2} gap={3}>
         <Select
-          label={s2.organizer.sfvCategory}
+          label={t.organizer.sfvCategoryLabel}
           value={value.sfvCategory}
           onChange={(e) => setField('sfvCategory', e.target.value as SfvCategory)}
         >
-          <optgroup label={w.categoryGroupJunioren}>
+          <optgroup label={t.organizer.wizard.categoryGroupJunioren}>
             {SFV_JUNIOREN_CATEGORIES.map((cat) => (
               <option key={cat} value={cat}>
                 {t.categories[cat]}
               </option>
             ))}
           </optgroup>
-          <optgroup label={w.categoryGroupJuniorinnen}>
+          <optgroup label={t.organizer.wizard.categoryGroupJuniorinnen}>
             {SFV_JUNIORINNEN_CATEGORIES.map((cat) => (
               <option key={cat} value={cat}>
                 {t.categories[cat]}
@@ -151,7 +150,7 @@ export function TournamentFormFields({
         </Select>
 
         <Input
-          label={s2.organizer.customName}
+          label={t.organizer.customName}
           value={value.customName}
           onChange={(e) => setField('customName', e.target.value)}
           placeholder={`${t.categories[value.sfvCategory]} · ${formatStrengthLevels(value.strengthLevels, t.strengthLevels)}`}
@@ -160,7 +159,7 @@ export function TournamentFormFields({
 
       <Stack gap={2}>
         <Text size="xs" weight="semibold" tone="muted">
-          {s2.organizer.strengthLevel}
+          {t.fields.strengthLevel}
         </Text>
         <Inline gap={3} wrap>
           {STRENGTH_LEVELS.map((lvl) => (
@@ -182,11 +181,11 @@ export function TournamentFormFields({
       <Grid columns={3} gap={3}>
         {eventDays && eventDays.length > 0 ? (
           <Select
-            label={s2.organizer.date}
+            label={t.fields.date}
             value={value.date}
             onChange={(e) => setField('date', e.target.value)}
           >
-            <option value="">{s2.organizer.dateUnscheduledOption}</option>
+            <option value="">{t.organizer.dateUnscheduledOption}</option>
             {Array.from(
               new Set(
                 value.date && !eventDays.includes(value.date)
@@ -213,7 +212,7 @@ export function TournamentFormFields({
           </Select>
         ) : (
           <Input
-            label={s2.organizer.date}
+            label={t.fields.date}
             type="date"
             min={minDate}
             max={maxDate}
@@ -222,13 +221,13 @@ export function TournamentFormFields({
           />
         )}
         <Input
-          label={s2.organizer.startTime}
+          label={t.fields.startTime}
           type="time"
           value={value.startTime}
           onChange={(e) => setField('startTime', e.target.value)}
         />
         <Input
-          label={s2.organizer.entryFeeDisplay}
+          label={t.fields.entryFee}
           type="number"
           min={0}
           step={5}
@@ -244,11 +243,11 @@ export function TournamentFormFields({
         />
       </Grid>
 
-      {overlaps && <Alert tone="warning">{s2.organizer.overlapWarning}</Alert>}
+      {overlaps && <Alert tone="warning">{t.organizer.overlapWarning}</Alert>}
 
       <Grid columns={3} gap={3}>
         <Input
-          label={s2.organizer.maxTeams}
+          label={t.fields.maxTeams}
           type="number"
           min={3}
           max={32}
@@ -258,7 +257,7 @@ export function TournamentFormFields({
           }
         />
         <Select
-          label={s2.organizer.groupCount}
+          label={t.fields.groupCount}
           value={String(value.groupCount)}
           onChange={(e) => setField('groupCount', Number.parseInt(e.target.value, 10))}
         >
@@ -269,7 +268,7 @@ export function TournamentFormFields({
           ))}
         </Select>
         <Input
-          label={s2.organizer.fieldCount}
+          label={t.fields.fieldCount}
           type="number"
           min={1}
           max={8}
@@ -282,7 +281,7 @@ export function TournamentFormFields({
 
       <Grid columns={3} gap={3}>
         <Select
-          label={s2.organizer.playersOnPitch}
+          label={t.fields.playersOnPitch}
           value={value.playersOnPitch}
           onChange={(e) => {
             const fmt = e.target.value as PlayingFormat;
@@ -300,7 +299,7 @@ export function TournamentFormFields({
           ))}
         </Select>
         <Input
-          label={s2.organizer.maxSquadSize}
+          label={t.fields.maxSquadSize}
           type="number"
           min={4}
           max={25}
@@ -310,7 +309,7 @@ export function TournamentFormFields({
           }
         />
         <Select
-          label={s2.organizer.rulePreset}
+          label={t.organizer.rulePreset}
           value={value.rules.presetId}
           onChange={(e) => {
             const presetId = e.target.value as RulePresetId;
@@ -351,18 +350,18 @@ export function TournamentFormFields({
 
       <Grid columns={3} gap={3}>
         <Select
-          label={s2.organizer.playingMode}
+          label={t.fields.playingMode}
           value={value.playingMode}
           onChange={(e) => setField('playingMode', e.target.value as PlayingMode)}
         >
           {validModes.map((mode) => (
             <option key={mode} value={mode}>
-              {s2.organizer.modes[mode]}
+              {t.playingModes[mode]}
             </option>
           ))}
         </Select>
         <Input
-          label={s2.organizer.playTimeMinutes}
+          label={t.fields.playTimeMinutes}
           type="number"
           min={5}
           max={45}
@@ -372,7 +371,7 @@ export function TournamentFormFields({
           }
         />
         <Input
-          label={s2.organizer.pauseMinutes}
+          label={t.fields.pauseMinutes}
           type="number"
           min={0}
           max={15}
@@ -385,13 +384,13 @@ export function TournamentFormFields({
 
       <Stack gap={2}>
         <Checkbox
-          label={s2.organizer.withReferee}
+          label={t.organizer.withRefereeLabel}
           checked={value.withReferee}
           onChange={(e) => setField('withReferee', e.target.checked)}
         />
         {value.groupCount === 2 && value.playingMode === 'GROUP_AND_KNOCKOUT' && (
           <Checkbox
-            label={s2.organizer.includeLowerPlacement}
+            label={t.organizer.includeLowerPlacement}
             checked={value.includeLowerPlacementGames}
             onChange={(e) =>
               setField('includeLowerPlacementGames', e.target.checked)
@@ -399,12 +398,12 @@ export function TournamentFormFields({
           />
         )}
         <Checkbox
-          label={s2.organizer.showScoresPublicly}
+          label={t.fields.showScoresPublicly}
           checked={value.showScoresPublicly}
           onChange={(e) => setField('showScoresPublicly', e.target.checked)}
         />
         <Checkbox
-          label={s2.organizer.playerListPolicyLabel}
+          label={t.fields.playerList}
           checked={value.playerListRequired}
           onChange={(e) => setField('playerListRequired', e.target.checked)}
         />

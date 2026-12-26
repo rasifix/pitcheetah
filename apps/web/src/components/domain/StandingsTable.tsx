@@ -28,12 +28,11 @@ export function StandingsTable({
   highlightedTeamId,
 }: StandingsTableProps) {
   const { t } = useI18n();
-  const th = t.publicTournament.tableHeaders;
 
   const finalColumns: TableColumn<FinalRankingRow>[] = [
     {
       key: 'rank',
-      header: th.pos,
+      header: t.publicTournament.tableHeaders.pos,
       numeric: true,
       render: (r) => (
         <Text as="span" weight="bold" tabular>
@@ -43,7 +42,7 @@ export function StandingsTable({
     },
     {
       key: 'team',
-      header: th.team,
+      header: t.fields.team,
       render: (r) => (
         <Text as="span" weight="semibold">
           {r.teamName}
@@ -53,36 +52,36 @@ export function StandingsTable({
   ];
 
   const groupColumns: TableColumn<StandingRow>[] = [
-    { key: 'rank', header: th.pos, numeric: true, render: (r) => r.rank },
+    { key: 'rank', header: t.publicTournament.tableHeaders.pos, numeric: true, render: (r) => r.rank },
     {
       key: 'team',
-      header: th.team,
+      header: t.fields.team,
       render: (r) => (
         <Text as="span" weight="semibold">
           {r.teamName}
         </Text>
       ),
     },
-    { key: 'played', header: th.played, numeric: true, render: (r) => r.played },
-    { key: 'won', header: th.won, numeric: true, render: (r) => r.won },
-    { key: 'drawn', header: th.drawn, numeric: true, render: (r) => r.drawn },
-    { key: 'lost', header: th.lost, numeric: true, render: (r) => r.lost },
+    { key: 'played', header: t.publicTournament.tableHeaders.played, numeric: true, render: (r) => r.played },
+    { key: 'won', header: t.publicTournament.tableHeaders.won, numeric: true, render: (r) => r.won },
+    { key: 'drawn', header: t.publicTournament.tableHeaders.drawn, numeric: true, render: (r) => r.drawn },
+    { key: 'lost', header: t.publicTournament.tableHeaders.lost, numeric: true, render: (r) => r.lost },
     {
       key: 'goals',
-      header: th.goals,
+      header: t.publicTournament.tableHeaders.goals,
       numeric: true,
       render: (r) => `${r.goalsFor}:${r.goalsAgainst}`,
     },
     {
       key: 'gd',
-      header: th.gd,
+      header: t.publicTournament.tableHeaders.gd,
       numeric: true,
       render: (r) =>
         r.goalDifference > 0 ? `+${r.goalDifference}` : r.goalDifference,
     },
     {
       key: 'pts',
-      header: th.pts,
+      header: t.publicTournament.tableHeaders.pts,
       numeric: true,
       render: (r) => (
         <Text as="span" weight="bold" tabular>
@@ -124,7 +123,7 @@ export function StandingsTable({
             <Card key={gs.groupId}>
               <CardHeader>
                 <Text as="h3" size="base" weight="bold">
-                  {t.common.group} {gs.groupName}
+                  {t.fields.group} {gs.groupName}
                 </Text>
                 {gs.hasUnresolvedTie && (
                   <Badge tone="warning">{t.publicTournament.tieBadge}</Badge>

@@ -23,11 +23,11 @@ export function TournamentPlayerTable({
   setSavedFlag: (saved: boolean) => void;
   tournamentStarted: boolean;
 }) {
-  const { t, s2 } = useI18n();
+  const { t } = useI18n();
   const playerColumns: TableColumn<PrivatePlayer>[] = [
     {
       key: 'jersey',
-      header: s2.trainerPortal.jerseyNumber,
+      header: t.fields.jerseyNumber,
       render: (player) =>
         tournamentStarted ? (
           <Badge tone="neutral">#{player.jerseyNumber}</Badge>
@@ -38,7 +38,7 @@ export function TournamentPlayerTable({
               type="number"
               min={1}
               max={99}
-              aria-label={s2.trainerPortal.jerseyNumber}
+              aria-label={t.fields.jerseyNumber}
               value={player.jerseyNumber}
               onChange={(e) => {
                 const jerseyNumber = Number.parseInt(e.target.value, 10) || 1;
@@ -69,7 +69,7 @@ export function TournamentPlayerTable({
     },
     {
       key: 'dob',
-      header: s2.trainerPortal.dateOfBirth,
+      header: t.fields.dateOfBirth,
       numeric: true,
       render: (player) => (
         <Text as="span" size="sm" tabular>
@@ -106,7 +106,7 @@ export function TournamentPlayerTable({
                   setSavedFlag(false);
                 }}
               >
-                {s2.trainerPortal.remove}
+                {t.actions.remove}
               </Button>
             ),
           },

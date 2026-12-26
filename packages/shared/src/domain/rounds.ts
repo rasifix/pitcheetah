@@ -18,6 +18,75 @@ export function isMatchDone(match: Match): boolean {
 }
 
 /**
+ * True once at least one match has been started (LIVE or FINISHED).
+ * Distinct from pre-kickoff FORFEITED matches (e.g. matchday NO_SHOW before Round 1 starts).
+ */
+export function hasTournamentMatchesStarted(
+  matches: ReadonlyArray<Pick<Match, 'status'>>,
+): boolean {
+  return matches.some((m) => m.status === 'LIVE' || m.status === 'FINISHED');
+}
+
+const swissDateFormatter = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Europe/Zurich',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+export function getZurichDateIso(now: Date = new Date()): string {
+  return swissDateFormatter.format(now);
+}
+
+/**
+ * Shows the Matchday control tab only on or after match day (Europe/Zurich),
+ * or once matches have already started/finished so Organizers can adjust results afterwards.
+ */
+export function isTournamentMatchdayVisible(
+  tournament: {
+    date?: string;
+    matches: ReadonlyArray<Pick<Match, 'status'>>;
+  },
+  now: Date = new Date(),
+): boolean {
+  if (hasTournamentMatchesStarted(tournament.matches)) return true;
+  if (!tournament.date) return false;
+  return getZurichDateIso(now) >= tournament.date;
+}
+
+/**
+ * Organizer single-match forfeit / team NO_SHOW guard (UC-20):
+ * Allowed once schedule is published (and tournament is not cancelled), including on matchday before Round 1 starts.
+ */
+export function canOrganizerForfeitMatch(tournament: {
+  schedulePublished: boolean;
+  cancelled?: boolean;
+  registrationStatus?: Tournament['registrationStatus'];
+}): boolean {
+  return (
+    Boolean(tournament.schedulePublished) &&
+    !tournament.cancelled &&
+    tournament.registrationStatus !== 'CANCELLED'
+  );
+}
+
+/**
+ * Organizer result/status override guard (UI-20):
+ * Allowed only once the schedule is published AND the tournament has started (LIVE or FINISHED, including afterwards).
+ */
+export function canOrganizerModifyMatchResults(tournament: {
+  schedulePublished: boolean;
+  cancelled?: boolean;
+  registrationStatus?: Tournament['registrationStatus'];
+  matches: ReadonlyArray<Pick<Match, 'status'>>;
+}): boolean {
+  return (
+    canOrganizerForfeitMatch(tournament) &&
+    hasTournamentMatchesStarted(tournament.matches)
+  );
+}
+
+/**
  * Groups matches chronologically by kickoffTime into synchronized Tournament Rounds.
  * Matches within each round are ordered by fieldNumber ascending.
  */
@@ -75,17 +144,20 @@ export function getActiveRoundIndex(
 }
 
 /**
- * Enforces the Score Lock Invariant (UC-17):
- * Scorekeeper may only edit matches belonging to the currently active round,
- * and NEVER any match from a previous round once the round has advanced / next round started.
+ * Enforces the Score Lock & Start Guard Invariants (UC-17):
+ * Scorekeeper may only edit already-started matches (status !== SCHEDULED, not FORFEITED)
+ * belonging to the currently active round while the tournament is not FINISHED/CANCELLED,
+ * and NEVER any match from a previous round once the round has advanced.
  */
 export function canScorekeeperEditMatch(
   tournament: Pick<Tournament, 'activeRoundIndex' | 'matches'> & {
+    schedulePublished?: boolean;
     registrationStatus?: Tournament['registrationStatus'];
   },
   matchId: string,
 ): boolean {
   if (
+    tournament.schedulePublished === false ||
     tournament.registrationStatus === 'FINISHED' ||
     tournament.registrationStatus === 'CANCELLED'
   ) {
@@ -98,7 +170,9 @@ export function canScorekeeperEditMatch(
   );
   if (matchRoundIdx === -1 || matchRoundIdx !== activeIdx) return false;
   const match = rounds[matchRoundIdx].matches.find((m) => m.id === matchId);
-  if (!match || match.status === 'FORFEITED') return false;
+  if (!match || match.status === 'SCHEDULED' || match.status === 'FORFEITED') {
+    return false;
+  }
   return true;
 }
 

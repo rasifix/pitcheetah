@@ -72,9 +72,9 @@ export const publicDe = {
   regulations: {
     eyebrow: 'Offizielles Dokument',
     title: 'Ablauf und Turnierreglement',
-    sectionOverview: '1. Ablauf Turnier (Übersicht)',
-    sectionEventRules: '2. Allgemeine Turnierweisungen',
-    sectionCategoryRules: '3. Spielregeln nach Kategorie',
+    sectionOverview: 'Ablauf Turnier (Übersicht)',
+    sectionEventRules: 'Allgemeine Turnierweisungen',
+    sectionCategoryRules: 'Spielregeln nach Kategorie',
     overviewHeaders: {
       dateStart: 'Datum & Start',
       format: 'Spielform & Kader',
@@ -95,12 +95,14 @@ export const publicDe = {
       offside: 'Abseitsregel',
       backPass: 'Rückpassregel',
       sidelines: 'Seitenlinie / Aus',
+      cornerKick: 'Eckball / Corner',
       substitutions: 'Auswechslungen',
       gkDistribution: 'Torabwurf / Abschlag',
       goalZone: 'Torschuss-Zone',
       slidingTackles: 'Sliding Tackling / Grätschen',
       freeKicks: 'Freistösse',
-      restarts: 'Anstoss & Corner',
+      restarts: 'Anstoss',
+      restartDistance: 'Abstand (Freistoss, Einkick/Einwurf & Corner)',
       ceilingHit: 'Schuss an die Hallendecke',
       ballType: 'Balltyp',
       penalties: 'Penaltyschiessen (Schützen)',
@@ -114,21 +116,28 @@ export const publicDe = {
       SFV_INDOOR_HALL: 'Hallenfussball (Indoor)',
       SFV_OUTDOOR: 'SFV Feldfussball (Outdoor)',
       KINDERFUSSBALL: 'Kinderfussball (G/F)',
+      BACKPASS_NONE: 'Keine Rückpassregel',
+      BACKPASS_STANDARD: 'Standard-Rückpassregel',
+      BACKPASS_FUTSAL: 'Futsal-Rückpassregel',
       KICK_IN: 'Einkick (flach mit dem Fuss)',
       THROW_IN: 'Einwurf',
       DRIBBLE_IN: 'Eindribbeln / Einkick',
       BOARDS_NO_OUT: 'Mit Bande (kein Seitenaus)',
+      CORNER_INDIRECT_KICK: 'Indirekter Eckball (getreten, nicht zwingend flach)',
+      CORNER_DIRECT_KICK: 'Direkter Eckball (getreten, nicht zwingend flach)',
       FLYING: 'Fliegend',
       STOPPAGES: 'Bei Spielunterbruch',
       OWN_HALF_FIRST: 'Muss zuerst eigene Hälfte berühren',
       ANYWHERE: 'Über die Mittellinie erlaubt',
       OPPONENT_HALF_ONLY: 'Nur aus gegnerischer Platzhälfte',
+      GOAL_ZONE_ANYWHERE: 'Vom ganzen Spielfeld erlaubt',
       FORBIDDEN: 'Verboten (Foul)',
       ALLOWED: 'Erlaubt',
       DIRECT_EXCEPT_BACKPASS: 'Direkt (ausser Rückpass)',
       ALL_INDIRECT: 'Indirekt',
-      ALL_INDIRECT_5M: 'Alle indirekt (Abstand 5 m)',
-      STANDARD: 'Gemäss SFV-Standard (direkt/indirekt)',
+      ALL_INDIRECT_5M: 'Indirekt (Abstand 5 m)',
+      STANDARD: 'Gemäss SFV-Standard',
+      KICK_IN_NEAREST_SIDELINE: 'Einkick auf der Seitenlinie (Futsal)',
       INDIRECT_FREE_KICK_HALFWAY: 'Indirekter Freistoss auf der Mittellinie',
       INDIRECT_FREE_KICK: 'Indirekter Freistoss (Berührungsort)',
       NOT_APPLICABLE: 'Nicht zutreffend (Outdoor)',
@@ -141,6 +150,67 @@ export const publicDe = {
       SFV_FORMAT_DESC: 'SFV (Outdoorturnier gemäss Ausführungsbestimmungen 2026/27)',
       SFV_OUTDOOR_GENERAL_NOTICE:
         'Für dieses Outdoor-Turnier gelten generell die offiziellen SFV Ausführungsbestimmungen Kinder- und Jugendfussball 2026/27 (mit den untenstehenden turnierspezifischen Angaben).',
+    },
+    ruleDescriptions: {
+      offsideYes: 'Es gilt die reguläre SFV-Abseitsregel.',
+      offsideNo: 'Die Abseitsregel ist aufgehoben.',
+      BACKPASS_NONE:
+        'Rückpässe zum Torhüter dürfen mit den Händen aufgenommen werden.',
+      BACKPASS_STANDARD:
+        'Absichtliche Rückpässe mit dem Fuss sowie Einkicks/Einwürfe von Mitspielenden darf der Torhüter nicht mit den Händen aufnehmen (indirekter Freistoss).',
+      BACKPASS_FUTSAL:
+        'Der Torhüter darf den Ball in der eigenen Spielhälfte pro Spielzug nur einmal berühren. Nach dem Abspiel darf er ein Zuspiel eines Mitspielers in der eigenen Hälfte erst wieder annehmen, wenn der Ball die Mittellinie überquert hat oder von einem Gegenspieler berührt wurde (indirekter Freistoss). Absichtliche Rückpässe dürfen zudem nicht mit den Händen aufgenommen werden.',
+      KICK_IN:
+        'Der Ball wird ruhend auf der Seitenlinie flach mit dem Fuss ins Spiel gebracht. Direkte Tore aus dem Einkick sind nicht erlaubt (indirekt).',
+      THROW_IN:
+        'Regulärer Einwurf mit beiden Händen über dem Kopf. Direkte Tore aus dem Einwurf sind nicht erlaubt.',
+      DRIBBLE_IN:
+        'Der Ball kann von der Seitenlinie eingedribbelt oder flach eingekickt werden (indirekt).',
+      BOARDS_NO_OUT:
+        'Die Hallenwand bzw. Bande gehört zum Spielfeld; es gibt kein Seitenaus.',
+      CORNER_INDIRECT_KICK:
+        'Der Corner wird getreten und muss nicht flach am Boden gespielt werden. Direkte Tore sind nicht erlaubt (indirekt — der Ball muss zuerst von einer weiteren Person berührt werden).',
+      CORNER_DIRECT_KICK:
+        'Der Corner wird getreten und muss nicht flach am Boden gespielt werden. Direkte Tore aus dem Corner sind erlaubt.',
+      FLYING:
+        'Auswechslungen erfolgen fliegend während des laufenden Spiels in der Wechselzone. Die einwechselnde Person darf das Feld erst betreten, wenn die auswechselnde Person das Spielfeld vollständig verlassen hat.',
+      STOPPAGES:
+        'Auswechslungen erfolgen nur bei einem Spielunterbruch mit Zustimmung der Spielleitung.',
+      OWN_HALF_FIRST:
+        'Beim Abwurf, Abstoss oder Abschlag des Torhüters muss der Ball zuerst in der eigenen Spielhälfte den Boden oder einen Spieler berühren, bevor er die Mittellinie überquert (sonst indirekter Freistoss auf der Mittellinie).',
+      GK_ANYWHERE:
+        'Der Torhüter darf den Ball direkt über die Mittellinie werfen oder schlagen.',
+      OPPONENT_HALF_ONLY:
+        'Tore können nur erzielt werden, wenn der Ball aus der gegnerischen Spielhälfte ins Tor geschossen wird.',
+      GOAL_ZONE_ANYWHERE:
+        'Tore können direkt aus beiden Spielhälften erzielt werden.',
+      FORBIDDEN:
+        'Hineingrätschen (Sliding Tackling) am Gegner ist zum Schutz der Spielenden generell verboten und wird als Foul geahndet.',
+      ALLOWED:
+        'Faires Tackling am Ball ist gemäss den offiziellen Fussballregeln erlaubt.',
+      DIRECT_EXCEPT_BACKPASS:
+        'Freistösse werden direkt ausgeführt; ausgenommen sind Vergehen gegen die Rückpassregel sowie technische Vergehen (indirekter Freistoss).',
+      ALL_INDIRECT:
+        'Sämtliche Freistösse werden indirekt ausgeführt (der Ball muss vor einem Torerfolg von einer zweiten Person berührt werden).',
+      ALL_INDIRECT_5M:
+        'Das erstgenannte Team hat Anstoss. Direkte Tore aus dem Anstoss sind nicht erlaubt.',
+      STANDARD:
+        'Das erstgenannte Team hat Anstoss; Ausführung gemäss SFV-Standard.',
+      restartDistance:
+        'Bei Freistössen, Einkicks/Einwürfen und Eckbällen müssen alle gegnerischen Spielenden mindestens {meters} m Abstand zum Ball einhalten.',
+      KICK_IN_NEAREST_SIDELINE:
+        'Spielfortsetzung: Den Einkick erhält das Team, das den Ball vor der Berührung der Decke nicht zuletzt berührt hat. Ausführungsort: Der Einkick erfolgt an der Stelle auf der Seitenlinie, die dem Berührungspunkt an der Decke am nächsten liegt.',
+      INDIRECT_FREE_KICK_HALFWAY:
+        'Berührt der Ball die Hallendecke, wird das Spiel mit einem indirekten Freistoss für das gegnerische Team auf der Mittellinie fortgesetzt.',
+      INDIRECT_FREE_KICK:
+        'Berührt der Ball die Hallendecke, wird das Spiel mit einem indirekten Freistoss für das gegnerische Team direkt unterhalb des Berührungspunkts fortgesetzt.',
+      NOT_APPLICABLE: 'Im Freien nicht zutreffend.',
+      yellowCard:
+        'Bei einer Zeitstrafe spielt das Team während {minutes} Minuten in Unterzahl (2. Zeitstrafe = Ausschluss für den Rest des Spiels).',
+      WHOLE_TOURNAMENT:
+        'Die ausgeschlossene Person ist für das laufende Spiel und alle weiteren Spiele des Turniers gesperrt.',
+      REST_OF_MATCH:
+        'Die ausgeschlossene Person ist für den Rest des laufenden Spiels gesperrt und im nächsten Spiel wieder spielberechtigt.',
     },
   },
   tv: {

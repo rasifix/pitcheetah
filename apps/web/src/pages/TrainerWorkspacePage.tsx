@@ -66,58 +66,60 @@ export function TrainerWorkspacePage() {
     );
   }
   return (
-    <Container size="lg">
-      <Stack gap={5}>
-        <PageHeader
-          eyebrow={t.trainerWorkspace.eyebrow}
-          title={user.name}
-          subtitle={[user.defaultClubName, user.email, user.phone]
-            .filter(Boolean)
-            .join(' · ')}
-          actions={
-            <Link to="/">
-              <Button variant="primary" size="sm">
-                {t.trainerWorkspace.browseMatchingBtn}
-              </Button>
-            </Link>
-          }
-        />
+    <>
+      <PageHeader
+        variant="banner"
+        eyebrow={t.trainerWorkspace.eyebrow}
+        title={user.name}
+        subtitle={[user.defaultClubName, user.email, user.phone]
+          .filter(Boolean)
+          .join(' · ')}
+        actions={
+          <Link to="/">
+            <Button variant="primary" size="sm">
+              {t.trainerWorkspace.browseMatchingBtn}
+            </Button>
+          </Link>
+        }
+      />
+      <Container size="lg">
+        <Stack gap={5}>
+          {!verified ? (
+            <Alert tone="warning" title={t.trainerPortal.verificationRequired}>
+              {t.trainerPortal.verifyAccount.replace('{email}', user.email)}
+            </Alert>
+          ) : (
+            <>
+              <Tabs
+                activeId={tab}
+                onChange={(id) =>
+                  handleTabChange(id as 'teams' | 'registrations')
+                }
+                items={[
+                  {
+                    id: 'teams',
+                    label: `${t.trainerWorkspace.tabTeams} (${trainerTeams.length})`,
+                  },
+                  {
+                    id: 'registrations',
+                    label: `${t.trainerWorkspace.tabRegistrations} (${registrations.filter((entry) => entry.registration.status !== 'CANCELLED').length})`,
+                  },
+                ]}
+              />
 
-        {!verified ? (
-          <Alert tone="warning" title={t.trainerPortal.verificationRequired}>
-            {t.trainerPortal.verifyAccount.replace('{email}', user.email)}
-          </Alert>
-        ) : (
-          <>
-            <Tabs
-              activeId={tab}
-              onChange={(id) =>
-                handleTabChange(id as 'teams' | 'registrations')
-              }
-              items={[
-                {
-                  id: 'teams',
-                  label: `${t.trainerWorkspace.tabTeams} (${trainerTeams.length})`,
-                },
-                {
-                  id: 'registrations',
-                  label: `${t.trainerWorkspace.tabRegistrations} (${registrations.filter((entry) => entry.registration.status !== 'CANCELLED').length})`,
-                },
-              ]}
-            />
-
-            {failedRead(activeQuery) ? (
-              <QueryFailure query={activeQuery} />
-            ) : activeQuery.isLoading ? (
-              <QueryLoading />
-            ) : tab === 'teams' ? (
-              <SavedTeams key={user.id} active user={user} trainerTeams={trainerTeams} />
-            ) : (
-              <TrainerRegistrations registrations={registrations} />
-            )}
-          </>
-        )}
-      </Stack>
-    </Container>
+              {failedRead(activeQuery) ? (
+                <QueryFailure query={activeQuery} />
+              ) : activeQuery.isLoading ? (
+                <QueryLoading />
+              ) : tab === 'teams' ? (
+                <SavedTeams key={user.id} active user={user} trainerTeams={trainerTeams} />
+              ) : (
+                <TrainerRegistrations registrations={registrations} />
+              )}
+            </>
+          )}
+        </Stack>
+      </Container>
+    </>
   );
 }

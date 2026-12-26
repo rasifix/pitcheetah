@@ -27,6 +27,7 @@ export { NavigationBar } from './NavigationBar';
 export { NavUserStatus } from './NavUserStatus';
 export type { NavUserStatusProps } from './NavUserStatus';
 export { PageHeader } from './PageHeader';
+export type { PageHeaderProps } from './PageHeader';
 export { ScoreStepper } from './ScoreStepper';
 export { Table } from './Table';
 export type { TableColumn } from './Table';

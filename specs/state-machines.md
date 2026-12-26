@@ -68,7 +68,8 @@ stateDiagram-v2
 |---|---|---|---|---|---|---|---|
 | **View Event in public directory & via link** | Organizer only | Public (All) | Public (All) | Public (All) | Public *(if published, with Cancelled banner)* | Public (All) | **Deleted (404)** |
 | **Edit Event details, daily window & regulations** | Organizer | Organizer | Organizer | Organizer | No | Limited | **Deleted** |
-| **Create / delete Tournaments & edit structural format / Day Planner** | Organizer | **No** *(Event already published)* | **No** *(Event already published)* | **No** *(Event already published)* | No | No | **Deleted** |
+| **Create / delete Tournaments** | Organizer | **No** *(Event already published)* | **No** *(Event already published)* | **No** *(Event already published)* | No | No | **Deleted** |
+| **Edit Tournament structural format & Day Planner slot** | Organizer | Organizer *(while `!schedulePublished && !hasStarted`; regenerates draft schedule & snapshots)* | Organizer *(while `!schedulePublished && !hasStarted`; regenerates draft schedule & snapshots)* | Organizer *(while `!schedulePublished && !hasStarted`; regenerates draft schedule & snapshots)* | No | No | **Deleted** |
 | **Delete Event (`PRIVATE → [*]`)** | **Organizer** | No | No | No | No | No | **Deleted** |
 | **Publish Event (`→ PUBLISHED`)** | Organizer | — | — | — | No | No | **Deleted** |
 | **Extend `registrationClosesAt`** | — | Organizer | Organizer | **Organizer** *(reopens)* | No | No | **Deleted** |
@@ -114,7 +115,9 @@ stateDiagram-v2
 | **Group Assignment DnD (assign / reorder / swap)** | Organizer | Organizer | Organizer *(until kickoff)* | **Locked** | **Locked** | **Locked** |
 | **Cancel Tournament (`→ CANCELLED`) *(Deferred — Release 2)*** | Organizer | Organizer | Organizer | Organizer *(abort)* | No | — |
 | **Trainer: edit team coach & player list** | Trainer *(if Event published)* | Trainer | Trainer *(until kickoff)* | **Locked** | **Locked** | **Read-only** *(cancellation + refund notice)* |
-| **Scorekeeper: start rounds, enter scores & close rounds (`UC-17`)** | No | No | Scorekeeper *(start)* | Scorekeeper *(active round only)* | **Locked** | **Locked** |
+| **Scorekeeper: start rounds, enter scores & close rounds (`UC-17`)** | No | No | Scorekeeper *(start Round 1 only; scores locked until started)* | Scorekeeper *(active round, started matches only)* | **Locked** | **Locked** |
+| **Organizer: modify match results & statuses (`UI-20`)** | No | No | **Locked** *(until started)* | **Organizer** *(any round)* | **Organizer** *(post-tournament corrections)* | **Locked** |
+| **Organizer: team No-Show & single-match Forfeit (`UC-20`)** | No | No | **Organizer** *(matchday forfeit allowed)* | **Organizer** | **Organizer** *(single-match forfeit)* | **Locked** |
 | **Organizer: manage refund statuses *(Deferred — Release 2)*** | Organizer | Organizer | Organizer | Organizer | Organizer | **Organizer** |
 | **Public visibility** | Hidden *(if Event private)* | Registration card | Match schedule | Live view (`LIVE`) | **Final Standings** | **`CANCELLED` banner + reason** |
 

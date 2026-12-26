@@ -257,6 +257,36 @@ describe('Schedule, Matchday Desk, Public Snapshots & Retention Purge API', () =
       rules: taintedRules as TournamentDoc['rules'],
     });
 
+    // Before schedule publication: organizer cannot edit results, forfeit a match, or mark NO_SHOW
+    const unpublishedMatchId = storedTournament!.matches[0].id;
+    const prePubScore = await app.inject({
+      method: 'PATCH',
+      url: `/api/organizer/tournaments/${tourId}/matches/${unpublishedMatchId}`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { status: 'FINISHED', regularScore: { home: 2, away: 0 } },
+    });
+    expect(prePubScore.statusCode).toBe(409);
+    expect(prePubScore.json().error.code).toBe('INVALID_STATE_TRANSITION');
+
+    const prePubForfeit = await app.inject({
+      method: 'PATCH',
+      url: `/api/organizer/tournaments/${tourId}/matches/${unpublishedMatchId}`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { forfeitedSide: 'HOME' },
+    });
+    expect(prePubForfeit.statusCode).toBe(409);
+    expect(prePubForfeit.json().error.code).toBe('INVALID_STATE_TRANSITION');
+
+    const prePubRegs = await db.registrations.listByTournamentId(tourId);
+    const prePubNoShow = await app.inject({
+      method: 'PATCH',
+      url: `/api/organizer/registrations/${prePubRegs[0]._id}`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { status: 'NO_SHOW' },
+    });
+    expect(prePubNoShow.statusCode).toBe(409);
+    expect(prePubNoShow.json().error.code).toBe('INVALID_STATE_TRANSITION');
+
     const pubSchedRes = await app.inject({
       method: 'PUT',
       url: `/api/organizer/tournaments/${tourId}/schedule/publication`,
@@ -303,12 +333,16 @@ describe('Schedule, Matchday Desk, Public Snapshots & Retention Purge API', () =
     ]);
     expect(Object.keys(eventSnap.json().regulations).every((key) => regulationKeys.has(key))).toBe(true);
     const ruleKeys = new Set([
-      'presetId', 'offside', 'backPassRule', 'sidelines', 'substitutions',
+      'presetId', 'offside', 'backPassRule', 'backPassMode', 'sidelines', 'cornerKick', 'substitutions',
       'goalkeeperDistribution', 'goalScoringZone', 'slidingTackles', 'freeKicks',
-      'restarts', 'ceilingHit', 'ballType', 'penaltyKickersCount', 'forfeitScore',
+      'restarts', 'restartDistanceMeters', 'ceilingHit', 'ballType', 'penaltyKickersCount', 'forfeitScore',
       'yellowCardMinutes', 'redCardSanction', 'customNotes',
     ]);
     expect(Object.keys(eventSnap.json().tournaments[0].rules).every((key) => ruleKeys.has(key))).toBe(true);
+    expect(eventSnap.json().tournaments[0].rules.ceilingHit).toBe('KICK_IN_NEAREST_SIDELINE');
+    expect(eventSnap.json().tournaments[0].rules.restartDistanceMeters).toBe(5);
+    expect(eventSnap.json().tournaments[0].rules.cornerKick).toBe('INDIRECT_KICK');
+    expect(eventSnap.json().tournaments[0].rules.backPassMode).toBe('STANDARD');
     const event304 = await app.inject({
       method: 'GET',
       url: `/snapshots/events/${eventId}.json`,
@@ -467,6 +501,25 @@ describe('Schedule, Matchday Desk, Public Snapshots & Retention Purge API', () =
       );
     expect(round0Matches).toHaveLength(2);
 
+    // Before Round 0 starts: neither Scorekeeper nor Organizer can modify match scores/statuses
+    const preStartDeskEdit = await app.inject({
+      method: 'PATCH',
+      url: `/api/desk/tournaments/${tourId}/matches/${round0Matches[0].id}`,
+      headers: { ...CSRF, cookie: deskCookie },
+      payload: { regularScore: { home: 1, away: 0 } },
+    });
+    expect(preStartDeskEdit.statusCode).toBe(409);
+    expect(preStartDeskEdit.json().error.code).toBe('INVALID_STATE_TRANSITION');
+
+    const preStartOrgEdit = await app.inject({
+      method: 'PATCH',
+      url: `/api/organizer/tournaments/${tourId}/matches/${round0Matches[0].id}`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { status: 'FINISHED', regularScore: { home: 1, away: 0 } },
+    });
+    expect(preStartOrgEdit.statusCode).toBe(409);
+    expect(preStartOrgEdit.json().error.code).toBe('INVALID_STATE_TRANSITION');
+
     // Start Round 0
     const startR0 = await app.inject({
       method: 'PATCH',
@@ -541,6 +594,33 @@ describe('Schedule, Matchday Desk, Public Snapshots & Retention Purge API', () =
     });
     expect(drawFinalNoPens.statusCode).toBe(409);
     expect(drawFinalNoPens.json().error.code).toBe('PENALTY_SCORE_REQUIRED');
+
+    // Once tournament is FINISHED: Scorekeeper is locked, while Organizer can still change results afterwards
+    const allMatchesTour = (await db.tournaments.findById(tourId))!;
+    await db.tournaments.update(tourId, {
+      registrationStatus: 'FINISHED',
+      matches: allMatchesTour.matches.map((m) => ({
+        ...m,
+        status: 'FINISHED' as const,
+        regularScore: m.regularScore ?? { home: 2, away: 0 },
+      })),
+    });
+    const postFinishDesk = await app.inject({
+      method: 'PATCH',
+      url: `/api/desk/tournaments/${tourId}/matches/${round0Matches[0].id}`,
+      headers: { ...CSRF, cookie: deskCookie },
+      payload: { regularScore: { home: 4, away: 1 } },
+    });
+    expect(postFinishDesk.statusCode).toBe(409);
+    expect(postFinishDesk.json().error.code).toBe('INVALID_STATE_TRANSITION');
+
+    const postFinishOrg = await app.inject({
+      method: 'PATCH',
+      url: `/api/organizer/tournaments/${tourId}/matches/${round0Matches[0].id}`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { status: 'FINISHED', regularScore: { home: 4, away: 1 } },
+    });
+    expect(postFinishOrg.statusCode).toBe(200);
 
     // 6. Toggling showScoresPublicly=false physically strips scores & standings from the public snapshot!
     await app.inject({
@@ -812,5 +892,153 @@ describe('Schedule, Matchday Desk, Public Snapshots & Retention Purge API', () =
     } finally {
       await oidcApp.close();
     }
+  });
+
+  it('allows adapting tournament format after Event publication (e.g. 6 -> 5 teams) until schedulePublished, regenerating draft schedule & snapshots', async () => {
+    const org = await createVerifiedOrganizer(
+      app,
+      emailService,
+      db,
+      'adapt@club.ch',
+    );
+
+    const evRes = await app.inject({
+      method: 'POST',
+      url: '/api/organizer/events',
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: {
+        name: 'Format-Anpassung Cup 2027',
+        clubName: 'FC Adapt',
+        regionalAssociation: 'FVBJ',
+        venue: 'Sportplatz',
+        contactEmail: 'adapt@club.ch',
+        tournamentDays: ['2027-06-12'],
+        dayStartTime: '08:00',
+        dayEndTime: '18:00',
+      },
+    });
+    expect(evRes.statusCode).toBe(201);
+    const eventId = evRes.json().id as string;
+
+    const tourRes = await app.inject({
+      method: 'POST',
+      url: `/api/organizer/events/${eventId}/tournaments`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: {
+        customName: 'Junioren E',
+        sfvCategory: 'JUNIOREN_E',
+        strengthLevels: ['LEVEL_1'],
+        date: '2027-06-12',
+        startTime: '09:00',
+        maxTeams: 6,
+        groupCount: 2,
+        fieldCount: 2,
+        playersOnPitch: '5v5',
+        maxSquadSize: 9,
+        withReferee: true,
+        entryFeeChf: 120,
+        playingMode: 'GROUP_AND_PLACEMENT',
+        includeLowerPlacementGames: true,
+        playTimeMinutes: 10,
+        pauseMinutes: 2,
+        tiebreakers: ['POINTS', 'GOAL_DIFFERENCE', 'GOALS_SCORED'],
+        showScoresPublicly: true,
+        playerListRequired: false,
+        rules: RULE_PRESETS.SFV_INDOOR_FUTSAL,
+      },
+    });
+    expect(tourRes.statusCode).toBe(201);
+    const tourId = tourRes.json().id as string;
+
+    // Generate initial 6-team draft schedule & publish the Event
+    const genRes = await app.inject({
+      method: 'PUT',
+      url: `/api/organizer/tournaments/${tourId}/schedule`,
+      headers: { ...CSRF, cookie: org.cookie },
+    });
+    expect(genRes.statusCode).toBe(200);
+    expect(genRes.json().teams).toHaveLength(6);
+
+    const pubEvRes = await app.inject({
+      method: 'PUT',
+      url: `/api/organizer/events/${eventId}/publication`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: {
+        registrationOpensAt: '2026-01-01T08:00:00Z',
+        registrationClosesAt: '2027-06-10T18:00:00Z',
+      },
+    });
+    expect(pubEvRes.statusCode).toBe(200);
+
+    // 5 teams register & are confirmed
+    for (const club of ['FC A', 'FC B', 'FC C', 'FC D', 'FC E']) {
+      const regRes = await app.inject({
+        method: 'POST',
+        url: `/api/organizer/tournaments/${tourId}/registrations`,
+        headers: { ...CSRF, cookie: org.cookie },
+        payload: { clubName: club, status: 'CONFIRMED' },
+      });
+      expect(regRes.statusCode).toBe(201);
+    }
+
+    // Cannot shrink maxTeams below 5 confirmed teams
+    const tooSmall = await app.inject({
+      method: 'PATCH',
+      url: `/api/organizer/tournaments/${tourId}`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { maxTeams: 4, groupCount: 1, playingMode: 'GROUP_ONLY' },
+    });
+    expect(tooSmall.statusCode).toBe(409);
+    expect(tooSmall.json().error.code).toBe('INVALID_STATE_TRANSITION');
+
+    // Adapt 6-team 2-group format down to 5-team 1-group format after Event is public!
+    const adapted = await app.inject({
+      method: 'PATCH',
+      url: `/api/organizer/tournaments/${tourId}`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { maxTeams: 5, groupCount: 1, playingMode: 'GROUP_ONLY' },
+    });
+    expect(adapted.statusCode).toBe(200);
+    const adaptedTour = adapted.json();
+    expect(adaptedTour.maxTeams).toBe(5);
+    expect(adaptedTour.groupCount).toBe(1);
+    expect(adaptedTour.playingMode).toBe('GROUP_ONLY');
+    expect(adaptedTour.teams).toHaveLength(5);
+    expect(adaptedTour.teams.map((t: { name: string }) => t.name).sort()).toEqual([
+      'FC A',
+      'FC B',
+      'FC C',
+      'FC D',
+      'FC E',
+    ]);
+    expect(adaptedTour.groups).toHaveLength(1);
+    expect(adaptedTour.matches).toHaveLength(10); // 5 teams round-robin = 10 matches
+
+    // Public snapshot immediately reflects the resized 5-team schedule
+    const snap = await app.inject({
+      method: 'GET',
+      url: `/snapshots/tournaments/${tourId}.json`,
+    });
+    expect(snap.statusCode).toBe(200);
+    expect(snap.json().tournament.maxTeams).toBe(5);
+    expect(snap.json().teams).toHaveLength(5);
+    expect(snap.json().matches).toHaveLength(10);
+
+    // Once schedulePublished === true, structural format edits are locked
+    const pubSched = await app.inject({
+      method: 'PUT',
+      url: `/api/organizer/tournaments/${tourId}/schedule/publication`,
+      headers: { ...CSRF, cookie: org.cookie },
+    });
+    expect(pubSched.statusCode).toBe(200);
+
+    const lockedFormat = await app.inject({
+      method: 'PATCH',
+      url: `/api/organizer/tournaments/${tourId}`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { playTimeMinutes: 15 },
+    });
+    expect(lockedFormat.statusCode).toBe(409);
+    expect(lockedFormat.json().error.code).toBe('INVALID_STATE_TRANSITION');
   });
 });

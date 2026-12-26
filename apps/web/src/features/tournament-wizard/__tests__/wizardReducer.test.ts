@@ -31,6 +31,34 @@ describe('tournament wizard transitions', () => {
     });
   });
 
+  it('selects Futsal back-pass rules automatically for category C and above', () => {
+    const state = initialState(makeFreshDraft());
+    const catC = wizardReducer(state, {
+      type: 'category',
+      cat: 'JUNIOREN_C',
+      applyFullDefaults: true,
+      availableTemplates: [],
+      autoName: () => 'Junioren C',
+    });
+    expect(catC.draft.rules).toMatchObject({
+      presetId: 'SFV_INDOOR_FUTSAL',
+      backPassRule: true,
+      backPassMode: 'FUTSAL',
+      cornerKick: 'INDIRECT_KICK',
+    });
+    const catE = wizardReducer(catC, {
+      type: 'category',
+      cat: 'JUNIOREN_E',
+      applyFullDefaults: false,
+      availableTemplates: [],
+      autoName: () => 'Junioren E',
+    });
+    expect(catE.draft.rules).toMatchObject({
+      backPassRule: true,
+      backPassMode: 'STANDARD',
+    });
+  });
+
   it('retains the session template when starting over after duplication', () => {
     const state = initialState(makeFreshDraft());
     const template = {

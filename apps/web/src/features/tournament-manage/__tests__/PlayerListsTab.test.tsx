@@ -1,9 +1,16 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RULE_PRESETS } from '@pitcheetah/shared/domain/regulations';
 import { I18nProvider } from '../../../i18n/I18nContext';
 import type { OrganizerEventDetailDto, OrganizerTournamentDto } from '../../../api/types';
 import { PlayerListsTab } from '../PlayerListsTab';
+import { TournamentManage } from '../TournamentManage';
+
+afterEach(() => {
+  cleanup();
+});
 
 function makeTournament(
   overrides: Partial<OrganizerTournamentDto> = {},
@@ -131,5 +138,47 @@ describe('PlayerListsTab', () => {
     }) as HTMLInputElement;
     expect(checkbox.checked).toBe(false);
     expect(checkbox.disabled).toBe(true);
+  });
+
+  it('hides the Spielerlisten tab in TournamentManage when playerListRequired is false', () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const withoutPlayerList = makeTournament({ playerListRequired: false });
+
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <I18nProvider>
+            <TournamentManage
+              event={makeEvent(withoutPlayerList)}
+              tournament={withoutPlayerList}
+              registrations={[]}
+              registrationsLoading={false}
+            />
+          </I18nProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.queryByRole('tab', { name: 'Spielerlisten' })).toBeNull();
+
+    cleanup();
+
+    const withPlayerList = makeTournament({ playerListRequired: true });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <I18nProvider>
+            <TournamentManage
+              event={makeEvent(withPlayerList)}
+              tournament={withPlayerList}
+              registrations={[]}
+              registrationsLoading={false}
+            />
+          </I18nProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByRole('tab', { name: 'Spielerlisten' })).toBeTruthy();
   });
 });

@@ -1160,7 +1160,7 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     await waitFor(() => expect(state.requests.some(
       r => r.url.endsWith('/activities?category=OPERATIONS'),
     )).toBe(true));
-    select(/Anlass-Reglement/);
+    select(/Reglement/);
     select(/Übersicht & Turniere/);
     select(/Einstellungen & Zugänge/);
     expect(screen.getByLabelText<HTMLTextAreaElement>(description).value).toBe('Unpublished changes');
@@ -1398,7 +1398,7 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
   it.each([
     ['Gruppen & Spielplan automatisch erstellen', /Gruppen & Spielplan/, 'PUT', 'schedule'],
     ['Spielplan veröffentlichen', /Gruppen & Spielplan/, 'PUT', 'schedule/publication'],
-    ['Forfait Heim', /Regeln & Matchday/, 'PATCH', 'matches/m-1'],
+    ['Forfait Heim', /^Matchday$/, 'PATCH', 'matches/m-1'],
   ] as const)('reports a delayed failure for the tournament action %s', async (name, tab, method, path) => {
     signInTrainer();
     const tournament = state.organizerEvents['ev-1'].tournaments[0];
@@ -1484,7 +1484,7 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
       match.regularScore = { home: 0, away: 0 };
     });
     renderApp('/organizer/events/ev-1/tournaments/tour-live');
-    fireEvent.click(await screen.findByRole('tab', { name: /Regeln & Matchday/ }));
+    fireEvent.click(await screen.findByRole('tab', { name: /^Matchday$/ }));
     await rejectDelayedAction(await screen.findByRole('button', { name: 'Reihenfolge bestätigen' }),
       'PATCH', '/api/organizer/tournaments/tour-live/groups/grp-a');
   });
@@ -2441,8 +2441,10 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(tab(/Gruppen & Spielplan/));
     expect(screen.queryByText('2014-05-12')).toBeNull();
-    fireEvent.click(tab(/Regeln & Matchday/));
-    expect(tab(/Regeln & Matchday/).getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(tab(/^Regeln$/));
+    expect(tab(/^Regeln$/).getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(tab(/^Matchday$/));
+    expect(tab(/^Matchday$/).getAttribute('aria-selected')).toBe('true');
     fireEvent.click(tab(/Anmeldungen/));
     fireEvent.click(screen.getByRole('button', { name: /Team manuell hinzufügen/ }));
     expect(screen.getByRole('dialog')).toBeTruthy();

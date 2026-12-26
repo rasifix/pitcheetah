@@ -36,7 +36,9 @@ export function DayPlannerTab({ event }: { event: OrganizerEventDetailDto }) {
         }
         items={event.tournaments.map((tour) => ({
           id: tour.id,
-          locked: event.published || tour.schedulePublished,
+          locked:
+            tour.schedulePublished ||
+            tour.matches.some((m) => m.status !== 'SCHEDULED'),
           customName: tour.customName,
           sfvCategory: tour.sfvCategory,
           strengthLevels: tour.strengthLevels,

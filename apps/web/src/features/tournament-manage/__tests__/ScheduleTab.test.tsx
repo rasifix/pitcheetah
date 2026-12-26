@@ -165,4 +165,58 @@ describe('ScheduleTab', () => {
       expect.any(Object),
     );
   });
+
+  it('keeps the format editor available after the Event is published until the schedule is published', () => {
+    const tournament = makeTournament({
+      maxTeams: 6,
+      groupCount: 2,
+      playingMode: 'GROUP_AND_PLACEMENT',
+      schedulePublished: false,
+      matches: [
+        {
+          id: 'm1',
+          tournamentId: 'tour-1',
+          stage: 'GROUP',
+          groupId: 'g1',
+          fieldNumber: 1,
+          kickoffTime: '09:00',
+          homeSlot: { type: 'TEAM', teamId: 'tour-1-slot-001' },
+          awaySlot: { type: 'TEAM', teamId: 'tour-1-slot-002' },
+          status: 'SCHEDULED',
+        },
+      ],
+    });
+    const publishedEvent = { ...makeEvent(tournament), published: true };
+    const updateMutate = vi.fn();
+
+    render(
+      <I18nProvider>
+        <ScheduleTab
+          event={publishedEvent}
+          tournament={tournament}
+          hasStarted={false}
+          generateSchedule={{ isPending: false, mutate: vi.fn() } as never}
+          publishSchedule={{ isPending: false, mutate: vi.fn() } as never}
+          replaceGroups={{ isPending: false, mutate: vi.fn() } as never}
+          updateTournament={{ isPending: false, mutate: updateMutate } as never}
+          previewSchedule={{ teams: [], groups: [], matches: [], estimatedEndTime: '11:00' }}
+          resolvedMatches={[]}
+          handleApiError={vi.fn()}
+        />
+      </I18nProvider>,
+    );
+
+    const maxTeamsInput = screen.getByLabelText('Anzahl Teams') as HTMLInputElement;
+    fireEvent.change(maxTeamsInput, { target: { value: '5' } });
+    expect(updateMutate).toHaveBeenCalledWith(
+      {
+        tournamentId: tournament.id,
+        patch: expect.objectContaining({
+          maxTeams: 5,
+          groupCount: 1,
+        }),
+      },
+      expect.any(Object),
+    );
+  });
 });

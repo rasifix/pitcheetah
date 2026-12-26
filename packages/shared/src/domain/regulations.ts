@@ -1,5 +1,6 @@
-import { isKinderfussballCategory } from './sfv.js';
+import { isCategoryCOrAbove, isKinderfussballCategory } from './sfv.js';
 import type {
+  BackPassMode,
   PlayingFormat,
   RulePresetId,
   SfvCategory,
@@ -24,14 +25,17 @@ export const RULE_PRESETS: Record<RulePresetId, TournamentRules> = {
     presetId: 'SFV_INDOOR_FUTSAL',
     offside: false,
     backPassRule: true,
+    backPassMode: 'STANDARD',
     sidelines: 'KICK_IN',
+    cornerKick: 'INDIRECT_KICK',
     substitutions: 'FLYING',
     goalkeeperDistribution: 'OWN_HALF_FIRST',
     goalScoringZone: 'OPPONENT_HALF_ONLY',
     slidingTackles: 'FORBIDDEN',
     freeKicks: 'DIRECT_EXCEPT_BACKPASS', // Futsal: direct except back-pass
     restarts: 'STANDARD',
-    ceilingHit: 'INDIRECT_FREE_KICK_HALFWAY', // Indoor: indirect free kick at halfway line
+    restartDistanceMeters: 5, // Futsal: 5 m opponent distance on free kicks, kick-ins, and corners
+    ceilingHit: 'KICK_IN_NEAREST_SIDELINE', // Futsal: kick-in for opposing team on nearest touchline point
     ballType: 'FUTSAL',
     penaltyKickersCount: 3,
     forfeitScore: { winner: 1, loser: 0 },
@@ -42,13 +46,16 @@ export const RULE_PRESETS: Record<RulePresetId, TournamentRules> = {
     presetId: 'SFV_INDOOR_HALL',
     offside: false,
     backPassRule: true,
+    backPassMode: 'STANDARD',
     sidelines: 'KICK_IN',
+    cornerKick: 'INDIRECT_KICK',
     substitutions: 'FLYING',
     goalkeeperDistribution: 'OWN_HALF_FIRST',
     goalScoringZone: 'OPPONENT_HALF_ONLY',
     slidingTackles: 'FORBIDDEN',
     freeKicks: 'ALL_INDIRECT', // Classic indoor hall: indirect free kicks
     restarts: 'ALL_INDIRECT_5M',
+    restartDistanceMeters: 5,
     ceilingHit: 'INDIRECT_FREE_KICK_HALFWAY', // Indoor: indirect free kick at halfway line
     ballType: 'FUTSAL',
     penaltyKickersCount: 3,
@@ -60,13 +67,16 @@ export const RULE_PRESETS: Record<RulePresetId, TournamentRules> = {
     presetId: 'SFV_OUTDOOR',
     offside: true,
     backPassRule: true,
+    backPassMode: 'STANDARD',
     sidelines: 'THROW_IN',
+    cornerKick: 'INDIRECT_KICK',
     substitutions: 'STOPPAGES',
     goalkeeperDistribution: 'ANYWHERE',
     goalScoringZone: 'ANYWHERE',
     slidingTackles: 'ALLOWED',
     freeKicks: 'DIRECT_EXCEPT_BACKPASS',
     restarts: 'STANDARD',
+    restartDistanceMeters: 9.15,
     ceilingHit: 'NOT_APPLICABLE',
     ballType: 'SIZE_5',
     penaltyKickersCount: 5,
@@ -78,13 +88,16 @@ export const RULE_PRESETS: Record<RulePresetId, TournamentRules> = {
     presetId: 'KINDERFUSSBALL',
     offside: false,
     backPassRule: false,
+    backPassMode: 'NONE',
     sidelines: 'DRIBBLE_IN',
+    cornerKick: 'INDIRECT_KICK',
     substitutions: 'FLYING',
     goalkeeperDistribution: 'OWN_HALF_FIRST',
     goalScoringZone: 'ANYWHERE',
     slidingTackles: 'FORBIDDEN',
     freeKicks: 'ALL_INDIRECT',
     restarts: 'ALL_INDIRECT_5M',
+    restartDistanceMeters: 5,
     ceilingHit: 'INDIRECT_FREE_KICK_HALFWAY',
     ballType: 'SIZE_3',
     penaltyKickersCount: 3,
@@ -94,18 +107,48 @@ export const RULE_PRESETS: Record<RulePresetId, TournamentRules> = {
   },
 };
 
+export function resolveBackPassMode(
+  rules: Pick<TournamentRules, 'backPassRule' | 'backPassMode'>,
+): BackPassMode {
+  if (rules.backPassMode) return rules.backPassMode;
+  return rules.backPassRule ? 'STANDARD' : 'NONE';
+}
+
+export function getDefaultBackPassMode(
+  presetId: RulePresetId,
+  category?: SfvCategory,
+): BackPassMode {
+  if (category && isKinderfussballCategory(category)) {
+    return 'NONE';
+  }
+  if (
+    presetId === 'SFV_INDOOR_FUTSAL' &&
+    category &&
+    isCategoryCOrAbove(category)
+  ) {
+    return 'FUTSAL';
+  }
+  return (
+    RULE_PRESETS[presetId].backPassMode ??
+    (RULE_PRESETS[presetId].backPassRule ? 'STANDARD' : 'NONE')
+  );
+}
+
 /**
  * Returns a fresh copy of a Rule Preset adapted to the given SFV category.
- * In categories G, F, FF-7, and FF-9 (*Kinderfussball*), the back-pass rule
- * (*Rückpassregel*) is always waived (`backPassRule: false`) regardless of preset.
+ * - In categories G, F, FF-7, and FF-9 (*Kinderfussball*), the back-pass rule
+ *   (*Rückpassregel*) is always waived (`backPassMode: 'NONE'`, `backPassRule: false`).
+ * - In Futsal tournaments from category C / FF-17 upwards, the Futsal back-pass
+ *   rule (`backPassMode: 'FUTSAL'`) is selected by default.
  */
 export function getRulePresetForCategory(
   presetId: RulePresetId,
   category?: SfvCategory,
 ): TournamentRules {
-  const base: TournamentRules = { ...RULE_PRESETS[presetId] };
-  if (category && isKinderfussballCategory(category)) {
-    base.backPassRule = false;
-  }
-  return base;
+  const backPassMode = getDefaultBackPassMode(presetId, category);
+  return {
+    ...RULE_PRESETS[presetId],
+    backPassMode,
+    backPassRule: backPassMode !== 'NONE',
+  };
 }

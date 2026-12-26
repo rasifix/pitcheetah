@@ -1,8 +1,13 @@
 import { useState } from 'react';
+import {
+  canOrganizerForfeitMatch,
+  canOrganizerModifyMatchResults,
+} from '@pitcheetah/shared/domain/rounds';
 import { isActiveConfirmedRegistration } from '@pitcheetah/shared/domain/sfv';
 import type { ApiRegistrationDto } from '../../api/types';
 import { useI18n } from '../../i18n/I18nContext';
 import {
+  Alert,
   Badge,
   Button,
   Card,
@@ -15,9 +20,8 @@ import {
 } from '../../components/ui';
 import type { Management } from './useTournamentManagement';
 import { MatchOverrideCard } from './MatchOverrideCard';
-import { TournamentRulesCard } from './TournamentRulesCard';
 
-export function RulesAndControlTab({
+export function MatchdayTab({
   tournament,
   registrations,
   updateReg,
@@ -25,7 +29,6 @@ export function RulesAndControlTab({
   handleApiError,
   resolvedMatches,
   updateGroupOrder,
-  updateTournament,
   standings,
   active,
 }: Pick<
@@ -36,7 +39,6 @@ export function RulesAndControlTab({
   | 'handleApiError'
   | 'resolvedMatches'
   | 'updateGroupOrder'
-  | 'updateTournament'
   | 'standings'
 > & { registrations: ApiRegistrationDto[]; active: boolean }) {
   const { t } = useI18n();
@@ -49,7 +51,19 @@ export function RulesAndControlTab({
   // Tiebreak draft orders per groupId
   const [tieDrafts, setTieDrafts] = useState<Record<string, string[]>>({});
   const unresolvedGroups = standings.filter((gs) => gs.hasUnresolvedTie);
+  const canForfeit = canOrganizerForfeitMatch(tournament);
+  const canEditResults = canOrganizerModifyMatchResults(tournament);
+
   if (!active) return null;
+
+  if (!canForfeit) {
+    return (
+      <Stack gap={5}>
+        <Alert tone="info">{t.organizer.matchdayRequiresPublishedSchedule}</Alert>
+      </Stack>
+    );
+  }
+
   return (
     <Stack gap={5}>
       {unresolvedGroups.map((gs) => {
@@ -133,12 +147,6 @@ export function RulesAndControlTab({
         );
       })}
 
-      <TournamentRulesCard
-        tournament={tournament}
-        updateTournament={updateTournament}
-        handleApiError={handleApiError}
-      />
-
       {noShowCandidates.length > 0 && tournament.matches.length > 0 && (
         <Card>
           <CardHeader>
@@ -206,6 +214,7 @@ export function RulesAndControlTab({
         resolvedMatches={resolvedMatches}
         overrideMatch={overrideMatch}
         handleApiError={handleApiError}
+        canEditResults={canEditResults}
       />
     </Stack>
   );

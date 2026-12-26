@@ -554,14 +554,27 @@ components:
         presetId: { $ref: '#/components/schemas/RulePresetId' }
         offside: { type: boolean }
         backPassRule: { type: boolean }
+        backPassMode:
+          type: string
+          enum: [NONE, STANDARD, FUTSAL]
+          description: Detailed back-pass rule mode (`NONE`, `STANDARD`, or `FUTSAL` where the goalkeeper may touch the ball only once in their own half per possession — default for Futsal from category C / FF-17 upwards; optional for legacy records and derived from `backPassRule` in public snapshots).
         sidelines: { type: string, enum: [KICK_IN, THROW_IN, DRIBBLE_IN, BOARDS_NO_OUT] }
+        cornerKick:
+          type: string
+          enum: [INDIRECT_KICK, DIRECT_KICK]
+          description: Corner kick execution and scoring rule (`INDIRECT_KICK` = kicked, does not need to stay on the ground, no direct goal allowed — default for all tournaments; `DIRECT_KICK` = kicked, does not need to stay on the ground, direct goal allowed; optional for legacy records and defaulted from the preset in public snapshots).
         substitutions: { type: string, enum: [FLYING, STOPPAGES] }
         goalkeeperDistribution: { type: string, enum: [OWN_HALF_FIRST, ANYWHERE] }
         goalScoringZone: { type: string, enum: [OPPONENT_HALF_ONLY, ANYWHERE] }
         slidingTackles: { type: string, enum: [FORBIDDEN, ALLOWED] }
         freeKicks: { type: string, enum: [DIRECT_EXCEPT_BACKPASS, ALL_INDIRECT] }
         restarts: { type: string, enum: [ALL_INDIRECT_5M, STANDARD] }
-        ceilingHit: { type: string, enum: [INDIRECT_FREE_KICK_HALFWAY, INDIRECT_FREE_KICK, NOT_APPLICABLE] }
+        restartDistanceMeters:
+          type: number
+          minimum: 0
+          maximum: 15
+          description: Minimum opponent distance in meters on free kicks, kick-ins/throw-ins, and corners (default 5 in Futsal, Hallenfussball, and Kinderfussball presets; optional for legacy persisted records and defaulted from the preset in public snapshots).
+        ceilingHit: { type: string, enum: [KICK_IN_NEAREST_SIDELINE, INDIRECT_FREE_KICK_HALFWAY, INDIRECT_FREE_KICK, NOT_APPLICABLE] }
         ballType: { type: string, enum: [FUTSAL, SIZE_3, SIZE_4, SIZE_5] }
         penaltyKickersCount: { type: integer, minimum: 1, maximum: 11 }
         forfeitScore:

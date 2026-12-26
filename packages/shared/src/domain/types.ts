@@ -247,18 +247,28 @@ export interface Match {
   forfeitedSide?: 'HOME' | 'AWAY';
 }
 
+export type BackPassMode = 'NONE' | 'STANDARD' | 'FUTSAL';
+export type CornerKickRule = 'INDIRECT_KICK' | 'DIRECT_KICK';
+
 export interface TournamentRules {
   presetId: RulePresetId;
   offside: boolean;
   backPassRule: boolean;
+  backPassMode?: BackPassMode;
   sidelines: 'KICK_IN' | 'THROW_IN' | 'DRIBBLE_IN' | 'BOARDS_NO_OUT';
+  cornerKick?: CornerKickRule;
   substitutions: 'FLYING' | 'STOPPAGES';
   goalkeeperDistribution: 'OWN_HALF_FIRST' | 'ANYWHERE';
   goalScoringZone: 'OPPONENT_HALF_ONLY' | 'ANYWHERE';
   slidingTackles: 'FORBIDDEN' | 'ALLOWED';
   freeKicks: 'DIRECT_EXCEPT_BACKPASS' | 'ALL_INDIRECT';
   restarts: 'ALL_INDIRECT_5M' | 'STANDARD';
-  ceilingHit: 'INDIRECT_FREE_KICK_HALFWAY' | 'INDIRECT_FREE_KICK' | 'NOT_APPLICABLE';
+  restartDistanceMeters?: number;
+  ceilingHit:
+    | 'KICK_IN_NEAREST_SIDELINE'
+    | 'INDIRECT_FREE_KICK_HALFWAY'
+    | 'INDIRECT_FREE_KICK'
+    | 'NOT_APPLICABLE';
   ballType: 'FUTSAL' | 'SIZE_3' | 'SIZE_4' | 'SIZE_5';
   penaltyKickersCount: number;
   forfeitScore: { winner: number; loser: number };

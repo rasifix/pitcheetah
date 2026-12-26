@@ -279,11 +279,17 @@ export async function registerDeskRoutes(
         throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
       }
       const event = await requireDeskEvent(request, deps, tour.eventId);
-      if (!tour.schedulePublished) {
+      if (
+        !tour.schedulePublished ||
+        tour.registrationStatus === 'FINISHED' ||
+        tour.registrationStatus === 'CANCELLED'
+      ) {
         throw new ApiError(
           409,
           'INVALID_STATE_TRANSITION',
-          'Der Spielplan wurde noch nicht veröffentlicht.',
+          !tour.schedulePublished
+            ? 'Der Spielplan wurde noch nicht veröffentlicht.'
+            : 'Dieses Turnier ist für den Resultatdienst nicht aktiv.',
         );
       }
       const body = parseWithSchema(deskMatchUpdateBodySchema, request.body);
@@ -297,6 +303,13 @@ export async function registerDeskRoutes(
           409,
           'INVALID_STATE_TRANSITION',
           'Forfait-Spiele können nur durch den Organisator angepasst werden.',
+        );
+      }
+      if (match.status === 'SCHEDULED') {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Die Runde muss zuerst gestartet werden, bevor Resultate erfasst werden können.',
         );
       }
 

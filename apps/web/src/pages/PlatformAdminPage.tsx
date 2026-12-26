@@ -35,29 +35,36 @@ export function PlatformAdminPage() {
   }
 
   return (
-    <Container size="lg">
-      <Stack gap={5}>
-        <PageHeader eyebrow="Pitcheetah" title={t.roles.platformAdmin} subtitle={t.platformAdmin.subtitle} />
-        <div className={styles.tabs}>
-          <Button
-            variant={tab === 'invitations' ? 'primary' : 'secondary'}
-            onClick={() => setTab('invitations')}
-          >
-            {t.platformAdmin.invitations}
-          </Button>
-          <Button
-            variant={tab === 'users' ? 'primary' : 'secondary'}
-            onClick={() => setTab('users')}
-          >
-            {t.platformAdmin.users}
-          </Button>
-        </div>
-        {tab === 'invitations' ? (
-          <PlatformAdminInvitationsTab enabled />
-        ) : (
-          <PlatformAdminUsersTab enabled />
-        )}
-      </Stack>
-    </Container>
+    <>
+      <PageHeader
+        variant="banner"
+        eyebrow="Pitcheetah"
+        title={t.roles.platformAdmin}
+        subtitle={t.platformAdmin.subtitle}
+      />
+      <Container size="lg">
+        <Stack gap={5}>
+          <div className={styles.tabs}>
+            <Button
+              variant={tab === 'invitations' ? 'primary' : 'secondary'}
+              onClick={() => setTab('invitations')}
+            >
+              {t.platformAdmin.invitations}
+            </Button>
+            <Button
+              variant={tab === 'users' ? 'primary' : 'secondary'}
+              onClick={() => setTab('users')}
+            >
+              {t.platformAdmin.users}
+            </Button>
+          </div>
+          {tab === 'invitations' ? (
+            <PlatformAdminInvitationsTab enabled />
+          ) : (
+            <PlatformAdminUsersTab enabled />
+          )}
+        </Stack>
+      </Container>
+    </>
   );
 }

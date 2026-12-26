@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildTournamentRounds,
+  canOrganizerForfeitMatch,
+  canOrganizerModifyMatchResults,
   canScorekeeperEditMatch,
   getActiveRoundIndex,
   getFieldSnapshotsForSpeaker,
+  isTournamentMatchdayVisible,
 } from '../rounds';
 import type { Match, ResolvedMatch } from '../types';
 
@@ -77,6 +80,110 @@ describe('round progression & scorekeeper lock', () => {
         'm-forfeit',
       ),
     ).toBe(false);
+    expect(
+      canScorekeeperEditMatch(
+        {
+          matches: [makeMatch('m-sched', '09:00', 1, 'SCHEDULED')],
+          activeRoundIndex: 0,
+          schedulePublished: true,
+        },
+        'm-sched',
+      ),
+    ).toBe(false);
+    expect(
+      canScorekeeperEditMatch(
+        {
+          matches: [makeMatch('m-unpub', '09:00', 1, 'LIVE')],
+          activeRoundIndex: 0,
+          schedulePublished: false,
+        },
+        'm-unpub',
+      ),
+    ).toBe(false);
+  });
+
+  it('enforces organizer forfeit vs. result-modification start guards and matchday tab visibility', () => {
+    const scheduled = [makeMatch('m1', '09:00', 1, 'SCHEDULED')];
+    const forfeitedOnly = [
+      makeMatch('m1', '09:00', 1, 'FORFEITED'),
+      makeMatch('m2', '09:00', 2, 'SCHEDULED'),
+    ];
+    const live = [makeMatch('m1', '09:00', 1, 'LIVE')];
+    const finished = [makeMatch('m1', '09:00', 1, 'FINISHED')];
+
+    expect(
+      canOrganizerForfeitMatch({ schedulePublished: false }),
+    ).toBe(false);
+    expect(
+      canOrganizerForfeitMatch({ schedulePublished: true }),
+    ).toBe(true);
+    expect(
+      canOrganizerForfeitMatch({
+        schedulePublished: true,
+        registrationStatus: 'CANCELLED',
+      }),
+    ).toBe(false);
+
+    expect(
+      canOrganizerModifyMatchResults({
+        schedulePublished: false,
+        matches: live,
+      }),
+    ).toBe(false);
+    expect(
+      canOrganizerModifyMatchResults({
+        schedulePublished: true,
+        matches: scheduled,
+      }),
+    ).toBe(false);
+    expect(
+      canOrganizerModifyMatchResults({
+        schedulePublished: true,
+        matches: forfeitedOnly,
+      }),
+    ).toBe(false);
+    expect(
+      canOrganizerModifyMatchResults({
+        schedulePublished: true,
+        matches: live,
+      }),
+    ).toBe(true);
+    expect(
+      canOrganizerModifyMatchResults({
+        schedulePublished: true,
+        registrationStatus: 'FINISHED',
+        matches: finished,
+      }),
+    ).toBe(true);
+
+    const dec26 = new Date('2026-12-26T12:00:00Z');
+    expect(
+      isTournamentMatchdayVisible({ date: '', matches: scheduled }, dec26),
+    ).toBe(false);
+    expect(
+      isTournamentMatchdayVisible(
+        { date: '2027-01-16', matches: scheduled },
+        dec26,
+      ),
+    ).toBe(false);
+    expect(
+      isTournamentMatchdayVisible(
+        { date: '2026-12-26', matches: scheduled },
+        dec26,
+      ),
+    ).toBe(true);
+    expect(
+      isTournamentMatchdayVisible(
+        { date: '2026-12-25', matches: scheduled },
+        dec26,
+      ),
+    ).toBe(true);
+    expect(
+      isTournamentMatchdayVisible(
+        { date: '2027-01-16', matches: live },
+        dec26,
+      ),
+    ).toBe(true);
   });
 
   it('builds per-field current + next match snapshots for the Speaker Console', () => {

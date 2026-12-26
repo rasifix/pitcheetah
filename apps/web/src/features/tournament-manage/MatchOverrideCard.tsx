@@ -3,6 +3,7 @@ import type { MatchStatus, ResolvedMatch } from '@pitcheetah/shared/domain/types
 import { HttpApiError } from '../../api/client';
 import { useI18n } from '../../i18n/I18nContext';
 import {
+  Alert,
   Badge,
   Button,
   Card,
@@ -21,7 +22,10 @@ export function MatchOverrideCard({
   resolvedMatches,
   overrideMatch,
   handleApiError,
-}: Pick<Management, 'resolvedMatches' | 'overrideMatch' | 'handleApiError'>) {
+  canEditResults = true,
+}: Pick<Management, 'resolvedMatches' | 'overrideMatch' | 'handleApiError'> & {
+  canEditResults?: boolean;
+}) {
   const { t } = useI18n();
   const [forfeitTarget, setForfeitTarget] = useState<{
     match: ResolvedMatch;
@@ -42,6 +46,9 @@ export function MatchOverrideCard({
           <Text size="xs" tone="muted">
             {t.organizer.overrideDesc}
           </Text>
+          {!canEditResults && (
+            <Alert tone="info">{t.organizer.overrideBeforeStartNotice}</Alert>
+          )}
           {resolvedMatches.map((m) => {
             const score = m.regularScore ?? { home: 0, away: 0 };
             const isKnockout = m.stage !== 'GROUP';
@@ -127,7 +134,7 @@ export function MatchOverrideCard({
                       size="sm"
                       aria-label={`${t.fields.status} ${m.homeDisplayName} — ${m.awayDisplayName}`}
                       value={m.status}
-                      disabled={overrideMatch.isPending}
+                      disabled={!canEditResults || overrideMatch.isPending}
                       onChange={(e) =>
                         saveStatus(e.target.value as MatchStatus)
                       }
@@ -140,7 +147,7 @@ export function MatchOverrideCard({
                       )}
                     </Select>
                     <ScoreStepper
-                      disabled={overrideMatch.isPending}
+                      disabled={!canEditResults || overrideMatch.isPending}
                       ariaLabel={`${m.homeDisplayName} override`}
                       value={score.home}
                       pendingValue={
@@ -154,7 +161,7 @@ export function MatchOverrideCard({
                       :
                     </Text>
                     <ScoreStepper
-                      disabled={overrideMatch.isPending}
+                      disabled={!canEditResults || overrideMatch.isPending}
                       ariaLabel={`${m.awayDisplayName} override`}
                       value={score.away}
                       pendingValue={
@@ -195,7 +202,7 @@ export function MatchOverrideCard({
                       {t.fields.penaltyShootout}:
                     </Text>
                     <ScoreStepper
-                      disabled={overrideMatch.isPending}
+                      disabled={!canEditResults || overrideMatch.isPending}
                       ariaLabel={`${m.homeDisplayName} penalty`}
                       value={penScore.home}
                       pendingValue={
@@ -209,7 +216,7 @@ export function MatchOverrideCard({
                       :
                     </Text>
                     <ScoreStepper
-                      disabled={overrideMatch.isPending}
+                      disabled={!canEditResults || overrideMatch.isPending}
                       ariaLabel={`${m.awayDisplayName} penalty`}
                       value={penScore.away}
                       pendingValue={

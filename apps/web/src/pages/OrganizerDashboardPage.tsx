@@ -43,81 +43,83 @@ export function OrganizerDashboardPage() {
   const myEvents = eventsQuery.data ?? [];
 
   return (
-    <Container size="lg">
-      <Stack gap={6}>
-        <PageHeader
-          eyebrow={`${t.organizer.dashboardEyebrow} · ${user.email}`}
-          title={t.organizer.dashboardTitle}
-          actions={user.canCreateEvents ? (
-            <Link to="/organizer/events/new">
-              <Button variant="primary" size="sm">
-                {t.organizer.createEventBtn}
-              </Button>
-            </Link>
-          ) : undefined}
-        />
-
-        {eventsQuery.isLoading ? (
-          <Card>
-            <CardBody>
-              <Text tone="muted">Anlässe werden geladen…</Text>
-            </CardBody>
-          </Card>
-        ) : myEvents.length === 0 ? (
-          <EmptyState
-            title={t.organizer.dashboardTitle}
-            description={
-              !user.canCreateEvents
-                ? t.platformAdmin.pilotAccessRequired
-                : undefined
-            }
-            action={user.canCreateEvents ? (
-              <Link to="/organizer/events/new">
-                <Button variant="primary">{t.organizer.createEventBtn}</Button>
-              </Link>
-            ) : undefined}
-          />
-        ) : (
-          <Stack gap={4}>
-            {myEvents.map((ev) => (
-              <Card key={ev.id} interactive>
-                <CardBody>
-                  <Inline justify="between" wrap gap={4}>
-                    <Stack gap={1}>
-                      <Inline gap={2} wrap>
-                        <Text as="h2" size="lg" weight="bold">
-                          {ev.name}
+    <>
+      <PageHeader
+        variant="banner"
+        eyebrow={`${t.organizer.dashboardEyebrow} · ${user.email}`}
+        title={t.organizer.dashboardTitle}
+        actions={user.canCreateEvents ? (
+          <Link to="/organizer/events/new">
+            <Button variant="primary" size="sm">
+              {t.organizer.createEventBtn}
+            </Button>
+          </Link>
+        ) : undefined}
+      />
+      <Container size="lg">
+        <Stack gap={6}>
+          {eventsQuery.isLoading ? (
+            <Card>
+              <CardBody>
+                <Text tone="muted">Anlässe werden geladen…</Text>
+              </CardBody>
+            </Card>
+          ) : myEvents.length === 0 ? (
+            <EmptyState
+              title={t.organizer.dashboardTitle}
+              description={
+                !user.canCreateEvents
+                  ? t.platformAdmin.pilotAccessRequired
+                  : undefined
+              }
+              action={user.canCreateEvents ? (
+                <Link to="/organizer/events/new">
+                  <Button variant="primary">{t.organizer.createEventBtn}</Button>
+                </Link>
+              ) : undefined}
+            />
+          ) : (
+            <Stack gap={4}>
+              {myEvents.map((ev) => (
+                <Card key={ev.id} interactive>
+                  <CardBody>
+                    <Inline justify="between" wrap gap={4}>
+                      <Stack gap={1}>
+                        <Inline gap={2} wrap>
+                          <Text as="h2" size="lg" weight="bold">
+                            {ev.name}
+                          </Text>
+                          <Badge tone={ev.published ? 'success' : 'warning'}>
+                            {ev.published
+                              ? t.organizer.publishedBadge
+                              : t.organizer.privateBadge}
+                          </Badge>
+                        </Inline>
+                        <Text size="sm" tone="muted">
+                          {ev.clubName} · {ev.regionalAssociation} · {ev.venue} ·{' '}
+                          {formatEventDaysSummary(ev, locale)}
                         </Text>
-                        <Badge tone={ev.published ? 'success' : 'warning'}>
-                          {ev.published
-                            ? t.organizer.publishedBadge
-                            : t.organizer.privateBadge}
-                        </Badge>
-                      </Inline>
-                      <Text size="sm" tone="muted">
-                        {ev.clubName} · {ev.regionalAssociation} · {ev.venue} ·{' '}
-                        {formatEventDaysSummary(ev, locale)}
-                      </Text>
-                      <Text size="xs" tone="subtle">
-                        {ev.tournamentsCount} {t.fields.tournaments}
-                        {ev.published && ev.registrationOpensAt
-                          ? ` · ${t.fields.registrationOpensAt}: ${new Date(ev.registrationOpensAt).toLocaleString('de-CH', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`
-                          : ''}
-                      </Text>
-                    </Stack>
+                        <Text size="xs" tone="subtle">
+                          {ev.tournamentsCount} {t.fields.tournaments}
+                          {ev.published && ev.registrationOpensAt
+                            ? ` · ${t.fields.registrationOpensAt}: ${new Date(ev.registrationOpensAt).toLocaleString('de-CH', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`
+                            : ''}
+                        </Text>
+                      </Stack>
 
-                    <Link to={`/organizer/events/${ev.id}`}>
-                      <Button variant="primary" size="sm">
-                        {t.actions.manage}
-                      </Button>
-                    </Link>
-                  </Inline>
-                </CardBody>
-              </Card>
-            ))}
-          </Stack>
-        )}
-      </Stack>
-    </Container>
+                      <Link to={`/organizer/events/${ev.id}`}>
+                        <Button variant="primary" size="sm">
+                          {t.actions.manage}
+                        </Button>
+                      </Link>
+                    </Inline>
+                  </CardBody>
+                </Card>
+              ))}
+            </Stack>
+          )}
+        </Stack>
+      </Container>
+    </>
   );
 }

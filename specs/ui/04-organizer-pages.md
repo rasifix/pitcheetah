@@ -16,6 +16,7 @@
    - **Sign-In Page (`/login`)**: Email + password sign-in, Forgot / Reset Password mode, and a clear link to `/register` *(preserving `?redirect=`)*. Unauthenticated visits to `/organizer/*` (including legacy `/organizer/login`) redirect to `/login?redirect=...`.
    - **Registration Page (`/register`)**: Self-service Unified Account sign-up *(required separate **First Name** & **Last Name** — no club name in user name — email, single **Password** field with **Show/Hide toggle** and live strength meter aligned with NIST SP 800-63B-4: **15–128 characters**, all characters/spaces allowed, no character-class mandate, rejecting trivial patterns, personal context, and HIBP-breached passwords; plus optional default club & phone + email verification)* alongside a **side-by-side benefits overview** comparing **Benefits for Trainers** and **Benefits for Organizers**, plus a link back to `/login`. The same password policy & Show/Hide password field also apply on `/invitations` (new account) and `/reset-password`.
 2. **My Events Dashboard**:
+   - **Page Header**: Uses the shared full-width light green start-page banner (`design-system.md`, matching `UI-01`) aligned to the page content container, showing the Organizer eyebrow/email, title, and (when eligible) the primary **"+ Create New Event"** action.
    - **Pilot Access Gate (`canCreateEvents`)**: Prominent **"+ Create New Event"** button → `UI-14a` is available only when the signed-in user has Pilot Access (`canCreateEvents === true`). Users without Pilot Access see a clear informational Pilot Access notice instead of the creation CTA, while still retaining full access to any Events they already co-organize via Co-Organizer invitations.
    - List of Organizer's Events *(each Event is an independent entity)* showing Event Name, Dates, Status pill (`Draft` | `Published` | `Completed`), Tournament count, Registration summary, and *(Deferred — Release 3+)* Shift coverage summary (`e.g., 18/24 shifts filled`).
    - Clicking an Event opens its Event Workspace (`UI-15`).
@@ -155,6 +156,7 @@
 - **Linked Use Cases**: `UC-12`
 - **Primary Device**: Desktop / Laptop
 - **Access**: **Strictly Event Organizers only**.
+- **Visibility**: The **Player Lists (*Spielerlisten*)** tab is shown **only** when `tournament.playerListRequired === true` *(hidden when no player list has been requested for the Tournament)*.
 - **Purpose**: Verify player ages against the official SFV category and control child-privacy settings & data purging.
 
 ### Layout & Elements
@@ -176,8 +178,8 @@
 - **Purpose**: Edit tournament format while unpublished, immediately preview the full match schedule with placeholder teams (`Team 1` .. `Team N`) even with 0 registrations, assign/move confirmed teams between groups, and publish live links + QR codes.
 
 ### Layout & Elements
-1. **Unpublished Format Editor** *(visible & editable whenever the Tournament schedule is not yet published)*:
-   - Lets the Organizer change **Playing Mode** *(incl. Knockout with Placement Matches)*, **Number of Teams**, **Groups**, **Fields**, **Play Time**, **Pause**, **Date/Start Time**, etc. — updating the live Schedule Preview instantaneously.
+1. **Unpublished Schedule Format Editor** *(visible & editable whenever the Tournament schedule is not yet published and has not started — including after the parent Event is published)*:
+   - Lets the Organizer change **Playing Mode** *(incl. Knockout with Placement Matches)*, **Number of Teams** *(`>= confirmed/paid`)*, **Groups**, **Fields**, **Play Time**, **Pause**, **Date/Start Time**, etc. — regenerating the draft schedule & live Schedule Preview instantaneously *(and refreshing public snapshots when the Event is published)*.
 2. **Drag-and-Drop Group Assignment Board** *(visible whenever confirmed teams exist)*:
    - **"Auto-Generate Groups & Schedule"** button (`UC-13`).
    - **Unassigned Teams Tray** *(shown when confirmed teams are not yet assigned to a group, and acts as a drop zone to unassign a team)*.
@@ -198,12 +200,12 @@
 
 - **Linked Use Cases**: `UC-03`, `UC-04`, `UC-17`, `UC-18`, `UC-19`, `UC-20`
 - **Primary Device**: Desktop / Laptop & Mobile *(for quick sideline overrides)*
-- **Purpose**: Give the Organizer full control over Tournament rules, public score visibility, and matchday exceptions (unbreakable ties & team no-shows/forfeits).
+- **Purpose**: Give the Organizer clean separation between pre-tournament Rules configuration and Matchday operational controls (unbreakable ties, team no-shows/forfeits, and post-kickoff result overrides).
 
 ### Layout & Elements
-1. **Tournament Rules & Settings Tab**:
-   - Edit Tournament Properties *(locked after schedule starts where structural)*, toggle **Show/Hide Public Scores & Standings** *(takes effect immediately on `UI-03` & `UI-05`)*, and edit **Preset-Driven Category Rules** *(including Default Forfeit Score)* + preview *Turnierreglement* (`UI-04`).
-2. **Matchday Control Tab**:
+1. **Rules Tab (*Regeln*)** *(always visible)*:
+   - Toggle **Show/Hide Public Scores & Standings** *(takes effect immediately on `UI-03` & `UI-05`)*, and edit **Preset-Driven Category Rules** *(including Default Forfeit Score)* + preview *Turnierreglement* (`UI-04`).
+2. **Matchday Tab (*Matchday*)** *(shown only on match day — `today >= tournament.date` in `Europe/Zurich` — or once the Tournament has started/finished so Organizers can still correct results afterwards; hidden before match day and for unscheduled drafts)*:
    - **Unbreakable Group Tie Alert (`UC-19`)**: Prominent action card whenever a finished group has 100% tied teams—lets Organizer drag/order the tied teams manually and click **"Confirm Final Group Order"** to unlock knockout/placement matches.
-   - **Team No-Show / Forfeit Action (`UC-20`)**: Select a confirmed team and click **"Mark Team No-Show (Forfeit Matches)"** *(or forfeit a single match)* — clearly previews the configured Reglement forfeit score *(e.g., `1:0` or `3:0`)* before applying.
-   - **Full Organizer Score & Standings Override**: Access to the same fast score/penalty entry controls as `UI-11`, plus full visibility of live group standings & bracket progression.
+   - **Team No-Show / Forfeit Action (`UC-20`)**: Available once the Tournament schedule is published (`schedulePublished === true`, including on matchday before Round 1 starts). Select a confirmed team and click **"Mark Team No-Show (Forfeit Matches)"** *(or forfeit a single match)* — clearly previews the configured Reglement forfeit score *(e.g., `1:0` or `3:0`)* before applying.
+   - **Full Organizer Score & Standings Override**: Requires the schedule to be published and the Tournament to have started (`hasStarted === true`, i.e., `LIVE` or `FINISHED`, allowing post-tournament corrections). Before the Tournament starts, score steppers and match status selectors are disabled with a clear notice that results can only be modified once the Tournament has started (while single-match forfeit actions remain available once published). Once started, Organizers have full access to score/penalty/status controls across all rounds.

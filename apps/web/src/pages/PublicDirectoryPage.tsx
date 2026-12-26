@@ -13,7 +13,6 @@ import {
 import { DirectoryFilters } from '../features/public-directory/DirectoryFilters';
 import { DirectoryResults } from '../features/public-directory/DirectoryResults';
 import { useDirectory } from '../features/public-directory/useDirectory';
-import styles from './PublicDirectoryPage.module.css';
 
 export function PublicDirectoryPage() {
   const { t } = useI18n();
@@ -21,15 +20,12 @@ export function PublicDirectoryPage() {
     useDirectory();
   return (
     <>
-      <div className={styles.directoryBanner}>
-        <Container size="lg">
-          <PageHeader
-            eyebrow={t.directory.eyebrow}
-            title={t.directory.title}
-            subtitle={t.directory.subtitle}
-          />
-        </Container>
-      </div>
+      <PageHeader
+        variant="banner"
+        eyebrow={t.directory.eyebrow}
+        title={t.directory.title}
+        subtitle={t.directory.subtitle}
+      />
       <Container size="lg">
         <Stack gap={6}>
           <DirectoryFilters {...filters} />

@@ -3,8 +3,10 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import {
+  RULE_PRESETS,
   calculateFinalRankings,
   calculateGroupStandings,
+  resolveBackPassMode,
   resolveTournamentMatches,
 } from '@pitcheetah/shared';
 import type {
@@ -188,13 +190,21 @@ function toPublicTournamentRules(rules: TournamentDoc['rules']) {
     presetId: rules.presetId,
     offside: rules.offside,
     backPassRule: rules.backPassRule,
+    backPassMode: resolveBackPassMode(rules),
     sidelines: rules.sidelines,
+    cornerKick:
+      rules.cornerKick ??
+      RULE_PRESETS[rules.presetId].cornerKick ??
+      'INDIRECT_KICK',
     substitutions: rules.substitutions,
     goalkeeperDistribution: rules.goalkeeperDistribution,
     goalScoringZone: rules.goalScoringZone,
     slidingTackles: rules.slidingTackles,
     freeKicks: rules.freeKicks,
     restarts: rules.restarts,
+    restartDistanceMeters:
+      rules.restartDistanceMeters ??
+      RULE_PRESETS[rules.presetId].restartDistanceMeters,
     ceilingHit: rules.ceilingHit,
     ballType: rules.ballType,
     penaltyKickersCount: rules.penaltyKickersCount,

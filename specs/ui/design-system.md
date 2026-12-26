@@ -6,6 +6,8 @@ Use sentence case in ordinary navigation, controls, form labels, tabs and status
 
 Keep the programme's crisp edges while giving components a clear size hierarchy: 2px for tags and broadcast details, 4px for controls and rows, 6px for cards, and 8px for larger panels. Use the 4px spacing tokens for padding and gaps, allowing small alignment nudges only where a control or display requires them. Let one red marker lead live cards, with a clear but quiet surface around it.
 
+Use the full-width start-page banner variant of `PageHeader` on the top-level navigation start pages (`UI-01`, `UI-07b`, `UI-13`, `UI-21`): a light green surface spanning the viewport width with a dense, low-contrast dotted pitch-energy motif on the right (decorative only and hidden from assistive technology), text and actions aligned to the page content container, and no black bottom rule. Keep drill-down and detail pages on the standard ruled `PageHeader`.
+
 The compact square date stamp always shows the day and month without a year. Chronological views keep dates within a bounded time window so the year remains clear from context.
 
 ## Implementation

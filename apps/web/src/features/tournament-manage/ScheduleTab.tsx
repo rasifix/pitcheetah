@@ -93,10 +93,7 @@ export function ScheduleTab({
     replaceGroups.mutate(nextGroups, { onError: handleApiError });
   };
 
-  const canEditFormat =
-    !tournament.schedulePublished &&
-    !hasStarted &&
-    !(event.published && tournament.matches.length > 0);
+  const canEditFormat = !tournament.schedulePublished && !hasStarted;
 
   return (
     <Stack gap={5}>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { isTournamentScheduled } from '@pitcheetah/shared/domain/planner';
+import { isTournamentMatchdayVisible } from '@pitcheetah/shared/domain/rounds';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   Alert,
@@ -20,7 +21,8 @@ import { useTournamentManagement } from './useTournamentManagement';
 import { RegistrationsTab } from './RegistrationsTab';
 import { PlayerListsTab } from './PlayerListsTab';
 import { ScheduleTab } from './ScheduleTab';
-import { RulesAndControlTab } from './RulesAndControlTab';
+import { RulesTab } from './RulesTab';
+import { MatchdayTab } from './MatchdayTab';
 
 export function TournamentManage({
   registrations,
@@ -37,8 +39,16 @@ export function TournamentManage({
   const model = useTournamentManagement(event, tournament);
   const { actionError } = model;
   const [tab, setTab] = useState<
-    'registrations' | 'players' | 'schedule' | 'rules'
+    'registrations' | 'players' | 'schedule' | 'rules' | 'matchday'
   >('registrations');
+  const showPlayersTab = tournament.playerListRequired;
+  const showMatchdayTab = isTournamentMatchdayVisible(tournament);
+  const activeTab =
+    !showPlayersTab && tab === 'players'
+      ? 'registrations'
+      : !showMatchdayTab && tab === 'matchday'
+        ? 'rules'
+        : tab;
   return (
     <Container size="lg">
       <Stack gap={5}>
@@ -79,7 +89,7 @@ export function TournamentManage({
         {actionError && <Alert tone="danger">{actionError}</Alert>}
 
         <Tabs
-          activeId={tab}
+          activeId={activeTab}
           onChange={setTab}
           items={[
             {
@@ -88,9 +98,14 @@ export function TournamentManage({
               count: registrations.filter((r) => r.status !== 'CANCELLED')
                 .length,
             },
-            { id: 'players', label: t.fields.playerLists },
+            ...(showPlayersTab
+              ? [{ id: 'players' as const, label: t.fields.playerLists }]
+              : []),
             { id: 'schedule', label: t.organizer.tTabSchedule },
-            { id: 'rules', label: t.organizer.tTabRulesMatchday },
+            { id: 'rules', label: t.organizer.tTabRules },
+            ...(showMatchdayTab
+              ? [{ id: 'matchday' as const, label: t.organizer.tTabMatchday }]
+              : []),
           ]}
         />
 
@@ -104,9 +119,9 @@ export function TournamentManage({
           registrationsLoading={registrationsLoading}
           capacityFullMsg={model.capacityFullMsg}
           addManualReg={model.addManualReg}
-          active={tab === 'registrations'}
+          active={activeTab === 'registrations'}
         />
-        {tab === 'players' && (
+        {showPlayersTab && activeTab === 'players' && (
           <PlayerListsTab
             event={event}
             tournament={tournament}
@@ -117,7 +132,7 @@ export function TournamentManage({
             handleApiError={model.handleApiError}
           />
         )}
-        {tab === 'schedule' && (
+        {activeTab === 'schedule' && (
           <ScheduleTab
             event={event}
             tournament={tournament}
@@ -131,18 +146,26 @@ export function TournamentManage({
             handleApiError={model.handleApiError}
           />
         )}
-        <RulesAndControlTab
-          tournament={tournament}
-          registrations={registrations}
-          updateReg={model.updateReg}
-          overrideMatch={model.overrideMatch}
-          handleApiError={model.handleApiError}
-          resolvedMatches={model.resolvedMatches}
-          updateGroupOrder={model.updateGroupOrder}
-          updateTournament={model.updateTournament}
-          standings={model.standings}
-          active={tab === 'rules'}
-        />
+        {activeTab === 'rules' && (
+          <RulesTab
+            tournament={tournament}
+            updateTournament={model.updateTournament}
+            handleApiError={model.handleApiError}
+          />
+        )}
+        {showMatchdayTab && (
+          <MatchdayTab
+            tournament={tournament}
+            registrations={registrations}
+            updateReg={model.updateReg}
+            overrideMatch={model.overrideMatch}
+            handleApiError={model.handleApiError}
+            resolvedMatches={model.resolvedMatches}
+            updateGroupOrder={model.updateGroupOrder}
+            standings={model.standings}
+            active={activeTab === 'matchday'}
+          />
+        )}
       </Stack>
     </Container>
   );

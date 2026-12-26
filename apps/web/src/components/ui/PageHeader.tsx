@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { Container } from './Layout';
 import styles from './PageHeader.module.css';
 
 export interface PageHeaderProps {
@@ -10,6 +11,8 @@ export interface PageHeaderProps {
   subtitle?: string;
   meta?: ReactNode;
   actions?: ReactNode;
+  variant?: 'default' | 'banner';
+  containerSize?: 'sm' | 'md' | 'lg';
 }
 
 export function PageHeader({
@@ -20,9 +23,17 @@ export function PageHeader({
   subtitle,
   meta,
   actions,
+  variant = 'default',
+  containerSize = 'lg',
 }: PageHeaderProps) {
-  return (
-    <header className={styles.header}>
+  const header = (
+    <header
+      className={
+        variant === 'banner'
+          ? `${styles.header} ${styles.headerBanner}`
+          : styles.header
+      }
+    >
       {backTo && backLabel && (
         <div>
           <Link to={backTo} className={styles.backLink}>
@@ -55,4 +66,14 @@ export function PageHeader({
       </div>
     </header>
   );
+
+  if (variant === 'banner') {
+    return (
+      <div className={styles.banner}>
+        <Container size={containerSize}>{header}</Container>
+      </div>
+    );
+  }
+
+  return header;
 }

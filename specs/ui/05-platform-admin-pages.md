@@ -12,16 +12,17 @@
 - **Purpose**: Issue pilot access invitations and inspect existing users and their roles without exposing private player data.
 
 ### Layout & Elements
-1. **Admin Navigation**: **Pilot Invitations** | **Users & Roles** | **Platform Admins**.
-2. **Pilot Invitations Tab**:
+1. **Page Header**: Uses the shared full-width light green start-page banner (`design-system.md`, matching `UI-01`) aligned to the page content container.
+2. **Admin Navigation**: **Pilot Invitations** | **Users & Roles** | **Platform Admins**.
+3. **Pilot Invitations Tab**:
    - Create an invitation for one email address. The UI states that it grants permission to create Events after acceptance and does not grant access to existing Events or Platform Admin status.
    - List invitations with email, status (`Pending`, `Accepted`, `Expired`, `Revoked`), created date, expiry, and inviter.
    - Revoke a pending invite with confirmation; expired/revoked/accepted invites cannot be reused.
-3. **Users & Roles Tab**:
+4. **Users & Roles Tab**:
    - Search by name or email; use server-side pagination.
    - User table shows name, email, email-verification status, Platform Admin status, and a summary/count of Event-scoped roles. Do not show player data.
    - Selecting a user opens `UI-22`.
-4. **Platform Admins Tab**:
+5. **Platform Admins Tab**:
    - Show active Platform Admin users and appoint an existing verified user as a Platform Admin.
    - Explain that this is an additional global role; it does not remove Organizer or Trainer roles.
 

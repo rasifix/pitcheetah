@@ -273,6 +273,16 @@ export function isKinderfussballCategory(category: SfvCategory): boolean {
   );
 }
 
+export function isCategoryCOrAbove(category: SfvCategory): boolean {
+  return (
+    category === 'JUNIOREN_C' ||
+    category === 'JUNIOREN_B' ||
+    category === 'JUNIOREN_A' ||
+    category === 'JUNIORINNEN_FF17' ||
+    category === 'JUNIORINNEN_FF21'
+  );
+}
+
 /**
  * Default number of fields for a given SFV category:
  * - D7 through A and FF-14 through FF-21 -> 1 field

@@ -32,8 +32,9 @@
   4. As each match ends, Scorekeeper terminates (finishes) that individual match (`LIVE` → `FINISHED`; if a knockout/placement match is tied, `UC-18` applies).
   5. Once all matches in the current Round are finished, Scorekeeper **terminates the Round**, advancing the desk view to the **next Round** and immediately recalculating live standings and any newly unlocked knockout/placement pairings.
 - **Extensions / Alternative Flows**:
+  - **2a. Unstarted match / round**: Neither the Scorekeeper nor an Event Organizer may modify match scores or statuses before the Tournament has started (Scorekeeper must first start the active Round; Organizer result overrides unlock once the Tournament has started and remain available afterwards when `FINISHED`).
   - **4a. Edit within current round**: Scorekeeper may adjust a match score within the current Round **before** the next Round has started.
-  - **5a. Previous round locked**: Once the next Round has started, **Scorekeeper cannot edit results from previous Rounds** *(preventing accidental corruption of completed rounds; exceptional corrections require an Event Organizer)*.
+  - **5a. Previous round locked**: Once the next Round has started, **Scorekeeper cannot edit results from previous Rounds** *(preventing accidental corruption of completed rounds; exceptional corrections during or after the Tournament require an Event Organizer)*.
 - **Postconditions**: Live results and standings stay accurate, fast, and protected against accidental edits to earlier rounds.
 - **Business Rules**:
   - Mass time-shifting of remaining matches for delays is **out of scope for v1**.
@@ -71,7 +72,7 @@
 ## `UC-20`: Mark Team No-Show / Forfeit
 
 - **Primary Actor**: Event Organizer
-- **Preconditions**: Tournament schedule is published and *Turnierreglement* defines the default forfeit score (`UC-04`).
+- **Preconditions**: Tournament schedule is published (`schedulePublished === true`, not `CANCELLED`) and *Turnierreglement* defines the default forfeit score (`UC-04`). Permitted on matchday even before Round 1 starts.
 - **Trigger**: A confirmed team fails to appear on matchday (or forfeits a match).
 - **Main Success Scenario**:
   1. Organizer marks a team as **No-Show** (forfeiting its matches) or marks an individual match as a **Forfeit** against a specific team.

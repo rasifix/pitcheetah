@@ -81,17 +81,18 @@
 - **Purpose**: Central home for every Coach/Trainer to maintain reusable club teams & master player pools across weekends and track all their tournament registrations.
 
 ### Key Benefits & Layout
-1. **Authentication (Unified Login `/login` & Registration `/register`)**:
+1. **Page Header**: Uses the shared full-width light green start-page banner (`design-system.md`, matching `UI-01`) aligned to the page content container with the trainer's name, club/contact subtitle, and primary action to browse matching tournaments.
+2. **Authentication (Unified Login `/login` & Registration `/register`)**:
    - Unauthenticated visits to `/trainer` redirect to the unified Sign-In page (`/login?redirect=/trainer`), which links directly to the unified Registration page (`/register`, preserving `?redirect=`) displaying side-by-side **Benefits for Trainers** and **Benefits for Organizers**.
    - Accessible from the public top navigation (`Trainer`) and triggered automatically when clicking **"Register Team"** while logged out.
-2. **Tab 1 — My Teams & Master Squads (*Meine Teams & Stammkader*)**:
+3. **Tab 1 — My Teams & Master Squads (*Meine Teams & Stammkader*)**:
    - Create, edit, and delete reusable club teams: **Club Name**, optional **Team Suffix** *(e.g., `a`, `orange`)*, and **Official SFV Category** *(e.g., `Junioren D7`, `Junioren E`, `Juniorinnen FF-14`)*.
    - Maintain a full **Master Player Pool (*Stammkader*)** per team *(e.g. 20 players — add, inline-edit First Name, Last Name, Date of Birth, and default Jersey Number, or remove players; no tournament squad cap)* with automatic SFV birth-year eligibility indicators.
    - These prepared teams power:
      - **Default multi-category filtering** on the Public Tournament Directory (`UI-01`)
      - **One-click player selection** when submitting tournament player lists (`UI-07`)
      - **Prefilled team registration** (`UI-06`).
-3. **Tab 2 — My Registrations (*Meine Anmeldungen*)**:
+4. **Tab 2 — My Registrations (*Meine Anmeldungen*)**:
    - Lists tournament registrations linked to the signed-in trainer as **Submitter** (by `submittedByUserId` or matching verified email) or as **assigned Coach** *(matched by `trainerEmail` **only** when the user's account email is verified, preventing unverified email hijacking)*.
    - **Default Active View *(excludes `CANCELLED` registrations)***: Groups non-cancelled registrations into three distinct sections using `DateColumn`:
      1. **Live Now** *(active `LIVE` tournaments highlighted prominently with direct **Live Schedule** & **Manage Team** links)*

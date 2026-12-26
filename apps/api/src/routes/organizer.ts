@@ -5,6 +5,8 @@ import {
   applyForfeitScore,
   batchConfirmRegistrationsBodySchema,
   canFinishMatch,
+  canOrganizerForfeitMatch,
+  canOrganizerModifyMatchResults,
   canTransitionRegistrationStatus,
   createEventBodySchema,
   createOrganizerInvitationBodySchema,
@@ -966,7 +968,7 @@ export async function registerOrganizerRoutes(
         body.startTime !== undefined;
 
       if (
-        (tour.schedulePublished || (event.published && tour.matches.length > 0)) &&
+        (tour.schedulePublished || hasTournamentStarted(tour)) &&
         structuralChange
       ) {
         throw new ApiError(
@@ -989,6 +991,7 @@ export async function registerOrganizerRoutes(
         updatedAt: new Date().toISOString(),
       };
       if (!tour.schedulePublished && structuralChange) {
+        patch.teams = [];
         patch.groups = [];
         patch.matches = [];
       }
@@ -1023,9 +1026,12 @@ export async function registerOrganizerRoutes(
       }
       patch.registrationStatus = deriveStatusForDoc(event, merged);
 
-      const updated = (await deps.db.tournaments.update(tour._id, patch))!;
+      let updated = (await deps.db.tournaments.update(tour._id, patch))!;
 
       if (event.published) {
+        if (structuralChange && !updated.schedulePublished) {
+          updated = await generateTournamentScheduleDraft(deps.db, event, updated);
+        }
         await deps.snapshots.publishEvent(event._id);
         await deps.snapshots.publishDirectory();
         if (updated.matches.length > 0) {
@@ -1229,6 +1235,13 @@ export async function registerOrganizerRoutes(
 
       let statusChanged = false;
       if (body.status !== undefined && body.status !== reg.status) {
+        if (body.status === 'NO_SHOW' && !canOrganizerForfeitMatch(tour)) {
+          throw new ApiError(
+            409,
+            'INVALID_STATE_TRANSITION',
+            'Nichterscheinen (Forfait) ist erst nach Veröffentlichung des Spielplans möglich.',
+          );
+        }
         const allRegs = await deps.db.registrations.listByTournamentId(tour._id);
         const tourCancelled = tour.registrationStatus === 'CANCELLED';
         const started = hasTournamentStarted(tour);
@@ -1620,6 +1633,21 @@ export async function registerOrganizerRoutes(
       }
       const event = await requireEventOrganizer(deps, tour.eventId, user._id);
       const body = parseWithSchema(organizerMatchUpdateBodySchema, request.body);
+
+      if (!canOrganizerForfeitMatch(tour)) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Spielresultate und Forfaits können erst nach Veröffentlichung des Spielplans bearbeitet werden.',
+        );
+      }
+      if (!body.forfeitedSide && !canOrganizerModifyMatchResults(tour)) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Resultate können erst bearbeitet werden, nachdem das Turnier gestartet wurde.',
+        );
+      }
 
       const match = tour.matches.find((m) => m.id === request.params.matchId);
       if (!match) {

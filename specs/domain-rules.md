@@ -116,30 +116,32 @@ To avoid answering 15+ questions every time, the Organizer selects a **Rule Pres
 
 | Preset | Typical Use |
 |---|---|
-| **Futsal (Indoor)** | No offside, back-pass applies, kick-in on sidelines, flying substitutions, no sliding tackles, **free kicks direct (except back-pass)**, **ceiling hit = indirect free kick at halfway line**, Futsal ball, 3 penalty kickers, `1:0` or `3:0` forfeit |
-| **Hallenfussball (Indoor)** | No offside, back-pass applies, kick-in/boards, flying substitutions, no sliding tackles, **free kicks indirect**, **ceiling hit = indirect free kick at halfway line**, 2-min time penalty, 3 penalty kickers |
+| **Futsal (Indoor)** | No offside, back-pass applies (**Futsal back-pass rule from category C / FF-17 upwards**, standard below C, waived for *Kinderfussball*), kick-in on sidelines, **indirect corner kick** (kicked, need not be played on the ground, no direct goal), flying substitutions, no sliding tackles, **free kicks direct (except back-pass)**, **5 m minimum opponent distance** on free kicks, kick-ins, and corners, **ceiling hit = kick-in for the opposing team on the nearest point of the touchline**, Futsal ball, 3 penalty kickers, `1:0` or `3:0` forfeit |
+| **Hallenfussball (Indoor)** | No offside, standard back-pass applies, kick-in/boards, **indirect corner kick** (kicked, need not be played on the ground, no direct goal), flying substitutions, no sliding tackles, **free kicks indirect**, **5 m minimum opponent distance**, **ceiling hit = indirect free kick at halfway line**, 2-min time penalty, 3 penalty kickers |
 | **SFV Feldfussball (Outdoor)** | **Generally governed by the official SFV Ausführungsbestimmungen Kinder- und Jugendfussball 2026/27** (auto-linked in the *Turnierreglement*); indoor-only rules *(ceiling hit, goalkeeper halfway release, half-field shot zone)* are omitted. Organizer only configures tournament-specific settings such as forfeit score, penalties, and optional local notes. |
-| **Kinderfussball (G / F / Play More Football)** | No offside, no back-pass, dribble-in/kick-in, flying substitutions, no sliding tackles, **free kicks indirect**, no referee or simplified rules |
+| **Kinderfussball (G / F / Play More Football)** | No offside, no back-pass, dribble-in/kick-in, **indirect corner kick** (kicked, need not be played on the ground, no direct goal), flying substitutions, no sliding tackles, **free kicks indirect**, **5 m minimum opponent distance**, no referee or simplified rules |
 
-**Configurable Tournament-Level Rules (pre-populated by chosen Preset):**
+**Configurable Tournament-Level Rules (pre-populated by chosen Preset, rendered with detailed explanations in the published *Turnierreglement*):**
 1. **Kick-off (*Anspiel*)**: First-named team kicks off *(default)*
 2. **Substitutions**: Flying/rolling vs. stoppages only
 3. **Offside (*Abseits*)**: Yes / No
-4. **Back-pass rule (*Rückpassregel*)**: Yes / No *(automatically waived / `No` for **Junioren G**, **Junioren F**, **Juniorinnen FF-7**, and **Juniorinnen FF-9** across all rule presets)*
+4. **Back-pass rule (*Rückpassregel*)**: **None (`NONE`)** / **Standard (`STANDARD`)** / **Futsal (`FUTSAL`)** *(in Futsal back-pass mode, the goalkeeper may touch the ball only once in their own half per possession — cannot receive the ball back from a teammate in their own half until it has crossed the halfway line or been touched by an opponent — and intentional back-passes may not be handled. Automatically waived / `NONE` for **Junioren G**, **Junioren F**, **Juniorinnen FF-7**, and **Juniorinnen FF-9** across all presets; automatically defaults to `FUTSAL` on Futsal tournaments from **Junioren C / Juniorinnen FF-17** upwards)*
 5. **Sidelines (*Seitenlinie / Aus*)**: Kick-in (*Einkick*) / Throw-in (*Einwurf*) / Dribble-in / Boards or no out (*Bande*)
-6. **Goalkeeper distribution**: Allowed over halfway line vs. must bounce/touch in own half first
-7. **Goal scoring zone**: From anywhere vs. opponent's half only
-8. **Sliding tackles (*Tackling / Hineingrätschen*)**: Allowed vs. forbidden
-9. **Free kicks (*Freistösse*)**: **Direct (except back-pass)** *(default for Futsal & Outdoor)* vs. **All indirect** *(default for Hallenfussball & Kids)*
-10. **Restarts (*Wiederaufnahmen / Anstoss & Eckball*)**: Standard (`STANDARD`) vs. all indirect with 5 m distance (`ALL_INDIRECT_5M`)
-11. **Ceiling hit (*Schuss an die Decke*)**: **Indirect free kick at halfway line** *(default on all Indoor tournaments)* / Indirect free kick under contact point / Not applicable *(Outdoor)*
-12. **Ball type / size**: Futsal / Size 3 / Size 4 / Size 5
-13. **Penalty shootout**: Initial kickers *(e.g., 3 or 5)* + sudden death
-14. **Sanctions & Cards**:
+6. **Corner kick (*Eckball / Corner*)**: **Indirect kick (`INDIRECT_KICK`)** *(default for all tournaments: kicked, does not have to be played flat on the ground, direct goals are not allowed)* vs. **Direct kick (`DIRECT_KICK`)** *(kicked, does not have to be played flat on the ground, direct goals allowed)*
+7. **Goalkeeper distribution**: Allowed over halfway line vs. must bounce/touch in own half first
+8. **Goal scoring zone**: From anywhere vs. opponent's half only
+9. **Sliding tackles (*Tackling / Hineingrätschen*)**: Allowed vs. forbidden
+10. **Free kicks (*Freistösse*)**: **Direct (except back-pass)** *(default for Futsal & Outdoor)* vs. **All indirect** *(default for Hallenfussball & Kids)*
+11. **Restarts (*Anstoss / Wiederaufnahme*)**: Standard (`STANDARD`) vs. indirect with 5 m distance (`ALL_INDIRECT_5M`)
+12. **Minimum opponent distance (*Abstand bei Freistössen, Einkick/Einwurf & Corner*)**: Configurable distance in metres (`5 m` default in Futsal, Hallenfussball, and *Kinderfussball*; `9.15 m` in SFV 11v11 Outdoor)
+13. **Ceiling hit (*Schuss an die Decke*)**: **Kick-in for opposing team on nearest touchline point** *(default for Futsal: awarded to the team that did not last touch the ball before touching the ceiling, taken at the point on the touchline nearest to the ceiling contact point)* / **Indirect free kick at halfway line** *(default for Hallenfussball & Kinderfussball)* / Indirect free kick under contact point / Not applicable *(Outdoor)*
+14. **Ball type / size**: Futsal / Size 3 / Size 4 / Size 5
+15. **Penalty shootout**: Initial kickers *(e.g., 3 or 5)* + sudden death
+16. **Sanctions & Cards**:
     - **Default Forfeit Score (*Forfait*)** *(e.g., `1:0`, `3:0`, `5:0` — **machine-readable rule directly enforced by `UC-20`**!)*
     - **Yellow card / Time penalty**: e.g., `2 min` *(2nd = rest of match + next match)*
     - **Red card**: Rest of match / whole tournament
-15. **Custom Tournament-level free-text rules**
+17. **Custom Tournament-level free-text rules**
 
 ---
 
@@ -171,7 +173,7 @@ The system enforces only valid combinations for the selected number of groups:
 | **4 Groups** *(large venue)* | • Group stage only<br>• Group stage + **Knockout** *(VF → HF → Final)*<br>• Group stage + **Knockout with Placement Matches** | • **Quarterfinals**: `VF1 (1A–2B)`, `VF2 (1C–2D)`, `VF3 (1B–2A)`, `VF4 (1D–2C)`<br>• **Semifinals**: `HF1 (W VF1–W VF2)`, `HF2 (W VF3–W VF4)`<br>• **Classification Semifinals *(Knockout + Placement)***: `Loser VF1 vs Loser VF4` and `Loser VF2 vs Loser VF3`<br>• **Finals & Placement**: **7th/8th** (`Losers of Classification SFs`), **5th/6th** (`Winners of Classification SFs`), **3rd/4th** (`Loser HF1 vs Loser HF2`), **Final** (`Winner HF1 vs Winner HF2`) |
 
 ### Schedule Generation & Preview Rules (`UC-13`, `UC-14`)
-- **Unpublished Editability**: As long as a Tournament (and its schedule) is **not yet published**, the Organizer can freely change all format parameters *(playing mode, number of teams, groups, fields, play time, pause, etc.)*.
+- **Unpublished Schedule Editability**: As long as a Tournament's **schedule is not yet published** (`schedulePublished === false`) and no match has started (`!hasStarted`) — including **after the parent Event has been published** (e.g., adapting a 6-team tournament to 5 teams if only 5 teams register) — the Organizer can freely change format parameters *(playing mode, number of teams `>= confirmed + paid + no-show`, groups, fields, play time, pause, date, start time)*. When the parent Event is already published, structural changes automatically regenerate the Tournament's draft schedule (preserving confirmed teams in the resized slot list) and refresh the public snapshots so public pages always show a valid schedule. Once `schedulePublished === true` or matches start, structural format changes are locked.
 - **Multi-Tournament Event Day Planning**:
   - Event setup is cleanly split into two phases: **(1) Create the Event** *(name, club, venue, discrete Tournament Days — e.g. one or multiple non-contiguous weekends — daily operating window, default entry fee)*, then **(2) Create one or more Tournaments** inside the Event with their **start time initially left open** (unscheduled).
   - Each Tournament's **total duration** is computed directly from its format, match count, play time, pause, and field count, independent of its start time.
@@ -249,10 +251,12 @@ Core registration states: **`PENDING` (*Ausstehend*) → `CONFIRMED` (*Bestätig
 - Matches scheduled at the same kickoff slot across numbered fields (`Field 1..N`) form a synchronized **Round**.
 - **Match Lifecycle**:
   `SCHEDULED` → `LIVE` → `FINISHED`  
-  `SCHEDULED` | `LIVE` → `FORFEITED` *(by Organizer; applies Reglement forfeit score)*
+  `SCHEDULED` | `LIVE` → `FORFEITED` *(by Organizer once `schedulePublished === true`; applies Reglement forfeit score)*
 - **Round Progression & Score Lock (`UC-17`)**:
   - Scorekeeper starts all matches of the current Round together, updates live goals, finishes each match individually, and then **terminates the Round** to advance to the next Round.
-  - **Score Lock Invariant**: Once the next Round has started, the Scorekeeper **cannot edit results from any previous Round**. *(Only an Event Organizer may perform exceptional post-round corrections.)*
+  - **Start Guard**: Neither Scorekeeper nor Event Organizer may modify match scores or statuses before the Tournament has started (`schedulePublished === true` and Round 1 started via Scorekeeper, i.e., `hasStarted === true`). Specifically, Scorekeeper can only edit matches in the active Round that have already been started (`status !== 'SCHEDULED'`) and is locked once the Tournament is `FINISHED`; Event Organizer can modify match results and statuses across any round **only** once the Tournament has started (`LIVE` or `FINISHED`, including afterwards).
+  - **Matchday No-Show / Forfeit (`UC-20`)**: Marking a team `NO_SHOW` or forfeiting an individual match requires `schedulePublished === true` (and not `CANCELLED`), and is permitted on matchday even before Round 1 starts.
+  - **Score Lock Invariant**: Once the next Round has started, the Scorekeeper **cannot edit results from any previous Round**. *(Only an Event Organizer may perform exceptional post-round or post-tournament corrections.)*
 
 ---
 

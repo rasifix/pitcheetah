@@ -1,6 +1,6 @@
 # API & Snapshot Specification — Pitcheetah MVP
 
-> **Status**: Draft API contract v10 (Pending User Review) — Reconciles MVP contracts: adds `DELETE /api/organizer/events/{eventId}` for `PRIVATE` drafts, allows extending `registrationClosesAt` even after the deadline passes, allows `PAID → CONFIRMED` undo before kickoff, excludes `CANCELLED` & `FINISHED` tournaments (and `CANCELLED` registrations) from `UC-33` account deletion handovers (auto-deleting empty sole-organizer `PRIVATE` draft Events), aligns `PlayerListItemInput` / nullable `penaltyScore` / `TeamRegistration` cancellation fields / `TrainerRegistrationEntry.role: BOTH`, and removes stale draft/phase inconsistencies.
+> **Status**: Draft API contract v12 (Pending User Review) — Extends `TournamentRules` (and the closed public snapshot allowlist) with `cornerKick` (`INDIRECT_KICK` | `DIRECT_KICK`, default `INDIRECT_KICK` for all tournaments) and `backPassMode` (`NONE` | `STANDARD` | `FUTSAL`, defaulting to `FUTSAL` on Futsal tournaments from category C / FF-17 upwards, synchronized with `backPassRule`). Previous v11 changes: `ceilingHit: KICK_IN_NEAREST_SIDELINE` (Futsal default) and `restartDistanceMeters` (`5` m default in Futsal and indoor presets). Previous v10 changes: adds `DELETE /api/organizer/events/{eventId}` for `PRIVATE` drafts, allows extending `registrationClosesAt` even after the deadline passes, allows `PAID → CONFIRMED` undo before kickoff, excludes `CANCELLED` & `FINISHED` tournaments (and `CANCELLED` registrations) from `UC-33` account deletion handovers (auto-deleting empty sole-organizer `PRIVATE` draft Events), aligns `PlayerListItemInput` / nullable `penaltyScore` / `TeamRegistration` cancellation fields / `TrainerRegistrationEntry.role: BOTH`, and removes stale draft/phase inconsistencies.
 > **Machine-Readable Contract**: [openapi.yaml](./openapi.yaml) (OpenAPI 3.1.0)
 > **Workflow Rule**: Backend implementation for each phase begins **only after** the corresponding API specification is reviewed and approved.
 
@@ -91,7 +91,7 @@ Every `4xx` / `5xx` response uses a uniform JSON error object:
 | `409` | `EMAIL_ALREADY_EXISTS` | Account email already registered |
 | `409` | `INVITATION_ALREADY_PENDING` | A live Co-Organizer or Pilot invitation already exists for this email address |
 | `409` | `TOURNAMENT_FULL` | Hard capacity invariant (`CONFIRMED + PAID >= maxTeams`) blocks confirm, promote, or manual confirmed/paid addition |
-| `409` | `INVALID_STATE_TRANSITION` | Violates [state-machines.md](../state-machines.md) (e.g., `PAID → WAITLISTED`, unpublish with registered teams, delete published Event, edit published schedule format, player list write on non-`CONFIRMED`/`PAID` registration) |
+| `409` | `INVALID_STATE_TRANSITION` | Violates [state-machines.md](../state-machines.md) (e.g., `PAID → WAITLISTED`, unpublish with registered teams, delete published Event, edit published schedule format, player list write on non-`CONFIRMED`/`PAID` registration, result modification before Tournament start or No-Show/forfeit before schedule publication) |
 | `409` | `ROUND_LOCKED` | Scorekeeper attempted to edit a match from a previous completed round or wrong round cursor |
 | `409` | `PENALTY_SCORE_REQUIRED` | Drawn knockout/placement match requires decisive unequal penalty shootout score |
 | `409` | `KICKOFF_LOCKED` | Trainer attempted to edit coach, cancel, or edit player list after tournament kickoff |
@@ -208,7 +208,7 @@ All `/api/platform-admin/*` endpoints require an authenticated, email-verified u
 | `PATCH` | `/api/organizer/events/{eventId}/registrations` | Best-effort batch confirmation of selected `PENDING` registrations across the Event; capacity checked per Tournament, with updated and rejected items returned separately (`UC-10`) |
 | `DELETE` | `/api/organizer/events/{eventId}/player-lists` | Manual immediate permanent purge of all player lists for Event (`UC-12`) |
 | `POST` | `/api/organizer/events/{eventId}/tournaments` | Create Age-Group Tournament (`UC-03`, `UI-14b`, `PRIVATE` Event only) |
-| `PATCH` | `/api/organizer/tournaments/{tournamentId}` | Update Tournament config, Day Planner slot, visibility, or rules |
+| `PATCH` | `/api/organizer/tournaments/{tournamentId}` | Update Tournament config, Day Planner slot, visibility, or rules (structural format editable even after Event publication while `schedulePublished === false` & unstarted; auto-regenerates draft schedule & refreshes snapshots when Event is published) |
 | `DELETE` | `/api/organizer/tournaments/{tournamentId}` | Delete unpublished draft Tournament (`409` if published or registrations exist) |
 | `GET` | `/api/organizer/tournaments/{tournamentId}/registrations` | List registrations & private player lists (`UI-17`, `UI-18`; UI excludes `CANCELLED` by default into the Cancelled tab) |
 | `POST` | `/api/organizer/tournaments/{tournamentId}/registrations` | Manually add team (`UC-09`, requires coach name/email/phone; capacity-guarded) |
@@ -222,13 +222,13 @@ All `/api/platform-admin/*` endpoints require an authenticated, email-verified u
 | `PUT` | `/api/organizer/tournaments/{tournamentId}/groups` | Persist Drag & Drop group assignments, swaps & reorders (`UC-14`) |
 | `PATCH` | `/api/organizer/tournaments/{tournamentId}/groups/{groupId}` | Set `manualRankOrder` to resolve unbreakable group tie (`UC-19`) |
 | `PUT` | `/api/organizer/tournaments/{tournamentId}/schedule/publication` | Publish Tournament schedule & trigger public snapshots (`UC-15`) |
-| `PATCH` | `/api/organizer/tournaments/{tournamentId}/matches/{matchId}` | Organizer match override (any round: status, scores, penalties, or single-match forfeit `UC-20`) |
+| `PATCH` | `/api/organizer/tournaments/{tournamentId}/matches/{matchId}` | Organizer match override (status/scores/penalties across any round once Tournament has started, incl. after `FINISHED`; single-match forfeit `UC-20` allowed once `schedulePublished === true`) |
 | `POST` | `/api/desk-sessions` | Sign in with Event Code + Desk Password (`UC-16`, sets Desk `__session` cookie) |
 | `DELETE` | `/api/desk-sessions/current` | Clear Shared Desk session |
 | `GET` | `/api/desk/event` | Desk Event Hub listing published tournaments (`UI-10`) |
 | `GET` | `/api/desk/tournaments/{tournamentId}` | Live tournament state for Scorekeeper/Speaker (`UI-11`, `UI-12` — zero DOBs) |
 | `PATCH` | `/api/desk/tournaments/{tournamentId}/rounds/{roundIndex}` | Transition active Round (`{ "status": "LIVE" }` starts all matches; `{ "status": "COMPLETED" }` closes round & advances cursor; `UC-17`) |
-| `PATCH` | `/api/desk/tournaments/{tournamentId}/matches/{matchId}` | Scorekeeper match update (`regularScore`, `penaltyScore`, `status`; strictly round-locked; `UC-17`, `UC-18`) |
+| `PATCH` | `/api/desk/tournaments/{tournamentId}/matches/{matchId}` | Scorekeeper match update (`regularScore`, `penaltyScore`, `status`; strictly round-locked to started matches in the active round while Tournament is `LIVE`; `UC-17`, `UC-18`) |
 | `GET` | `/api/desk/tournaments/{tournamentId}/rosters` | Speaker read-only team rosters (`jerseyNumber`, `firstName`, `lastName` only — zero DOB; `UC-21`) |
 | `GET` | `/snapshots/directory.json` | Static GCS Public Directory Snapshot (`UI-01`) |
 | `GET` | `/snapshots/events/{eventId}.json` | Static GCS Public Event & Regulations Snapshot (`UI-02`, `UI-04`) |

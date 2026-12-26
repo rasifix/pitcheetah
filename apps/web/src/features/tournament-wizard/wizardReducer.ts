@@ -1,6 +1,6 @@
 import {
+  getDefaultBackPassMode,
   getRulePresetForCategory,
-  RULE_PRESETS,
 } from '@pitcheetah/shared/domain/regulations';
 import {
   getDefaultFieldCountForCategory,
@@ -92,6 +92,7 @@ function categoryDraft(
   const nextCustomName = nameManuallyEdited ? prev.customName : autoName;
 
   if (!applyFullDefaults) {
+    const backPassMode = getDefaultBackPassMode(prev.rules.presetId, cat);
     return {
       ...prev,
       sfvCategory: cat,
@@ -99,9 +100,8 @@ function categoryDraft(
       fieldCount: getDefaultFieldCountForCategory(cat),
       rules: {
         ...prev.rules,
-        backPassRule: isKinder
-          ? false
-          : RULE_PRESETS[prev.rules.presetId].backPassRule,
+        backPassMode,
+        backPassRule: backPassMode !== 'NONE',
       },
     };
   }
@@ -115,7 +115,17 @@ function categoryDraft(
   const nextRules = isKinder
     ? getRulePresetForCategory('KINDERFUSSBALL', cat)
     : nonKinderSeed
-      ? { ...nonKinderSeed.rules }
+      ? (() => {
+          const backPassMode = getDefaultBackPassMode(
+            nonKinderSeed.rules.presetId,
+            cat,
+          );
+          return {
+            ...nonKinderSeed.rules,
+            backPassMode,
+            backPassRule: backPassMode !== 'NONE',
+          };
+        })()
       : getRulePresetForCategory('SFV_INDOOR_FUTSAL', cat);
   const allowedModes = getValidPlayingModes(prev.groupCount);
   const preferredMode: PlayingMode = isKinder

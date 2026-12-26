@@ -9,13 +9,17 @@ export async function generateTournamentScheduleDraft(
   tournament: TournamentDoc,
 ): Promise<TournamentDoc> {
   const synced = await syncTournamentFromRegistrations(db, event, tournament);
-  const teamSlotCount = Math.max(2, synced.maxTeams, synced.teams.length);
+  const slotPrefix = `${synced._id}-slot-`;
+  const assignedTeams = synced.teams.filter(
+    (team) => Boolean(team.registrationId) || !team.id.startsWith(slotPrefix),
+  );
+  const teamSlotCount = Math.max(2, synced.maxTeams, assignedTeams.length);
   const domainTeams: Team[] = Array.from(
     { length: teamSlotCount },
     (_, index) => {
-      const assignedTeam = synced.teams[index];
+      const assignedTeam = assignedTeams[index];
       return {
-        id: `${synced._id}-slot-${String(index + 1).padStart(3, '0')}`,
+        id: `${slotPrefix}${String(index + 1).padStart(3, '0')}`,
         name: assignedTeam?.name ?? `Team ${index + 1}`,
         clubName: assignedTeam?.clubName ?? '',
         groupId: '',
@@ -44,9 +48,9 @@ export async function generateTournamentScheduleDraft(
     for (const teamId of group.teamIds) groupByTeamId.set(teamId, group.id);
   }
   const nextTeams = domainTeams.map((team, index) => {
-    const assignedTeam = synced.teams[index];
+    const assignedTeam = assignedTeams[index];
     const registrationId = assignedTeam?.registrationId ??
-      (assignedTeam && !assignedTeam.id.startsWith(`${synced._id}-slot-`)
+      (assignedTeam && !assignedTeam.id.startsWith(slotPrefix)
         ? assignedTeam.id
         : undefined);
     return {

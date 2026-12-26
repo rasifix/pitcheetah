@@ -111,6 +111,7 @@ paths:
     patch:
       tags: [Matchday Desk]
       summary: Scorekeeper updates match score, penalty shootout, or status (UC-17, UC-18; strictly round-locked)
+      description: Requires schedulePublished === true, Tournament not FINISHED/CANCELLED, match in the active round, match not FORFEITED, and match already started (status !== SCHEDULED — Scorekeeper must start the round via PATCH .../rounds/{roundIndex} first). Returns 409 INVALID_STATE_TRANSITION for unpublished, finished/cancelled, forfeited, or unstarted matches, 409 ROUND_LOCKED for non-active rounds, and 409 PENALTY_SCORE_REQUIRED for tied knockout/placement finishes.
       security: [{ sessionCookie: [] }]
       requestBody:
         required: true

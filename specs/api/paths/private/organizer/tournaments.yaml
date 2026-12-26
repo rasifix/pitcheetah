@@ -10,6 +10,7 @@ paths:
     patch:
       tags: [Organizer Tournaments]
       summary: Update Tournament configuration, Day Planner slot, visibility, or rules (UC-03, UC-04)
+      description: Requires a verified Organizer account email (403 EMAIL_NOT_VERIFIED). Structural format and schedule slot fields (maxTeams, groupCount, fieldCount, playingMode, includeLowerPlacementGames, playTimeMinutes, pauseMinutes, date, startTime) remain editable even after the parent Event is published, as long as schedulePublished === false and no match has started (409 INVALID_STATE_TRANSITION once schedulePublished === true or started). Enforces maxTeams >= confirmed/paid/no-show count (409 INVALID_STATE_TRANSITION) and valid groupCount / playingMode combinations (400 VALIDATION_ERROR). When a structural change is saved while the parent Event is published, the API automatically regenerates the draft schedule for the updated format (resizing slots to maxTeams while keeping confirmed teams assigned) and republishes Tournament, Event, and Directory snapshots.
       security: [{ sessionCookie: [] }]
       requestBody:
         required: true
@@ -94,7 +95,7 @@ paths:
     patch:
       tags: [Organizer Tournaments]
       summary: Update registration status (incl. PAID -> CONFIRMED undo and NO_SHOW forfeit UC-20) or Team Responsible Coach (UC-10)
-      description: Requires a verified Organizer account email (403 EMAIL_NOT_VERIFIED). Enforces strict capacity (CONFIRMED+PAID <= maxTeams) and state-machine invariants, including PAID -> CONFIRMED before kickoff to undo accidental payment marks (PAID -> WAITLISTED remains forbidden). Transitioning a confirmed/paid team to NO_SHOW automatically applies the Turnierreglement forfeit score to its scheduled/live matches while keeping the team visible in the schedule/standings without re-anonymizing the tournament.
+      description: Requires a verified Organizer account email (403 EMAIL_NOT_VERIFIED). Enforces strict capacity (CONFIRMED+PAID <= maxTeams) and state-machine invariants, including PAID -> CONFIRMED before kickoff to undo accidental payment marks (PAID -> WAITLISTED remains forbidden). Transitioning a confirmed/paid team to NO_SHOW requires schedulePublished === true (and Tournament not CANCELLED; permitted on matchday even before Round 1 starts) and automatically applies the Turnierreglement forfeit score to its scheduled/live matches while keeping the team visible in the schedule/standings without re-anonymizing the tournament.
       security: [{ sessionCookie: [] }]
       requestBody:
         required: true
@@ -270,7 +271,8 @@ paths:
         schema: { type: string }
     patch:
       tags: [Organizer Tournaments]
-      summary: Organizer match update across any round (incl. post-round corrections & single-match forfeit) (UI-20, UC-20)
+      summary: Organizer match update across any round (incl. post-tournament corrections & single-match forfeit) (UI-20, UC-20)
+      description: Requires a verified Organizer account email (403 EMAIL_NOT_VERIFIED), schedulePublished === true, and Tournament not CANCELLED (409 INVALID_STATE_TRANSITION otherwise). Single-match forfeits (forfeitedSide) are allowed once schedulePublished === true (including before Round 1 starts). Score, penalty, and status updates (without forfeitedSide) require the Tournament to have started (at least one match in LIVE or FINISHED status; allowed during LIVE and afterwards when FINISHED) and return 409 INVALID_STATE_TRANSITION before kickoff. Returns 409 PENALTY_SCORE_REQUIRED when finishing a tied knockout/placement match without decisive penalties.
       security: [{ sessionCookie: [] }]
       requestBody:
         required: true

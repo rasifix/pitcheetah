@@ -1,29 +1,17 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { isValidEmail } from '@pitcheetah/shared/domain/validation';
 import { HttpApiError } from '../api/client';
-import {
-  useAcceptAccountDeletionHandover,
-  useAccountDeletionImpact,
-  useAccountDeletionRequest,
-  useCancelAccountDeletionRequest,
-  useCurrentUser,
-  useRequestAccountDeletion,
-  useUpdateAccountDeletionHandover,
-} from '../api/queries';
-import { useI18n } from '../i18n/I18nContext';
-import {
-  Alert,
-  Button,
-  Card,
-  CardBody,
-  Container,
-  Input,
-  Modal,
-  PageHeader,
-  Stack,
-  Text,
-} from '../components/ui';
 import type { AccountDeletionHandover } from '../api/client';
+import {
+  useAcceptAccountDeletionHandover, useAccountDeletionImpact,
+  useAccountDeletionRequest, useCancelAccountDeletionRequest,
+  useCurrentUser, useRequestAccountDeletion, useUpdateAccountDeletionHandover,
+} from '../api/queries';
+import { DeletionImpactCard, PendingDeletionCard } from '../features/account-deletion';
+import { failedRead, QueryFailure, QueryLoading } from '../features/query-feedback';
+import { useI18n } from '../i18n/I18nContext';
+import { Alert, Button, Card, CardBody, Container, Modal, PageHeader, Stack, Text } from '../components/ui';
 import styles from './AccountDeletionPage.module.css';
 
 function failureMessage(error: unknown, fallback: string, lastAdmin: string): string {
@@ -51,7 +39,7 @@ export function AccountDeletionPage() {
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [deleted, setDeleted] = useState(false);
+  const [deletedSelf, setDeletedSelf] = useState(false);
 
   const acceptanceRedirect = (() => {
     const params = new URLSearchParams();
@@ -60,11 +48,12 @@ export function AccountDeletionPage() {
     return `/account/deletion${params.size ? `?${params.toString()}` : ''}`;
   })();
 
-  if (me.isLoading) {
-    return <Container size="md"><Text tone="muted">{s2.loadingDirectory}</Text></Container>;
-  }
+  if (failedRead(me)) return <QueryFailure query={me} />;
+  if (me.isLoading) return <QueryLoading />;
   if (!me.data) {
-    if (deleted) return <Container size="md"><Alert tone="success">{a.deletionComplete}</Alert></Container>;
+    if (deletedSelf) {
+      return <Container size="md"><Alert tone="success">{a.selfDeletionComplete}</Alert></Container>;
+    }
     return (
       <Container size="md">
         <Card><CardBody><Stack gap={3}>
@@ -77,127 +66,135 @@ export function AccountDeletionPage() {
     );
   }
 
+  if (requestId && handoverId) {
+    const accept = () => {
+      setError('');
+      setFeedback('');
+      acceptHandover.mutate({ requestId, handoverId }, {
+        onSuccess: (result) =>
+          setFeedback(result.deletionCompleted ? a.deletionComplete : a.acceptedFeedback),
+        onError: (err) => setError(failureMessage(err, a.acceptFailed, a.lastAdmin)),
+      });
+    };
+    return (
+      <Container size="md"><Stack gap={5}>
+        <PageHeader eyebrow="Pitcheetah" title={a.title} subtitle={a.subtitle} />
+        <Card><CardBody><Stack gap={3}>
+          <Text>{a.acceptancePrompt}</Text>
+          <Button variant="primary" loading={acceptHandover.isPending} onClick={accept}>{a.acceptButton}</Button>
+        </Stack></CardBody></Card>
+        {error && <Alert tone="danger">{error}</Alert>}
+        {feedback && <Alert tone="success">{feedback}</Alert>}
+      </Stack></Container>
+    );
+  }
+
+  const failedQuery = [impact, deletion].find((q) => failedRead(q));
+  if (failedQuery) {
+    return (
+      <Container size="md"><Stack gap={5}>
+        <PageHeader eyebrow="Pitcheetah" title={a.title} subtitle={a.subtitle} />
+        <QueryFailure query={failedQuery} />
+      </Stack></Container>
+    );
+  }
+  if (impact.isLoading || deletion.isLoading) return <QueryLoading />;
+
   const pending = deletion.data?.request ?? null;
-  const loading = impact.isLoading || deletion.isLoading;
+  const requiredItems = impact.data?.items ?? [];
+  const allSuccessorsValid = requiredItems.every((item) =>
+    isValidEmail(successors[`${item.scopeId}:${item.role}`]?.trim() ?? ''),
+  );
 
   const startDeletion = () => {
     setError('');
     setFeedback('');
-    const items = impact.data?.items ?? [];
-    const handovers = items.map((item) => ({
+    const handovers = requiredItems.map((item) => ({
       scopeId: item.scopeId,
       role: item.role,
       successorEmail: successors[`${item.scopeId}:${item.role}`]?.trim() ?? '',
     }));
-    if (handovers.some((item) => !item.successorEmail)) {
+    if (handovers.some((item) => !isValidEmail(item.successorEmail))) {
       setError(a.requestFailed);
       return;
     }
     createRequest.mutate(handovers, {
       onSuccess: (result) => {
+        setConfirmOpen(false);
         if ('deletionCompleted' in result && result.deletionCompleted) {
-          setDeleted(true);
-          setFeedback(a.deletionComplete);
+          setDeletedSelf(true);
+          setFeedback(a.selfDeletionComplete);
         } else {
           setFeedback(a.requestCreated);
         }
       },
-      onError: (mutationError) => setError(failureMessage(mutationError, a.requestFailed, a.lastAdmin)),
-    });
-  };
-
-  const accept = () => {
-    if (!requestId || !handoverId) return;
-    setError('');
-    setFeedback('');
-    acceptHandover.mutate({ requestId, handoverId }, {
-      onSuccess: (result) => {
-        if (result.deletionCompleted) setDeleted(true);
-        setFeedback(result.deletionCompleted ? a.deletionComplete : a.acceptedFeedback);
-      },
-      onError: (mutationError) => setError(failureMessage(mutationError, a.acceptFailed, a.lastAdmin)),
+      onError: (err) => setError(failureMessage(err, a.requestFailed, a.lastAdmin)),
     });
   };
 
   const saveReplacement = (handover: AccountDeletionHandover) => {
-    const successorEmail = replacementDrafts[handover.id]?.trim() ?? '';
-    if (!pending || !successorEmail) return;
+    const successorEmail = (replacementDrafts[handover.id] ?? handover.successorEmail).trim();
+    if (!pending || !isValidEmail(successorEmail)) return;
     setError('');
     replaceSuccessor.mutate({ requestId: pending.id, handoverId: handover.id, successorEmail }, {
       onSuccess: () => setFeedback(a.requestCreated),
-      onError: (mutationError) => setError(failureMessage(mutationError, a.requestFailed, a.lastAdmin)),
+      onError: (err) => setError(failureMessage(err, a.requestFailed, a.lastAdmin)),
     });
   };
 
-  if (loading) return <Container size="md"><Text tone="muted">{s2.loadingDirectory}</Text></Container>;
-
-  if (requestId && handoverId) {
-    return <Container size="md"><Stack gap={5}>
+  return (
+    <Container size="md"><Stack gap={5}>
       <PageHeader eyebrow="Pitcheetah" title={a.title} subtitle={a.subtitle} />
-      <Card><CardBody><Stack gap={3}>
-        <Text>{a.acceptancePrompt}</Text>
-        <Button variant="primary" loading={acceptHandover.isPending} onClick={accept}>{a.acceptButton}</Button>
-      </Stack></CardBody></Card>
-      {error && <Alert tone="danger">{error}</Alert>}
+      {error && !confirmOpen && <Alert tone="danger">{error}</Alert>}
       {feedback && <Alert tone="success">{feedback}</Alert>}
-    </Stack></Container>;
-  }
-
-  return <Container size="md"><Stack gap={5}>
-    <PageHeader eyebrow="Pitcheetah" title={a.title} subtitle={a.subtitle} />
-    {impact.isError || deletion.isError ? <Alert tone="danger">{a.loadFailed}</Alert> : null}
-    {error && <Alert tone="danger">{error}</Alert>}
-    {feedback && <Alert tone="success">{feedback}</Alert>}
-    {pending ? <>
-      <Alert tone="info">{a.activeUntilAccepted}</Alert>
-      <Card><CardBody><Stack gap={4}>
-        <Text weight="semibold">{a.impactHeading}</Text>
-        {pending.handovers.map((handover) => <div className={styles.handover} key={handover.id}>
-          <div className={styles.handoverHeading}>
-            <div>
-              <Text weight="semibold">{handover.scopeName ?? handover.scopeId}</Text>
-              <Text size="sm" tone="muted">{handover.role === 'ORGANIZER' ? a.roleOrganizer : a.roleTrainer}</Text>
-            </div>
-            <span className={handover.status === 'ACCEPTED' ? styles.accepted : styles.pending}>
-              {handover.status === 'ACCEPTED' ? a.accepted : a.pending}
-            </span>
+      {pending ? (
+        <PendingDeletionCard
+          pending={pending}
+          replacementDrafts={replacementDrafts}
+          setReplacementDrafts={setReplacementDrafts}
+          savingHandoverId={replaceSuccessor.variables?.handoverId}
+          replacePending={replaceSuccessor.isPending}
+          cancelPending={cancelRequest.isPending}
+          onSaveReplacement={saveReplacement}
+          onCancelRequest={() =>
+            cancelRequest.mutate(undefined, {
+              onError: (err) => setError(failureMessage(err, a.requestFailed, a.lastAdmin)),
+            })
+          }
+        />
+      ) : (
+        <DeletionImpactCard
+          requiredItems={requiredItems}
+          successors={successors}
+          setSuccessors={setSuccessors}
+          allSuccessorsValid={allSuccessorsValid}
+          submitting={createRequest.isPending}
+          confirmOpen={confirmOpen}
+          onRequestClick={() => {
+            setError('');
+            if (requiredItems.length === 0) setConfirmOpen(true);
+            else startDeletion();
+          }}
+        />
+      )}
+      <Modal
+        open={confirmOpen}
+        title={a.confirmTitle}
+        closeLabel={a.cancelConfirm}
+        onClose={() => { if (!createRequest.isPending) setConfirmOpen(false); }}
+        busy={createRequest.isPending}
+        footer={
+          <div className={styles.modalActions}>
+            <Button variant="secondary" disabled={createRequest.isPending} onClick={() => setConfirmOpen(false)}>{a.cancelConfirm}</Button>
+            <Button variant="danger" loading={createRequest.isPending} onClick={startDeletion}>{a.confirmButton}</Button>
           </div>
-          {handover.status === 'PENDING' && <form className={styles.replacement} onSubmit={(event) => { event.preventDefault(); saveReplacement(handover); }}>
-            <Input label={a.successorEmail} type="email" required value={replacementDrafts[handover.id] ?? handover.successorEmail} onChange={(event) => setReplacementDrafts((current) => ({ ...current, [handover.id]: event.target.value }))} />
-            <Button size="sm" loading={replaceSuccessor.isPending} type="submit">{a.replaceButton}</Button>
-          </form>}
-          {handover.status === 'ACCEPTED' && <Text size="sm" tone="muted">{handover.successorEmail}</Text>}
-        </div>)}
-        <Button variant="secondary" loading={cancelRequest.isPending} onClick={() => cancelRequest.mutate(undefined, { onError: (mutationError) => setError(failureMessage(mutationError, a.requestFailed, a.lastAdmin)) })}>{a.cancelRequest}</Button>
-      </Stack></CardBody></Card>
-    </> : <>
-      <Alert tone="info">{a.activeUntilAccepted}</Alert>
-      <Card><CardBody><Stack gap={4}>
-        <Text weight="semibold">{a.impactHeading}</Text>
-        {(impact.data?.items.length ?? 0) === 0 ? <Text>{a.noHandover}</Text> : <>
-          {impact.data?.items.map((item) => {
-            const key = `${item.scopeId}:${item.role}`;
-            return <div className={styles.requirement} key={key}>
-              <div>
-                <Text weight="semibold">{item.scopeName}</Text>
-                <Text size="sm" tone="muted">{item.role === 'ORGANIZER' ? a.roleOrganizer : a.roleTrainer}</Text>
-              </div>
-              <Input label={a.successorEmail} type="email" required value={successors[key] ?? ''} onChange={(event) => setSuccessors((current) => ({ ...current, [key]: event.target.value }))} />
-            </div>;
-          })}
-          <Text size="sm" tone="muted">{a.cancelledTournamentNote}</Text>
-        </>}
-        <Button variant="danger" loading={createRequest.isPending} onClick={() => {
-          if ((impact.data?.items.length ?? 0) === 0) setConfirmOpen(true);
-          else startDeletion();
-        }}>{a.requestButton}</Button>
-      </Stack></CardBody></Card>
-    </>}
-    <Modal open={confirmOpen} title={a.confirmTitle} closeLabel={a.cancelConfirm} onClose={() => setConfirmOpen(false)} busy={createRequest.isPending} footer={<div className={styles.modalActions}>
-      <Button variant="secondary" disabled={createRequest.isPending} onClick={() => setConfirmOpen(false)}>{a.cancelConfirm}</Button>
-      <Button variant="danger" loading={createRequest.isPending} onClick={() => { setConfirmOpen(false); startDeletion(); }}>{a.confirmButton}</Button>
-    </div>}>
-      <Text>{a.confirmBody}</Text>
-    </Modal>
-  </Stack></Container>;
+        }
+      >
+        <Stack gap={3}>
+          <Text>{a.confirmBody}</Text>
+          {error && <Alert tone="danger">{error}</Alert>}
+        </Stack>
+      </Modal>
+    </Stack></Container>
+  );
 }

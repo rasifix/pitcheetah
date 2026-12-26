@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import buttonStyles from './Button.module.css';
 import styles from './NavUserStatus.module.css';
 
@@ -23,7 +24,7 @@ export function NavUserStatus({
       className={`${styles.wrapper} ${tone === 'dark' ? styles.toneDark : ''}`}
       data-testid="nav-user-status"
     >
-      <a className={styles.name} href="/profile" aria-label={`${profileLabel}: ${name}`} title={profileLabel}>{name}</a>
+      <Link className={styles.name} to="/profile" aria-label={`${profileLabel}: ${name}`} title={profileLabel}>{name}</Link>
       <button
         type="button"
         className={styles.logoutBtn}

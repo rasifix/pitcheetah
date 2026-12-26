@@ -268,7 +268,7 @@ export function DirectoryFilters({
                     size="sm"
                     onClick={() => setIncludeWaitlist(true)}
                   >
-                    <span>{t.directory.includeWaitlist}</span>
+                    <span>{t.directory.excludeWaitlist}</span>
                     <span aria-hidden="true">×</span>
                   </Button>
                 )}

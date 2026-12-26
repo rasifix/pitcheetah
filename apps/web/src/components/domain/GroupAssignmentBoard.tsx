@@ -1,7 +1,7 @@
 import type { Team } from '@pitcheetah/shared/domain/types';
 import { useI18n } from '../../i18n/I18nContext';
 import { useGroupAssignmentBoard } from './useGroupAssignmentBoard';
-import { Alert, Badge, Grid, Inline, Stack, Text } from '../ui';
+import { Alert, Badge, Grid, Inline, Select, Stack, Text } from '../ui';
 import styles from './GroupAssignmentBoard.module.css';
 
 import type { GroupAssignmentBoardProps } from './groupAssignmentTypes';
@@ -81,9 +81,24 @@ export function GroupAssignmentBoard({
           </Stack>
         </div>
 
-        {hoverForThis === 'SWAP' && (
+        {hoverForThis === 'SWAP' ? (
           <Badge tone="primary">{s2.organizer.swapBadge}</Badge>
-        )}
+        ) : !locked ? (
+          <Select
+            size="sm"
+            aria-label={`${s2.organizer.moveToGroupLabel} ${tm.name}`}
+            value={groupId}
+            onClick={(e) => e.stopPropagation()}
+            onChange={(e) => onMoveTeam(tm.id, e.target.value)}
+          >
+            <option value="">{s2.organizer.unassignedOption}</option>
+            {effectiveGroups.map((g) => (
+              <option key={g.id} value={g.id}>
+                {t.common.group} {g.name}
+              </option>
+            ))}
+          </Select>
+        ) : null}
       </div>
     );
   };

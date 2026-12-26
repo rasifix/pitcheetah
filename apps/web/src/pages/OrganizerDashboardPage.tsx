@@ -66,6 +66,11 @@ export function OrganizerDashboardPage() {
         ) : myEvents.length === 0 ? (
           <EmptyState
             title={s2.organizer.dashboardTitle}
+            description={
+              !user.canCreateEvents
+                ? s2.platformAdmin.pilotAccessRequired
+                : undefined
+            }
             action={user.canCreateEvents ? (
               <Link to="/organizer/events/new">
                 <Button variant="primary">{s2.organizer.createEventBtn}</Button>
@@ -96,7 +101,7 @@ export function OrganizerDashboardPage() {
                       <Text size="xs" tone="subtle">
                         {ev.tournamentsCount} {s2.organizer.tournamentsCount}
                         {ev.published && ev.registrationOpensAt
-                          ? ` · ${s2.organizer.regOpensLabel}: ${ev.registrationOpensAt.replace('T', ' ').slice(0, 16)}`
+                          ? ` · ${s2.organizer.regOpensLabel}: ${new Date(ev.registrationOpensAt).toLocaleString('de-CH', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`
                           : ''}
                       </Text>
                     </Stack>

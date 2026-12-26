@@ -9,7 +9,6 @@ const ceilings = {
   'src/pages/PublicEventPage.tsx': 214,
   'src/pages/PublicTournamentPage.tsx': 261,
   'src/pages/SpeakerPage.tsx': 401,
-  'src/pages/TrainerReceiptPage.tsx': 216,
   'src/pages/TvDisplayPage.tsx': 235
 };
 

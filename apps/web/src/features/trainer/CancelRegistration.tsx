@@ -1,5 +1,6 @@
-import { HttpApiError } from '../../api/client';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { HttpApiError } from '../../api/client';
 import { cancellationCharge, requiresCancellationPolicyConfirmation } from '@pitcheetah/shared/domain/sfv';
 import type { TrainerRegistrationEntryDto } from '../../api/types';
 import { useCancelRegistration } from '../../api/queries';
@@ -44,6 +45,15 @@ export function CancelRegistration({ entry }: { entry: TrainerRegistrationEntryD
         <Stack gap={4}>
           <Text weight="bold">{registration.teamName} · {tournament.customName}</Text>
           <Text>{labels.cancelPolicy}</Text>
+          <Text size="sm">
+            <Link
+              to={`/events/${entry.event.id}/regulations`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {t.common.viewRegulations} →
+            </Link>
+          </Text>
           <Text weight="bold">{charge}</Text>
           {needsAcceptance && (
             <Checkbox label={labels.cancelAccept} checked={accepted} disabled={cancel.isPending}

@@ -50,6 +50,8 @@ export function DeskLoginPage() {
     <Container size="sm">
       <Stack gap={6}>
         <PageHeader
+          backTo="/"
+          backLabel={t.common.backToDirectory}
           title={t.desk.loginTitle}
           subtitle={t.desk.loginSubtitle}
         />

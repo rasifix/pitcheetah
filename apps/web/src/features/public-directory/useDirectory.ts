@@ -160,9 +160,7 @@ export function useDirectory() {
 
   return {
     isLoading: directoryQuery.isLoading,
-    failedQuery: [directoryQuery, teamsQuery, regsQuery].find(
-      (item) => item.isError,
-    ),
+    failedQuery: directoryQuery.isError ? directoryQuery : undefined,
     hasAnyResults,
     resetFilters,
     filters: {

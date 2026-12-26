@@ -15,12 +15,14 @@
   font-weight: var(--weight-semibold);
   color: var(--color-ink);
   white-space: nowrap;
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-color: var(--color-border-strong);
+  text-underline-offset: 3px;
 }
 
 .name:hover,
 .name:focus-visible {
-  text-decoration: underline;
+  text-decoration-color: currentColor;
 }
 
 .toneDark .name {

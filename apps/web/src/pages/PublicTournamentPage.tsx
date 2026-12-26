@@ -87,10 +87,8 @@ export function PublicTournamentPage() {
   }
 
   const { event, tournament } = snapshot;
-  const categoryLabel = t.categories[tournament.sfvCategory].replace(
-    /^(Junioren|Juniorinnen|Juniors|Juniores|Girls)\s+/i,
-    '',
-  );
+  const displayTitle =
+    tournament.customName?.trim() || t.categories[tournament.sfvCategory];
   const effectiveStatus = deriveEffectivePublicRegistrationStatus(
     event,
     tournament,
@@ -98,9 +96,13 @@ export function PublicTournamentPage() {
   );
   const canRegister =
     effectiveStatus === 'OPEN' || effectiveStatus === 'WAITLIST';
+  const showClosedBadge =
+    !canRegister &&
+    effectiveStatus !== 'LIVE' &&
+    effectiveStatus !== 'FINISHED';
   const tournamentForRules = {
     ...tournament,
-    customName: categoryLabel,
+    customName: displayTitle,
     rules: snapshot.rules,
   };
 
@@ -111,7 +113,7 @@ export function PublicTournamentPage() {
           backTo={`/events/${event.id}`}
           backLabel={t.common.backToEvent}
           eyebrow={event.name}
-          title={categoryLabel}
+          title={displayTitle}
           subtitle={`${event.clubName} · ${event.venue}`}
           actions={
             canRegister ? (
@@ -123,9 +125,9 @@ export function PublicTournamentPage() {
                   ? t.publicTournament.registrationWaitlist
                   : t.publicTournament.registrationButton}
               </Link>
-            ) : (
+            ) : showClosedBadge ? (
               <Badge tone="neutral">{t.common.closed}</Badge>
-            )
+            ) : undefined
           }
           meta={
             <>
@@ -133,8 +135,11 @@ export function PublicTournamentPage() {
                 <Badge key={level} tone="category">{t.strengthLevels[level]}</Badge>
               ))}
               <Badge tone="neutral">{tournament.playersOnPitch}</Badge>
-              {tournament.registrationStatus === 'LIVE' && (
+              {effectiveStatus === 'LIVE' && (
                 <Badge tone="live">{t.common.live}</Badge>
+              )}
+              {effectiveStatus === 'FINISHED' && (
+                <Badge tone="neutral">{t.common.finished}</Badge>
               )}
               <Badge tone="neutral">
                 <FontAwesomeIcon icon={faClock} aria-hidden="true" />{' '}

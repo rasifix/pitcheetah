@@ -104,6 +104,7 @@ export interface Dictionary {
     clearCategorySelection: string;
     onlyOpenRegistration: string;
     includeWaitlist: string;
+    excludeWaitlist: string;
     includeCancelled: string;
     noUpcomingMatchingFilters: string;
   };
@@ -144,6 +145,7 @@ export interface Dictionary {
     bracketHeading: string;
     finalStandingsTitle: string;
     groupStandingsTitle: string;
+    tieBadge: string;
     rankPlaceholder: string;
     winnerOf: string;
     loserOf: string;
@@ -488,6 +490,7 @@ export const de: Dictionary = {
     clearCategorySelection: 'Auswahl leeren',
     onlyOpenRegistration: 'Nur Anmeldung offen',
     includeWaitlist: 'Warteliste anzeigen',
+    excludeWaitlist: 'Ohne Warteliste',
     includeCancelled: 'Abgesagte anzeigen',
     noUpcomingMatchingFilters: 'Keine kommenden Turniere entsprechen diesen Anmeldefiltern.',
   },
@@ -528,6 +531,7 @@ export const de: Dictionary = {
     bracketHeading: 'Final- & Platzierungsspiele',
     finalStandingsTitle: 'Schlussrangliste',
     groupStandingsTitle: 'Rangliste nach Gruppenphase',
+    tieBadge: 'Gleichstand',
     rankPlaceholder: '{rank}. Gruppe {group}',
     winnerOf: 'Sieger {match}',
     loserOf: 'Verlierer {match}',

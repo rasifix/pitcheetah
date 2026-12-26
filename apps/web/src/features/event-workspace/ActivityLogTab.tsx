@@ -48,8 +48,15 @@ function activityBadgeTone(type: ActivityEventType): BadgeTone {
 }
 
 function formatActivityTimestamp(iso: string): string {
-  if (!iso || iso.length < 16) return iso;
-  return `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)} ${iso.slice(11, 16)}`;
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return iso;
+  return dt.toLocaleString('de-CH', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 export function ActivityLogTab({

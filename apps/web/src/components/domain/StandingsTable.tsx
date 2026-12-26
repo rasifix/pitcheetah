@@ -126,7 +126,9 @@ export function StandingsTable({
                 <Text as="h3" size="base" weight="bold">
                   {t.common.group} {gs.groupName}
                 </Text>
-                {gs.hasUnresolvedTie && <Badge tone="warning">Tie</Badge>}
+                {gs.hasUnresolvedTie && (
+                  <Badge tone="warning">{t.publicTournament.tieBadge}</Badge>
+                )}
               </CardHeader>
               <CardBody compact>
                 <Stack gap={3}>

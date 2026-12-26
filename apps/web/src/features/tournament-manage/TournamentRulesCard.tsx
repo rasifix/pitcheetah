@@ -49,6 +49,7 @@ export function TournamentRulesCard({
           <Checkbox
             label={s2.organizer.showScoresPublicly}
             checked={tournament.showScoresPublicly}
+            disabled={updateTournament.isPending}
             onChange={(e) =>
               updateTournament.mutate(
                 {
@@ -64,6 +65,7 @@ export function TournamentRulesCard({
             <Select
               label={t.regulations.ruleLabels.preset}
               value={tournament.rules.presetId}
+              disabled={updateTournament.isPending}
               onChange={(e) => {
                 const preset = e.target.value as RulePresetId;
                 updateTournament.mutate(
@@ -95,10 +97,11 @@ export function TournamentRulesCard({
             </Select>
 
             <Input
-              label={`${t.regulations.ruleLabels.forfeit} (Winner Goals)`}
+              label={`${t.regulations.ruleLabels.forfeit} ${s2.organizer.forfeitWinnerGoalsSuffix}`}
               type="number"
               min={1}
               max={10}
+              disabled={updateTournament.isPending}
               value={tournament.rules.forfeitScore.winner}
               onChange={(e) =>
                 updateRules({

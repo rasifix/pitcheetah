@@ -74,7 +74,6 @@ export function PublicEventPage() {
 
   if (eventQuery.isLoading) return <QueryLoading />;
 
-  if (failedRead(registrations)) return <QueryFailure query={registrations} />;
   if (failedRead(eventQuery, [404])) return <QueryFailure query={eventQuery} />;
 
   if (!event) {

@@ -29,7 +29,7 @@ function check(file, name, node) {
     reject('Use api/queries hooks');
   if (!name.startsWith('.')) {
     if (from === 'components/ui' && name !== 'react') {
-      const link = name === 'react-router-dom' && /^components\/ui\/(PageHeader|NavigationBar)\.tsx$/.test(file)
+      const link = name === 'react-router-dom' && /^components\/ui\/(PageHeader|NavigationBar|NavUserStatus)\.tsx$/.test(file)
         && node.importClause && !node.importClause.name
         && node.importClause.namedBindings?.elements?.every(e => (e.propertyName ?? e.name).text === 'Link');
       if (!link) reject('UI primitives may only depend on React and local UI');

@@ -1990,7 +1990,9 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
 
     // 4. Public Tournament with showScoresPublicly: false hides standings tab & shows privacy notice
     renderApp('/tournaments/tour-finished');
-    expect(await screen.findByRole('heading', { name: 'F' })).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { name: 'Junioren F Plausch' }),
+    ).toBeTruthy();
     expect(screen.queryByRole('tab', { name: /Rangliste|Tabelle/i })).toBeNull();
   });
 

@@ -95,6 +95,7 @@ export interface Slice2Dictionary {
     addPlayer: string;
     savePlayers: string;
     savedFeedback: string;
+    incompletePlayersWarning: string;
     lockedAfterKickoff: string;
     firstName: string;
     lastName: string;
@@ -143,6 +144,7 @@ export interface Slice2Dictionary {
     allStatuses: string; createdAt: string; prevPage: string; nextPage: string;
     appointConfirmTitle: string; appointConfirmBody: string; appointConfirmBtn: string;
     revokeConfirmTitle: string; revokeConfirmBody: string; revokeConfirmBtn: string;
+    pilotInvitationTitle: string; pilotInvitationLoadFailed: string;
   };
   accountDeletion: {
     title: string; subtitle: string; requestButton: string; cancelRequest: string;
@@ -344,6 +346,7 @@ export interface Slice2Dictionary {
     purgeConfirmPrompt: string;
     tabCancelledRegistrations: string;
     tabNoShowRegistrations: string;
+    forfeitWinnerGoalsSuffix: string;
     coOrganizersHeading: string;
     inviteEmailLabel: string;
     inviteBtn: string;
@@ -714,6 +717,7 @@ export const SLICE2_DICTIONARIES: Record<Locale, Slice2Dictionary> = {
       addPlayer: '+ Spieler/in hinzufügen',
       savePlayers: 'Spielerliste speichern',
       savedFeedback: 'Spielerliste gespeichert',
+      incompletePlayersWarning: 'Bitte fülle Vorname, Nachname und Geburtsdatum für alle erfassten Spieler:innen aus (oder entferne unvollständige Zeilen), bevor du speicherst.',
       lockedAfterKickoff: 'Das Turnier hat bereits begonnen — Änderungen an der Spielerliste bitte direkt beim Organisator melden.',
       firstName: 'Vorname',
       lastName: 'Nachname',
@@ -759,6 +763,8 @@ export const SLICE2_DICTIONARIES: Record<Locale, Slice2Dictionary> = {
       revokeConfirmTitle: 'Piloteinladung widerrufen?',
       revokeConfirmBody: 'Möchtest du die offene Piloteinladung für {email} widerrufen? Der Einladungslink wird sofort ungültig.',
       revokeConfirmBtn: 'Einladung widerrufen',
+      pilotInvitationTitle: 'Piloteinladung',
+      pilotInvitationLoadFailed: 'Piloteinladung konnte nicht geladen werden oder ist abgelaufen.',
     },
     accountDeletion: {
       title: 'Konto löschen', subtitle: 'Aktive Trainer- und Organisatorrollen zuerst übergeben.', requestButton: 'Löschung anfragen', cancelRequest: 'Löschanfrage abbrechen', impactHeading: 'Diese Rollen brauchen einen Nachfolger', noHandover: 'Für aktive Turniere ist keine Rollenübergabe erforderlich. Nach Bestätigung kannst du dein Konto sofort löschen.', activeUntilAccepted: 'Dein Konto bleibt aktiv und nutzbar, bis alle Nachfolger die Übernahme bestätigt haben. Vorher wird es weder deaktiviert noch gelöscht.', roleOrganizer: 'Organisator', roleTrainer: 'Trainer', successorEmail: 'E-Mail des Nachfolgers', pending: 'Bestätigung ausstehend', accepted: 'Übernahme bestätigt', emptyPending: 'Keine offene Löschanfrage.', loadFailed: 'Löschinformationen konnten nicht geladen werden.', requestFailed: 'Die Löschanfrage konnte nicht erstellt werden.', requestCreated: 'Nachfolger wurden benachrichtigt. Dein Konto bleibt aktiv, bis alle Übernahmen bestätigt sind.', acceptButton: 'Rolle übernehmen', acceptFailed: 'Die Rollenübernahme konnte nicht bestätigt werden.', acceptedFeedback: 'Rollenübernahme bestätigt.', deletionComplete: 'Das angefragte Konto wurde gelöscht. Du bleibst angemeldet.', selfDeletionComplete: 'Dein Konto wurde endgültig gelöscht und du wurdest abgemeldet.', confirmTitle: 'Konto endgültig löschen?', confirmBody: 'Das Konto und alle gespeicherten Trainer-Kader werden gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.', confirmButton: 'Konto löschen', cancelConfirm: 'Zurück', replaceButton: 'Nachfolger speichern', emailMismatch: 'Melde dich mit der E-Mail-Adresse an, an die die Übergabe geschickt wurde.', lastAdmin: 'Vor dem Löschen muss ein weiterer Platform Admin ernannt werden.', cancelledTournamentNote: 'Annullierte Turniere brauchen keine Übergabe. Ihre Daten werden drei Monate nach der Annullierung gelöscht.', signInRequired: 'Melde dich an, um die Rollenübergabe anzunehmen.', acceptancePrompt: 'Du wurdest gebeten, eine aktive Event-Rolle zu übernehmen. Prüfe, dass du mit der passenden E-Mail angemeldet bist, bevor du bestätigst.'
@@ -957,6 +963,7 @@ export const SLICE2_DICTIONARIES: Record<Locale, Slice2Dictionary> = {
       purgeConfirmPrompt: 'Alle privaten Spielerlisten dieses Anlasses werden unwiderruflich gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.',
       tabCancelledRegistrations: 'Annulliert',
       tabNoShowRegistrations: 'Nicht erschienen',
+      forfeitWinnerGoalsSuffix: '(Tore Sieger)',
       coOrganizersHeading: 'Co-Organisatoren (gleichberechtigt)',
       inviteEmailLabel: 'E-Mail einladen',
       inviteBtn: 'Einladen',

@@ -59,14 +59,15 @@ export function PlayerListEditor({
       ),
   );
 
+  const hasIncompleteRow = players.some(
+    (p) => !p.firstName.trim() || !p.lastName.trim() || !p.dateOfBirth.trim(),
+  );
+
   const handleSavePlayers = async () => {
+    if (hasIncompleteRow) return;
     setErrorMessage(null);
-    const cleaned = players.filter(
-      (p) => p.firstName.trim() && p.lastName.trim() && p.dateOfBirth.trim(),
-    );
     try {
-      await replacePlayers.mutateAsync(cleaned);
-      setPlayers(cleaned);
+      await replacePlayers.mutateAsync(players);
       setSavedFlag(true);
     } catch (err) {
       setErrorMessage(
@@ -143,6 +144,11 @@ export function PlayerListEditor({
               tournamentStarted={tournamentStarted}
             />
           )}
+          {hasIncompleteRow && !tournamentStarted && (
+            <Alert tone="warning">
+              {s2.trainerPortal.incompletePlayersWarning}
+            </Alert>
+          )}
           {!tournamentStarted && (
             <Inline justify="between" align="center">
               {savedFlag ? (
@@ -153,6 +159,7 @@ export function PlayerListEditor({
               <Button
                 variant="primary"
                 loading={replacePlayers.isPending}
+                disabled={hasIncompleteRow || replacePlayers.isPending}
                 onClick={handleSavePlayers}
               >
                 {s2.trainerPortal.savePlayers}

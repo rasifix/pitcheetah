@@ -159,7 +159,7 @@
 
 ### Layout & Elements
 1. **Privacy & Retention Control Bar**:
-   - **Player List Policy Selector**: Mandatory vs. None *(when mandatory, Speaker can always view player names & jersey numbers without Date of Birth)*.
+   - **Player List Checkbox**: Toggle whether a player list is required (`playerListRequired`: checked = Mandatory, unchecked = None; when enabled, Speaker can always view player names & jersey numbers without Date of Birth).
    - **Retention Banner**: *"All Event data will be automatically and permanently deleted 3 months after Event completion."* + destructive button **"Delete All Player Lists Now"** *(with typed/modal confirmation)*.
 2. **Team Accordion / List**:
    - Expand each Confirmed team to view its private roster table:

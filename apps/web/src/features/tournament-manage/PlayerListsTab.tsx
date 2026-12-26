@@ -16,9 +16,9 @@ import {
   Card,
   CardBody,
   CardHeader,
+  Checkbox,
   CheckCircle,
   Inline,
-  Select,
   Stack,
   Table,
   Text,
@@ -118,27 +118,22 @@ export function PlayerListsTab({
           </CardHeader>
           <CardBody>
             <Stack gap={4}>
-              <Select
+              <Checkbox
                 label={s2.organizer.playerListPolicyLabel}
-                value={tournament.playerListRequired ? 'MANDATORY' : 'NONE'}
+                checked={tournament.playerListRequired}
                 disabled={hasStarted || updateTournament.isPending}
                 onChange={(e) =>
                   updateTournament.mutate(
                     {
                       tournamentId: tournament.id,
                       patch: {
-                        playerListRequired: e.target.value === 'MANDATORY',
+                        playerListRequired: e.target.checked,
                       },
                     },
                     { onError: handleApiError },
                   )
                 }
-              >
-                <option value="MANDATORY">
-                  {s2.organizer.playerListMandatory}
-                </option>
-                <option value="NONE">{s2.organizer.playerListNone}</option>
-              </Select>
+              />
 
               {!tournament.playerListRequired ? (
                 <Alert tone="info">{s2.organizer.noPlayerListNotice}</Alert>

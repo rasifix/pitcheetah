@@ -129,4 +129,40 @@ describe('ScheduleTab (B-3)', () => {
     }) as HTMLButtonElement;
     expect(generateBtn.disabled).toBe(true);
   });
+
+  it('renders Spielerliste as a checkbox in tournament settings and toggles playerListRequired', () => {
+    const tournament = makeTournament({ playerListRequired: true });
+    const updateMutate = vi.fn();
+
+    render(
+      <I18nProvider>
+        <ScheduleTab
+          event={makeEvent(tournament)}
+          tournament={tournament}
+          hasStarted={false}
+          generateSchedule={{ isPending: false, mutate: vi.fn() } as never}
+          publishSchedule={{ isPending: false, mutate: vi.fn() } as never}
+          replaceGroups={{ isPending: false, mutate: vi.fn() } as never}
+          updateTournament={{ isPending: false, mutate: updateMutate } as never}
+          previewSchedule={{ teams: [], groups: [], matches: [], estimatedEndTime: '11:00' }}
+          resolvedMatches={[]}
+          handleApiError={vi.fn()}
+        />
+      </I18nProvider>,
+    );
+
+    const checkbox = screen.getByRole('checkbox', {
+      name: 'Spielerliste',
+    }) as HTMLInputElement;
+    expect(checkbox.checked).toBe(true);
+
+    fireEvent.click(checkbox);
+    expect(updateMutate).toHaveBeenCalledWith(
+      {
+        tournamentId: tournament.id,
+        patch: expect.objectContaining({ playerListRequired: false }),
+      },
+      expect.any(Object),
+    );
+  });
 });

@@ -239,8 +239,6 @@ export interface Slice2Dictionary {
     rulePreset: string;
     showScoresPublicly: string;
     playerListPolicyLabel: string;
-    playerListMandatory: string;
-    playerListNone: string;
     noPlayerListNotice: string;
     overlapWarning: string;
     saveTournament: string;
@@ -856,8 +854,6 @@ export const SLICE2_DICTIONARIES: Record<Locale, Slice2Dictionary> = {
       rulePreset: 'Regel-Vorlage (Turnierreglement)',
       showScoresPublicly: 'Resultate & Rangliste öffentlich anzeigen',
       playerListPolicyLabel: 'Spielerliste',
-      playerListMandatory: 'Obligatorisch (muss vom Trainer erfasst werden)',
-      playerListNone: 'Keine Spielerliste (kann nicht eingegeben werden)',
       noPlayerListNotice: 'Für dieses Turnier wird keine Spielerliste verlangt — Trainer können keine Spieler erfassen.',
       overlapWarning: 'Achtung: Zeitliche Überschneidung mit einem anderen Turnier am gleichen Tag (parallele Turniere sind in v1 nicht vorgesehen).',
       saveTournament: 'Turnier speichern',

@@ -403,16 +403,11 @@ export function TournamentFormFields({
           checked={value.showScoresPublicly}
           onChange={(e) => setField('showScoresPublicly', e.target.checked)}
         />
-        <Select
+        <Checkbox
           label={s2.organizer.playerListPolicyLabel}
-          value={value.playerListRequired ? 'MANDATORY' : 'NONE'}
-          onChange={(e) =>
-            setField('playerListRequired', e.target.value === 'MANDATORY')
-          }
-        >
-          <option value="MANDATORY">{s2.organizer.playerListMandatory}</option>
-          <option value="NONE">{s2.organizer.playerListNone}</option>
-        </Select>
+          checked={value.playerListRequired}
+          onChange={(e) => setField('playerListRequired', e.target.checked)}
+        />
       </Stack>
     </Stack>
   );

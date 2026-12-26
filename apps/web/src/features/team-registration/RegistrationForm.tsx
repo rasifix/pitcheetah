@@ -1,5 +1,6 @@
 import { failedRead, QueryFailure } from '../query-feedback';
 import { Link } from 'react-router-dom';
+import { FIELD_MAX_LENGTH } from '@pitcheetah/shared/domain/validation';
 import { useTrainerRegistrations, useTrainerTeams } from '../../api/queries';
 import type { AuthUserDto, PublicEventSnapshotDto } from '../../api/types';
 import { useI18n } from '../../i18n/I18nContext';
@@ -128,6 +129,7 @@ export function RegistrationForm({
               <Grid columns={3} gap={3}>
                 <Input
                   label={s2.registration.trainerNameLabel}
+                  maxLength={FIELD_MAX_LENGTH.fullName}
                   value={trainerName}
                   onChange={(e) => setTrainerName(e.target.value)}
                   placeholder="Max Muster"
@@ -136,6 +138,7 @@ export function RegistrationForm({
                 <Input
                   label={s2.registration.trainerEmailLabel}
                   type="email"
+                  maxLength={FIELD_MAX_LENGTH.email}
                   value={trainerEmail}
                   onChange={(e) => setTrainerEmail(e.target.value)}
                   placeholder="kifu@verein.ch"
@@ -144,6 +147,7 @@ export function RegistrationForm({
                 <Input
                   label={s2.registration.trainerPhoneLabel}
                   type="tel"
+                  maxLength={FIELD_MAX_LENGTH.phone}
                   value={trainerPhone}
                   onChange={(e) => setTrainerPhone(e.target.value)}
                   placeholder="+41 79 123 45 67"

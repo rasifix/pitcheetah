@@ -3,6 +3,7 @@ import {
   DEFAULT_DAY_START_TIME,
 } from '@pitcheetah/shared/domain/planner';
 import { SFV_REGIONAL_ASSOCIATIONS } from '@pitcheetah/shared/domain/sfv';
+import { FIELD_MAX_LENGTH } from '@pitcheetah/shared/domain/validation';
 import type { SfvRegionalAssociation } from '@pitcheetah/shared/domain/types';
 import { useI18n } from '../../i18n/I18nContext';
 import { TournamentDaysEditor } from '../../components/domain/TournamentDaysEditor';
@@ -60,6 +61,7 @@ export function EventDetailsStep({
           {error && <Alert tone="danger">{error}</Alert>}
           <Input
             label={s2.organizer.eventName}
+            maxLength={FIELD_MAX_LENGTH.eventName}
             value={draft.eventName}
             onChange={(e) => onChange({ eventName: e.target.value })}
             placeholder="30. Buchsicup 2027"
@@ -68,6 +70,7 @@ export function EventDetailsStep({
           <Grid columns={2} gap={3}>
             <Input
               label={s2.organizer.clubName}
+              maxLength={FIELD_MAX_LENGTH.clubName}
               value={draft.clubName}
               onChange={(e) => onChange({ clubName: e.target.value })}
               placeholder="SC Münchenbuchsee"
@@ -97,6 +100,7 @@ export function EventDetailsStep({
           </Grid>
           <Input
             label={s2.organizer.venue}
+            maxLength={FIELD_MAX_LENGTH.venue}
             value={draft.venue}
             onChange={(e) => onChange({ venue: e.target.value })}
             placeholder="Sporthalle Bodenacker"
@@ -104,6 +108,7 @@ export function EventDetailsStep({
           />
           <Textarea
             label={s2.organizer.eventDescription}
+            maxLength={FIELD_MAX_LENGTH.description}
             value={draft.description}
             onChange={(e) => onChange({ description: e.target.value })}
             placeholder={s2.organizer.eventDescriptionPlaceholder}
@@ -113,6 +118,7 @@ export function EventDetailsStep({
             <Input
               label={s2.organizer.contactEmail}
               type="email"
+              maxLength={FIELD_MAX_LENGTH.email}
               value={draft.contactEmail}
               onChange={(e) => onChange({ contactEmail: e.target.value })}
               required

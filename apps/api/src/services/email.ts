@@ -75,6 +75,19 @@ export class MemoryEmailService implements EmailService {
   }
 }
 
+export function escapeHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function sanitizeSubject(value: string): string {
+  return value.replace(/[\r\n]+/g, ' ').trim();
+}
+
 export function buildVerificationEmail(opts: {
   appBaseUrl: string;
   to: string;
@@ -84,14 +97,18 @@ export function buildVerificationEmail(opts: {
   contextName?: string;
 }): OutgoingEmail {
   const link = `${opts.appBaseUrl.replace(/\/$/, '')}/verify-email?token=${encodeURIComponent(opts.token)}`;
+  const safeLink = escapeHtml(link);
+  const safeToken = escapeHtml(opts.token);
 
   if (opts.purpose === 'EVENT_CONTACT') {
     const eventLabel = opts.contextName ?? 'deinen Anlass';
     return {
       to: opts.to,
-      subject: `Pitcheetah — Kontakt-E-Mail für ${eventLabel} bestätigen`,
+      subject: sanitizeSubject(
+        `Pitcheetah — Kontakt-E-Mail für ${eventLabel} bestätigen`,
+      ),
       textContent: `Bitte bestätige diese E-Mail-Adresse als offizielle OK-Kontaktadresse für ${eventLabel}.\nLink: ${link}\nBestätigungscode: ${opts.token}`,
-      htmlContent: `<p>Bitte bestätige diese E-Mail-Adresse als offizielle OK-Kontaktadresse für <strong>${eventLabel}</strong>:</p><p><a href="${link}">E-Mail-Adresse bestätigen</a></p><p>Oder gib diesen Bestätigungscode direkt in Pitcheetah ein: <code>${opts.token}</code></p>`,
+      htmlContent: `<p>Bitte bestätige diese E-Mail-Adresse als offizielle OK-Kontaktadresse für <strong>${escapeHtml(eventLabel)}</strong>:</p><p><a href="${safeLink}">E-Mail-Adresse bestätigen</a></p><p>Oder gib diesen Bestätigungscode direkt in Pitcheetah ein: <code>${safeToken}</code></p>`,
       meta: { token: opts.token, purpose: opts.purpose, link },
     };
   }
@@ -100,9 +117,11 @@ export function buildVerificationEmail(opts: {
     const teamLabel = opts.contextName ?? 'ein Team';
     return {
       to: opts.to,
-      subject: `Pitcheetah — Bestätigung als Teamverantwortliche/r (${teamLabel})`,
+      subject: sanitizeSubject(
+        `Pitcheetah — Bestätigung als Teamverantwortliche/r (${teamLabel})`,
+      ),
       textContent: `Du wurdest bei Pitcheetah als Teamverantwortliche/r für ${teamLabel} eingetragen. Bitte bestätige deine E-Mail-Adresse.\nLink: ${link}\nBestätigungscode: ${opts.token}`,
-      htmlContent: `<p>Du wurdest bei Pitcheetah als Teamverantwortliche/r für <strong>${teamLabel}</strong> eingetragen.</p><p><a href="${link}">E-Mail-Adresse bestätigen</a></p><p>Oder gib diesen Bestätigungscode direkt in Pitcheetah ein: <code>${opts.token}</code></p>`,
+      htmlContent: `<p>Du wurdest bei Pitcheetah als Teamverantwortliche/r für <strong>${escapeHtml(teamLabel)}</strong> eingetragen.</p><p><a href="${safeLink}">E-Mail-Adresse bestätigen</a></p><p>Oder gib diesen Bestätigungscode direkt in Pitcheetah ein: <code>${safeToken}</code></p>`,
       meta: { token: opts.token, purpose: opts.purpose, link },
     };
   }
@@ -112,7 +131,7 @@ export function buildVerificationEmail(opts: {
     to: opts.to,
     subject: 'Pitcheetah — Bitte bestätige deine E-Mail-Adresse',
     textContent: `${greeting}\n\nWillkommen bei Pitcheetah! Bitte bestätige deine E-Mail-Adresse über folgenden Link (24h gültig):\n${link}\n\nOder gib diesen Bestätigungscode direkt in Pitcheetah ein:\nBestätigungscode: ${opts.token}`,
-    htmlContent: `<p>${greeting}</p><p>Willkommen bei Pitcheetah! Bitte bestätige deine E-Mail-Adresse (24h gültig):</p><p><a href="${link}">E-Mail-Adresse bestätigen</a></p><p>Oder gib diesen Bestätigungscode direkt in Pitcheetah ein: <code>${opts.token}</code></p>`,
+    htmlContent: `<p>${escapeHtml(greeting)}</p><p>Willkommen bei Pitcheetah! Bitte bestätige deine E-Mail-Adresse (24h gültig):</p><p><a href="${safeLink}">E-Mail-Adresse bestätigen</a></p><p>Oder gib diesen Bestätigungscode direkt in Pitcheetah ein: <code>${safeToken}</code></p>`,
     meta: { token: opts.token, purpose: opts.purpose, link },
   };
 }
@@ -129,7 +148,7 @@ export function buildPilotInvitationEmail(opts: {
     to: opts.to,
     subject: 'Pitcheetah — Einladung zum Pilotzugang',
     textContent: `Du wurdest zum Pitcheetah-Pilot eingeladen. Mit dieser Einladung kannst du ein Konto erstellen oder dich anmelden und anschliessend eigene Turniere organisieren. Sie gibt dir keinen Zugriff auf bestehende Anlässe oder Platform-Admin-Funktionen. Die Einladung läuft ab am ${expiry}.\n\nEinladung öffnen: ${link}`,
-    htmlContent: `<p>Du wurdest zum Pitcheetah-Pilot eingeladen.</p><p>Mit dieser Einladung kannst du ein Konto erstellen oder dich anmelden und anschliessend eigene Turniere organisieren. Sie gibt dir keinen Zugriff auf bestehende Anlässe oder Platform-Admin-Funktionen.</p><p>Gültig bis ${expiry}.</p><p><a href="${link}">Pilotzugang öffnen</a></p>`,
+    htmlContent: `<p>Du wurdest zum Pitcheetah-Pilot eingeladen.</p><p>Mit dieser Einladung kannst du ein Konto erstellen oder dich anmelden und anschliessend eigene Turniere organisieren. Sie gibt dir keinen Zugriff auf bestehende Anlässe oder Platform-Admin-Funktionen.</p><p>Gültig bis ${escapeHtml(expiry)}.</p><p><a href="${escapeHtml(link)}">Pilotzugang öffnen</a></p>`,
     meta: { token: opts.token, link },
   };
 }
@@ -145,7 +164,7 @@ export function buildPasswordResetEmail(opts: {
     to: opts.to,
     subject: 'Pitcheetah — Passwort zurücksetzen',
     textContent: `Hallo ${opts.recipientName},\n\nDu kannst dein Pitcheetah-Passwort über folgenden Link zurücksetzen (1h gültig):\n${link}\n\nFalls du dies nicht angefordert hast, kannst du diese E-Mail ignorieren.`,
-    htmlContent: `<p>Hallo ${opts.recipientName},</p><p>Du kannst dein Pitcheetah-Passwort über folgenden Link zurücksetzen (1h gültig):</p><p><a href="${link}">Neues Passwort festlegen</a></p>`,
+    htmlContent: `<p>Hallo ${escapeHtml(opts.recipientName)},</p><p>Du kannst dein Pitcheetah-Passwort über folgenden Link zurücksetzen (1h gültig):</p><p><a href="${escapeHtml(link)}">Neues Passwort festlegen</a></p>`,
     meta: { token: opts.token, link },
   };
 }
@@ -161,9 +180,11 @@ export function buildCoOrganizerInvitationEmail(opts: {
   const link = `${opts.appBaseUrl.replace(/\/$/, '')}/invitations?token=${encodeURIComponent(opts.token)}`;
   return {
     to: opts.to,
-    subject: `Pitcheetah — Einladung als Co-Organisator (${opts.eventName})`,
+    subject: sanitizeSubject(
+      `Pitcheetah — Einladung als Co-Organisator (${opts.eventName})`,
+    ),
     textContent: `Hallo,\n\n${opts.inviterName} hat dich als Co-Organisator für den Anlass «${opts.eventName}» (${opts.clubName}) eingeladen.\n\nÖffne diesen Link, um deine E-Mail-Adresse zu bestätigen und die Einladung anzunehmen (7 Tage gültig):\n${link}`,
-    htmlContent: `<p>Hallo,</p><p><strong>${opts.inviterName}</strong> hat dich als Co-Organisator für <strong>${opts.eventName}</strong> (${opts.clubName}) eingeladen.</p><p><a href="${link}">Einladung annehmen</a> (7 Tage gültig)</p>`,
+    htmlContent: `<p>Hallo,</p><p><strong>${escapeHtml(opts.inviterName)}</strong> hat dich als Co-Organisator für <strong>${escapeHtml(opts.eventName)}</strong> (${escapeHtml(opts.clubName)}) eingeladen.</p><p><a href="${escapeHtml(link)}">Einladung annehmen</a> (7 Tage gültig)</p>`,
     meta: { token: opts.token, link, eventName: opts.eventName },
   };
 }
@@ -181,9 +202,11 @@ export function buildAccountDeletionHandoverEmail(opts: {
   const roleLabel = opts.role === 'ORGANIZER' ? 'Organisator' : 'Trainer';
   return {
     to: opts.to,
-    subject: `Pitcheetah — Rollenübergabe für ${opts.eventName}`,
+    subject: sanitizeSubject(
+      `Pitcheetah — Rollenübergabe für ${opts.eventName}`,
+    ),
     textContent: `${opts.requesterName} hat dich gebeten, die Rolle ${roleLabel} für «${opts.eventName}» zu übernehmen. Melde dich mit dem Pitcheetah-Konto für ${opts.to} an und bestätige die Übernahme: ${link}\n\nOhne deine Bestätigung wird das Konto nicht gelöscht.`,
-    htmlContent: `<p><strong>${opts.requesterName}</strong> hat dich gebeten, die Rolle <strong>${roleLabel}</strong> für <strong>${opts.eventName}</strong> zu übernehmen.</p><p>Melde dich mit dem Pitcheetah-Konto für <strong>${opts.to}</strong> an und bestätige die Übernahme:</p><p><a href="${link}">Rollenübergabe prüfen</a></p><p>Ohne deine Bestätigung wird das Konto nicht gelöscht.</p>`,
+    htmlContent: `<p><strong>${escapeHtml(opts.requesterName)}</strong> hat dich gebeten, die Rolle <strong>${escapeHtml(roleLabel)}</strong> für <strong>${escapeHtml(opts.eventName)}</strong> zu übernehmen.</p><p>Melde dich mit dem Pitcheetah-Konto für <strong>${escapeHtml(opts.to)}</strong> an und bestätige die Übernahme:</p><p><a href="${escapeHtml(link)}">Rollenübergabe prüfen</a></p><p>Ohne deine Bestätigung wird das Konto nicht gelöscht.</p>`,
     meta: { role: opts.role, eventName: opts.eventName, requestId: opts.requestId, handoverId: opts.handoverId, link },
   };
 }
@@ -203,9 +226,11 @@ export function buildRegistrationReceivedEmail(opts: {
       : 'eingegangen (Bestätigung durch OK ausstehend)';
   return {
     to: opts.to,
-    subject: `Pitcheetah — Anmeldung ${opts.status === 'WAITLISTED' ? 'Warteliste' : 'eingegangen'}: ${opts.teamName}`,
+    subject: sanitizeSubject(
+      `Pitcheetah — Anmeldung ${opts.status === 'WAITLISTED' ? 'Warteliste' : 'eingegangen'}: ${opts.teamName}`,
+    ),
     textContent: `Die Anmeldung von ${opts.teamName} für ${opts.tournamentName} (${opts.eventName}) ist ${statusLabel}.\n\nVerwalte dein Team jederzeit in deinem Pitcheetah-Trainerbereich:\n${link}`,
-    htmlContent: `<p>Die Anmeldung von <strong>${opts.teamName}</strong> für <strong>${opts.tournamentName}</strong> (${opts.eventName}) ist ${statusLabel}.</p><p><a href="${link}">Zum Trainerbereich</a></p>`,
+    htmlContent: `<p>Die Anmeldung von <strong>${escapeHtml(opts.teamName)}</strong> für <strong>${escapeHtml(opts.tournamentName)}</strong> (${escapeHtml(opts.eventName)}) ist ${escapeHtml(statusLabel)}.</p><p><a href="${escapeHtml(link)}">Zum Trainerbereich</a></p>`,
     meta: { status: opts.status, teamName: opts.teamName, link },
   };
 }
@@ -230,9 +255,11 @@ export function buildRegistrationStatusEmail(opts: {
   const label = labels[opts.status] ?? opts.status;
   return {
     to: opts.to,
-    subject: `Pitcheetah — Status aktualisiert (${label}): ${opts.teamName}`,
+    subject: sanitizeSubject(
+      `Pitcheetah — Status aktualisiert (${label}): ${opts.teamName}`,
+    ),
     textContent: `Der Anmeldestatus von ${opts.teamName} für ${opts.tournamentName} (${opts.eventName}) wurde auf «${label}» aktualisiert.\n\nDetails im Trainerbereich:\n${link}`,
-    htmlContent: `<p>Der Anmeldestatus von <strong>${opts.teamName}</strong> für <strong>${opts.tournamentName}</strong> (${opts.eventName}) wurde auf <strong>${label}</strong> aktualisiert.</p><p><a href="${link}">Zum Trainerbereich</a></p>`,
+    htmlContent: `<p>Der Anmeldestatus von <strong>${escapeHtml(opts.teamName)}</strong> für <strong>${escapeHtml(opts.tournamentName)}</strong> (${escapeHtml(opts.eventName)}) wurde auf <strong>${escapeHtml(label)}</strong> aktualisiert.</p><p><a href="${escapeHtml(link)}">Zum Trainerbereich</a></p>`,
     meta: { status: opts.status, teamName: opts.teamName, link },
   };
 }

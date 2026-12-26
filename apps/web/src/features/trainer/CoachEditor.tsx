@@ -1,5 +1,10 @@
 import { useState } from 'react';
-import { isValidEmail } from '@pitcheetah/shared/domain/validation';
+import {
+  FIELD_MAX_LENGTH,
+  isValidEmail,
+  isValidPersonName,
+  isValidPhoneNumber,
+} from '@pitcheetah/shared/domain/validation';
 import { HttpApiError } from '../../api/client';
 import {
   useRequestEmailVerification,
@@ -40,7 +45,11 @@ export function CoachEditor({
   const [coachSavedFlag, setCoachSavedFlag] = useState(false);
   const [coachResentFlag, setCoachResentFlag] = useState(false);
   const canSaveCoach = Boolean(
-    coachName.trim() && isValidEmail(coachEmail) && coachPhone.trim(),
+    coachName.trim().length >= 2 &&
+      isValidPersonName(coachName, FIELD_MAX_LENGTH.fullName) &&
+      isValidEmail(coachEmail) &&
+      coachPhone.trim().length >= 5 &&
+      isValidPhoneNumber(coachPhone, FIELD_MAX_LENGTH.phone),
   );
 
   const handleSaveCoach = async () => {
@@ -120,6 +129,7 @@ export function CoachEditor({
             <Input
               size="sm"
               label={s2.registration.teamResponsibleNameLabel}
+              maxLength={FIELD_MAX_LENGTH.fullName}
               value={coachName}
               disabled={tournamentStarted}
               onChange={(e) => {
@@ -132,6 +142,7 @@ export function CoachEditor({
               size="sm"
               type="email"
               label={s2.registration.teamResponsibleEmailLabel}
+              maxLength={FIELD_MAX_LENGTH.email}
               value={coachEmail}
               disabled={tournamentStarted}
               onChange={(e) => {
@@ -144,6 +155,7 @@ export function CoachEditor({
               size="sm"
               type="tel"
               label={s2.registration.teamResponsiblePhoneLabel}
+              maxLength={FIELD_MAX_LENGTH.phone}
               value={coachPhone}
               disabled={tournamentStarted}
               onChange={(e) => {

@@ -3,6 +3,7 @@ import {
   getValidGroupCounts,
   getValidPlayingModes,
 } from '@pitcheetah/shared/domain/sfv';
+import { isValidEventTitle } from '@pitcheetah/shared/domain/validation';
 import type {
   PlayingFormat,
   SfvCategory,
@@ -145,10 +146,10 @@ export function useTournamentWizard({
       return draft.strengthLevels.length > 0;
     }
     if (currentStepId === 'name') {
-      return draft.customName.trim().length > 0;
+      return isValidEventTitle(draft.customName);
     }
     if (currentStepId === 'teams') {
-      return draft.maxTeams >= 1 && draft.maxTeams <= 16;
+      return draft.maxTeams >= 2 && draft.maxTeams <= 16;
     }
     if (currentStepId === 'groups') {
       return validGroupCounts.includes(draft.groupCount);
@@ -161,7 +162,7 @@ export function useTournamentWizard({
     }
     if (currentStepId === 'templateConfirm') {
       return (
-        draft.strengthLevels.length > 0 && draft.customName.trim().length > 0
+        draft.strengthLevels.length > 0 && isValidEventTitle(draft.customName)
       );
     }
     return true;
@@ -169,8 +170,8 @@ export function useTournamentWizard({
 
   const canSave =
     draft.strengthLevels.length > 0 &&
-    draft.customName.trim().length > 0 &&
-    draft.maxTeams >= 1 &&
+    isValidEventTitle(draft.customName) &&
+    draft.maxTeams >= 2 &&
     draft.maxTeams <= 16 &&
     validGroupCounts.includes(draft.groupCount) &&
     validModes.includes(draft.playingMode) &&

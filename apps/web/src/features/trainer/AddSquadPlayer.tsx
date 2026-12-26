@@ -1,5 +1,9 @@
 import type { FormEvent } from 'react';
-import { isValidIsoDate } from '@pitcheetah/shared/domain/validation';
+import {
+  FIELD_MAX_LENGTH,
+  isValidIsoDate,
+  isValidPersonName,
+} from '@pitcheetah/shared/domain/validation';
 import { useAddSquadPlayer } from '../../api/queries';
 import { useI18n } from '../../i18n/I18nContext';
 import {
@@ -26,8 +30,8 @@ export function AddSquadPlayer({ tm }: { tm: TrainerTeam }) {
     parsedJersey === null ||
     (Number.isInteger(parsedJersey) && parsedJersey >= 1 && parsedJersey <= 99);
   const canSubmit = Boolean(
-    playerFirstName.trim() &&
-      playerLastName.trim() &&
+    isValidPersonName(playerFirstName, FIELD_MAX_LENGTH.playerNamePart) &&
+      isValidPersonName(playerLastName, FIELD_MAX_LENGTH.playerNamePart) &&
       isValidIsoDate(playerDob) &&
       jerseyValid,
   );

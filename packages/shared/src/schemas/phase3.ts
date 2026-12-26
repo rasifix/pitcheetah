@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import {
+  CLUB_AND_TEAM_NAME_PATTERN,
+  FIELD_MAX_LENGTH,
+  INVALID_CLUB_OR_TEAM_NAME_MSG,
+} from '../domain/validation.js';
 
 export const scorePairSchema = z.object({
   home: z.number().int().min(0).max(99),
@@ -10,7 +15,12 @@ export const replaceGroupsBodySchema = z.object({
     .array(
       z.object({
         id: z.string().trim().min(1),
-        name: z.string().trim().min(1).max(32),
+        name: z
+          .string()
+          .trim()
+          .min(1)
+          .max(FIELD_MAX_LENGTH.groupName)
+          .regex(CLUB_AND_TEAM_NAME_PATTERN, INVALID_CLUB_OR_TEAM_NAME_MSG),
         teamIds: z.array(z.string().trim().min(1)),
       }),
     )

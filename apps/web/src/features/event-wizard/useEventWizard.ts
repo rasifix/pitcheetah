@@ -5,7 +5,11 @@ import {
   DEFAULT_DAY_START_TIME,
 } from '@pitcheetah/shared/domain/planner';
 import {
+  FIELD_MAX_LENGTH,
+  hasNoControlOrEmoji,
+  isValidClubOrTeamName,
   isValidEmail,
+  isValidEventTitle,
   isValidIsoDate,
   isValidTime24,
 } from '@pitcheetah/shared/domain/validation';
@@ -50,10 +54,14 @@ export function useEventWizard() {
   }, [user]);
 
   const canProceedEvent = Boolean(
-    draft.eventName.trim() &&
-      draft.clubName.trim() &&
+    draft.eventName.trim().length >= 2 &&
+      isValidEventTitle(draft.eventName, FIELD_MAX_LENGTH.eventName) &&
+      draft.clubName.trim().length >= 2 &&
+      isValidClubOrTeamName(draft.clubName, FIELD_MAX_LENGTH.clubName) &&
       draft.regionalAssociation &&
-      draft.venue.trim() &&
+      draft.venue.trim().length >= 2 &&
+      isValidEventTitle(draft.venue, FIELD_MAX_LENGTH.venue) &&
+      hasNoControlOrEmoji(draft.description, FIELD_MAX_LENGTH.description) &&
       isValidEmail(draft.contactEmail) &&
       draft.tournamentDays.length > 0 &&
       draft.tournamentDays.every(isValidIsoDate) &&

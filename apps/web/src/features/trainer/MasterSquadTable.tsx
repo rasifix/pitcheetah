@@ -3,7 +3,11 @@ import {
   checkSfvPlayerAge,
   isSfvPlayerBirthYearValid,
 } from '@pitcheetah/shared/domain/sfv';
-import { isValidIsoDate } from '@pitcheetah/shared/domain/validation';
+import {
+  FIELD_MAX_LENGTH,
+  isValidIsoDate,
+  isValidPersonName,
+} from '@pitcheetah/shared/domain/validation';
 import type { TrainerSquadPlayer } from '@pitcheetah/shared/domain/types';
 import { useRemoveSquadPlayer, useUpdateSquadPlayer } from '../../api/queries';
 import { useI18n } from '../../i18n/I18nContext';
@@ -32,7 +36,11 @@ export function MasterSquadTable({ tm }: { tm: TrainerTeam }) {
 
   const handleSaveEditPlayer = () => {
     if (!editingPlayerId) return;
-    if (!editFirstName.trim() || !editLastName.trim() || !editDob.trim()) {
+    if (
+      !isValidPersonName(editFirstName, FIELD_MAX_LENGTH.playerNamePart) ||
+      !isValidPersonName(editLastName, FIELD_MAX_LENGTH.playerNamePart) ||
+      !isValidIsoDate(editDob)
+    ) {
       return;
     }
     updatePlayer.mutate({
@@ -78,6 +86,7 @@ export function MasterSquadTable({ tm }: { tm: TrainerTeam }) {
             <Input
               size="sm"
               aria-label={ta.firstNameLabel}
+              maxLength={FIELD_MAX_LENGTH.playerNamePart}
               value={editFirstName}
               onChange={(e) => setEditFirstName(e.target.value)}
               required
@@ -85,6 +94,7 @@ export function MasterSquadTable({ tm }: { tm: TrainerTeam }) {
             <Input
               size="sm"
               aria-label={ta.lastNameLabel}
+              maxLength={FIELD_MAX_LENGTH.playerNamePart}
               value={editLastName}
               onChange={(e) => setEditLastName(e.target.value)}
               required
@@ -145,8 +155,8 @@ export function MasterSquadTable({ tm }: { tm: TrainerTeam }) {
               variant="primary"
               size="sm"
               disabled={
-                !editFirstName.trim() ||
-                !editLastName.trim() ||
+                !isValidPersonName(editFirstName, FIELD_MAX_LENGTH.playerNamePart) ||
+                !isValidPersonName(editLastName, FIELD_MAX_LENGTH.playerNamePart) ||
                 !isValidIsoDate(editDob)
               }
               loading={updatePlayer.isPending}

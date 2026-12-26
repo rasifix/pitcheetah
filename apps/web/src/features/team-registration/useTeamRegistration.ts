@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { isValidEmail } from '@pitcheetah/shared/domain/validation';
+import {
+  FIELD_MAX_LENGTH,
+  isValidClubOrTeamName,
+  isValidEmail,
+  isValidPersonName,
+  isValidPhoneNumber,
+} from '@pitcheetah/shared/domain/validation';
 import { useSubmitEventRegistrations } from '../../api/queries';
 import type { AuthUserDto } from '../../api/types';
 import { useI18n } from '../../i18n/I18nContext';
@@ -61,23 +67,29 @@ export function useTeamRegistration(
   }
   const canSubmit =
     Boolean(
-      trainerName.trim() &&
+      trainerName.trim().length >= 2 &&
+        isValidPersonName(trainerName, FIELD_MAX_LENGTH.fullName) &&
         isValidEmail(trainerEmail) &&
-        trainerPhone.trim(),
+        trainerPhone.trim().length >= 5 &&
+        isValidPhoneNumber(trainerPhone, FIELD_MAX_LENGTH.phone),
     ) &&
     rows.length > 0 &&
     rows.every((r) => {
       if (
         !openTournaments.some((tour) => tour.id === r.tournamentId) ||
-        !r.clubName.trim()
+        !isValidClubOrTeamName(r.clubName, FIELD_MAX_LENGTH.clubName) ||
+        (r.teamName.trim() !== '' &&
+          !isValidClubOrTeamName(r.teamName, FIELD_MAX_LENGTH.teamSuffix))
       ) {
         return false;
       }
       if (!r.sameResponsibleAsSubmitter) {
         return Boolean(
-          r.coachName.trim() &&
+          r.coachName.trim().length >= 2 &&
+            isValidPersonName(r.coachName, FIELD_MAX_LENGTH.fullName) &&
             isValidEmail(r.coachEmail) &&
-            r.coachPhone.trim(),
+            r.coachPhone.trim().length >= 5 &&
+            isValidPhoneNumber(r.coachPhone, FIELD_MAX_LENGTH.phone),
         );
       }
       return true;

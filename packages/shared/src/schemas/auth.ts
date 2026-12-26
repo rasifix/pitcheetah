@@ -5,9 +5,43 @@ import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
 } from '../domain/password.js';
+import {
+  CLUB_AND_TEAM_NAME_PATTERN,
+  FIELD_MAX_LENGTH,
+  INVALID_CLUB_OR_TEAM_NAME_MSG,
+  INVALID_PERSON_NAME_MSG,
+  INVALID_PHONE_MSG,
+  PERSON_NAME_PATTERN,
+  PHONE_PATTERN,
+} from '../domain/validation.js';
 
-const trimmedEmail = z.string().trim().toLowerCase().email();
-const personNamePart = z.string().trim().min(1).max(60);
+const trimmedEmail = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(FIELD_MAX_LENGTH.email)
+  .email();
+const personNamePart = z
+  .string()
+  .trim()
+  .min(1)
+  .max(FIELD_MAX_LENGTH.personNamePart)
+  .regex(PERSON_NAME_PATTERN, INVALID_PERSON_NAME_MSG);
+const optionalPhone = z
+  .string()
+  .trim()
+  .max(FIELD_MAX_LENGTH.phone)
+  .refine((v) => v === '' || PHONE_PATTERN.test(v), INVALID_PHONE_MSG)
+  .optional();
+const optionalClubName = z
+  .string()
+  .trim()
+  .max(FIELD_MAX_LENGTH.clubName)
+  .refine(
+    (v) => v === '' || CLUB_AND_TEAM_NAME_PATTERN.test(v),
+    INVALID_CLUB_OR_TEAM_NAME_MSG,
+  )
+  .optional();
 
 export const strongPasswordSchema = z
   .string()
@@ -33,8 +67,8 @@ export const createUserBodySchema = z
     lastName: personNamePart,
     email: trimmedEmail,
     password: strongPasswordSchema,
-    phone: z.string().trim().max(40).optional(),
-    defaultClubName: z.string().trim().max(120).optional(),
+    phone: optionalPhone,
+    defaultClubName: optionalClubName,
     invitationToken: z.string().trim().min(16).optional(),
     pilotInvitationToken: z.string().trim().min(16).optional(),
   })
@@ -64,8 +98,8 @@ export const updateUserProfileBodySchema = z
   .object({
     firstName: personNamePart.optional(),
     lastName: personNamePart.optional(),
-    phone: z.string().trim().max(40).optional(),
-    defaultClubName: z.string().trim().max(120).optional(),
+    phone: optionalPhone,
+    defaultClubName: optionalClubName,
   })
   .refine(
     (v) =>

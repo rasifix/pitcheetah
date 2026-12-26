@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { FIELD_MAX_LENGTH } from '@pitcheetah/shared/domain/validation';
 import type { EventRegulations } from '@pitcheetah/shared/domain/types';
 import { useUpdateEvent } from '../../api/queries';
 import { useI18n } from '../../i18n/I18nContext';
@@ -114,6 +115,7 @@ export function RegulationsTab({
           <Text>{s2.trainerPortal.cancelPolicy}</Text>
           <Textarea
             label={t.regulations.eventRuleLabels.cancellation}
+            maxLength={FIELD_MAX_LENGTH.regulationText}
             value={effectiveRegs.cancellationPolicyText === 'Abmeldung bis 14 Tage vor Turnierbeginn kostenlos.'
               ? '' : effectiveRegs.cancellationPolicyText}
             onChange={(e) => {
@@ -126,6 +128,7 @@ export function RegulationsTab({
           />
           <Textarea
             label={t.regulations.eventRuleLabels.liability}
+            maxLength={FIELD_MAX_LENGTH.regulationText}
             value={effectiveRegs.liabilityDisclaimerText}
             onChange={(e) => {
               setRegsDraft({
@@ -137,6 +140,7 @@ export function RegulationsTab({
           />
           <Textarea
             label={t.regulations.eventRuleLabels.awards}
+            maxLength={FIELD_MAX_LENGTH.regulationText}
             value={effectiveRegs.awardsPolicyText}
             onChange={(e) => {
               setRegsDraft({

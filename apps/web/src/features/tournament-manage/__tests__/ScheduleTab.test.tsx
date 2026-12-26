@@ -89,7 +89,7 @@ describe('ScheduleTab (B-3)', () => {
           publishSchedule={{ isPending: false, mutate: vi.fn() } as never}
           replaceGroups={{ isPending: false, mutate: vi.fn() } as never}
           updateTournament={{ isPending: false, mutate: vi.fn() } as never}
-          previewSchedule={null}
+          previewSchedule={{ teams: [], groups: [], matches: [], estimatedEndTime: '11:00' }}
           resolvedMatches={[]}
           handleApiError={vi.fn()}
         />
@@ -117,7 +117,7 @@ describe('ScheduleTab (B-3)', () => {
           publishSchedule={{ isPending: false, mutate: vi.fn() } as never}
           replaceGroups={{ isPending: false, mutate: vi.fn() } as never}
           updateTournament={{ isPending: false, mutate: vi.fn() } as never}
-          previewSchedule={null}
+          previewSchedule={{ teams: [], groups: [], matches: [], estimatedEndTime: '11:00' }}
           resolvedMatches={[]}
           handleApiError={vi.fn()}
         />

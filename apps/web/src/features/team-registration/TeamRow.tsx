@@ -1,4 +1,5 @@
 import { formatFullTeamName } from '@pitcheetah/shared/domain/sfv';
+import { FIELD_MAX_LENGTH } from '@pitcheetah/shared/domain/validation';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   Alert,
@@ -113,6 +114,7 @@ export function TeamRow({
 
             <Input
               label={s2.registration.clubNameLabel}
+              maxLength={FIELD_MAX_LENGTH.clubName}
               value={row.clubName}
               onChange={(e) => onChange({ clubName: e.target.value })}
               placeholder="FC Muster"
@@ -121,6 +123,7 @@ export function TeamRow({
 
             <Input
               label={s2.registration.teamNameLabel}
+              maxLength={FIELD_MAX_LENGTH.teamSuffix}
               value={row.teamName}
               onChange={(e) => onChange({ teamName: e.target.value })}
               placeholder={s2.registration.teamNamePlaceholder}
@@ -147,6 +150,7 @@ export function TeamRow({
               <Input
                 size="sm"
                 label={s2.registration.teamResponsibleNameLabel}
+                maxLength={FIELD_MAX_LENGTH.fullName}
                 value={row.coachName}
                 onChange={(e) => onChange({ coachName: e.target.value })}
                 placeholder="Anna Beispiel"
@@ -156,6 +160,7 @@ export function TeamRow({
                 size="sm"
                 type="email"
                 label={s2.registration.teamResponsibleEmailLabel}
+                maxLength={FIELD_MAX_LENGTH.email}
                 value={row.coachEmail}
                 onChange={(e) => onChange({ coachEmail: e.target.value })}
                 placeholder="trainer@verein.ch"
@@ -165,6 +170,7 @@ export function TeamRow({
                 size="sm"
                 type="tel"
                 label={s2.registration.teamResponsiblePhoneLabel}
+                maxLength={FIELD_MAX_LENGTH.phone}
                 value={row.coachPhone}
                 onChange={(e) => onChange({ coachPhone: e.target.value })}
                 placeholder="+41 79 987 65 43"

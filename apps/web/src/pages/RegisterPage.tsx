@@ -7,7 +7,13 @@ import {
   useSearchParams,
 } from 'react-router-dom';
 import { isPasswordPolicyValid } from '@pitcheetah/shared/domain/password';
-import { isValidEmail } from '@pitcheetah/shared/domain/validation';
+import {
+  FIELD_MAX_LENGTH,
+  isValidClubOrTeamName,
+  isValidEmail,
+  isValidPersonName,
+  isValidPhoneNumber,
+} from '@pitcheetah/shared/domain/validation';
 import { HttpApiError } from '../api/client';
 import { useCreateUser, useCurrentUser } from '../api/queries';
 import {
@@ -55,8 +61,10 @@ export function RegisterPage() {
 
   const passwordContext = { firstName, lastName, email };
   const canSubmit = Boolean(
-    firstName.trim() &&
-      lastName.trim() &&
+    isValidPersonName(firstName) &&
+      isValidPersonName(lastName) &&
+      (!defaultClubName.trim() || isValidClubOrTeamName(defaultClubName)) &&
+      (!phone.trim() || isValidPhoneNumber(phone)) &&
       isValidEmail(email) &&
       isPasswordPolicyValid(password, passwordContext),
   );
@@ -113,6 +121,7 @@ export function RegisterPage() {
                       label={a.firstNameLabel}
                       autoComplete="given-name"
                       placeholder={a.firstNamePlaceholder}
+                      maxLength={FIELD_MAX_LENGTH.personNamePart}
                       value={firstName}
                       onChange={(e) => setFirstName(e.target.value)}
                       required
@@ -121,6 +130,7 @@ export function RegisterPage() {
                       label={a.lastNameLabel}
                       autoComplete="family-name"
                       placeholder={a.lastNamePlaceholder}
+                      maxLength={FIELD_MAX_LENGTH.personNamePart}
                       value={lastName}
                       onChange={(e) => setLastName(e.target.value)}
                       required
@@ -135,6 +145,7 @@ export function RegisterPage() {
                   label={s2.organizer.emailLabel}
                   type="email"
                   autoComplete="email"
+                  maxLength={FIELD_MAX_LENGTH.email}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -143,6 +154,7 @@ export function RegisterPage() {
                 <Grid columns={2} gap={4}>
                   <Input
                     label={a.defaultClubLabel}
+                    maxLength={FIELD_MAX_LENGTH.clubName}
                     value={defaultClubName}
                     onChange={(e) => setDefaultClubName(e.target.value)}
                     placeholder="z.B. FC Herzogenbuchsee"
@@ -151,6 +163,7 @@ export function RegisterPage() {
                     label={a.phoneOptionalLabel}
                     type="tel"
                     autoComplete="tel"
+                    maxLength={FIELD_MAX_LENGTH.phone}
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+41 79 000 00 00"

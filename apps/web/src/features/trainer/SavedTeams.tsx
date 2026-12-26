@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { ALL_SFV_CATEGORIES } from '@pitcheetah/shared/domain/sfv';
+import {
+  FIELD_MAX_LENGTH,
+  isValidClubOrTeamName,
+} from '@pitcheetah/shared/domain/validation';
 import type { SfvCategory } from '@pitcheetah/shared/domain/types';
 import { useCreateTrainerTeam } from '../../api/queries';
 import { useI18n } from '../../i18n/I18nContext';
@@ -45,9 +49,16 @@ export function SavedTeams({
     setNewTeamOpen(true);
   };
 
+  const canCreateTeam = Boolean(
+    isValidClubOrTeamName(newClubName, FIELD_MAX_LENGTH.clubName) &&
+      (!newTeamSuffix.trim() ||
+        isValidClubOrTeamName(newTeamSuffix, FIELD_MAX_LENGTH.teamSuffix)) &&
+      newTeamCategory,
+  );
+
   const handleCreateTeam = (e: FormEvent) => {
     e.preventDefault();
-    if (createTeam.isPending || !newClubName.trim() || !newTeamCategory) return;
+    if (createTeam.isPending || !canCreateTeam || !newTeamCategory) return;
     createTeam.mutate({
       clubName: newClubName.trim(),
       teamSuffix: newTeamSuffix.trim() || undefined,
@@ -112,7 +123,7 @@ export function SavedTeams({
             <Button
               variant="primary"
               size="sm"
-              loading={createTeam.isPending} disabled={!newClubName.trim() || !newTeamCategory}
+              loading={createTeam.isPending} disabled={!canCreateTeam}
               onClick={(e) => {
                 e.preventDefault();
                 void handleCreateTeam(e);
@@ -128,6 +139,7 @@ export function SavedTeams({
           <Stack gap={3}>
             <Input
               label={ta.clubLabel}
+              maxLength={FIELD_MAX_LENGTH.clubName}
               value={newClubName}
               onChange={(e) => setNewClubName(e.target.value)}
               placeholder="FC Belp"
@@ -135,6 +147,7 @@ export function SavedTeams({
             />
             <Input
               label={ta.teamSuffixLabel}
+              maxLength={FIELD_MAX_LENGTH.teamSuffix}
               value={newTeamSuffix}
               onChange={(e) => setNewTeamSuffix(e.target.value)}
               placeholder={ta.teamSuffixPlaceholder}

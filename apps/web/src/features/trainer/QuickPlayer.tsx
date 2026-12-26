@@ -1,5 +1,9 @@
 import { useState } from 'react';
-import { isValidIsoDate } from '@pitcheetah/shared/domain/validation';
+import {
+  FIELD_MAX_LENGTH,
+  isValidIsoDate,
+  isValidPersonName,
+} from '@pitcheetah/shared/domain/validation';
 import type { PrivatePlayer } from '@pitcheetah/shared/domain/types';
 import { useAddSquadPlayer } from '../../api/queries';
 import { useI18n } from '../../i18n/I18nContext';
@@ -40,7 +44,11 @@ export function QuickPlayer({
     playerJersey: quickJersey,
   } = fields;
   const handleAddQuickNewPlayer = () => {
-    if (!quickFirstName.trim() || !quickLastName.trim() || !quickDob.trim()) {
+    if (
+      !isValidPersonName(quickFirstName, FIELD_MAX_LENGTH.playerNamePart) ||
+      !isValidPersonName(quickLastName, FIELD_MAX_LENGTH.playerNamePart) ||
+      !isValidIsoDate(quickDob)
+    ) {
       return;
     }
     const jersey = Number.parseInt(quickJersey, 10) || players.length + 1;
@@ -98,8 +106,8 @@ export function QuickPlayer({
               variant="primary"
               size="sm"
               disabled={
-                !quickFirstName.trim() ||
-                !quickLastName.trim() ||
+                !isValidPersonName(quickFirstName, FIELD_MAX_LENGTH.playerNamePart) ||
+                !isValidPersonName(quickLastName, FIELD_MAX_LENGTH.playerNamePart) ||
                 !isValidIsoDate(quickDob)
               }
               loading={addSquadPlayer.isPending}

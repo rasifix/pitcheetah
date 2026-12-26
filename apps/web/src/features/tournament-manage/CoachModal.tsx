@@ -1,5 +1,10 @@
 import { useState } from 'react';
-import { isValidEmail } from '@pitcheetah/shared/domain/validation';
+import {
+  FIELD_MAX_LENGTH,
+  isValidEmail,
+  isValidPersonName,
+  isValidPhoneNumber,
+} from '@pitcheetah/shared/domain/validation';
 import { useI18n } from '../../i18n/I18nContext';
 import { Alert, Button, Input, Modal, Stack } from '../../components/ui';
 import type { Management } from './useTournamentManagement';
@@ -33,7 +38,14 @@ export function CoachModal({
           <Button
             variant="primary"
             size="sm"
-            loading={updateReg.isPending} disabled={!eCoachName.trim() || !isValidEmail(eCoachEmail) || !eCoachPhone.trim()}
+            loading={updateReg.isPending}
+            disabled={
+              eCoachName.trim().length < 2 ||
+              !isValidPersonName(eCoachName, FIELD_MAX_LENGTH.fullName) ||
+              !isValidEmail(eCoachEmail) ||
+              eCoachPhone.trim().length < 5 ||
+              !isValidPhoneNumber(eCoachPhone, FIELD_MAX_LENGTH.phone)
+            }
             onClick={() => {
               if (!editCoachRegId) return;
               updateReg.mutate(
@@ -61,6 +73,7 @@ export function CoachModal({
       <Stack gap={3}>
         <Input
           label={s2.registration.teamResponsibleNameLabel}
+          maxLength={FIELD_MAX_LENGTH.fullName}
           value={eCoachName}
           onChange={(e) => setECoachName(e.target.value)}
           required
@@ -68,6 +81,7 @@ export function CoachModal({
         <Input
           type="email"
           label={s2.registration.teamResponsibleEmailLabel}
+          maxLength={FIELD_MAX_LENGTH.email}
           value={eCoachEmail}
           onChange={(e) => setECoachEmail(e.target.value)}
           required
@@ -75,6 +89,7 @@ export function CoachModal({
         <Input
           type="tel"
           label={s2.registration.teamResponsiblePhoneLabel}
+          maxLength={FIELD_MAX_LENGTH.phone}
           value={eCoachPhone}
           onChange={(e) => setECoachPhone(e.target.value)}
           required

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { FIELD_MAX_LENGTH } from '@pitcheetah/shared/domain/validation';
 import { useI18n } from '../../i18n/I18nContext';
 import { Grid, Input } from '../../components/ui';
 
@@ -50,6 +51,7 @@ export function PlayerFields({
       <Input
         size="sm"
         label={ta.firstNameLabel}
+        maxLength={FIELD_MAX_LENGTH.playerNamePart}
         value={playerFirstName}
         onChange={(e) => setPlayerFirstName(e.target.value)}
         placeholder="Lina"
@@ -58,6 +60,7 @@ export function PlayerFields({
       <Input
         size="sm"
         label={ta.lastNameLabel}
+        maxLength={FIELD_MAX_LENGTH.playerNamePart}
         value={playerLastName}
         onChange={(e) => setPlayerLastName(e.target.value)}
         placeholder="Moser"

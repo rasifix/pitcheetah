@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import { formatFullTeamName } from '@pitcheetah/shared/domain/sfv';
-import { isValidEmail } from '@pitcheetah/shared/domain/validation';
+import {
+  FIELD_MAX_LENGTH,
+  isValidClubOrTeamName,
+  isValidEmail,
+  isValidPersonName,
+  isValidPhoneNumber,
+} from '@pitcheetah/shared/domain/validation';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   Alert,
@@ -59,7 +65,17 @@ export function ManualRegistrationModal({
           <Button
             variant="primary"
             size="sm"
-            loading={addManualReg.isPending} disabled={!mClubName.trim() || !mTrainerName.trim() || !isValidEmail(mTrainerEmail) || !mTrainerPhone.trim()}
+            loading={addManualReg.isPending}
+            disabled={
+              !isValidClubOrTeamName(mClubName, FIELD_MAX_LENGTH.clubName) ||
+              (mTeamName.trim() !== '' &&
+                !isValidClubOrTeamName(mTeamName, FIELD_MAX_LENGTH.teamSuffix)) ||
+              mTrainerName.trim().length < 2 ||
+              !isValidPersonName(mTrainerName, FIELD_MAX_LENGTH.fullName) ||
+              !isValidEmail(mTrainerEmail) ||
+              mTrainerPhone.trim().length < 5 ||
+              !isValidPhoneNumber(mTrainerPhone, FIELD_MAX_LENGTH.phone)
+            }
             onClick={() => {
               addManualReg.mutate(
                 {
@@ -94,6 +110,7 @@ export function ManualRegistrationModal({
         <Grid columns={2} gap={3}>
           <Input
             label={s2.registration.clubNameLabel}
+            maxLength={FIELD_MAX_LENGTH.clubName}
             value={mClubName}
             onChange={(e) => setMClubName(e.target.value)}
             placeholder="FC Muster"
@@ -101,6 +118,7 @@ export function ManualRegistrationModal({
           />
           <Input
             label={s2.registration.teamNameLabel}
+            maxLength={FIELD_MAX_LENGTH.teamSuffix}
             value={mTeamName}
             onChange={(e) => setMTeamName(e.target.value)}
             placeholder={s2.registration.teamNamePlaceholder}
@@ -115,6 +133,7 @@ export function ManualRegistrationModal({
         <Grid columns={3} gap={3}>
           <Input
             label={s2.registration.teamResponsibleNameLabel}
+            maxLength={FIELD_MAX_LENGTH.fullName}
             value={mTrainerName}
             onChange={(e) => setMTrainerName(e.target.value)}
             required
@@ -122,6 +141,7 @@ export function ManualRegistrationModal({
           <Input
             label={s2.registration.teamResponsibleEmailLabel}
             type="email"
+            maxLength={FIELD_MAX_LENGTH.email}
             value={mTrainerEmail}
             onChange={(e) => setMTrainerEmail(e.target.value)}
             required
@@ -129,6 +149,7 @@ export function ManualRegistrationModal({
           <Input
             label={s2.registration.teamResponsiblePhoneLabel}
             type="tel"
+            maxLength={FIELD_MAX_LENGTH.phone}
             value={mTrainerPhone}
             onChange={(e) => setMTrainerPhone(e.target.value)}
             placeholder="+41 79 123 45 67"

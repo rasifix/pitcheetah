@@ -1,6 +1,7 @@
 import { cancellationCharge, requiresCancellationPolicyConfirmation } from '@pitcheetah/shared';
 import type { RegistrationDoc } from '../db/types.js';
 import { ApiError } from '../lib/errors.js';
+import { escapeHtml } from './email.js';
 import {
   hasTournamentStarted, logEventActivity, syncTournamentFromRegistrations,
   toRegistrationDto, type RouteDeps,
@@ -59,7 +60,7 @@ export async function cancelRegistration(
   for (const to of recipients) {
     await deps.emailService.send({
       to, subject: 'Pitcheetah — Anmeldung annulliert', textContent: detail,
-      htmlContent: '<p>' + detail.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;') + '</p>',
+      htmlContent: `<p>${escapeHtml(detail)}</p>`,
     });
   }
   await logEventActivity(deps.db, {

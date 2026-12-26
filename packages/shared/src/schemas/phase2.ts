@@ -1,8 +1,55 @@
 import { z } from 'zod';
+import {
+  CLUB_AND_TEAM_NAME_PATTERN,
+  EVENT_TITLE_PATTERN,
+  FIELD_MAX_LENGTH,
+  hasNoControlOrEmoji,
+  INVALID_CLUB_OR_TEAM_NAME_MSG,
+  INVALID_EVENT_TITLE_MSG,
+  INVALID_PERSON_NAME_MSG,
+  INVALID_PHONE_MSG,
+  INVALID_TEXT_CHARS_MSG,
+  PERSON_NAME_PATTERN,
+  PHONE_PATTERN,
+} from '../domain/validation.js';
 
-const trimmedEmail = z.string().trim().toLowerCase().email();
+const trimmedEmail = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(FIELD_MAX_LENGTH.email)
+  .email();
 const isoDateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD');
 const hhmmString = z.string().regex(/^\d{2}:\d{2}$/, 'Expected HH:MM');
+const personName = (min: number, max: number) =>
+  z.string().trim().min(min).max(max).regex(PERSON_NAME_PATTERN, INVALID_PERSON_NAME_MSG);
+const clubName = (min: number, max: number = FIELD_MAX_LENGTH.clubName) =>
+  z.string().trim().min(min).max(max).regex(CLUB_AND_TEAM_NAME_PATTERN, INVALID_CLUB_OR_TEAM_NAME_MSG);
+const optionalTeamSuffix = z
+  .string()
+  .trim()
+  .max(FIELD_MAX_LENGTH.teamSuffix)
+  .refine(
+    (v) => v === '' || CLUB_AND_TEAM_NAME_PATTERN.test(v),
+    INVALID_CLUB_OR_TEAM_NAME_MSG,
+  )
+  .optional();
+const eventTitle = (min: number, max: number) =>
+  z.string().trim().min(min).max(max).regex(EVENT_TITLE_PATTERN, INVALID_EVENT_TITLE_MSG);
+const requiredPhone = z
+  .string()
+  .trim()
+  .min(5)
+  .max(FIELD_MAX_LENGTH.phone)
+  .regex(PHONE_PATTERN, INVALID_PHONE_MSG);
+const optionalPhone = z
+  .string()
+  .trim()
+  .max(FIELD_MAX_LENGTH.phone)
+  .refine((v) => v === '' || PHONE_PATTERN.test(v), INVALID_PHONE_MSG)
+  .optional();
+const safeMultilineText = (max: number) =>
+  z.string().max(max).refine((v) => hasNoControlOrEmoji(v, max), INVALID_TEXT_CHARS_MSG);
 
 export const sfvRegionalAssociationSchema = z.enum([
   'ACGF',
@@ -87,8 +134,8 @@ export const teamRegistrationStatusSchema = z.enum([
 ]);
 
 export const playerInputSchema = z.object({
-  firstName: z.string().trim().min(1).max(80),
-  lastName: z.string().trim().min(1).max(80),
+  firstName: personName(1, 80),
+  lastName: personName(1, 80),
   dateOfBirth: isoDateString,
   jerseyNumber: z.number().int().min(1).max(99),
 });
@@ -99,8 +146,8 @@ export const privatePlayerSchema = playerInputSchema.extend({
 
 export const updatePlayerBodySchema = z
   .object({
-    firstName: z.string().trim().min(1).max(80).optional(),
-    lastName: z.string().trim().min(1).max(80).optional(),
+    firstName: personName(1, 80).optional(),
+    lastName: personName(1, 80).optional(),
     dateOfBirth: isoDateString.optional(),
     jerseyNumber: z.number().int().min(1).max(99).optional(),
   })
@@ -114,15 +161,15 @@ export const updatePlayerBodySchema = z
   );
 
 export const createTrainerTeamBodySchema = z.object({
-  clubName: z.string().trim().min(1).max(120),
-  teamSuffix: z.string().trim().max(40).optional(),
+  clubName: clubName(1),
+  teamSuffix: optionalTeamSuffix,
   sfvCategory: sfvCategorySchema,
 });
 
 export const updateTrainerTeamBodySchema = z
   .object({
-    clubName: z.string().trim().min(1).max(120).optional(),
-    teamSuffix: z.string().trim().max(40).optional(),
+    clubName: clubName(1).optional(),
+    teamSuffix: optionalTeamSuffix,
     sfvCategory: sfvCategorySchema.optional(),
   })
   .refine(
@@ -134,24 +181,24 @@ export const updateTrainerTeamBodySchema = z
   );
 
 export const teamCoachInputSchema = z.object({
-  trainerName: z.string().trim().min(2).max(120),
+  trainerName: personName(2, 120),
   trainerEmail: trimmedEmail,
-  trainerPhone: z.string().trim().min(5).max(40),
+  trainerPhone: requiredPhone,
 });
 
 export const submitEventRegistrationsBodySchema = z.object({
-  trainerName: z.string().trim().min(2).max(120),
+  trainerName: personName(2, 120),
   trainerEmail: trimmedEmail,
-  trainerPhone: z.string().trim().min(5).max(40),
+  trainerPhone: requiredPhone,
   teams: z
     .array(
       z.object({
         tournamentId: z.string().trim().min(1),
-        clubName: z.string().trim().min(1).max(120),
-        teamSuffix: z.string().trim().max(40).optional(),
-        trainerName: z.string().trim().min(2).max(120).optional(),
+        clubName: clubName(1),
+        teamSuffix: optionalTeamSuffix,
+        trainerName: personName(2, 120).optional(),
         trainerEmail: trimmedEmail.optional(),
-        trainerPhone: z.string().trim().min(5).max(40).optional(),
+        trainerPhone: requiredPhone.optional(),
       }),
     )
     .min(1)
@@ -168,10 +215,10 @@ export const eventRegulationsSchema = z.object({
   maxCoachesOnBench: z.number().int().min(1).max(5),
   noSmokingInVenue: z.boolean(),
   noFoodInPlayingArea: z.boolean(),
-  cancellationPolicyText: z.string().max(2000),
-  liabilityDisclaimerText: z.string().max(2000),
-  awardsPolicyText: z.string().max(2000),
-  customNotes: z.string().max(4000).optional(),
+  cancellationPolicyText: safeMultilineText(2000),
+  liabilityDisclaimerText: safeMultilineText(2000),
+  awardsPolicyText: safeMultilineText(2000),
+  customNotes: safeMultilineText(4000).optional(),
 });
 
 export const tournamentRulesSchema = z.object({
@@ -198,15 +245,15 @@ export const tournamentRulesSchema = z.object({
   }),
   yellowCardMinutes: z.number().int().min(0).max(15),
   redCardSanction: z.enum(['WHOLE_TOURNAMENT', 'REST_OF_MATCH']),
-  customNotes: z.string().max(4000).optional(),
+  customNotes: safeMultilineText(4000).optional(),
 });
 
 export const createEventBodySchema = z.object({
-  name: z.string().trim().min(2).max(140),
-  clubName: z.string().trim().min(2).max(120),
+  name: eventTitle(2, 140),
+  clubName: clubName(2),
   regionalAssociation: sfvRegionalAssociationSchema,
-  venue: z.string().trim().min(2).max(200),
-  description: z.string().trim().max(4000).optional(),
+  venue: eventTitle(2, 200),
+  description: z.string().trim().max(4000).refine(hasNoControlOrEmoji, INVALID_TEXT_CHARS_MSG).optional(),
   contactEmail: trimmedEmail,
   tournamentDays: z.array(isoDateString).min(1).max(30),
   dayStartTime: hhmmString.default('08:00'),
@@ -215,11 +262,11 @@ export const createEventBodySchema = z.object({
 });
 
 export const updateEventBodySchema = z.object({
-  name: z.string().trim().min(2).max(140).optional(),
-  clubName: z.string().trim().min(2).max(120).optional(),
+  name: eventTitle(2, 140).optional(),
+  clubName: clubName(2).optional(),
   regionalAssociation: sfvRegionalAssociationSchema.optional(),
-  venue: z.string().trim().min(2).max(200).optional(),
-  description: z.string().max(4000).optional(),
+  venue: eventTitle(2, 200).optional(),
+  description: safeMultilineText(4000).optional(),
   contactEmail: trimmedEmail.optional(),
   tournamentDays: z.array(isoDateString).min(1).max(30).optional(),
   dayStartTime: hhmmString.optional(),
@@ -248,7 +295,7 @@ export const activityCategoryQuerySchema = z.object({
 });
 
 export const createTournamentBodySchema = z.object({
-  customName: z.string().trim().min(1).max(140),
+  customName: eventTitle(1, 140),
   sfvCategory: sfvCategorySchema,
   strengthLevels: z.array(strengthLevelSchema).min(1),
   date: z.union([isoDateString, z.literal('')]).default(''),
@@ -277,20 +324,25 @@ export const updateTournamentBodySchema = createTournamentBodySchema
   });
 
 export const manualRegistrationBodySchema = z.object({
-  clubName: z.string().trim().min(1).max(120),
-  teamSuffix: z.string().trim().max(40).optional(),
-  trainerName: z.string().trim().max(120).optional(),
+  clubName: clubName(1),
+  teamSuffix: optionalTeamSuffix,
+  trainerName: z
+    .string()
+    .trim()
+    .max(120)
+    .refine((v) => v === '' || PERSON_NAME_PATTERN.test(v), INVALID_PERSON_NAME_MSG)
+    .optional(),
   trainerEmail: trimmedEmail.optional(),
-  trainerPhone: z.string().trim().max(40).optional(),
+  trainerPhone: optionalPhone,
   status: z.enum(['PENDING', 'CONFIRMED', 'PAID', 'WAITLISTED']),
 });
 
 export const organizerUpdateRegistrationBodySchema = z
   .object({
     status: teamRegistrationStatusSchema.optional(),
-    trainerName: z.string().trim().min(2).max(120).optional(),
+    trainerName: personName(2, 120).optional(),
     trainerEmail: trimmedEmail.optional(),
-    trainerPhone: z.string().trim().min(5).max(40).optional(),
+    trainerPhone: requiredPhone.optional(),
   })
   .refine(
     (v) =>

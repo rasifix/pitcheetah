@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { isPasswordPolicyValid } from '@pitcheetah/shared/domain/password';
+import {
+  FIELD_MAX_LENGTH,
+  isValidPersonName,
+  isValidPhoneNumber,
+} from '@pitcheetah/shared/domain/validation';
 import { useI18n } from '../../i18n/I18nContext';
 import { Button, Grid, Inline, Input, Stack, Text } from '../../components/ui';
 import { PasswordFields } from './PasswordFields';
@@ -34,8 +39,9 @@ export function InvitationSignupForm({
 
   const passwordContext = { firstName, lastName, email };
   const canSubmit = Boolean(
-    firstName.trim() &&
-      lastName.trim() &&
+    isValidPersonName(firstName) &&
+      isValidPersonName(lastName) &&
+      (!phone.trim() || isValidPhoneNumber(phone)) &&
       isPasswordPolicyValid(password, passwordContext),
   );
 
@@ -71,6 +77,7 @@ export function InvitationSignupForm({
               label={a.firstNameLabel}
               autoComplete="given-name"
               placeholder={a.firstNamePlaceholder}
+              maxLength={FIELD_MAX_LENGTH.personNamePart}
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
               required
@@ -79,6 +86,7 @@ export function InvitationSignupForm({
               label={a.lastNameLabel}
               autoComplete="family-name"
               placeholder={a.lastNamePlaceholder}
+              maxLength={FIELD_MAX_LENGTH.personNamePart}
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
               required
@@ -91,6 +99,7 @@ export function InvitationSignupForm({
 
         <Input
           label={a.phoneOptionalLabel}
+          maxLength={FIELD_MAX_LENGTH.phone}
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
           placeholder="+41 79 000 00 00"

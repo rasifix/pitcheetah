@@ -1,4 +1,5 @@
 import { STRENGTH_LEVELS } from '@pitcheetah/shared/domain/sfv';
+import { FIELD_MAX_LENGTH } from '@pitcheetah/shared/domain/validation';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   Badge,
@@ -95,6 +96,7 @@ export function TemplateConfirmStep({
 
           <Input
             label={w.stepLabels.name}
+            maxLength={FIELD_MAX_LENGTH.tournamentName}
             value={draft.customName}
             onChange={(e) => handleNameInputChange(e.target.value)}
             placeholder={defaultDisplayName}

@@ -404,6 +404,20 @@ describe('Pitcheetah API — Phase 3 Schedule, Matchday Desk, Public Snapshots &
       url: `/api/desk/tournaments/${tourId}`,
       headers: { cookie: deskCookie },
     });
+    // Regression (B-5): Speaker roster teamId must match the scheduled slot team.id used in matches & SpeakerPage
+    const deskTeams = deskTour0.json().tournament.teams as Array<{ id: string; name: string }>;
+    const rosterItems = rostersRes.json().items as Array<{
+      teamId: string;
+      teamName: string;
+      players: Array<{ firstName: string }>;
+    }>;
+    const deskTeamIds = new Set(deskTeams.map((t) => t.id));
+    expect(rosterItems.length).toBeGreaterThan(0);
+    for (const item of rosterItems) {
+      expect(deskTeamIds.has(item.teamId)).toBe(true);
+      const matchedTeam = deskTeams.find((t) => t.id === item.teamId);
+      expect(matchedTeam?.name).toBe(item.teamName);
+    }
     const round0Matches = deskTour0
       .json()
       .tournament.matches.filter(

@@ -345,11 +345,15 @@ export async function registerDeskRoutes(
       const activeRegs = regs.filter((r) =>
         isActiveConfirmedRegistration(r.status),
       );
+      const scheduledTeamIdByRegId = new Map<string, string>();
+      for (const team of tour.teams) {
+        scheduledTeamIdByRegId.set(team.registrationId ?? team.id, team.id);
+      }
 
       return {
         playerListRequired: true,
         items: activeRegs.map((r) => ({
-          teamId: r._id,
+          teamId: scheduledTeamIdByRegId.get(r._id) ?? r._id,
           teamName: r.teamName,
           players: [...r.players]
             .sort((a, b) => a.jerseyNumber - b.jerseyNumber)

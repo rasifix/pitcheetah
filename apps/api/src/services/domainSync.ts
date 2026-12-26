@@ -47,6 +47,7 @@ export interface RouteDeps {
   emailService: EmailService;
   snapshots: SnapshotPublisher;
   passwordBreachChecker: PasswordBreachChecker;
+  verifyInternalOidcToken?: (token: string) => Promise<boolean>;
 }
 
 export function isRegistrationWindowOpenNow(

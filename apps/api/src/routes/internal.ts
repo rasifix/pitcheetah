@@ -1,7 +1,74 @@
+import { timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
+import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { getCancelledTournamentPurgeDate, getEventDataPurgeDate } from '@pitcheetah/shared';
 import { ApiError } from '../lib/errors.js';
 import type { RouteDeps } from '../services/domainSync.js';
+
+type OidcVerifyKey = Parameters<typeof jwtVerify>[1];
+
+const GOOGLE_OIDC_ISSUERS = ['https://accounts.google.com', 'accounts.google.com'];
+const googleJwks = createRemoteJWKSet(
+  new URL('https://www.googleapis.com/oauth2/v3/certs'),
+);
+
+function isMatchingSecret(provided: string, expected: string): boolean {
+  const a = Buffer.from(provided, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
+
+export async function verifyGoogleOidcJwt(
+  token: string,
+  options: {
+    audience: string;
+    expectedServiceAccount?: string;
+    keyOrJwks?: OidcVerifyKey;
+  },
+): Promise<boolean> {
+  try {
+    const keySource = options.keyOrJwks ?? googleJwks;
+    const { payload } = await jwtVerify(token, keySource as never, {
+      issuer: GOOGLE_OIDC_ISSUERS,
+      audience: options.audience,
+    });
+
+    if (options.expectedServiceAccount) {
+      const email =
+        typeof payload.email === 'string' ? payload.email.toLowerCase() : '';
+      if (
+        payload.email_verified !== true ||
+        email !== options.expectedServiceAccount.toLowerCase()
+      ) {
+        return false;
+      }
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function isAuthorizedInternalJob(
+  bearer: string,
+  deps: RouteDeps,
+): Promise<boolean> {
+  if (!bearer) return false;
+  if (isMatchingSecret(bearer, deps.config.INTERNAL_JOB_SECRET)) {
+    return true;
+  }
+  if (deps.verifyInternalOidcToken) {
+    return deps.verifyInternalOidcToken(bearer);
+  }
+  if (deps.config.INTERNAL_JOB_OIDC_AUDIENCE) {
+    return verifyGoogleOidcJwt(bearer, {
+      audience: deps.config.INTERNAL_JOB_OIDC_AUDIENCE,
+      expectedServiceAccount: deps.config.INTERNAL_JOB_OIDC_SERVICE_ACCOUNT,
+    });
+  }
+  return false;
+}
 
 export async function registerInternalRoutes(
   app: FastifyInstance,
@@ -14,9 +81,7 @@ export async function registerInternalRoutes(
       ? authHeader.slice('Bearer '.length).trim()
       : '';
 
-    // In production behind Cloud Run IAM, Cloud Scheduler supplies a verified OIDC token;
-    // in dev/test (or defense-in-depth), we verify INTERNAL_JOB_SECRET.
-    if (!bearer || bearer !== deps.config.INTERNAL_JOB_SECRET) {
+    if (!(await isAuthorizedInternalJob(bearer, deps))) {
       throw new ApiError(401, 'UNAUTHORIZED', 'Ungültige Job-Authentifizierung.');
     }
 

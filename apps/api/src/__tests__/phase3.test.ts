@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
+import { generateKeyPair, SignJWT } from 'jose';
 import { RULE_PRESETS } from '@pitcheetah/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config.js';
@@ -10,6 +11,7 @@ import {
   CSRF_HEADER_VALUE,
   SESSION_COOKIE_NAME,
 } from '../lib/security.js';
+import { verifyGoogleOidcJwt } from '../routes/internal.js';
 import { MemoryEmailService } from '../services/email.js';
 import {
   MemorySnapshotStore,
@@ -657,5 +659,102 @@ describe('Pitcheetah API — Phase 3 Schedule, Matchday Desk, Public Snapshots &
     expect(await db.registrations.findById('reg_cancelled_old')).toBeNull();
     expect(await db.tournaments.findById('tour_cancelled_old')).toBeNull();
     expect((await db.events.findById(futureEventId))?.playerListsPurgedAt).toBeUndefined();
+  });
+
+  it('rejects default INTERNAL_JOB_SECRET in production and verifies Cloud Scheduler OIDC JWTs (B-2)', async () => {
+    expect(() =>
+      loadConfig({
+        NODE_ENV: 'production',
+        SESSION_SECRET: 'prod-session-secret-explicitly-set-32bytes',
+      }),
+    ).toThrow(/INTERNAL_JOB_SECRET/);
+
+    expect(() =>
+      loadConfig({
+        NODE_ENV: 'production',
+        SESSION_SECRET: 'prod-session-secret-explicitly-set-32bytes',
+        INTERNAL_JOB_SECRET: 'prod-internal-job-secret-configured',
+      }),
+    ).not.toThrow();
+
+    const { publicKey, privateKey } = await generateKeyPair('RS256');
+    const audience = 'https://pitcheetah-api.example.run.app';
+    const serviceAccount = 'scheduler@pitcheetah.iam.gserviceaccount.com';
+
+    const oidcApp = await buildApp({
+      config: loadConfig({
+        NODE_ENV: 'test',
+        DB_DRIVER: 'memory',
+        INTERNAL_JOB_SECRET: JOB_SECRET,
+      }),
+      db,
+      emailService,
+      snapshotStore,
+      verifyInternalOidcToken: (token) =>
+        verifyGoogleOidcJwt(token, {
+          audience,
+          expectedServiceAccount: serviceAccount,
+          keyOrJwks: publicKey,
+        }),
+      logger: false,
+    });
+
+    try {
+      const validJwt = await new SignJWT({
+        email: serviceAccount,
+        email_verified: true,
+      })
+        .setProtectedHeader({ alg: 'RS256' })
+        .setIssuer('https://accounts.google.com')
+        .setAudience(audience)
+        .setIssuedAt()
+        .setExpirationTime('5m')
+        .sign(privateKey);
+
+      const okRes = await oidcApp.inject({
+        method: 'POST',
+        url: '/api/internal/player-list-purges',
+        headers: { authorization: `Bearer ${validJwt}` },
+      });
+      expect(okRes.statusCode).toBe(201);
+
+      const wrongAudienceJwt = await new SignJWT({
+        email: serviceAccount,
+        email_verified: true,
+      })
+        .setProtectedHeader({ alg: 'RS256' })
+        .setIssuer('https://accounts.google.com')
+        .setAudience('https://wrong.example.run.app')
+        .setIssuedAt()
+        .setExpirationTime('5m')
+        .sign(privateKey);
+
+      const wrongAudRes = await oidcApp.inject({
+        method: 'POST',
+        url: '/api/internal/player-list-purges',
+        headers: { authorization: `Bearer ${wrongAudienceJwt}` },
+      });
+      expect(wrongAudRes.statusCode).toBe(401);
+
+      const unverifiedEmailJwt = await new SignJWT({
+        email: serviceAccount,
+        email_verified: false,
+      })
+        .setProtectedHeader({ alg: 'RS256' })
+        .setIssuer('https://accounts.google.com')
+        .setAudience(audience)
+        .setIssuedAt()
+        .setExpirationTime('5m')
+        .sign(privateKey);
+
+      const unverifiedRes = await oidcApp.inject({
+        method: 'POST',
+        url: '/api/internal/player-list-purges',
+        headers: { authorization: `Bearer ${unverifiedEmailJwt}` },
+      });
+      expect(unverifiedRes.statusCode).toBe(401);
+    } finally {
+      await oidcApp.close();
+    }
   });
 });

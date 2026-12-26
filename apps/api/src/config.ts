@@ -23,6 +23,8 @@ const envSchema = z.object({
     .string()
     .min(16)
     .default('dev-only-internal-job-secret-change-in-prod'),
+  INTERNAL_JOB_OIDC_AUDIENCE: z.string().url().optional(),
+  INTERNAL_JOB_OIDC_SERVICE_ACCOUNT: z.string().email().optional(),
 });
 
 export type AppConfig = z.infer<typeof envSchema>;
@@ -34,6 +36,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     parsed.SESSION_SECRET.startsWith('dev-only-')
   ) {
     throw new Error('SESSION_SECRET must be explicitly configured in production.');
+  }
+  if (
+    parsed.NODE_ENV === 'production' &&
+    parsed.INTERNAL_JOB_SECRET.startsWith('dev-only-')
+  ) {
+    throw new Error(
+      'INTERNAL_JOB_SECRET must be explicitly configured in production.',
+    );
   }
   return parsed;
 }

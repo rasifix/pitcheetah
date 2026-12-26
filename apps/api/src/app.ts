@@ -35,6 +35,7 @@ export interface BuildAppOptions {
   snapshots?: SnapshotPublisher;
   snapshotStore?: SnapshotStore;
   passwordBreachChecker?: PasswordBreachChecker;
+  verifyInternalOidcToken?: (token: string) => Promise<boolean>;
   serveLocalSnapshots?: boolean;
   logger?: boolean;
 }
@@ -133,6 +134,9 @@ export async function buildApp(
     emailService: opts.emailService,
     snapshots,
     passwordBreachChecker,
+    ...(opts.verifyInternalOidcToken
+      ? { verifyInternalOidcToken: opts.verifyInternalOidcToken }
+      : {}),
   };
 
   await registerIdentityRoutes(app, deps);

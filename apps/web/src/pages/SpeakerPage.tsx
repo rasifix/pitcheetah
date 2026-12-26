@@ -1,4 +1,9 @@
-import { failedRead, QueryFailure, QueryLoading } from '../features/query-feedback';
+import {
+  failedRead,
+  QueryFailure,
+  QueryLoading,
+  QueryRefreshNotice,
+} from '../features/query-feedback';
 import { useMemo, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import {
@@ -207,6 +212,8 @@ export function SpeakerPage() {
             </Link>
           }
         />
+
+        <QueryRefreshNotice query={deskTourQuery} />
 
         {!activeTournament.showScoresPublicly && (
           <Alert tone="warning">{t.desk.speakerScoresHiddenNote}</Alert>

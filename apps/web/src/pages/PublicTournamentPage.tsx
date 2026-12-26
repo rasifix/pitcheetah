@@ -1,4 +1,9 @@
-import { failedRead, QueryFailure, QueryLoading } from '../features/query-feedback';
+import {
+  failedRead,
+  QueryFailure,
+  QueryLoading,
+  QueryRefreshNotice,
+} from '../features/query-feedback';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -146,6 +151,8 @@ export function PublicTournamentPage() {
             </>
           }
         />
+
+        <QueryRefreshNotice query={snapshotQuery} />
 
         <Tabs
           fullWidth

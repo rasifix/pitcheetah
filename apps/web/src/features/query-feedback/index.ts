@@ -1,1 +1,6 @@
-export { failedRead, QueryFailure, QueryLoading } from './QueryFeedback';
+export {
+  failedRead,
+  QueryFailure,
+  QueryLoading,
+  QueryRefreshNotice,
+} from './QueryFeedback';

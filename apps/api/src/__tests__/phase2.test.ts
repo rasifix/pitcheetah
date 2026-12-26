@@ -651,5 +651,82 @@ describe('Pitcheetah API — Phase 2 Organizer Events, Tournaments & Trainer Wor
     expect((await db.tournaments.findById(tourId))?.confirmedTeamsCount).toBe(1);
     await expectListLocked();
     expect((await db.registrations.findById(regB.id))?.status).toBe('CONFIRMED');
+
+    // 8. Security/privacy regression (B-1): distinct coach with unverified trainerEmailVerified=false cannot access registration or child DOBs
+    const laura = await createVerifiedUser(app, emailService, db, {
+      firstName: 'Laura',
+      lastName: 'Co-Coach',
+      email: 'laura@fcbelp.ch',
+      password: 'bergsee-fuchs-kaffee-9284',
+    });
+    const lauraListBefore = await app.inject({
+      method: 'GET',
+      url: '/api/trainer/registrations',
+      headers: { cookie: laura.cookie },
+    });
+    expect(lauraListBefore.statusCode).toBe(200);
+    expect(lauraListBefore.json().items).toEqual([]);
+
+    const lauraGetBlocked = await app.inject({
+      method: 'GET',
+      url: `/api/trainer/registrations/${regB.id}`,
+      headers: { cookie: laura.cookie },
+    });
+    expect(lauraGetBlocked.statusCode).toBe(403);
+
+    const lauraPatchBlocked = await app.inject({
+      method: 'PATCH',
+      url: `/api/trainer/registrations/${regB.id}`,
+      headers: { ...CSRF, cookie: laura.cookie },
+      payload: {
+        trainerName: 'Laura Hijack',
+        trainerEmail: 'laura@fcbelp.ch',
+        trainerPhone: '+41 79 999 88 77',
+      },
+    });
+    expect(lauraPatchBlocked.statusCode).toBe(403);
+
+    const lauraPlayersBlocked = await app.inject({
+      method: 'PUT',
+      url: `/api/trainer/registrations/${regB.id}/players`,
+      headers: { ...CSRF, cookie: laura.cookie },
+      payload: {
+        items: [
+          {
+            id: 'p-blocked',
+            firstName: 'Mia',
+            lastName: 'Muster',
+            dateOfBirth: '2014-03-04',
+            jerseyNumber: 7,
+          },
+        ],
+      },
+    });
+    expect(lauraPlayersBlocked.statusCode).toBe(403);
+
+    const lauraCancelBlocked = await app.inject({
+      method: 'POST',
+      url: `/api/trainer/registrations/${regB.id}/cancellation`,
+      headers: { ...CSRF, cookie: laura.cookie },
+      payload: { policyAccepted: true },
+    });
+    expect(lauraCancelBlocked.statusCode).toBe(403);
+
+    const lauraReceiptBlocked = await app.inject({
+      method: 'GET',
+      url: `/api/trainer/registrations/${regB.id}/receipt`,
+      headers: { cookie: laura.cookie },
+    });
+    expect(lauraReceiptBlocked.statusCode).toBe(403);
+
+    // Once Laura verifies the TEAM_COACH email, she gains COACH access
+    await db.registrations.markTrainerEmailVerified(regB.id);
+    const lauraGetAllowed = await app.inject({
+      method: 'GET',
+      url: `/api/trainer/registrations/${regB.id}`,
+      headers: { cookie: laura.cookie },
+    });
+    expect(lauraGetAllowed.statusCode).toBe(200);
+    expect(lauraGetAllowed.json().role).toBe('COACH');
   });
 });

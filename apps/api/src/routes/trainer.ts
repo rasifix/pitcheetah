@@ -28,11 +28,18 @@ import type { RouteDeps } from '../services/domainSync.js';
 import { buildRegistrationReceivedEmail } from '../services/email.js';
 import { requireVerifiedUser } from './identity.js';
 
+function isVerifiedCoach(user: UserDoc, reg: RegistrationDoc): boolean {
+  return (
+    reg.trainerEmailVerified &&
+    reg.trainerEmail.trim().toLowerCase() === user.email.toLowerCase()
+  );
+}
+
 function assertTrainerCanAccessRegistration(
   user: UserDoc,
   reg: RegistrationDoc,
 ): 'COACH' | 'SUBMITTER' {
-  if (reg.trainerEmail === user.email) return 'COACH';
+  if (isVerifiedCoach(user, reg)) return 'COACH';
   if (reg.submitterUserId === user._id) return 'SUBMITTER';
   throw new ApiError(403, 'FORBIDDEN', 'Kein Zugriff auf diese Anmeldung.');
 }
@@ -377,7 +384,7 @@ export async function registerTrainerRoutes(
       if (!event || !tour) continue;
 
       entries.push({
-        role: reg.trainerEmail === user.email ? 'COACH' : 'SUBMITTER',
+        role: isVerifiedCoach(user, reg) ? 'COACH' : 'SUBMITTER',
         event: {
           id: event._id,
           name: event.name,

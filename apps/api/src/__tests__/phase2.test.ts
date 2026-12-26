@@ -745,5 +745,27 @@ describe('Pitcheetah API — Phase 2 Organizer Events, Tournaments & Trainer Wor
     });
     expect(lauraGetAllowed.statusCode).toBe(200);
     expect(lauraGetAllowed.json().role).toBe('COACH');
+
+    // 9. Privacy regression (B-8): Organizer cannot store child DOBs when playerListRequired=false
+    await db.tournaments.update(tourId, { playerListRequired: false });
+    const orgPlayersDisabled = await app.inject({
+      method: 'PUT',
+      url: `/api/organizer/registrations/${regB.id}/players`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: {
+        items: [
+          {
+            id: 'p-disabled',
+            firstName: 'Lina',
+            lastName: 'Moser',
+            dateOfBirth: '2014-05-12',
+            jerseyNumber: 8,
+          },
+        ],
+      },
+    });
+    expect(orgPlayersDisabled.statusCode).toBe(409);
+    expect(orgPlayersDisabled.json().error.code).toBe('PLAYER_LIST_DISABLED');
+    expect((await db.registrations.findById(regB.id))?.players).toEqual([]);
   });
 });

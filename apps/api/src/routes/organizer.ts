@@ -1261,6 +1261,17 @@ export async function registerOrganizerRoutes(
         throw new ApiError(404, 'NOT_FOUND', 'Anmeldung nicht gefunden.');
       }
       await requireEventOrganizer(deps, reg.eventId, user._id);
+      const tour = await deps.db.tournaments.findById(reg.tournamentId);
+      if (!tour) {
+        throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
+      }
+      if (!tour.playerListRequired) {
+        throw new ApiError(
+          409,
+          'PLAYER_LIST_DISABLED',
+          'Für dieses Turnier wird keine Spielerliste geführt.',
+        );
+      }
       const body = parseWithSchema(replacePlayersBodySchema, request.body);
       const updated = (await deps.db.registrations.update(reg._id, {
         players: body.items,

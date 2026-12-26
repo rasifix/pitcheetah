@@ -19,6 +19,17 @@ function pageParams(request: FastifyRequest) {
   return { limit, offset, q: query.q?.trim() || undefined, status: query.status };
 }
 
+function mergeTrainerRelationship(
+  prev: 'SUBMITTER' | 'ASSIGNED_COACH' | 'BOTH' | undefined,
+  isSubmitter: boolean,
+  isCoach: boolean,
+): 'SUBMITTER' | 'ASSIGNED_COACH' | 'BOTH' {
+  const hasSub = isSubmitter || prev === 'SUBMITTER' || prev === 'BOTH';
+  const hasCoach = isCoach || prev === 'ASSIGNED_COACH' || prev === 'BOTH';
+  if (hasSub && hasCoach) return 'BOTH';
+  return hasSub ? 'SUBMITTER' : 'ASSIGNED_COACH';
+}
+
 async function accountView(deps: RouteDeps, users: UserDoc[]) {
   const userIds = users.map((user) => user._id);
   const emails = users.map((user) => user.email);
@@ -41,9 +52,11 @@ async function accountView(deps: RouteDeps, users: UserDoc[]) {
       const event = eventsById.get(reg.eventId) ?? await deps.db.events.findById(reg.eventId);
       if (!event) continue;
       const existing = eventRoleMap.get(event._id);
-      const relationship: 'SUBMITTER' | 'ASSIGNED_COACH' | 'BOTH' = existing?.trainerRelationship
-        ? (existing.trainerRelationship === 'SUBMITTER' || isSubmitter ? 'BOTH' : 'ASSIGNED_COACH')
-        : (isSubmitter && isCoach ? 'BOTH' : isSubmitter ? 'SUBMITTER' : 'ASSIGNED_COACH');
+      const relationship = mergeTrainerRelationship(
+        existing?.trainerRelationship,
+        isSubmitter,
+        isCoach,
+      );
       if (existing) {
         if (!existing.roles.includes('TRAINER')) existing.roles.push('TRAINER');
         existing.trainerRelationship = relationship;
@@ -67,20 +80,40 @@ export async function registerPlatformAdminRoutes(app: FastifyInstance, deps: Ro
   app.get('/api/platform-admin/pilot-invitations', async (request) => {
     await requirePlatformAdmin(request, deps);
     const { limit, offset, status } = pageParams(request);
-    const allowed = status === 'PENDING' || status === 'ACCEPTED' || status === 'REVOKED' ? status : undefined;
-    const records = await deps.db.pilotInvitations.listPage(allowed, status === 'EXPIRED' ? 10000 : limit + 1, status === 'EXPIRED' ? 0 : offset);
-    const filtered = status === 'EXPIRED' ? records.filter((entry) => entry.status === 'PENDING' && Date.parse(entry.expiresAt) <= Date.now()) : records;
-    const hasMore = filtered.length > limit;
-    const page = filtered.slice(0, limit);
+    const now = Date.now();
+    const needsTimeFilter = status === 'PENDING' || status === 'EXPIRED';
+    const dbStatus =
+      status === 'EXPIRED'
+        ? 'PENDING'
+        : status === 'PENDING' || status === 'ACCEPTED' || status === 'REVOKED'
+          ? status
+          : undefined;
+    const records = await deps.db.pilotInvitations.listPage(
+      dbStatus,
+      needsTimeFilter ? 10000 : limit + 1,
+      needsTimeFilter ? 0 : offset,
+    );
+    const filtered =
+      status === 'EXPIRED'
+        ? records.filter((entry) => Date.parse(entry.expiresAt) <= now)
+        : status === 'PENDING'
+          ? records.filter((entry) => Date.parse(entry.expiresAt) > now)
+          : records;
+    const page = needsTimeFilter
+      ? filtered.slice(offset, offset + limit)
+      : filtered.slice(0, limit);
+    const hasMore = needsTimeFilter
+      ? filtered.length > offset + limit
+      : filtered.length > limit;
     const inviters = await deps.db.users.findByIds([...new Set(page.map((entry) => entry.invitedByUserId))]);
     const names = new Map(inviters.map((user) => [user._id, user.name]));
     return {
       items: page.map((entry) => ({
         id: entry._id, email: entry.email,
-        status: entry.status === 'PENDING' && Date.parse(entry.expiresAt) <= Date.now() ? 'EXPIRED' : entry.status,
+        status: entry.status === 'PENDING' && Date.parse(entry.expiresAt) <= now ? 'EXPIRED' : entry.status,
         invitedBy: names.get(entry.invitedByUserId) ?? '—', createdAt: entry.createdAt, expiresAt: entry.expiresAt,
       })),
-      ...(hasMore && status !== 'EXPIRED' ? { nextPageToken: String(offset + limit) } : {}),
+      ...(hasMore ? { nextPageToken: String(offset + limit) } : {}),
     };
   });
 
@@ -109,14 +142,27 @@ export async function registerPlatformAdminRoutes(app: FastifyInstance, deps: Ro
     const audit: PlatformAdminAuditDoc = { _id: generateId('pada'), actorUserId: actor._id, actorType: 'PLATFORM_ADMIN', action: 'PILOT_INVITATION_CREATED', invitationId: invitation._id, createdAt: nowIso };
     await deps.db.platformAdminAudit.insert(audit);
     reply.header('Location', `/api/platform-admin/pilot-invitations/${invitation._id}`);
-    return reply.code(201).send({ id: invitation._id, email, status: 'PENDING', expiresAt: invitation.expiresAt });
+    return reply.code(201).send({
+      id: invitation._id,
+      email,
+      status: 'PENDING',
+      createdAt: invitation.createdAt,
+      expiresAt: invitation.expiresAt,
+      invitedBy: actor.name,
+    });
   });
 
   app.delete('/api/platform-admin/pilot-invitations/:invitationId', async (request, reply) => {
     const actor = await requirePlatformAdmin(request, deps);
     const { invitationId } = request.params as { invitationId: string };
     const revoked = await deps.db.pilotInvitations.revoke(invitationId);
-    if (!revoked) throw new ApiError(404, 'NOT_FOUND', 'Offene Einladung nicht gefunden.');
+    if (!revoked) {
+      const existing = await deps.db.pilotInvitations.findById(invitationId);
+      if (existing) {
+        throw new ApiError(409, 'INVALID_STATE_TRANSITION', 'Diese Einladung kann nicht mehr widerrufen werden.');
+      }
+      throw new ApiError(404, 'NOT_FOUND', 'Offene Einladung nicht gefunden.');
+    }
     await deps.db.platformAdminAudit.insert({ _id: generateId('pada'), actorUserId: actor._id, actorType: 'PLATFORM_ADMIN', action: 'PILOT_INVITATION_REVOKED', invitationId, createdAt: new Date().toISOString() });
     return reply.code(204).send();
   });

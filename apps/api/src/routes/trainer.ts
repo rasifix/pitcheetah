@@ -584,8 +584,12 @@ export async function registerTrainerRoutes(
         );
       }
 
+      const normalizedPlayers = body.items.map((item) => ({
+        ...item,
+        id: item.id ?? generateId('pl'),
+      }));
       const updated = await deps.db.registrations.update(reg._id, {
-        players: body.items,
+        players: normalizedPlayers,
         updatedAt: new Date().toISOString(),
       }, { status: reg.status, trainerEmail: reg.trainerEmail });
       if (!updated) {

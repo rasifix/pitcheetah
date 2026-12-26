@@ -548,7 +548,18 @@ export function deriveTournamentRegistrationStatus(
   now: Date = getPrototypeNow(),
 ): Tournament['registrationStatus'] {
   if (event.cancelled || tournament.cancelled) return 'CANCELLED';
-  if (tournament.matches.some((m) => m.status === 'LIVE')) return 'LIVE';
+  const hasDoneMatch = tournament.matches.some(
+    (m) => m.status === 'FINISHED' || m.status === 'FORFEITED',
+  );
+  const hasPendingMatch = tournament.matches.some(
+    (m) => m.status === 'SCHEDULED' || m.status === 'LIVE',
+  );
+  if (
+    tournament.matches.some((m) => m.status === 'LIVE') ||
+    (hasDoneMatch && hasPendingMatch)
+  ) {
+    return 'LIVE';
+  }
   if (
     tournament.matches.length > 0 &&
     tournament.matches.every(
@@ -577,9 +588,10 @@ export function cancellationCharge(
   startTime: string,
   now = new Date(),
 ): 0 | 50 | 100 | null {
+  if (!canTrainerCancelRegistration(status)) return null;
+  if (!date) return 0;
   const [today, time] = swissClock.format(now).split(' ');
-  if (!canTrainerCancelRegistration(status) || !date || date < today ||
-      (today === date && time >= startTime)) return null;
+  if (date < today || (today === date && startTime && time >= startTime)) return null;
   const days = (Date.parse(date) - Date.parse(today)) / 86_400_000;
   if (!Number.isFinite(days)) return null;
   if (!requiresCancellationPolicyConfirmation(status) || days >= 30) return 0;

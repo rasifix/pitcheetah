@@ -248,18 +248,12 @@ export class MongoDatabase implements ApiDatabase {
         { returnDocument: 'after' },
       );
     },
-    acceptHandover: async (requestId: string, handoverId: string, successorUserId: string, acceptedAt: string) => {
-      const updated = await this.accountDeletionRequestsCol.findOneAndUpdate(
+    acceptHandover: async (requestId: string, handoverId: string, successorUserId: string, acceptedAt: string) =>
+      this.accountDeletionRequestsCol.findOneAndUpdate(
         { _id: requestId, status: 'PENDING_HANDOVERS', handovers: { $elemMatch: { _id: handoverId, successorUserId, status: 'PENDING' } } },
         { $set: { 'handovers.$.status': 'ACCEPTED', 'handovers.$.acceptedAt': acceptedAt, updatedAt: acceptedAt } },
         { returnDocument: 'after' },
-      );
-      if (updated) return updated;
-      const existing = await this.accountDeletionRequestsCol.findOne({ _id: requestId, status: 'PENDING_HANDOVERS' });
-      return existing?.handovers.some((handover) =>
-        handover._id === handoverId && handover.successorUserId === successorUserId && handover.status === 'ACCEPTED',
-      ) ? existing : null;
-    },
+      ),
     deleteById: async (id: string) => {
       await this.accountDeletionRequestsCol.deleteOne({ _id: id });
     },
@@ -337,11 +331,17 @@ export class MongoDatabase implements ApiDatabase {
     },
     findById: async (tournamentId: string) =>
       this.tournamentsCol.findOne({ _id: tournamentId }),
-    listByEventId: async (eventId: string) =>
-      this.tournamentsCol
+    listByEventId: async (eventId: string) => {
+      const docs = await this.tournamentsCol
         .find({ eventId })
         .sort({ date: 1, startTime: 1 })
-        .toArray(),
+        .toArray();
+      return docs.sort((a, b) =>
+        `${a.date || '9999'}-${a.startTime || '99:99'}`.localeCompare(
+          `${b.date || '9999'}-${b.startTime || '99:99'}`,
+        ),
+      );
+    },
     update: async (
       tournamentId: string,
       patch: Partial<Omit<TournamentDoc, '_id'>>,

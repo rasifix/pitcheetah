@@ -47,14 +47,31 @@ describe('Platform Admin pilot access', () => {
 
     const createdInvite = await app.inject({ method: 'POST', url: '/api/platform-admin/pilot-invitations', headers: { ...csrf, cookie: adminCookie }, payload: { email: 'lead@example.ch', expiresInDays: 14 } });
     expect(createdInvite.statusCode).toBe(201);
+    expect(createdInvite.json()).toMatchObject({
+      email: 'lead@example.ch',
+      status: 'PENDING',
+      invitedBy: 'Ada Admin',
+    });
+    expect(createdInvite.json().createdAt).toBeTruthy();
     const token = mail.sent.at(-1)?.meta?.token;
     expect(token).toBeTruthy();
     expect((await app.inject({ method: 'POST', url: '/api/pilot-invitation-previews', headers: csrf, payload: { token } })).json()).toMatchObject({ email: 'lead@example.ch', accountExists: false });
 
+    const mailCountBeforeSignup = mail.sent.length;
     const invited = await app.inject({ method: 'POST', url: '/api/users', headers: csrf, payload: { firstName: 'Lee', lastName: 'Lead', email: 'lead@example.ch', password: 'hallenturnier am wochenende', pilotInvitationToken: token } });
     expect(invited.statusCode).toBe(201);
     expect(invited.json().user).toMatchObject({ emailVerified: true, canCreateEvents: true, platformAdmin: false });
+    // Pilot-invited signup must NOT send a spurious account verification email
+    expect(mail.sent.length).toBe(mailCountBeforeSignup);
     expect((await app.inject({ method: 'POST', url: '/api/pilot-invitation-previews', headers: csrf, payload: { token } })).statusCode).toBe(409);
+
+    // Revoking an already-accepted invitation must return 409 (not 404)
+    const revokeAccepted = await app.inject({
+      method: 'DELETE',
+      url: `/api/platform-admin/pilot-invitations/${createdInvite.json().id}`,
+      headers: { ...csrf, cookie: adminCookie },
+    });
+    expect(revokeAccepted.statusCode).toBe(409);
 
     const appoint = await app.inject({ method: 'PUT', url: `/api/platform-admin/users/${invited.json().user.id}/platform-admin`, headers: { ...csrf, cookie: adminCookie }, payload: {} });
     expect(appoint.statusCode).toBe(200);

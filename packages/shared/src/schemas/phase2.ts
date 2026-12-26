@@ -144,6 +144,10 @@ export const privatePlayerSchema = playerInputSchema.extend({
   id: z.string().trim().min(1).max(80),
 });
 
+export const playerListItemInputSchema = playerInputSchema.extend({
+  id: z.string().trim().min(1).max(80).optional(),
+});
+
 export const updatePlayerBodySchema = z
   .object({
     firstName: personName(1, 80).optional(),
@@ -206,7 +210,7 @@ export const submitEventRegistrationsBodySchema = z.object({
 });
 
 export const replacePlayersBodySchema = z.object({
-  items: z.array(privatePlayerSchema).max(60),
+  items: z.array(playerListItemInputSchema).max(60),
 });
 
 export const eventRegulationsSchema = z.object({

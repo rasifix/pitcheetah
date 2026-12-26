@@ -96,7 +96,7 @@ export function TournamentFormFields({
   minDate,
   maxDate,
 }: TournamentFormFieldsProps) {
-  const { locale, t, s2 } = useI18n();
+  const { t, s2 } = useI18n();
   const validGroupCounts = getValidGroupCounts(value.maxTeams);
   const validModes = getValidPlayingModes(value.groupCount);
   const w = s2.organizer.wizard;
@@ -195,11 +195,9 @@ export function TournamentFormFields({
               ),
             ).map((d) => {
               const dt = new Date(`${d}T12:00:00Z`);
-              const intlLocale =
-                locale === 'fr' ? 'fr-CH' : locale === 'en' ? 'en-GB' : 'de-CH';
               const label = Number.isNaN(dt.getTime())
                 ? d
-                : new Intl.DateTimeFormat(intlLocale, {
+                : new Intl.DateTimeFormat('de-CH', {
                     weekday: 'short',
                     day: '2-digit',
                     month: '2-digit',

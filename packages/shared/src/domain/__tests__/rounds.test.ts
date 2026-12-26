@@ -62,6 +62,21 @@ describe('round progression & scorekeeper lock', () => {
     expect(canScorekeeperEditMatch({ matches, activeRoundIndex: 1 }, 'm3')).toBe(
       false,
     );
+    expect(
+      canScorekeeperEditMatch(
+        { matches, activeRoundIndex: 1, registrationStatus: 'FINISHED' },
+        'm2',
+      ),
+    ).toBe(false);
+    expect(
+      canScorekeeperEditMatch(
+        {
+          matches: [makeMatch('m-forfeit', '09:00', 1, 'FORFEITED')],
+          activeRoundIndex: 0,
+        },
+        'm-forfeit',
+      ),
+    ).toBe(false);
   });
 
   it('builds per-field current + next match snapshots for the Speaker Console', () => {

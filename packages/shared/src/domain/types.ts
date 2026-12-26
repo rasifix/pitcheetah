@@ -1,4 +1,4 @@
-export type Locale = 'de' | 'fr' | 'en';
+export type Locale = 'de';
 
 export type SfvRegionalAssociation =
   | 'ACGF'

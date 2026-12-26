@@ -26,8 +26,11 @@ interface HandoverRequirement {
   role: AccountDeletionHandoverDoc['role'];
 }
 
-function isCancelledTournament(tournament: TournamentDoc): boolean {
-  return tournament.registrationStatus === 'CANCELLED';
+function isActiveTournamentForHandover(tournament: TournamentDoc): boolean {
+  return (
+    tournament.registrationStatus !== 'CANCELLED' &&
+    tournament.registrationStatus !== 'FINISHED'
+  );
 }
 
 async function getHandoverRequirements(
@@ -38,8 +41,10 @@ async function getHandoverRequirements(
   const organizerEvents = await deps.db.events.listByOrganizerUserId(user._id);
 
   for (const event of organizerEvents) {
+    // Another verified Co-Organizer already preserves continuity -> no handover needed
+    if (event.organizerUserIds.some((id) => id !== user._id)) continue;
     const tournaments = await deps.db.tournaments.listByEventId(event._id);
-    if (tournaments.some((tournament) => !isCancelledTournament(tournament))) {
+    if (tournaments.some(isActiveTournamentForHandover)) {
       requirements.set(`${event._id}:ORGANIZER`, {
         scopeId: event._id,
         scopeName: event.name,
@@ -52,6 +57,7 @@ async function getHandoverRequirements(
   const eventsById = new Map<string, EventDoc>();
   const tournamentsById = new Map<string, TournamentDoc | null>();
   for (const registration of registrations) {
+    if (registration.status === 'CANCELLED') continue;
     const isSubmitter = registration.submitterUserId === user._id;
     const isVerifiedCoach = registration.trainerEmailVerified &&
       registration.trainerEmail.trim().toLowerCase() === user.email.toLowerCase();
@@ -62,7 +68,7 @@ async function getHandoverRequirements(
       tournament = await deps.db.tournaments.findById(registration.tournamentId);
       tournamentsById.set(registration.tournamentId, tournament);
     }
-    if (!tournament || isCancelledTournament(tournament)) continue;
+    if (!tournament || !isActiveTournamentForHandover(tournament)) continue;
 
     let event = eventsById.get(registration.eventId);
     if (!event) {
@@ -117,11 +123,12 @@ async function transferTrainerRole(
 ): Promise<void> {
   const tournaments = await deps.db.tournaments.listByEventId(eventId);
   const activeTournamentIds = new Set(
-    tournaments.filter((tournament) => !isCancelledTournament(tournament)).map((tournament) => tournament._id),
+    tournaments.filter(isActiveTournamentForHandover).map((tournament) => tournament._id),
   );
   if (activeTournamentIds.size === 0) return;
 
   for (const registration of await deps.db.registrations.listByEventId(eventId)) {
+    if (registration.status === 'CANCELLED') continue;
     if (!activeTournamentIds.has(registration.tournamentId)) continue;
     const isSubmitter = registration.submitterUserId === owner._id;
     const isVerifiedCoach = registration.trainerEmailVerified &&
@@ -129,7 +136,14 @@ async function transferTrainerRole(
     if (!isSubmitter && !isVerifiedCoach) continue;
 
     await deps.db.registrations.update(registration._id, {
-      ...(isSubmitter ? { submitterUserId: successor._id } : {}),
+      ...(isSubmitter
+        ? {
+            submitterUserId: successor._id,
+            ...(registration.registeredByEmail?.toLowerCase() === owner.email.toLowerCase()
+              ? { registeredByName: successor.name, registeredByEmail: successor.email }
+              : {}),
+          }
+        : {}),
       ...(isVerifiedCoach
         ? {
             trainerName: successor.name,
@@ -143,6 +157,32 @@ async function transferTrainerRole(
   }
 }
 
+async function validateReadyForFinalDeletion(
+  deps: RouteDeps,
+  request: AccountDeletionRequestDoc | null,
+  owner: UserDoc,
+): Promise<Map<string, UserDoc>> {
+  if (await isLastPlatformAdmin(deps, owner)) {
+    throw new ApiError(409, 'LAST_PLATFORM_ADMIN', 'Ernenne zuerst einen weiteren Platform Admin.');
+  }
+  const successorsById = new Map<string, UserDoc>();
+  if (request) {
+    const nowRequired = await getHandoverRequirements(deps, owner);
+    const acceptedKeys = new Set(request.handovers.map((handover) => expectedKey(handover.eventId, handover.role)));
+    if (nowRequired.some((requirement) => !acceptedKeys.has(expectedKey(requirement.scopeId, requirement.role)))) {
+      throw new ApiError(409, 'ROLE_HANDOVER_REQUIRED', 'Seit Beginn der Löschanfrage sind neue aktive Rollen hinzugekommen. Brich die Anfrage ab und bestimme auch dafür Nachfolger.');
+    }
+    for (const handover of request.handovers) {
+      const successor = await deps.db.users.findById(handover.successorUserId);
+      if (!successor || !successor.emailVerified) {
+        throw new ApiError(409, 'SUCCESSOR_NOT_ELIGIBLE', 'Der bestätigte Nachfolger ist nicht mehr verfügbar.');
+      }
+      successorsById.set(handover.successorUserId, successor);
+    }
+  }
+  return successorsById;
+}
+
 async function finishAccountDeletion(
   deps: RouteDeps,
   request: AccountDeletionRequestDoc | null,
@@ -151,27 +191,14 @@ async function finishAccountDeletion(
   if (request && request.handovers.some((handover) => handover.status !== 'ACCEPTED')) {
     throw new ApiError(409, 'ROLE_HANDOVER_REQUIRED', 'Alle Nachfolger müssen die Rollenübernahme zuerst bestätigen.');
   }
-  if (await isLastPlatformAdmin(deps, owner)) {
-    throw new ApiError(409, 'LAST_PLATFORM_ADMIN', 'Ernenne zuerst einen weiteren Platform Admin.');
-  }
-
-  if (request) {
-    const nowRequired = await getHandoverRequirements(deps, owner);
-    const acceptedKeys = new Set(request.handovers.map((handover) => expectedKey(handover.eventId, handover.role)));
-    if (nowRequired.some((requirement) => !acceptedKeys.has(expectedKey(requirement.scopeId, requirement.role)))) {
-      throw new ApiError(409, 'ROLE_HANDOVER_REQUIRED', 'Seit Beginn der Löschanfrage sind neue aktive Rollen hinzugekommen. Brich die Anfrage ab und bestimme auch dafür Nachfolger.');
-    }
-  }
+  const successorsById = await validateReadyForFinalDeletion(deps, request, owner);
 
   for (const handover of request?.handovers ?? []) {
-    const successor = await deps.db.users.findById(handover.successorUserId);
-    if (!successor || !successor.emailVerified) {
-      throw new ApiError(409, 'SUCCESSOR_NOT_ELIGIBLE', 'Der bestätigte Nachfolger ist nicht mehr verfügbar.');
-    }
+    const successor = successorsById.get(handover.successorUserId)!;
     const event = await deps.db.events.findById(handover.eventId);
     if (!event) continue;
     const tournaments = await deps.db.tournaments.listByEventId(event._id);
-    if (!tournaments.some((tournament) => !isCancelledTournament(tournament))) continue;
+    if (!tournaments.some(isActiveTournamentForHandover)) continue;
 
     if (handover.role === 'ORGANIZER' && event.organizerUserIds.includes(owner._id)) {
       await deps.db.events.addOrganizer(event._id, successor._id, successor.email);
@@ -182,12 +209,30 @@ async function finishAccountDeletion(
   }
 
   for (const event of await deps.db.events.listByOrganizerUserId(owner._id)) {
+    const isSoleOrganizer =
+      event.organizerUserIds.length === 1 && event.organizerUserIds[0] === owner._id;
+    if (!event.published && isSoleOrganizer) {
+      const eventTournaments = await deps.db.tournaments.listByEventId(event._id);
+      if (eventTournaments.length === 0) {
+        await deps.snapshots.removeEvent(event._id);
+        await deps.db.registrations.deleteByEventId(event._id);
+        await deps.db.activityLogs.deleteByEventId(event._id);
+        await deps.db.organizerInvitations.deleteByEventId(event._id);
+        await deps.db.emailVerifications.deleteForTarget('EVENT_CONTACT', event._id);
+        await deps.db.events.delete(event._id);
+        continue;
+      }
+    }
     await deps.db.events.removeOrganizer(event._id, owner._id, owner.email);
   }
 
   for (const registration of await deps.db.registrations.listForUser(owner._id, owner.email)) {
     const patch: Partial<Omit<RegistrationDoc, '_id'>> = {};
-    if (registration.submitterUserId === owner._id) patch.submitterUserId = DELETED_ACCOUNT_REFERENCE;
+    if (registration.submitterUserId === owner._id) {
+      patch.submitterUserId = DELETED_ACCOUNT_REFERENCE;
+      if (registration.registeredByName !== undefined) patch.registeredByName = undefined;
+      if (registration.registeredByEmail !== undefined) patch.registeredByEmail = undefined;
+    }
     if (registration.trainerEmailVerified && registration.trainerEmail.trim().toLowerCase() === owner.email.toLowerCase()) {
       patch.trainerEmailVerified = false;
     }
@@ -323,6 +368,10 @@ export async function registerAccountDeletionRoutes(
       if (!successor || !successor.emailVerified || successor._id === user._id) {
         throw new ApiError(409, 'SUCCESSOR_NOT_ELIGIBLE', 'Der Nachfolger muss ein anderes bestehendes Konto mit bestätigter E-Mail-Adresse haben.');
       }
+      const previousSuccessor = {
+        successorUserId: handover.successorUserId,
+        successorEmail: handover.successorEmail,
+      };
       const updated = await deps.db.accountDeletionRequests.updateHandover(
         deletionRequest._id,
         handover._id,
@@ -336,6 +385,12 @@ export async function registerAccountDeletionRoutes(
           handovers: updated.handovers.filter((entry) => entry._id === handover._id),
         }, user);
       } catch {
+        await deps.db.accountDeletionRequests.updateHandover(
+          deletionRequest._id,
+          handover._id,
+          previousSuccessor,
+          new Date().toISOString(),
+        );
         throw new ApiError(502, 'EMAIL_SEND_FAILED', 'Die neue Nachfolgerbenachrichtigung konnte nicht versendet werden.');
       }
       return {
@@ -358,6 +413,9 @@ export async function registerAccountDeletionRoutes(
     if (handover.successorEmail !== successor.email || handover.successorUserId !== successor._id) {
       throw new ApiError(403, 'FORBIDDEN', 'Diese Übergabe ist einem anderen Benutzerkonto zugeordnet.');
     }
+    if (handover.status !== 'PENDING') {
+      throw new ApiError(409, 'INVALID_STATE_TRANSITION', 'Diese Übergabe wurde bereits bestätigt.');
+    }
     const owner = await deps.db.users.findById(deletionRequest.userId);
     if (!owner) {
       await deps.db.accountDeletionRequests.deleteById(deletionRequest._id);
@@ -367,8 +425,8 @@ export async function registerAccountDeletionRoutes(
     const wouldComplete = deletionRequest.handovers.every((entry) =>
       entry._id === handover._id || entry.status === 'ACCEPTED',
     );
-    if (wouldComplete && await isLastPlatformAdmin(deps, owner)) {
-      throw new ApiError(409, 'LAST_PLATFORM_ADMIN', 'Ernenne zuerst einen weiteren Platform Admin.');
+    if (wouldComplete) {
+      await validateReadyForFinalDeletion(deps, deletionRequest, owner);
     }
 
     const updated = await deps.db.accountDeletionRequests.acceptHandover(

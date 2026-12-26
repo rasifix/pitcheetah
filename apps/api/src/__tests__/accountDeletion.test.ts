@@ -86,4 +86,161 @@ describe('Account deletion handovers', () => {
     expect(await db.users.findById(owner.id)).toBeNull();
     expect((await db.events.findById(eventId))?.organizerUserIds).not.toContain(owner.id);
   });
+
+  it('excludes FINISHED tournaments, CANCELLED registrations, and co-organized events, and auto-deletes empty PRIVATE draft Events (v10 UC-33)', async () => {
+    const owner = await user('Reto', 'reto@example.ch');
+    const coOrg = await user('Anna', 'anna@example.ch');
+    const now = new Date().toISOString();
+
+    // 1. Empty PRIVATE draft Event (sole organizer, 0 tournaments) -> no handover, auto-deleted with account
+    const emptyDraftRes = await app.inject({
+      method: 'POST',
+      url: '/api/organizer/events',
+      headers: { ...csrf, cookie: owner.cookie },
+      payload: {
+        name: 'Empty Draft',
+        clubName: 'FC Draft',
+        regionalAssociation: 'FVBJ',
+        venue: 'Halle',
+        contactEmail: 'reto@example.ch',
+        tournamentDays: ['2027-07-01'],
+      },
+    });
+    const emptyDraftId = emptyDraftRes.json().id as string;
+
+    // 2. Event whose only tournament is FINISHED -> no handover
+    const finishedEvRes = await app.inject({
+      method: 'POST',
+      url: '/api/organizer/events',
+      headers: { ...csrf, cookie: owner.cookie },
+      payload: {
+        name: 'Finished Cup',
+        clubName: 'FC Done',
+        regionalAssociation: 'FVBJ',
+        venue: 'Halle',
+        contactEmail: 'reto@example.ch',
+        tournamentDays: ['2026-06-12'],
+      },
+    });
+    const finishedEventId = finishedEvRes.json().id as string;
+    await db.tournaments.insert({
+      _id: 'finished-tour',
+      eventId: finishedEventId,
+      customName: 'Junioren E',
+      sfvCategory: 'JUNIOREN_E',
+      strengthLevels: ['OPEN'],
+      date: '2026-06-12',
+      startTime: '09:00',
+      maxTeams: 6,
+      confirmedTeamsCount: 0,
+      groupCount: 1,
+      fieldCount: 1,
+      playersOnPitch: '5v5',
+      maxSquadSize: 9,
+      withReferee: false,
+      playingMode: 'GROUP_ONLY',
+      includeLowerPlacementGames: false,
+      playTimeMinutes: 10,
+      pauseMinutes: 2,
+      tiebreakers: ['POINTS'],
+      showScoresPublicly: true,
+      playerListRequired: false,
+      schedulePublished: true,
+      registrationOpen: false,
+      registrationStatus: 'FINISHED',
+      rules: {} as TournamentDoc['rules'],
+      teams: [],
+      groups: [],
+      matches: [],
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    // 3. Co-organized active Event (has Anna as Co-Organizer) + CANCELLED trainer registration -> no handover
+    const coEvRes = await app.inject({
+      method: 'POST',
+      url: '/api/organizer/events',
+      headers: { ...csrf, cookie: owner.cookie },
+      payload: {
+        name: 'Shared Cup',
+        clubName: 'FC Shared',
+        regionalAssociation: 'FVBJ',
+        venue: 'Halle',
+        contactEmail: 'reto@example.ch',
+        tournamentDays: ['2027-08-01'],
+      },
+    });
+    const coEventId = coEvRes.json().id as string;
+    await db.events.addOrganizer(coEventId, coOrg.id, 'anna@example.ch');
+    await db.tournaments.insert({
+      _id: 'shared-active-tour',
+      eventId: coEventId,
+      customName: 'Junioren D7',
+      sfvCategory: 'JUNIOREN_D7',
+      strengthLevels: ['OPEN'],
+      date: '2027-08-01',
+      startTime: '09:00',
+      maxTeams: 6,
+      confirmedTeamsCount: 0,
+      groupCount: 1,
+      fieldCount: 1,
+      playersOnPitch: '7v7',
+      maxSquadSize: 12,
+      withReferee: false,
+      playingMode: 'GROUP_ONLY',
+      includeLowerPlacementGames: false,
+      playTimeMinutes: 10,
+      pauseMinutes: 2,
+      tiebreakers: ['POINTS'],
+      showScoresPublicly: true,
+      playerListRequired: false,
+      schedulePublished: false,
+      registrationOpen: true,
+      registrationStatus: 'OPEN',
+      rules: {} as TournamentDoc['rules'],
+      teams: [],
+      groups: [],
+      matches: [],
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.registrations.insert({
+      _id: 'reg-cancelled-only',
+      eventId: coEventId,
+      tournamentId: 'shared-active-tour',
+      submitterUserId: owner.id,
+      teamName: 'FC Cancelled',
+      clubName: 'FC Cancelled',
+      trainerName: 'Reto Test',
+      trainerEmail: 'reto@example.ch',
+      trainerEmailVerified: true,
+      trainerPhone: '+41 79 111 22 33',
+      status: 'CANCELLED',
+      players: [],
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    const impact = await app.inject({
+      method: 'GET',
+      url: '/api/account-deletion-impact',
+      headers: { cookie: owner.cookie },
+    });
+    expect(impact.statusCode).toBe(200);
+    expect(impact.json().items).toEqual([]);
+
+    const deleted = await app.inject({
+      method: 'POST',
+      url: '/api/users/me/account-deletion-requests',
+      headers: { ...csrf, cookie: owner.cookie },
+      payload: { handovers: [] },
+    });
+    expect(deleted.statusCode).toBe(200);
+    expect(deleted.json()).toEqual({ deletionCompleted: true });
+    expect(await db.users.findById(owner.id)).toBeNull();
+    // Empty sole-organizer PRIVATE draft Event was auto-deleted!
+    expect(await db.events.findById(emptyDraftId)).toBeNull();
+    // Co-organized active Event remains intact with Anna!
+    expect((await db.events.findById(coEventId))?.organizerUserIds).toEqual([coOrg.id]);
+  });
 });

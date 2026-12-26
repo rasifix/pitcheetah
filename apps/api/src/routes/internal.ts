@@ -100,7 +100,11 @@ export async function registerInternalRoutes(
       const purgeDate = getEventDataPurgeDate(ev.endDate);
       if (purgeDate && purgeDate <= todayIso) {
         const eventTournaments = await deps.db.tournaments.listByEventId(ev._id);
+        const eventRegs = await deps.db.registrations.listByEventId(ev._id);
         await deps.snapshots.removeEvent(ev._id);
+        for (const reg of eventRegs) {
+          await deps.db.emailVerifications.deleteForTarget('TEAM_COACH', reg._id);
+        }
         registrationsDeleted += await deps.db.registrations.deleteByEventId(ev._id);
         await deps.db.activityLogs.deleteByEventId(ev._id);
         await deps.db.organizerInvitations.deleteByEventId(ev._id);
@@ -121,6 +125,10 @@ export async function registerInternalRoutes(
         const tournamentPurgeDate = getCancelledTournamentPurgeDate(cancellationDate);
         if (!tournamentPurgeDate || tournamentPurgeDate > todayIso) continue;
         await deps.snapshots.removeTournament(tournament._id);
+        const tourRegs = await deps.db.registrations.listByTournamentId(tournament._id);
+        for (const reg of tourRegs) {
+          await deps.db.emailVerifications.deleteForTarget('TEAM_COACH', reg._id);
+        }
         registrationsDeleted += await deps.db.registrations.deleteByTournamentId(tournament._id);
         await deps.db.activityLogs.deleteByTournamentId(tournament._id);
         await deps.db.tournaments.delete(tournament._id);

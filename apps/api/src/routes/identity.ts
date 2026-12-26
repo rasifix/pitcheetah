@@ -184,6 +184,7 @@ export async function registerIdentityRoutes(
     if (pilotInvitationIdToAccept) {
       const accepted = await deps.db.pilotInvitations.accept(pilotInvitationIdToAccept, newUser.email, nowIso);
       if (!accepted) {
+        await deps.db.users.delete(userId);
         throw new ApiError(409, 'INVITATION_EXPIRED_OR_USED', 'Diese Einladung ist ungültig, abgelaufen oder wurde bereits eingelöst.');
       }
       const updated = await deps.db.users.update(userId, { emailVerified: true, canCreateEvents: true, updatedAt: nowIso });
@@ -200,7 +201,7 @@ export async function registerIdentityRoutes(
         nowIso,
       );
       await deps.db.events.addOrganizer(acceptedEventId, userId, newUser.email);
-    } else {
+    } else if (!pilotInvitationIdToAccept) {
       await issueVerificationToken(deps, {
         purpose: 'ACCOUNT',
         targetId: userId,
@@ -233,7 +234,7 @@ export async function registerIdentityRoutes(
     return { email: invitation.email, expiresAt: invitation.expiresAt, accountExists: Boolean(existingUser) };
   });
 
-  app.post('/api/pilot-invitation-acceptances', async (request) => {
+  app.post('/api/pilot-invitation-acceptances', async (request, reply) => {
     const user = await requireUserSession(request, deps);
     const body = parseWithSchema(invitationTokenBodySchema, request.body);
     const invitation = await deps.db.pilotInvitations.findByTokenHash(hashToken(body.token));
@@ -252,7 +253,7 @@ export async function registerIdentityRoutes(
       _id: generateId('pada'), actorType: 'USER', actorUserId: user._id,
       action: 'PILOT_INVITATION_ACCEPTED', invitationId: invitation._id, targetUserId: user._id, createdAt: nowIso,
     });
-    return toAuthUserDto(updated);
+    return reply.code(201).send(toAuthUserDto(updated));
   });
 
   // GET /api/users/me

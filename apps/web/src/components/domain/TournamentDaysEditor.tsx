@@ -19,10 +19,7 @@ export interface TournamentDaysEditorProps {
   compact?: boolean;
 }
 
-function formatDayChipLabel(
-  isoDate: string,
-  locale: string,
-): {
+function formatDayChipLabel(isoDate: string): {
   weekday: string;
   dateStr: string;
 } {
@@ -30,9 +27,7 @@ function formatDayChipLabel(
   if (Number.isNaN(dt.getTime())) {
     return { weekday: '', dateStr: isoDate };
   }
-  const intlLocale =
-    locale === 'fr' ? 'fr-CH' : locale === 'en' ? 'en-GB' : 'de-CH';
-  const weekday = new Intl.DateTimeFormat(intlLocale, {
+  const weekday = new Intl.DateTimeFormat('de-CH', {
     weekday: 'short',
     timeZone: 'UTC',
   }).format(dt);
@@ -58,7 +53,7 @@ export function TournamentDaysEditor({
   minDays = 1,
   compact = false,
 }: TournamentDaysEditorProps) {
-  const { locale, s2 } = useI18n();
+  const { s2 } = useI18n();
   const normalized = normalizeTournamentDays(days);
   const lastDay = normalized[normalized.length - 1];
 
@@ -115,7 +110,7 @@ export function TournamentDaysEditor({
       {normalized.length > 0 ? (
         <div className={styles.chips} data-testid="tournament-days-list">
           {normalized.map((iso) => {
-            const { weekday, dateStr } = formatDayChipLabel(iso, locale);
+            const { weekday, dateStr } = formatDayChipLabel(iso);
             const isLocked = lockedSet.has(iso);
             const disableRemove = normalized.length <= minDays || isLocked;
             const title = isLocked

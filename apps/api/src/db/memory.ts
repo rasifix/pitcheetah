@@ -88,7 +88,7 @@ export class InMemoryDatabase implements ApiDatabase {
         .map((user) => structuredClone(user)),
     assignPlatformAdmin: async (id: string) => {
       const existing = this.userStore.get(id);
-      if (!existing) return null;
+      if (!existing || !existing.emailVerified) return null;
       const next = { ...existing, platformAdmin: true, updatedAt: new Date().toISOString() };
       this.userStore.set(id, structuredClone(next));
       return structuredClone(next);
@@ -251,6 +251,11 @@ export class InMemoryDatabase implements ApiDatabase {
 
   accountDeletionRequests = {
     insert: async (doc: AccountDeletionRequestDoc) => {
+      for (const existing of this.accountDeletionRequestStore.values()) {
+        if (existing.userId === doc.userId) {
+          throw new Error(`Duplicate account deletion request for user: ${doc.userId}`);
+        }
+      }
       this.accountDeletionRequestStore.set(doc._id, structuredClone(doc));
     },
     findById: async (id: string) => {
@@ -274,8 +279,8 @@ export class InMemoryDatabase implements ApiDatabase {
       const request = this.accountDeletionRequestStore.get(requestId);
       if (!request || request.status !== 'PENDING_HANDOVERS') return null;
       const handover = request.handovers.find((entry) => entry._id === handoverId);
-      if (!handover || handover.successorUserId !== successorUserId) return null;
-      request.handovers = request.handovers.map((entry) => entry._id === handoverId && entry.status === 'PENDING'
+      if (!handover || handover.successorUserId !== successorUserId || handover.status !== 'PENDING') return null;
+      request.handovers = request.handovers.map((entry) => entry._id === handoverId
         ? { ...entry, status: 'ACCEPTED', acceptedAt }
         : entry);
       request.updatedAt = acceptedAt;
@@ -288,6 +293,12 @@ export class InMemoryDatabase implements ApiDatabase {
 
   events = {
     insert: async (event: EventDoc) => {
+      const code = event.sharedDesk.eventCode.trim().toUpperCase();
+      for (const existing of this.eventStore.values()) {
+        if (existing.sharedDesk.eventCode.trim().toUpperCase() === code) {
+          throw new Error(`Duplicate event desk code: ${code}`);
+        }
+      }
       this.eventStore.set(event._id, structuredClone(event));
     },
     findById: async (eventId: string) => {

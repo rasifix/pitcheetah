@@ -280,7 +280,7 @@ describe('Pitcheetah API — Phase 2 Organizer Events, Tournaments & Trainer Wor
       headers: { ...CSRF, cookie: coOrgCookie },
     });
     expect(deskRotate.statusCode).toBe(200);
-    expect(deskRotate.json().password).toMatch(/^desk\d{4}$/);
+    expect(deskRotate.json().password).toMatch(/^[A-Za-z0-9]{10}$/);
 
     // Removing co-organizer works, then removing last remaining organizer is blocked (409)
     const delCoOrg = await app.inject({
@@ -767,5 +767,50 @@ describe('Pitcheetah API — Phase 2 Organizer Events, Tournaments & Trainer Wor
     expect(orgPlayersDisabled.statusCode).toBe(409);
     expect(orgPlayersDisabled.json().error.code).toBe('PLAYER_LIST_DISABLED');
     expect((await db.registrations.findById(regB.id))?.players).toEqual([]);
+
+    // 10. Wave 2 (v10): Extending an expired registrationClosesAt reopens registration
+    const extendRes = await app.inject({
+      method: 'PUT',
+      url: `/api/organizer/events/${eventId}/publication`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: {
+        registrationOpensAt: '2026-01-01T08:00:00Z',
+        registrationClosesAt: '2098-12-31T20:00:00Z',
+      },
+    });
+    expect(extendRes.statusCode).toBe(200);
+    expect(extendRes.json().registrationClosesAt).toBe('2098-12-31T20:00:00Z');
+
+    // 11. Wave 2 (v10): DELETE /api/organizer/events/:id blocked on PUBLISHED, succeeds on PRIVATE draft
+    const delPublished = await app.inject({
+      method: 'DELETE',
+      url: `/api/organizer/events/${eventId}`,
+      headers: { ...CSRF, cookie: org.cookie },
+    });
+    expect(delPublished.statusCode).toBe(409);
+    expect(delPublished.json().error.code).toBe('INVALID_STATE_TRANSITION');
+
+    const draftEvRes = await app.inject({
+      method: 'POST',
+      url: '/api/organizer/events',
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: {
+        name: 'Entwurf zum Löschen',
+        clubName: 'FC Köniz',
+        regionalAssociation: 'FVBJ',
+        venue: 'Halle',
+        contactEmail: 'turnier@fckoeniz.ch',
+        tournamentDays: ['2027-09-01'],
+      },
+    });
+    expect(draftEvRes.statusCode).toBe(201);
+    const draftEventId = draftEvRes.json().id as string;
+    const delDraft = await app.inject({
+      method: 'DELETE',
+      url: `/api/organizer/events/${draftEventId}`,
+      headers: { ...CSRF, cookie: org.cookie },
+    });
+    expect(delDraft.statusCode).toBe(204);
+    expect(await db.events.findById(draftEventId)).toBeNull();
   });
 });

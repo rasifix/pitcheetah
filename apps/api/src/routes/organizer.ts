@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import {
   activityCategoryQuerySchema,
@@ -10,6 +11,8 @@ import {
   createTournamentBodySchema,
   formatFullTeamName,
   generateScheduleForGroups,
+  getValidGroupCounts,
+  getValidPlayingModes,
   isActiveConfirmedRegistration,
   manualRegistrationBodySchema,
   normalizeTournamentDays,
@@ -88,17 +91,34 @@ function matchesActivityCategory(
   );
 }
 
-function generateDeskCode(eventName: string): string {
+const DESK_PASSWORD_ALPHABET =
+  'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+
+async function generateUniqueDeskCode(
+  db: RouteDeps['db'],
+  eventName: string,
+): Promise<string> {
   const slug = eventName
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '')
     .slice(0, 6);
-  const rand = String(Math.floor(10 + Math.random() * 89));
-  return `${slug || 'EVENT'}${rand}`;
+  const base = slug || 'EVENT';
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const suffix = String(randomInt(10, 100));
+    const candidate = `${base}${suffix}`;
+    if (!(await db.events.findByDeskCode(candidate))) {
+      return candidate;
+    }
+  }
+  return `${base}${randomInt(1000, 10000)}`;
 }
 
 function generateDeskPassword(): string {
-  return `desk${Math.floor(1000 + Math.random() * 9000)}`;
+  let out = '';
+  for (let i = 0; i < 10; i++) {
+    out += DESK_PASSWORD_ALPHABET[randomInt(0, DESK_PASSWORD_ALPHABET.length)];
+  }
+  return out;
 }
 
 async function requireEventOrganizer(
@@ -196,7 +216,7 @@ export async function registerOrganizerRoutes(
       organizerUserIds: [user._id],
       organizerEmails: [user.email],
       sharedDesk: {
-        eventCode: generateDeskCode(body.name),
+        eventCode: await generateUniqueDeskCode(deps.db, body.name),
         passwordHash: await hashPassword(deskPassword),
         tokenVersion: 1,
       },
@@ -325,6 +345,43 @@ export async function registerOrganizerRoutes(
     },
   );
 
+  // DELETE /api/organizer/events/:eventId (UC-02 — Delete PRIVATE draft Event)
+  app.delete<{ Params: { eventId: string } }>(
+    '/api/organizer/events/:eventId',
+    async (request, reply) => {
+      const user = await requireVerifiedUser(request, deps);
+      const event = await requireEventOrganizer(
+        deps,
+        request.params.eventId,
+        user._id,
+      );
+      if (event.published) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Ein veröffentlichter Anlass kann nicht direkt gelöscht werden. Bitte zuerst auf Privat zurücksetzen.',
+        );
+      }
+
+      const eventTours = await deps.db.tournaments.listByEventId(event._id);
+      const eventRegs = await deps.db.registrations.listByEventId(event._id);
+      await deps.snapshots.removeEvent(event._id);
+      for (const reg of eventRegs) {
+        await deps.db.emailVerifications.deleteForTarget('TEAM_COACH', reg._id);
+      }
+      await deps.db.registrations.deleteByEventId(event._id);
+      await deps.db.activityLogs.deleteByEventId(event._id);
+      await deps.db.organizerInvitations.deleteByEventId(event._id);
+      await deps.db.emailVerifications.deleteForTarget('EVENT_CONTACT', event._id);
+      for (const tour of eventTours) {
+        await deps.db.tournaments.delete(tour._id);
+      }
+      await deps.db.events.delete(event._id);
+
+      return reply.code(204).send();
+    },
+  );
+
   // PUT /api/organizer/events/:eventId/publication
   app.put<{ Params: { eventId: string } }>(
     '/api/organizer/events/:eventId/publication',
@@ -358,14 +415,21 @@ export async function registerOrganizerRoutes(
         );
       }
       const now = Date.now();
-      if (
-        event.published && event.registrationClosesAt &&
-        now >= Date.parse(event.registrationClosesAt)
-      ) {
+      const todayIso = new Date(now).toISOString().slice(0, 10);
+      const tours = await deps.db.tournaments.listByEventId(event._id);
+      const eventConcluded =
+        (tours.length > 0 &&
+          tours.every(
+            (tour) =>
+              tour.registrationStatus === 'FINISHED' ||
+              tour.registrationStatus === 'CANCELLED',
+          )) ||
+        (Boolean(event.endDate) && todayIso > event.endDate);
+      if (event.published && eventConcluded) {
         throw new ApiError(
           409,
           'INVALID_STATE_TRANSITION',
-          'Die Anmeldefrist ist bereits abgelaufen und kann nicht mehr geändert werden.',
+          'Ein abgeschlossener Anlass kann nicht mehr für Anmeldungen geöffnet werden.',
         );
       }
       if (
@@ -379,7 +443,6 @@ export async function registerOrganizerRoutes(
           'Der Anmeldestart kann nach seiner Öffnung nicht mehr geändert werden.',
         );
       }
-      const tours = await deps.db.tournaments.listByEventId(event._id);
       if (tours.length === 0 || tours.some((tour) => tour.matches.length === 0)) {
         throw new ApiError(
           409,
@@ -810,6 +873,20 @@ export async function registerOrganizerRoutes(
           'Das Turnierdatum muss einem definierten Turniertag des Anlasses entsprechen.',
         );
       }
+      if (!getValidGroupCounts(body.maxTeams).includes(body.groupCount)) {
+        throw new ApiError(
+          400,
+          'VALIDATION_ERROR',
+          `Ungültige Gruppenanzahl (${body.groupCount}) für ${body.maxTeams} Teams.`,
+        );
+      }
+      if (!getValidPlayingModes(body.groupCount).includes(body.playingMode)) {
+        throw new ApiError(
+          400,
+          'VALIDATION_ERROR',
+          `Ungültiger Spielmodus (${body.playingMode}) für ${body.groupCount} Gruppen.`,
+        );
+      }
 
       const nowIso = new Date().toISOString();
       const draft: TournamentDoc = {
@@ -917,6 +994,33 @@ export async function registerOrganizerRoutes(
       }
 
       const merged: TournamentDoc = { ...tour, ...patch };
+      if (!getValidGroupCounts(merged.maxTeams).includes(merged.groupCount)) {
+        throw new ApiError(
+          400,
+          'VALIDATION_ERROR',
+          `Ungültige Gruppenanzahl (${merged.groupCount}) für ${merged.maxTeams} Teams.`,
+        );
+      }
+      if (!getValidPlayingModes(merged.groupCount).includes(merged.playingMode)) {
+        throw new ApiError(
+          400,
+          'VALIDATION_ERROR',
+          `Ungültiger Spielmodus (${merged.playingMode}) für ${merged.groupCount} Gruppen.`,
+        );
+      }
+      if (body.maxTeams !== undefined) {
+        const allRegs = await deps.db.registrations.listByTournamentId(tour._id);
+        const occupied = allRegs.filter(
+          (r) => isActiveConfirmedRegistration(r.status) || r.status === 'NO_SHOW',
+        ).length;
+        if (body.maxTeams < occupied) {
+          throw new ApiError(
+            409,
+            'INVALID_STATE_TRANSITION',
+            `Maximale Teamanzahl (${body.maxTeams}) darf nicht kleiner als bereits bestätigte Teams (${occupied}) sein.`,
+          );
+        }
+      }
       patch.registrationStatus = deriveStatusForDoc(event, merged);
 
       const updated = (await deps.db.tournaments.update(tour._id, patch))!;
@@ -1273,8 +1377,12 @@ export async function registerOrganizerRoutes(
         );
       }
       const body = parseWithSchema(replacePlayersBodySchema, request.body);
+      const normalizedPlayers = body.items.map((item) => ({
+        ...item,
+        id: item.id ?? generateId('pl'),
+      }));
       const updated = (await deps.db.registrations.update(reg._id, {
-        players: body.items,
+        players: normalizedPlayers,
         updatedAt: new Date().toISOString(),
       }))!;
 
@@ -1306,11 +1414,11 @@ export async function registerOrganizerRoutes(
         throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
       }
       const event = await requireEventOrganizer(deps, tour.eventId, user._id);
-      if (hasTournamentStarted(tour)) {
+      if (tour.schedulePublished || hasTournamentStarted(tour)) {
         throw new ApiError(
           409,
           'INVALID_STATE_TRANSITION',
-          'Der Spielplan kann nach Turnierbeginn nicht neu generiert werden.',
+          'Der Spielplan kann nach Veröffentlichung oder Turnierbeginn nicht neu generiert werden.',
         );
       }
 
@@ -1384,6 +1492,13 @@ export async function registerOrganizerRoutes(
             body.items,
           ).matches
         : [];
+      if (event.published && nextMatches.length === 0) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Bei einem veröffentlichten Anlass darf der Spielplan nicht geleert werden.',
+        );
+      }
 
       const updated = (await deps.db.tournaments.update(tour._id, {
         teams: nextTeams,

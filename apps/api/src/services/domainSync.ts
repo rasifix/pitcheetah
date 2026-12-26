@@ -229,6 +229,13 @@ export function toRegistrationDto(reg: RegistrationDoc) {
       : {}),
     status: reg.status,
     createdAt: reg.createdAt,
+    ...(reg.cancellation
+      ? {
+          cancelledAt: reg.cancellation.cancelledAt,
+          cancellationChargePercent: reg.cancellation.chargePercent,
+          cancellationFeeChf: reg.cancellation.amountChf,
+        }
+      : {}),
     players: reg.players,
   };
 }

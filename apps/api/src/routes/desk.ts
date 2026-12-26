@@ -175,6 +175,17 @@ export async function registerDeskRoutes(
         throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
       }
       const event = await requireDeskEvent(request, deps, tour.eventId);
+      if (
+        !tour.schedulePublished ||
+        tour.registrationStatus === 'FINISHED' ||
+        tour.registrationStatus === 'CANCELLED'
+      ) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Dieses Turnier ist für den Resultatdienst nicht aktiv.',
+        );
+      }
       const body = parseWithSchema(deskRoundTransitionBodySchema, request.body);
 
       const roundIdx = Number.parseInt(request.params.roundIndex, 10);
@@ -200,6 +211,19 @@ export async function registerDeskRoutes(
       let nextActiveIdx = activeIdx;
 
       if (body.status === 'LIVE') {
+        const hasKnockoutOrPlacement = currentRound.matches.some(
+          (m) => m.stage !== 'GROUP',
+        );
+        if (hasKnockoutOrPlacement) {
+          const { groupStandings } = computeTournamentStandings(tour);
+          if (groupStandings.some((gs) => gs.hasUnresolvedTie)) {
+            throw new ApiError(
+              409,
+              'INVALID_STATE_TRANSITION',
+              'Unentschiedene Gruppenrangliste muss zuerst vom Organisator aufgelöst werden.',
+            );
+          }
+        }
         nextMatches = tour.matches.map((m) =>
           idsInRound.has(m.id) && m.status === 'SCHEDULED'
             ? {
@@ -255,11 +279,25 @@ export async function registerDeskRoutes(
         throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
       }
       const event = await requireDeskEvent(request, deps, tour.eventId);
+      if (!tour.schedulePublished) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Der Spielplan wurde noch nicht veröffentlicht.',
+        );
+      }
       const body = parseWithSchema(deskMatchUpdateBodySchema, request.body);
 
       const match = tour.matches.find((m) => m.id === request.params.matchId);
       if (!match) {
         throw new ApiError(404, 'NOT_FOUND', 'Spiel nicht gefunden.');
+      }
+      if (match.status === 'FORFEITED') {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Forfait-Spiele können nur durch den Organisator angepasst werden.',
+        );
       }
 
       // Enforce strict round lock for Scorekeeper
@@ -267,7 +305,7 @@ export async function registerDeskRoutes(
         throw new ApiError(
           409,
           'ROUND_LOCKED',
-          'Vergangene Runden sind für den Resultatdienst gesperrt.',
+          'Vergangene oder abgeschlossene Runden sind für den Resultatdienst gesperrt.',
         );
       }
 

@@ -13,5 +13,6 @@ it('uses Swiss calendar days across the DST change and locks at kickoff', () => 
   expect(cancellationCharge('CONFIRMED', '2027-03-01', '00:30', now)).toBeNull();
   expect(cancellationCharge('PENDING', '2027-03-01', '09:00', now)).toBe(0);
   expect(cancellationCharge('WAITLISTED', '2027-03-01', '09:00', now)).toBe(0);
+  expect(cancellationCharge('CONFIRMED', '', '', now)).toBe(0);
   expect(cancellationCharge('CANCELLED', '2027-03-31', '09:00', now)).toBeNull();
 });

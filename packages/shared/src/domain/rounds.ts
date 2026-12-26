@@ -80,16 +80,26 @@ export function getActiveRoundIndex(
  * and NEVER any match from a previous round once the round has advanced / next round started.
  */
 export function canScorekeeperEditMatch(
-  tournament: Pick<Tournament, 'activeRoundIndex' | 'matches'>,
+  tournament: Pick<Tournament, 'activeRoundIndex' | 'matches'> & {
+    registrationStatus?: Tournament['registrationStatus'];
+  },
   matchId: string,
 ): boolean {
+  if (
+    tournament.registrationStatus === 'FINISHED' ||
+    tournament.registrationStatus === 'CANCELLED'
+  ) {
+    return false;
+  }
   const rounds = buildTournamentRounds(tournament.matches);
   const activeIdx = getActiveRoundIndex(tournament);
   const matchRoundIdx = rounds.findIndex((r) =>
     r.matches.some((m) => m.id === matchId),
   );
-  if (matchRoundIdx === -1) return false;
-  return matchRoundIdx === activeIdx;
+  if (matchRoundIdx === -1 || matchRoundIdx !== activeIdx) return false;
+  const match = rounds[matchRoundIdx].matches.find((m) => m.id === matchId);
+  if (!match || match.status === 'FORFEITED') return false;
+  return true;
 }
 
 /**

@@ -176,7 +176,13 @@ export function ScheduleTab({
               <Button
                 variant="primary"
                 size="sm"
-                loading={generateSchedule.isPending} disabled={tournament.teams.length < 2 || hasStarted}
+                loading={generateSchedule.isPending}
+                disabled={
+                  tournament.maxTeams < 2 ||
+                  hasStarted ||
+                  tournament.schedulePublished ||
+                  publishSchedule.isPending
+                }
                 onClick={() =>
                   generateSchedule.mutate(undefined, {
                     onError: handleApiError,
@@ -191,6 +197,7 @@ export function ScheduleTab({
                     variant="secondary"
                     size="sm"
                     loading={publishSchedule.isPending}
+                    disabled={generateSchedule.isPending || hasStarted}
                     onClick={() =>
                       publishSchedule.mutate(undefined, {
                         onError: handleApiError,
@@ -201,7 +208,7 @@ export function ScheduleTab({
                   </Button>
                 )}
             </Inline>
-            {tournament.teams.length < 2 && (
+            {tournament.maxTeams < 2 && (
               <Text size="xs" tone="muted">
                 {s2.organizer.needAtLeastTwoTeams}
               </Text>

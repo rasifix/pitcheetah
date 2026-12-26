@@ -1,6 +1,6 @@
 # UI Specifications — Public & Venue TV Pages (`UI-01` – `UI-05`)
 
-> **Release Status**: **MVP** *(aligned with [mvp-scope.md](../mvp-scope.md); live refresh uses 10–15 s auto-polling in MVP, with WebSockets/SSE, `FR`/`EN` language switcher, and Cancelled-tournament UI deferred to Release 2)*  
+> **Release Status**: **MVP** *(aligned with [mvp-scope.md](../mvp-scope.md); live refresh uses 10–15 s auto-polling in MVP; German `DE` only in MVP; WebSockets/SSE, additional languages, and Cancelled-tournament UI deferred to Release 2)*  
 > **Access**: Zero login required across all pages in this section.  
 > **Privacy Guarantee**: Private player lists are **never** rendered or transferred on any page in this section.
 
@@ -14,27 +14,28 @@
 
 ### Layout & Elements
 1. **Top Navigation Bar**:
-   - **Desktop (`>= 768px`)**: Full wordmark logo (`Pitcheetah` → `/`), **"Tournaments"** (`/`), **"Trainer"** (`/trainer` — Unified Account Coach Workspace), **"Organizer"** (`/organizer` — always visible), language switcher *(German `DE` in MVP; `DE | FR | EN` switcher **Deferred — Release 2**)*, and on the right either the **Sign In** button or the authenticated user's **name + logout icon button**.
-   - **Mobile (`< 768px`)**: Compact single-row sticky header optimized for matchday smartphones — displays only the simplified **emblem-only logo** (no wordmark text) on the left and a **Hamburger Menu** button on the right. Opening the menu reveals all navigation links (`Tournaments`, `Trainer`, `Organizer`) and the **Sign In** or **User Name + Sign Out** action.
+   - **Desktop (`>= 768px`)**: Full wordmark logo (`Pitcheetah` → `/`), **"Tournaments"** (`/`), **"Trainer"** (`/trainer` — Unified Account Coach Workspace), **"Organizer"** (`/organizer` — always visible), **"Platform Admin"** (`/platform-admin` — visible only for signed-in `PLATFORM_ADMIN` users), and on the right either the **Sign In** button or the authenticated user's **name *(linking to Profile & Account Settings `/profile`)* + logout icon button**. *(German `DE` only in MVP; no language switcher in the MVP header — additional languages deferred to Release 2+.)*
+   - **Mobile (`< 768px`)**: Compact single-row sticky header optimized for matchday smartphones — displays only the simplified **emblem-only logo** (no wordmark text) on the left and a **Hamburger Menu** button on the right. Opening the menu reveals all navigation links (`Tournaments`, `Trainer`, `Organizer`, plus `Platform Admin` if applicable) and the **Sign In** or **User Name (`/profile`) + Sign Out** action.
    - **Public Footer**: Contains a subtle Matchday Desk entry link (`Turnierleitung →`), a **Privacy Notice** link (`Datenschutzerklärung`), and **Terms** link (`AGB`) visible across public routes. Both legal links open public, readable pages and clearly mark unresolved details with visible `Placeholder` text.
-2. **Page Header**: Title and subtitle *(no duplicate "Organize Tournament" CTA button; organizers enter via the always-visible **"Organizer"** link in the header)*.
+2. **Page Header**: Title and subtitle on a light green banner spanning the full viewport width, with a dense, low contrast dotted pitch-energy motif on the right. Vary the dot columns' heights *(each dot is 2 × 2 px; decorative only and hidden from assistive technology)*. Keep the text aligned to the page content container and omit the black bottom rule. No duplicate "Organize Tournament" CTA button; organizers enter via the always-visible **"Organizer"** link in the header.
 3. **Search & Filter Bar** *(global — applies across all sections)*:
-   - Search by Event name, Tournament name, organizing club, venue/city, or SFV Regional Association
-   - Filter by **SFV Regional Association (*Regionalverband*)** via an interactive **Map of Switzerland** displaying the geographic outlines of all **13 official SFV regional associations** (`ACGF`, `ACVF`, `AFF`, `AFV`, `ANF`, `AVF`, `FTC`, `FVBJ`, `FVNWS`, `FVRZ`, `IFV`, `OFV`, `SOFV`): clicking any region toggles it on or off *(multi-select; 0 selected = all associations)*, with hover tooltips showing the full association name & live tournament count, plus removable active-filter chips.
-   - **Multi-Select SFV Category Filter** *(Junioren G..A incl. D7/D9, Juniorinnen FF-7..FF-21; allows selecting one or multiple categories simultaneously; category names only—no birth years displayed)*
-     - **Logged-In Trainer Default**: Whenever a Trainer is signed into an optional Trainer Account with saved teams, the multi-select category filter **automatically defaults to the SFV categories of the trainer's saved teams**, accompanied by a subtle indicator and one-click **"Show all categories"** reset.
+   - Keep the search field visible at all times for Event name, Tournament name, organizing club, venue/city, or SFV Regional Association.
+   - Place a prominent **Filter** button with a Font Awesome sliders icon and a count of active selections beside search. It reveals a filter panel containing:
+     - **SFV Regional Association (*Regionalverband*)** via an interactive **Map of Switzerland** displaying the geographic outlines of all **13 official SFV regional associations** (`ACGF`, `ACVF`, `AFF`, `AFV`, `ANF`, `AVF`, `FTC`, `FVBJ`, `FVNWS`, `FVRZ`, `IFV`, `OFV`, `SOFV`): clicking any region toggles it on or off *(multi-select; 0 selected = all associations)*, with hover tooltips showing the full association name & live tournament count.
+     - **Multi-Select SFV Category Filter** *(Junioren G..A incl. D7/D9, Juniorinnen FF-7..FF-21; allows selecting one or multiple categories simultaneously; category names only—no birth years displayed)*.
+     - **Multi-Select Strength Level Filter** *(Promotion, Levels 1–3, Open; selecting multiple values shows tournaments matching any selected strength level across Live, Upcoming, and Past; no selection shows all strength levels)*.
+     - **Registration open only** and **Include waitlist** toggles *(apply only to upcoming tournaments; live and past sections remain visible)*.
+   - When the panel is collapsed, keep removable chips for active selections visible below the search row. The active count includes selected associations, categories, strength levels, and enabled registration constraints.
+     - **Logged-In Trainer Default**: Whenever a Trainer is signed into an authenticated Trainer Account with saved teams, the multi-select category filter **automatically defaults to the SFV categories of the trainer's saved teams**, accompanied by a subtle indicator and one-click **"Show all categories"** reset.
 - **Tournament-First Chronological Directory** *(strictly Tournaments from **Published** Events only — Private Events are never listed or accessible; no Organizer email address or regulations footer on directory items)*:
   - **1. Prominent "Live Now" Spotlight** *(shown at the top whenever one or more published Tournaments are currently `LIVE`)*:
-    - Highlighted live cards with signal-red accent border and a live `DateColumn` (top `year` header bar above `day` / `month` stacked vertically), Tournament Name, SFV Category badge, `LIVE` badge, Event Name, Venue & Start Time, and primary **"Live Schedule"** CTA (`UI-03`).
-  - **2. Upcoming Tournaments** *(non-live, non-finished published Tournaments sorted chronologically ascending by Date and Start Time; **`CANCELLED` tournaments are hidden by default**)*:
-    - Includes scoped registration toggles directly in the **Upcoming Tournaments** section header *(applying only to Upcoming Tournaments, never hiding Live Now or Past Tournaments)*:
-      - **"Registration open only"** (*Nur Anmeldung offen*) — hides closed, cancelled, or not-yet-open tournaments
-      - **"Include waitlist"** (*Warteliste anzeigen*, Yes/No, default **on**) — toggles whether `WAITLIST` tournaments are shown or hidden to focus strictly on open spots
-      - **"Show cancelled"** (*Abgesagte anzeigen*, Yes/No, default **off**) ***(Deferred — Release 2, alongside formal Event/Tournament Cancellation)*** — opt-in toggle to reveal `CANCELLED` tournaments *(hidden by default to keep the directory clean)*
-    - Each row uses a reusable **`DateColumn`** component on the left *(top Year header strip — dark background with light text on light cards — stacked above Day and uppercase short Month, e.g., `2027` / `08` / `MAI`)*, Tournament Name + SFV Category & Status badges *(plus a clear **"1 Team registered" / "N Teams registered"** indicator badge whenever the signed-in Trainer already has active registration(s) in that Tournament, linking directly to team management)* + Start Time / Event Name / Venue / Format metadata in the center, and a single clear right-aligned action (**Register Team**, **Schedule**, or **View Event**).
-  - **3. Past Tournaments** *(completed `FINISHED` Tournaments shown in a separate section below Upcoming Tournaments, sorted reverse-chronologically so the most recently completed tournaments appear first)*:
-    - Uses muted `DateColumn` and row styling to clearly distinguish completed tournaments from upcoming ones.
-    - Right-aligned CTA links directly to **Standings** *(DE: "Rangliste", FR: "Classement", EN: "Standings"; never "Live Schedule" / "Live Rangliste")* when public scores are enabled, or **Schedule** *(DE: "Spielplan", FR: "Horaire", EN: "Schedule")* when scores/standings are hidden by the organizer (e.g., Kinderfussball G/F).
+    - Highlighted live cards with signal-red accent border and a live `DateColumn` showing Day / Month without a year, Tournament Name, SFV Category badge, `LIVE` badge, Event Name, Venue & Start Time, and primary **"Live Schedule"** CTA (`UI-03`).
+  - **2. Upcoming Tournaments** *(non-live, non-finished published Tournaments no more than nine months in the future, sorted chronologically ascending by Date and Start Time; **`CANCELLED` tournaments are hidden by default**)*:
+    - The global registration toggles apply only to this section and never hide Live Now or Past Tournaments. **"Show cancelled"** (*Abgesagte anzeigen*, Yes/No, default **off**) remains **Deferred — Release 2**, alongside formal Event/Tournament Cancellation.
+    - Group matching tournaments by **Event and calendar day** into a chronological list of full-width event-day cards. Apply all filters before grouping; show only matching tournament rows and omit event-day cards with no matches. Each card shows one reusable **`DateColumn`** with Day / Month and no year, the Event Name and Organizing Club, and one Font Awesome location-pin icon before the Venue. Inside, show compact rows for matching Tournaments identified by a link on the short SFV Category (without the Junioren/Juniorinnen prefix) to the Tournament detail page. Show any assigned Strength Level and Playing Format as supporting details. Omit the custom Tournament Name in these public rows. Put Start Time first with a Font Awesome clock icon. For a logged-in Trainer, reserve a fixed inline slot next to the Category: show a compact, accessibly labelled checkmark there when at least one non-cancelled registration exists, linked to that registration. Keep the slot empty otherwise so tournament metadata stays aligned. Also show availability and a clear **Schedule / Standings** action to the Tournament detail page. Registration starts from the detail page and is offered there only when registration is open or the tournament is accepting waitlist entries. On wide screens, arrange rows in two columns inside each event-day card; use one column on smaller screens. Keep availability and its action visually grouped; show open places as a green dot and count, and **Waitlist** when full.
+  - **3. Past Tournaments** *(completed `FINISHED` Tournaments from the previous three calendar months, shown in a separate section below Upcoming Tournaments and sorted reverse-chronologically so the most recently completed tournaments appear first)*:
+    - Uses muted `DateColumn` showing Day / Month without a year and row styling to clearly distinguish completed tournaments from upcoming ones.
+    - Right-aligned CTA links directly to **Standings** *(DE: "Rangliste"; never "Live Schedule" / "Live Rangliste")* when public scores are enabled, or **Schedule** *(DE: "Spielplan")* when scores/standings are hidden by the organizer (e.g., Kinderfussball G/F).
 
 ### Key States
 - **Empty State**: *"No upcoming tournaments match your filters"* + button to clear filters.
@@ -52,44 +53,48 @@
 2. **Tournament List (by Date & Start Time)** *(only accessible when the Event is **Published**; Private Events return Not Found to non-organizers)*:
    - For each Tournament: **Custom Tournament Name** + **SFV Category badge**, Date & Start Time, Format summary *(e.g., `5 vs. 5 · Max. 9 players · 12 min · CHF 120.–`)*, Registration badge *(Opens `<date> <time>` / Open Spots / Waitlist / Registration Closed)*, and—when signed in as a Trainer who already registered one or more active teams—a clear **"1 Team registered" / "N Teams registered"** badge listing the registered team(s) with a direct management link.
    - Actions per Tournament:
-     - **Register Team** → `UI-06` *(enabled once `now >= registrationOpensAt` and registration open or waitlist active; shows locked `"Opens <date> <time>"` state beforehand)*
-     - **Live Schedule & Standings** → `UI-03` *(shown once schedule is published)*
+     - **Register Team** → `UI-06` *(enabled once `now >= registrationOpensAt`, `now < registrationClosesAt`, and Tournament registration is open or waitlist active; shows the opening time beforehand and a closed state at/after the Event deadline)*
+     - **Schedule, Rules & Standings** → `UI-03` *(available immediately for every Tournament in a published Event, displaying placeholder matches until all `maxTeams` places are assigned)*
 3. **Secondary Event Links**:
    - **Tournament Regulations (*Turnierreglement*) & PDF** → `UI-04`
    - **Volunteer / Helper Shifts** → `UI-08` ***(Deferred — Release 3+)*** *(shown only if Event has open self-signup shifts)*
 
 ---
 
-## `UI-03`: Public Live Tournament Page *(Mobile-First Core Screen)*
+## `UI-03`: Public Tournament Detail & Live Page *(Mobile-First Core Screen)*
 
 - **Linked Use Cases**: `UC-26`
 - **Primary Device**: Smartphone *(pitch-side, sunlit outdoor readability)*
-- **Purpose**: Answer *"When and on which field does my team play next, and what are the current standings?"* in under 3 seconds.
+- **Access**: Available for every Tournament in a published Event. Event publication is blocked until the Event contains at least one Tournament and every Tournament has generated matches. Registration can remain open while those matches are visible.
+- **Purpose**: Show a Tournament's *Turnierreglement*, format, registration action, published match schedule, and standings.
 
 ### Layout & Elements
-1. **Compact Header**:
-   - **Event Name** *(smaller subtitle)* + **Custom Tournament Name** *(bold title, e.g., `D7 2. Stärkeklasse`)* + SFV Category badge
-   - Language switcher *(German `DE` in MVP; `DE | FR | EN` **Deferred — Release 2**)* + Back to Event (`UI-02`)
-2. **Sticky Team Filter Bar**:
+1. **Tournament Header**:
+   - Event Name and Organizing Club, with a prominent short SFV Category, Strength Level(s), Playing Format, Tournament Date / Start Time, and Venue. Do not use the custom Tournament Name as the public title.
+   - **Registration** action links to `UI-06` while the Event deadline has not passed and Tournament registration is open or on the waitlist; at/after the Event deadline, show that registration is closed even if the Tournament toggle remains open.
+   - Back to Event (`UI-02`) *(German `DE` only in MVP; additional languages **Deferred — Release 2+**)*
+2. **Primary View Switcher (2 focused tabs)**:
+   - **Tab 1 — Matches / Schedule** is selected by default and shows the planned matches and groups. Until places are assigned, show stable placeholders such as `Team 1 — Team 2`.
+   - **Tab 2 — Tournament Regulations (*Turnierreglement*)** shows the selected Tournament's category rules and Organizer custom notes using the same public rules projection as `UI-04`.
+   - When public scores are enabled, show group and final standings beneath the match schedule on Tab 1. Hide scores and standings when the Organizer disabled public scores.
+   - Keep the Event-wide house rules accessible through the `UI-04` regulations link.
+3. **Sticky Team Filter Bar**:
    - Dropdown / quick picker: **"All Teams"** or select a specific team *(e.g., `FC Muster a`)*
    - When a team is selected, a compact **Next Match Highlight Card** pins directly below the filter: *"Next Match: 10:24 · Field 2 · vs. SC Beispiel"* (persists across reload in browser session).
-3. **Primary View Switcher (2 focused tabs)**:
-   - **Default tab behavior**:
-     - While upcoming or live: defaults to **Tab 1 — Matches / Schedule**.
-     - Once a tournament is **completed** *(all matches finished)* and public scores are enabled: opens directly on **Tab 2 — Standings**.
-   - **Tab 1 — Matches / Schedule**:
-     - Chronological list grouped by stage (*Group Stage*, *Semifinals*, *Placement Games*, *Final*)
-     - Each match row clearly shows: **Kickoff Time**, **Field badge** (`Field 1`, `Field 2`), **Home vs. Away Team**, **Status badge** (`LIVE` pulsing indicator, `FORFEIT`, or upcoming), and **Score** *(including penalty shootout e.g. `1–1 (4–3 p.)`)*
-     - Live matches highlighted clearly; auto-updates without manual refresh *(via **10–15 s HTTP auto-polling** in MVP; WebSocket/SSE real-time push **Deferred — Release 2**)*.
-   - **Tab 2 — Standings**:
-     - **Final Overall Standings (*Schlussrangliste*)** shown prominently at the top once final/placement matches are decided (1., 2., 3., …).
-     - **Group Stage Tables** *(Pos, Team, P, W, D, L, GF:GA, GD, Pts)* remain clearly visible underneath, sorted dynamically by Tournament tiebreakers *(knockout and placement matches live on Tab 1 — Matches / Schedule — without duplication)*.
-     - *(If Organizer disabled public scores/standings: **Tab 2 is completely hidden**, and match scores are omitted from Tab 1—only kickoff times, numbered fields, and matchups are displayed.)*
-4. **Subtle Footer / Secondary Link**:
+   - Show the team filter only when the schedule contains matches; omit it when there is no planned schedule.
+4. **Tab 1 — Matches / Schedule**:
+   - Chronological list grouped by stage (*Group Stage*, *Semifinals*, *Placement Games*, *Final*)
+   - Each match row clearly shows: **Kickoff Time**, **Field badge** (`Field 1`, `Field 2`), **Home vs. Away Team**, **Status badge** (`LIVE` pulsing indicator, `FORFEIT`, or upcoming), and **Score** *(including penalty shootout e.g. `1–1 (4–3 p.)`)*.
+   - Until every `maxTeams` place is assigned, suppress all real Team and Club names for the entire schedule and display stable generic names (`Team 1`, `Team 2`, …) instead. Reveal real names only once every place is assigned.
+   - Live matches highlighted clearly; auto-updates without manual refresh *(via **10–15 s HTTP auto-polling** in MVP; WebSocket/SSE real-time push **Deferred — Release 2**)*.
+   - Show group membership by group with the same placeholder names until places are assigned.
+   - When public scores are enabled, show final and group standings beneath the schedule; otherwise omit scores and standings.
+5. **Tab 2 — Tournament Regulations (*Turnierreglement*)**:
+   - Render the Tournament rules and custom notes.
+6. **Subtle Footer / Secondary Link**:
    - Quiet secondary link: **View *Turnierreglement* / Download PDF** → `UI-04` *(deliberately not competing with Matches & Standings)*.
 
 ### Key States
-- **Schedule Not Yet Published**: Friendly message showing Tournament date/start time + link to register (`UI-06`) if open.
 - **Unresolved Tie Notice**: Small note on table when group finishes in an unbreakable tie awaiting Organizer decision.
 
 ---
@@ -103,7 +108,7 @@
 ### Layout & Elements
 1. **Header**: Event Name, Organizing Club, Dates + prominent **"Download PDF / Print"** button.
 2. **Section 1 — Tournament Overview (*Ablauf Turnier*)**: Auto-generated summary table per Tournament *(Custom Name, SFV Category, Date & Start Time, Play Time & Pause, Number of Fields, Players on Pitch, Max Squad Size, Officiating, Entry Fee info)*.
-3. **Section 2 — Event Participation & House Rules**: Generated from Event-level regulations.
+3. **Section 2 — Event Participation, Cancellation Fees & House Rules**: Generated from Event-level regulations, including the standardized trainer self-cancellation fee schedule (`0%` until >14 days before the tournament, `50%` within 14 days, `100%` within 7 days / matchday for `CONFIRMED`/`PAID` teams; `0%` for `PENDING`/`WAITLISTED` or unscheduled tournaments).
 4. **Section 3 — Category Football Rules & Sanctions**: Generated from Tournament-level rules *(offside, back-pass, sidelines, goalkeeper release, sliding tackles, penalty shootouts, default forfeit score, cards/time penalties, tiebreakers)* + custom Organizer notes.
 
 ---

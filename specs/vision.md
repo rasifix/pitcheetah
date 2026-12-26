@@ -46,12 +46,12 @@ Every specification decision—personas, use cases, UI pages, and APIs—is eval
 
 7. **Frictionless Access at the Edges & Unified Club Accounts**
    - **Spectators, parents, and players**: zero-login access via public link, QR code, and venue TV display (**MVP**).
-   - **Event Organizers & Team Coaches / Trainers**: one **Unified Pitcheetah Account** (mandatory email + password) — any signed-in user can both register/manage teams with reusable master squads and organize Events (**MVP**). *(Anonymous guest registration tokens and passwordless Magic Links are dropped to eliminate complexity.)*
+   - **Event Organizers & Team Coaches / Trainers**: one **Unified Pitcheetah Account** (mandatory email + password) — any signed-in verified user can register/manage teams with reusable master squads, and users with accepted Pilot Access (or Co-Organizer invitation) can create/manage Events (**MVP**). *(Anonymous guest registration tokens and passwordless Magic Links are dropped to eliminate complexity.)*
    - **Matchday desk (Scorekeeper / Speaker)**: Event-scoped shared login on an organizer-provided laptop (**MVP**).
    - **Volunteers / support staff *(Deferred — Release 3+)***: zero-account participation (name + email + private personal link).
 
-8. **Multi-Language Ready (German `DE` in MVP; `FR` & `EN` in Release 2)**
-   - Designed with an i18n-ready architecture from day one. The Pilot MVP launches in **German (`DE`)** across UI, *Turnierreglement* PDFs, and transactional emails; **French (`FR`)** and **English (`EN`)** follow in **Release 2**.
+8. **German (`DE`) Only for Pilot MVP**
+   - The Pilot MVP is maintained strictly in **German (`DE`)** across UI, *Turnierreglement* PDFs, and transactional emails (`FR` & `EN` are deferred to **Release 2**).
 
 ## Explicit Non-Goals (Out of Scope for v1)
 

@@ -3,12 +3,14 @@ import { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { formatEventDaysSummary } from '@pitcheetah/shared/domain/planner';
 import { isRegistrationWindowOpen } from '@pitcheetah/shared/domain/sfv';
+import { useRegistrationWindowClock } from '../features/team-registration';
 import {
   useCurrentUser,
   useEventSnapshot,
   useTrainerRegistrations,
 } from '../api/queries';
 import { useI18n } from '../i18n/I18nContext';
+import { EventTournamentActions } from '../features/public-event';
 import { formatEntryFeeChf } from '../components/domain/formatHelpers';
 import {
   Badge,
@@ -27,7 +29,7 @@ import styles from './PublicEventPage.module.css';
 
 export function PublicEventPage() {
   const { eventId } = useParams<{ eventId: string }>();
-  const { locale, t, s2, ta } = useI18n();
+  const { locale, t, ta } = useI18n();
   const eventQuery = useEventSnapshot(eventId);
   const { data: user } = useCurrentUser();
   const registrations = useTrainerRegistrations(
@@ -36,12 +38,25 @@ export function PublicEventPage() {
 
   const { data: trainerRegs = [] } = registrations;
   const event = eventQuery.data;
+  const registrationNow = useRegistrationWindowClock(
+    event?.registrationOpensAt,
+    event?.registrationClosesAt,
+  );
   const regWindowOpen = event
     ? isRegistrationWindowOpen({
         published: true,
         registrationOpensAt: event.registrationOpensAt,
-      })
+        registrationClosesAt: event.registrationClosesAt,
+      }, new Date(registrationNow))
     : false;
+  const registrationDeadlinePassed = Boolean(
+    event && (
+      (event.registrationClosesAt &&
+        registrationNow >= Date.parse(event.registrationClosesAt)) ||
+      (!event.registrationClosesAt && event.registrationOpensAt &&
+        registrationNow >= Date.parse(event.registrationOpensAt))
+    ),
+  );
 
   const myRegsByTournament = useMemo(() => {
     const map = new Map<string, typeof trainerRegs>();
@@ -167,46 +182,14 @@ export function PublicEventPage() {
                         </Text>
                       </Stack>
 
-                      <Inline gap={2} wrap>
-                        {tour.registrationOpen &&
-                          !tour.schedulePublished &&
-                          (regWindowOpen ? (
-                            <Link
-                              to={`/events/${event.id}/register?tournament=${tour.id}`}
-                            >
-                              <Button variant="primary" size="sm">
-                                {s2.registerTeam}
-                              </Button>
-                            </Link>
-                          ) : (
-                            <Badge tone="neutral">
-                              {s2.registrationOpensAt}{' '}
-                              {event.registrationOpensAt
-                                ?.replace('T', ' ')
-                                .slice(0, 16)}
-                            </Badge>
-                          ))}
-                        {tour.schedulePublished && (
-                          <Link to={`/tournaments/${tour.id}`}>
-                            <Button
-                              variant={
-                                tour.registrationStatus === 'LIVE'
-                                  ? 'primary'
-                                  : 'secondary'
-                              }
-                              size="sm"
-                            >
-                              {tour.registrationStatus === 'LIVE'
-                                ? t.common.viewLive
-                                : tour.registrationStatus === 'FINISHED'
-                                  ? tour.showScoresPublicly
-                                    ? t.directory.viewStandings
-                                    : t.directory.viewSchedule
-                                  : t.directory.viewSchedule}
-                            </Button>
-                          </Link>
-                        )}
-                      </Inline>
+                      <EventTournamentActions
+                        eventId={event.id}
+                        tournament={tour}
+                        registrationWindowOpen={regWindowOpen}
+                        registrationDeadlinePassed={registrationDeadlinePassed}
+                        registrationOpensAt={event.registrationOpensAt}
+                        registrationClosesAt={event.registrationClosesAt}
+                      />
                     </Inline>
                   </Stack>
                 </CardBody>

@@ -16,11 +16,11 @@ This file defines mandatory project conventions for all AI coding agents and con
 
 ## 2. Product Scope & Current Stage
 
-- **Product Name**: **Pitcheetah** — multi-club youth football tournament management platform (SFV categories, Swiss market, localized UI in `DE`, `FR`, `EN`).
+- **Product Name**: **Pitcheetah** — multi-club youth football tournament management platform (SFV categories, Swiss market, German `DE` UI for MVP).
 - **Monorepo**. `apps/web` contains React, TypeScript, Vite and TanStack Query. `apps/api` contains the Node backend. `packages/shared` contains pure domain logic and validation schemas. See `apps/web/AGENTS.md` for frontend rules.
 - **Areas Currently On Hold** *(do not implement unless explicitly asked)*:
   - Area **E** — Event-Wide Shift Planning & Volunteers (`UC-22`–`UC-25`, `UI-08`, `UI-09`, `UI-16`)
-  - Area **G** — Platform Administration (`UC-28`–`UC-29`, `UI-21`, `UI-22`)
+  - Area **G** Moderation & Support (`UC-28`–`UC-29`, `UI-23`) — *(Pilot Access Slice `UC-32`, `UI-21`, `UI-22` and Account Deletion `UC-33`, `UI-24` are active MVP)*
 - **Explicit v1 Non-Goals**: Online payments/invoicing, multi-week leagues, in-app messaging, scheduled reminder emails, parallel/overlapping tournaments inside the same Event, manual individual match swapping, matchday mass time-shifting, Club Admin hierarchy, visual knockout tableau.
 
 ---
@@ -32,7 +32,7 @@ This file defines mandatory project conventions for all AI coding agents and con
 - **Component Architecture**:
   - Prefer reusable React UI primitives (`apps/web/src/components/ui/`) with scoped CSS Modules (`*.module.css`). Avoid ad-hoc utility or page-specific CSS class littering.
   - Keep pure business logic strictly separated in `packages/shared/src/domain/` (`types.ts`, `sfv.ts`, `schedule.ts`, `planner.ts`, `standings.ts`, `rounds.ts`, `regulations.ts`, `privacy.ts`) with unit tests in `packages/shared/src/domain/__tests__/`.
-  - Keep all user-facing UI strings localized across all three supported locales (`de`, `fr`, `en`) in `apps/web/src/i18n/dictionaries.ts` and `apps/web/src/i18n/slice2.ts`.
+  - Keep all user-facing UI strings centralized in German (`de`) in `apps/web/src/i18n/` (`dictionaries.ts`, `slice2.ts`, `trainerAccount.ts`). Multi-language (`FR`/`EN`) translation files are intentionally omitted for MVP to keep maintenance lean.
   - The planned frontend decomposition sweep is complete for its agreed scope. Remaining oversized legacy files are tracked by individual ceilings in `apps/web/eslint.config.js`; do not add or widen exceptions, and remove each ceiling when its file meets the standard limit.
 - **Child Privacy & SFV Rules**:
   - Allowed SFV birth years are displayed **only** on Player Lists (`TrainerPortalPage`, `TournamentManagePage` Tab 2) and Tournament Regulations (`RegulationsPage`) — never on category picker buttons or format review summaries.

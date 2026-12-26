@@ -121,7 +121,10 @@ paths:
               properties:
                 status: { type: string, enum: [LIVE, FINISHED] }
                 regularScore: { $ref: '../../openapi.yaml#/components/schemas/ScorePair' }
-                penaltyScore: { $ref: '../../openapi.yaml#/components/schemas/ScorePair' }
+                penaltyScore:
+                  oneOf:
+                    - { $ref: '../../openapi.yaml#/components/schemas/ScorePair' }
+                    - { type: 'null' }
       responses:
         '200':
           description: Match updated & public snapshot published
@@ -161,7 +164,3 @@ paths:
                         players:
                           type: array
                           items: { $ref: '../../openapi.yaml#/components/schemas/SpeakerPlayer' }
-
-  # ===========================================================================
-  # PHASE 3 — PUBLIC STATIC SNAPSHOTS (SERVED DIRECTLY FROM GCS)
-  # ===========================================================================

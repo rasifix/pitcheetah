@@ -165,7 +165,10 @@ describe('Pitcheetah API — Phase 2 Organizer Events, Tournaments & Trainer Wor
       method: 'PUT',
       url: `/api/organizer/events/${event.id}/publication`,
       headers: { ...CSRF, cookie: owner.cookie },
-      payload: { registrationOpensAt: '2026-10-01T08:00:00Z' },
+      payload: {
+        registrationOpensAt: '2026-10-01T08:00:00Z',
+        registrationClosesAt: '2027-10-01T08:00:00Z',
+      },
     });
     expect(pubFail.statusCode).toBe(403);
     expect(pubFail.json().error.code).toBe('EMAIL_NOT_VERIFIED');
@@ -182,15 +185,65 @@ describe('Pitcheetah API — Phase 2 Organizer Events, Tournaments & Trainer Wor
     expect(verifyContact.statusCode).toBe(201);
     expect(verifyContact.json().purpose).toBe('EVENT_CONTACT');
 
+    const tournamentRes = await app.inject({
+      method: 'POST',
+      url: `/api/organizer/events/${event.id}/tournaments`,
+      headers: { ...CSRF, cookie: owner.cookie },
+      payload: {
+        customName: 'Junioren E',
+        sfvCategory: 'JUNIOREN_E',
+        strengthLevels: ['LEVEL_1'],
+        date: '2027-01-16',
+        startTime: '09:00',
+        maxTeams: 4,
+        groupCount: 1,
+        fieldCount: 1,
+        playersOnPitch: '5v5',
+        maxSquadSize: 9,
+        withReferee: true,
+        playingMode: 'GROUP_ONLY',
+        includeLowerPlacementGames: false,
+        playTimeMinutes: 10,
+        pauseMinutes: 2,
+        tiebreakers: ['POINTS', 'GOAL_DIFFERENCE'],
+        showScoresPublicly: true,
+        playerListRequired: true,
+        rules: RULE_PRESETS.SFV_OUTDOOR,
+      },
+    });
+    expect(tournamentRes.statusCode).toBe(201);
+    const scheduleRes = await app.inject({
+      method: 'PUT',
+      url: `/api/organizer/tournaments/${tournamentRes.json().id}/schedule`,
+      headers: { ...CSRF, cookie: owner.cookie },
+    });
+    expect(scheduleRes.statusCode).toBe(200);
+
+    const invalidDeadline = await app.inject({
+      method: 'PUT',
+      url: `/api/organizer/events/${event.id}/publication`,
+      headers: { ...CSRF, cookie: owner.cookie },
+      payload: {
+        registrationOpensAt: '2026-10-01T08:00:00Z',
+        registrationClosesAt: '2026-09-30T08:00:00Z',
+      },
+    });
+    expect(invalidDeadline.statusCode).toBe(409);
+    expect(invalidDeadline.json().error.code).toBe('INVALID_STATE_TRANSITION');
+
     // Now publishing succeeds
     const pubOk = await app.inject({
       method: 'PUT',
       url: `/api/organizer/events/${event.id}/publication`,
       headers: { ...CSRF, cookie: owner.cookie },
-      payload: { registrationOpensAt: '2026-10-01T08:00:00Z' },
+      payload: {
+        registrationOpensAt: '2026-10-01T08:00:00Z',
+        registrationClosesAt: '2027-10-01T08:00:00Z',
+      },
     });
     expect(pubOk.statusCode).toBe(200);
     expect(pubOk.json().published).toBe(true);
+    expect(pubOk.json().registrationClosesAt).toBe('2027-10-01T08:00:00Z');
 
     // Invite a Co-Organizer -> creates PENDING invitation & sends invite email
     const invRes = await app.inject({
@@ -311,13 +364,6 @@ describe('Pitcheetah API — Phase 2 Organizer Events, Tournaments & Trainer Wor
     });
     const eventId = evRes.json().id as string;
 
-    await app.inject({
-      method: 'PUT',
-      url: `/api/organizer/events/${eventId}/publication`,
-      headers: { ...CSRF, cookie: org.cookie },
-      payload: { registrationOpensAt: '2026-01-01T08:00:00Z' },
-    });
-
     const tourRes = await app.inject({
       method: 'POST',
       url: `/api/organizer/events/${eventId}/tournaments`,
@@ -347,6 +393,23 @@ describe('Pitcheetah API — Phase 2 Organizer Events, Tournaments & Trainer Wor
     });
     expect(tourRes.statusCode).toBe(201);
     const tourId = tourRes.json().id as string;
+
+    const scheduleRes = await app.inject({
+      method: 'PUT',
+      url: `/api/organizer/tournaments/${tourId}/schedule`,
+      headers: { ...CSRF, cookie: org.cookie },
+    });
+    expect(scheduleRes.statusCode).toBe(200);
+    const publishRes = await app.inject({
+      method: 'PUT',
+      url: `/api/organizer/events/${eventId}/publication`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: {
+        registrationOpensAt: '2026-01-01T08:00:00Z',
+        registrationClosesAt: '2028-01-01T08:00:00Z',
+      },
+    });
+    expect(publishRes.statusCode).toBe(200);
 
     // 3. Trainer submits 2 teams (team 1 with self as coach -> verified; team 2 with distinct coach -> triggers verification)
     const regSubmit = await app.inject({
@@ -472,6 +535,23 @@ describe('Pitcheetah API — Phase 2 Organizer Events, Tournaments & Trainer Wor
     expect(regFullRes.statusCode).toBe(201);
     const regC = regFullRes.json().items[0];
     expect(regC.status).toBe('WAITLISTED');
+
+    await db.events.update(eventId, {
+      registrationClosesAt: new Date(Date.now() - 1).toISOString(),
+    });
+    const afterDeadline = await app.inject({
+      method: 'POST',
+      url: `/api/events/${eventId}/registrations`,
+      headers: { ...CSRF, cookie: trainer.cookie },
+      payload: {
+        trainerName: 'Sandra Moser',
+        trainerEmail: 'sandra@fcbelp.ch',
+        trainerPhone: '+41 79 512 44 18',
+        teams: [{ tournamentId: tourId, clubName: 'FC Belp', teamSuffix: 'd' }],
+      },
+    });
+    expect(afterDeadline.statusCode).toBe(409);
+    expect(afterDeadline.json().error.message).toContain('Anmeldefrist');
 
     // Promoting waitlisted regC while full must fail with 409 TOURNAMENT_FULL
     const promoteFull = await app.inject({

@@ -1,17 +1,17 @@
 # UI Page Specifications — Index & Global Standards
 
 > **Status**: Aligned with [MVP Scope & Release Roadmap](../mvp-scope.md)  
-> **Scope**: Technology-agnostic Information Architecture, Page Specifications (`UI-01` – `UI-23`), responsive priorities, and interaction standards. Every surface and page is explicitly tagged with its target release (`MVP`, `Release 2`, or `Release 3+`).
+> **Scope**: Technology-agnostic Information Architecture, Page Specifications (`UI-01` – `UI-24`), responsive priorities, and interaction standards. Every surface and page is explicitly tagged with its target release (`MVP`, `Release 2`, or `Release 3+`).
 
 ## Specification Documents
 
 | Surface | Document | Pages | Target Release |
 |---|---|---|---|
-| **Public & Venue TV** | [01-public-and-tv-pages.md](./01-public-and-tv-pages.md) | `UI-01` – `UI-05` | **MVP** *(Auto-polling 10–15 s; `FR`/`EN` & WebSockets/SSE → Release 2)* |
-| **Trainer & Volunteer Portals** | [02-trainer-and-volunteer-pages.md](./02-trainer-and-volunteer-pages.md) | `UI-06` – `UI-09` | **Trainer (`UI-06`, `UI-07`, `UI-07b`): MVP** *(Unified Account mandatory; Self-cancel → Release 2)* · **Volunteer (`UI-08`, `UI-09`): Deferred — Release 3+** |
+| **Public & Venue TV** | [01-public-and-tv-pages.md](./01-public-and-tv-pages.md) | `UI-01` – `UI-05` | **MVP** *(Auto-polling 10–15 s; `DE` only in MVP; WebSockets/SSE & additional languages → Release 2)* |
+| **Trainer & Volunteer Portals** | [02-trainer-and-volunteer-pages.md](./02-trainer-and-volunteer-pages.md) | `UI-06` – `UI-09` | **Trainer (`UI-06`, `UI-07`, `UI-07b`): MVP** *(Unified Account mandatory; trainer self-cancel in MVP)* · **Volunteer (`UI-08`, `UI-09`): Deferred — Release 3+** |
 | **Matchday Desk (Laptop)** | [03-matchday-desk-pages.md](./03-matchday-desk-pages.md) | `UI-10` – `UI-12` | **MVP** |
 | **Event Organizer Workspace** | [04-organizer-pages.md](./04-organizer-pages.md) | `UI-13` – `UI-20` | **MVP** *(except `UI-16` Shift Plan → Release 3+; Event/Tournament cancellation & refund tracking → Release 2)* |
-| **Platform Administration** | [05-platform-admin-pages.md](./05-platform-admin-pages.md) | `UI-21` – `UI-23` | **Pilot access (`UI-21`–`UI-22`); moderation (`UI-23`) → Release 2** |
+| **Platform Administration & Account Governance** | [05-platform-admin-pages.md](./05-platform-admin-pages.md) | `UI-21` – `UI-24` | **Pilot access (`UI-21`–`UI-22`) & Account Deletion (`UI-24`): MVP**; moderation (`UI-23`) → Release 2 |
 
 ---
 
@@ -22,15 +22,15 @@ Pitcheetah uses a **unified editorial header** across the Public, Trainer, and O
 
 | Area | Route Namespace | Visual Shell Identity | Navigation Contents |
 |---|---|---|---|
-| **Public & Coach Area** | `/`, `/events/*`, `/tournaments/*`, `/trainer/*` | Crisp warm-ivory editorial header (`2px` ink bottom rule) | **Desktop**: Full wordmark logo (`Pitcheetah` → `/`), **"Tournaments"** (`/`), **"Trainer"** (`/trainer` — Unified Account Coach Workspace), **"Organizer"** (`/organizer` — always visible), signed-in user's name + sign-out *(or Sign In button when signed out)*, and Language switcher *(German `DE` in MVP; `DE \| FR \| EN` in Release 2)*. **Mobile (`< 768px`)**: Single-row compact bar with emblem-only logo (no wordmark text) and an accessible **Hamburger Menu** button opening a menu panel containing all navigation links (`Tournaments`, `Trainer`, `Organizer`) plus the Sign In button or signed-in user's name + Sign Out action. Only the subtle Matchday Desk entry link remains in the public footer *(anonymous `/manage/*` and Magic-Link `/my-registrations/*` routes are not used in MVP)*. |
-| **Organizer Area** | `/organizer/*` | Same normalized warm-ivory editorial header as Public & Coach *(without the public footer)* | Identical responsive header navigation: Brand logo (`Pitcheetah` → `/`; emblem-only on mobile), **"Tournaments"** (`/`), **"Trainer"** (`/trainer`), **"Organizer"** (`/organizer`, highlighted when active), and signed-in Unified Account identity + Sign Out *(or Sign In button linking to unified `/login`; collapsed into the Hamburger Menu on mobile; creating a new Event lives in the content area of `UI-13`)*. |
+| **Public & Coach Area** | `/`, `/events/*`, `/tournaments/*`, `/trainer/*`, `/profile`, `/account/*` | Crisp warm-ivory editorial header (`2px` ink bottom rule) | **Desktop**: Full wordmark logo (`Pitcheetah` → `/`), **"Tournaments"** (`/`), **"Trainer"** (`/trainer` — Unified Account Coach Workspace), **"Organizer"** (`/organizer` — always visible), **"Platform Admin"** (`/platform-admin` — shown only when signed in with `PLATFORM_ADMIN` role), and signed-in user's name *(linking to Profile & Account Settings `/profile`)* + Sign Out *(or Sign In button when signed out)*. **Mobile (`< 768px`)**: Single-row compact bar with emblem-only logo (no wordmark text) and an accessible **Hamburger Menu** button opening a menu panel containing all navigation links (`Tournaments`, `Trainer`, `Organizer`, plus `Platform Admin` if applicable) and the Sign In button or signed-in user's name (`/profile`) + Sign Out action. The public footer contains the subtle Matchday Desk entry link (`Turnierleitung →`), Privacy Notice (`Datenschutzerklärung`), and Terms (`AGB`) *(anonymous `/manage/*` and Magic-Link `/my-registrations/*` routes are not used in MVP)*. |
+| **Organizer Area** | `/organizer/*` | Same normalized warm-ivory editorial header as Public & Coach *(without the public footer)* | Identical responsive header navigation: Brand logo (`Pitcheetah` → `/`; emblem-only on mobile), **"Tournaments"** (`/`), **"Trainer"** (`/trainer`), **"Organizer"** (`/organizer`, highlighted when active), **"Platform Admin"** (`/platform-admin`, when applicable), and signed-in Unified Account identity (`/profile`) + Sign Out *(or Sign In button linking to unified `/login`; collapsed into the Hamburger Menu on mobile; creating a new Event lives in the content area of `UI-13`)*. |
 | **Platform Admin Area** | `/platform-admin/*` | Protected desktop/laptop admin workspace | Visible only to a signed-in user with the global `PLATFORM_ADMIN` role; access is checked server-side. |
 | **Matchday Desk Area** | `/desk/*` | Stark pitch-ink operations header (`3px` amber-gold bottom rule) | Event-scoped **Desk Event Hub** (`/desk`), active Event name, Sign Out. Zero public directory or Organizer links. |
 | **Venue TV Display** | `/tournaments/:id/tv` | Full-screen dark broadcast display *(no nav shell)* | Fixed organizer URL only; zero public buttons linking to it. |
 
-### 2. Multi-Language Support (`DE` in MVP; `FR` & `EN` Deferred — Release 2)
-- **Pilot MVP**: Launches strictly in **German (`DE`)** across all Public, Coach, Matchday Desk, Organizer, *Turnierreglement* PDF, Receipt PDF, and transactional email views.
-- **Release 2 *(Deferred)***: Enables **French (`FR`)** and **English (`EN`)** with a persistent language switcher in the global header and localized PDF/email templates *(the i18n dictionary architecture remains prepared from day one)*.
+### 2. Language Support (`DE` Only in MVP; Additional Languages Deferred — Release 2+)
+- **Pilot MVP**: Strictly **German (`DE`)** across all Public, Coach, Matchday Desk, Organizer, Platform Admin, *Turnierreglement* PDF, Receipt PDF, and transactional email views. Only the German (`DE`) string dictionary is maintained in MVP; no language switcher is rendered in the MVP header.
+- **Release 2+ *(Deferred)***: Additional Swiss/international languages (`FR`, `EN`) with a persistent language switcher and localized PDF/email templates.
 
 ### 3. Device & Responsive Priorities
 
@@ -42,7 +42,7 @@ Pitcheetah uses a **unified editorial header** across the Public, Trainer, and O
 | **Volunteer Links (`UI-08`, `UI-09`) *(Release 3+)*** | Smartphone | Laptop | Zero-friction shift signup, instant clarity on arrival times |
 | **Matchday Desk (`UI-11`, `UI-12`)** | Organizer Laptop *(13"–15")* | Tablet | High-speed keyboard/click score entry, zero visual clutter, zero accidental edits in Speaker mode |
 | **Organizer Workspace (`UI-13` – `UI-20`)** | Desktop / Laptop | Tablet / Mobile *(matchday overrides)* | Guided wizard for setup, clear workspace navigation, strong privacy indicators |
-| **Platform Admin (`UI-21` – `UI-22`) *(Pilot Access Slice)*** | Desktop / Laptop | — | Fast account/role search, auditable invitations and admin appointment |
+| **Platform Admin (`UI-21` – `UI-22`) & Account Deletion (`UI-24`)** | Desktop / Laptop | Mobile *(for `UI-24`)* | Fast account/role search, auditable invitations, clear handover impact |
 
 ### 4. Information Architecture
 
@@ -71,8 +71,10 @@ flowchart TD
     EV_WS --> T_SCH["UI-19: Groups & Schedule Builder (MVP)"]
     EV_WS --> T_CTL["UI-20: Tournament Rules & Matchday Control (MVP)"]
 
-    ADMIN["UI-21: Platform Admin Pilot Access & Accounts"] --> ADMIN_DET["UI-22: User & Event Role Detail"]
+    ADMIN["UI-21: Platform Admin Pilot Access & Accounts (MVP)"] --> ADMIN_DET["UI-22: User & Event Role Detail (MVP)"]
     ADMIN -.->|"Release 2"| MOD["UI-23: Event Moderation & Organizer Support"]
+    ORG_AUTH --> ACCT_DEL["UI-24: Profile & Account Deletion / Handover (MVP)"]
+    COACH_WS --> ACCT_DEL
 ```
 
 ---
@@ -102,6 +104,7 @@ flowchart TD
 | `UI-18` | Tournament — Private Player Lists & Age Check | Event Organizer | `UC-12` | **MVP** |
 | `UI-19` | Tournament — Groups & Schedule Builder | Event Organizer | `UC-13`, `UC-14`, `UC-15` | **MVP** |
 | `UI-20` | Tournament — Rules & Matchday Control | Event Organizer | `UC-03`, `UC-04`, `UC-17` – `UC-20` | **MVP** |
-| `UI-21` | Platform Admin — Pilot Access & Accounts | Platform Admin | `UC-32` | **Pilot Access Slice** |
-| `UI-22` | Platform Admin — User & Event Role Detail | Platform Admin | `UC-32` | **Pilot Access Slice** |
+| `UI-21` | Platform Admin — Pilot Access & Accounts | Platform Admin | `UC-32` | **MVP (Pilot Access)** |
+| `UI-22` | Platform Admin — User & Event Role Detail | Platform Admin | `UC-32` | **MVP (Pilot Access)** |
 | `UI-23` | Platform Admin — Moderation & Organizer Support | Platform Admin | `UC-28`, `UC-29` | **Deferred — Release 2** |
+| `UI-24` | Profile & Account Deletion / Role Handover | Authenticated Account Owner, Successor | `UC-33` | **MVP** |

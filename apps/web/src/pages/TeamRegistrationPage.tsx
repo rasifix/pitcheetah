@@ -6,6 +6,7 @@ import {
   useSearchParams,
 } from 'react-router-dom';
 import { isRegistrationWindowOpen } from '@pitcheetah/shared/domain/sfv';
+import { useRegistrationWindowClock } from '../features/team-registration';
 import { useCurrentUser, useEventSnapshot } from '../api/queries';
 import { useI18n } from '../i18n/I18nContext';
 import {
@@ -38,6 +39,10 @@ export function TeamRegistrationPage() {
   const { data: user, isLoading: userLoading } = session;
   const verified = Boolean(user?.emailVerified);
   const event = eventQuery.data;
+  const registrationNow = useRegistrationWindowClock(
+    event?.registrationOpensAt,
+    event?.registrationClosesAt,
+  );
   const openTournaments = event
     ? event.tournaments.filter((tour) => tour.registrationOpen)
     : [];
@@ -74,7 +79,14 @@ export function TeamRegistrationPage() {
   const windowOpen = isRegistrationWindowOpen({
     published: true,
     registrationOpensAt: event.registrationOpensAt,
-  });
+    registrationClosesAt: event.registrationClosesAt,
+  }, new Date(registrationNow));
+  const registrationDeadlinePassed = Boolean(
+    (event.registrationClosesAt &&
+      registrationNow >= Date.parse(event.registrationClosesAt)) ||
+      (!event.registrationClosesAt && event.registrationOpensAt &&
+        registrationNow >= Date.parse(event.registrationOpensAt)),
+  );
   const redirectTarget = encodeURIComponent(
     `${location.pathname}${location.search}`,
   );
@@ -116,8 +128,11 @@ export function TeamRegistrationPage() {
           </Alert>
         ) : !windowOpen ? (
           <Alert tone="warning">
-            {s2.registration.lockedNotice}{' '}
-            <strong>{formatDateTimeDisplay(event.registrationOpensAt)}</strong>.
+            {registrationDeadlinePassed
+              ? event.registrationClosesAt
+                ? <>{s2.registration.closedNotice}{' '}<strong>{formatDateTimeDisplay(event.registrationClosesAt)}</strong>.</>
+                : s2.registration.closedWithoutDeadline
+              : <>{s2.registration.lockedNotice}{' '}<strong>{formatDateTimeDisplay(event.registrationOpensAt)}</strong>.</>}
           </Alert>
         ) : (
           <RegistrationForm

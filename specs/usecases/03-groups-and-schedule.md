@@ -7,14 +7,15 @@
 ## `UC-13`: Preview & Auto-Generate Groups and Match Schedule
 
 - **Primary Actor**: Event Organizer
-- **Preconditions**: Tournament is configured (`UC-03`). Works **both** before registrations arrive (placeholder preview with `Team 1` .. `Team N`) and once confirmed teams are ready (`UC-09`, `UC-10`).
-- **Trigger**: Organizer views the schedule preview while configuring an unpublished tournament, or triggers final group assignment and match schedule generation.
+- **Preconditions**: Tournament is configured (`UC-03`). Works before registrations arrive and as registrations are confirmed (`UC-09`, `UC-10`).
+- **Trigger**: Organizer saves or regenerates the configured group and match schedule.
 - **Main Success Scenario**:
-  1. **Placeholder Preview (0+ teams)**: Before all teams are confirmed, the system renders the full schedule live using confirmed teams + placeholders (`Team 1`, `Team 2`, …, `Team N`), allowing the Organizer to tweak playing mode, team count, groups, fields, and match duration while unpublished.
-  2. **Final Generation**: Once confirmed teams are ready, the system distributes them across the configured groups and generates the full match schedule across numbered fields (`Field 1` .. `Field N`) using start time, play time, pause duration, and playing mode *(including Knockout with Placement Matches: `Loser HF1 vs Loser HF2` for 3rd place, and in 4-group Quarterfinals `Loser VF1 vs Loser VF4` & `Loser VF2 vs Loser VF3` → 5th/6th & 7th/8th place)*.
-  3. Organizer reviews the generated groups, match count, estimated end time, and schedule.
+  1. The system creates stable slots up to `maxTeams` and distributes them across configured groups, even when zero teams have registered.
+  2. The system generates the complete match schedule across numbered fields (`Field 1` .. `Field N`) using start time, play time, pause duration, and playing mode *(including Knockout with Placement Matches: `Loser HF1 vs Loser HF2` for 3rd place, and in 4-group Quarterfinals `Loser VF1 vs Loser VF4` & `Loser VF2 vs Loser VF3` → 5th/6th & 7th/8th place)*.
+  3. Confirmed registrations fill available slots in order. Their stable slot IDs preserve group membership and matchups; unfilled slots remain named `Team 1`, `Team 2`, …, `Team N` in public schedules.
+  4. Organizer reviews the generated groups, match count, estimated end time, and schedule.
 - **Extensions / Alternative Flows**:
-  - **1a. Fewer confirmed teams than target capacity**: Organizer adjusts team count/groups or confirms generation with the current number of confirmed teams.
+  - **1a. Schedule regeneration**: Organizer changes the configured capacity or format and regenerates the slots and matches before kickoff.
 - **Postconditions**: Draft group assignments and match schedule exist and are ready for review (`UC-14`) or publication (`UC-15`).
 
 ---
@@ -22,7 +23,7 @@
 ## `UC-14`: Assign & Move Teams Between Groups (Drag & Drop)
 
 - **Primary Actor**: Event Organizer
-- **Preconditions**: At least one confirmed/paid team exists (`UC-09`, `UC-10`) and the tournament has not yet started.
+- **Preconditions**: A schedule exists and the tournament has not yet started.
 - **Trigger**: Organizer wants to manually assign confirmed teams to groups or adjust auto-generated group composition *(e.g., to keep two teams from the same club in separate groups or balance team strengths)*.
 - **Main Success Scenario**:
   1. Organizer views all configured groups (`Group A`, `Group B`, …) alongside any unassigned confirmed teams.

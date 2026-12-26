@@ -90,7 +90,7 @@ pitcheetah/
 │   │   │   ├── api/              # Typed HTTP client (/api/**) + Snapshot fetcher (GCS URL + 10–15s polling)
 │   │   │   ├── components/
 │   │   │   ├── pages/
-│   │   │   └── i18n/             # Locked to DE in MVP (FR/EN ready for Release 2)
+│   │   │   └── i18n/             # German (DE) only in MVP (FR/EN removed to keep maintenance lean)
 │   │   └── vite.config.ts
 │   └── api/                      # Node.js 22 + TypeScript + Fastify backend (Cloud Run)
 │       ├── Dockerfile            # Multi-stage alpine image (~45 MB, fast cold start)
@@ -123,8 +123,9 @@ Required MongoDB-compatible indexes are provisioned by the GitHub Actions deploy
 
 | Collection | Purpose & Key Fields | Key Indexes |
 |---|---|---|
-| `users` | **Unified Account** (`_id`, `email` unique lowercase, `passwordHash`, `name`, `phone`, `defaultClubName`, `emailVerified`, `platformAdmin`, `canCreateEvents`, `verificationTokenHash`, `resetTokenHash`, `resetExpiresAt`, `savedTeams[]` with `masterPlayers[]`, `createdAt`) | `{ email: 1 }` (unique) |
-| `events` | **Parent Event** (`_id`, `name`, `clubName`, `regionalAssociation`, `venue`, `description`, `contactEmail`, `contactEmailVerified`, `tournamentDays[]`, `startDate`, `endDate`, `dayStartTime`, `dayEndTime`, `defaultEntryFeeChf`, `published`, `registrationOpensAt`, `organizerUserIds[]`, `organizerEmails[]`, `sharedDesk: { eventCode, passwordHash, tokenVersion }`, `regulations`, `playerListsPurgedAt`, `createdAt`, `updatedAt`) | `{ published: 1, startDate: 1 }`, `{ organizerUserIds: 1 }`, `{ "sharedDesk.eventCode": 1 }` (unique) |
+| `users` | **Unified Account** (`_id`, `email` unique lowercase, `passwordHash`, `firstName`, `lastName`, `name` derived `"firstName lastName"`, `phone`, `defaultClubName`, `emailVerified`, `platformAdmin`, `canCreateEvents`, `resetTokenHash`, `resetExpiresAt`, `savedTeams[]` with `masterPlayers[]`, `createdAt`, `updatedAt`) | `{ email: 1 }` (unique), `{ createdAt: -1, _id: 1 }`, `{ platformAdmin: 1, name: 1 }` |
+| `account_deletion_requests` | **Account Deletion & Role Handover (`UC-33`)** (`_id`, `userId` unique, `status: PENDING_HANDOVERS`, `handovers[]`: `{ id, role, scopeType, scopeId, scopeName, successorEmail, status: PENDING \| ACCEPTED, acceptedByUserId?, acceptedAt?, tokenHash, expiresAt }`, `createdAt`, `updatedAt`) | `{ userId: 1 }` (unique), `{ "handovers.tokenHash": 1 }` |
+| `events` | **Parent Event** (`_id`, `name`, `clubName`, `regionalAssociation`, `venue`, `description`, `contactEmail`, `contactEmailVerified`, `tournamentDays[]`, `startDate`, `endDate`, `dayStartTime`, `dayEndTime`, `defaultEntryFeeChf`, `published`, `registrationOpensAt`, `registrationClosesAt`, `organizerUserIds[]`, `organizerEmails[]`, `sharedDesk: { eventCode, passwordHash, tokenVersion }`, `regulations`, `playerListsPurgedAt`, `createdAt`, `updatedAt`) | `{ published: 1, startDate: 1 }`, `{ organizerUserIds: 1 }`, `{ "sharedDesk.eventCode": 1 }` (unique) |
 | `organizer_invitations` | **Pending Co-Organizer Invitations** (`_id`, `eventId`, `email` lowercase, `tokenHash`, `invitedByUserId`, `status: PENDING \| ACCEPTED \| REVOKED`, `expiresAt`, `createdAt`, `acceptedAt`) | `{ eventId: 1, status: 1 }`, `{ tokenHash: 1 }` (unique) |
 | `pilot_invitations` | **Pilot Event-Creation Invitations** (`_id`, `email` lowercase, `tokenHash`, `invitedByUserId`, `status: PENDING \| ACCEPTED \| REVOKED`, `expiresAt`, `createdAt`, `acceptedAt`) | `{ status: 1, createdAt: -1 }`, `{ tokenHash: 1 }` (unique), `{ email: 1, status: 1 }` |
 | `platform_admin_audit` | **Platform Admin Audit Records** (`_id`, `actorUserId`, `action`, `targetUserId?`, `invitationId?`, `createdAt`; no player data) | `{ createdAt: -1 }`, `{ actorUserId: 1, createdAt: -1 }` |
@@ -148,8 +149,8 @@ Required MongoDB-compatible indexes are provisioned by the GitHub Actions deploy
 | Object Path | Consumer Pages | Regenerated Whenever... |
 |---|---|---|
 | `snapshots/directory.json` | `UI-01` Public Directory | Any published Event is published/unpublished/edited, or any Tournament status/date/capacity changes |
-| `snapshots/events/{eventId}.json` | `UI-02` Public Event Overview, `UI-04` *Turnierreglement* & PDF | Event details, description, regulations, or child tournament metadata/capacity/status changes |
-| `snapshots/tournaments/{tournamentId}.json` | `UI-03` Public Live Tournament, `UI-05` Venue TV Display | Schedule published, group assignment updated, match started/scored/finished, round advanced, tie resolved, forfeit recorded, or `showScoresPublicly` toggled |
+| `snapshots/events/{eventId}.json` | `UI-02` Public Event Overview, `UI-04` *Turnierreglement* & PDF | Event details, description, regulations, registration window, or child tournament metadata/capacity/status changes |
+| `snapshots/tournaments/{tournamentId}.json` | `UI-03` Public Tournament Detail & Live, `UI-05` Venue TV Display | API startup backfill for all published Events (generates and persists a `maxTeams` placeholder schedule first if missing), parent Event publication or registration window update, Tournament details/rules/registration state or team assignments changed, schedule generated/published, group assignment updated, match started/scored/finished, round advanced, tie resolved, forfeit recorded, or `showScoresPublicly` toggled |
 
 ### Snapshot Contract & Privacy Rules
 - **Write-Triggered Publication**: Inside the Fastify route handler (immediately after the MongoDB write succeeds), `publishTournamentSnapshot(tournamentId)` / `publishEventAndDirectorySnapshots(eventId)` computes the clean JSON using `@pitcheetah/shared` (`computeGroupStandings`, `computeFinalTournamentStandings`, etc.) and uploads it to GCS with:
@@ -184,10 +185,10 @@ Required MongoDB-compatible indexes are provisioned by the GitHub Actions deploy
 
 | Group | Key Endpoints *(Strictly Resource-Oriented REST)* | Auth |
 |---|---|---|
-| **Identity & Sessions** | `POST /api/users`, `GET/PATCH /api/users/me`, `POST /api/sessions`, `DELETE /api/sessions/current`, `POST /api/email-verification-requests`, `POST /api/email-verifications`, `POST /api/password-reset-requests`, `POST /api/password-resets`, Co-Organizer and Pilot Invitation preview/acceptance | Public / Unified Session |
-| **Pilot Platform Administration** | `/api/platform-admin/pilot-invitations`, `/api/platform-admin/users`, `/api/platform-admin/users/{userId}/platform-admin` | Platform Admin session only; paginated; excludes phone and player data |
-| **Trainer Workspace** | `GET/POST/PATCH/DELETE /api/trainer/teams`, `POST/PATCH/DELETE /api/trainer/teams/{teamId}/players`, `POST /api/events/{eventId}/registrations`, `GET/PATCH /api/trainer/registrations/{registrationId}`, `PUT /api/trainer/registrations/{registrationId}/players`, `GET /api/trainer/registrations/{registrationId}/receipt` | Verified Unified Session |
-| **Organizer Events** | `GET/POST /api/organizer/events`, `GET/PATCH /api/organizer/events/{eventId}`, `PUT/DELETE /api/organizer/events/{eventId}/publication`, `POST /api/organizer/events/{eventId}/organizer-invitations`, `DELETE /api/organizer/events/{eventId}/organizer-invitations/{invitationId}`, `DELETE /api/organizer/events/{eventId}/organizers/{userId}`, `PUT /api/organizer/events/{eventId}/desk-credentials`, `GET /api/organizer/events/{eventId}/activities`, `DELETE /api/organizer/events/{eventId}/player-lists` | Verified Unified Session (Event Organizer) |
+| **Identity & Sessions** | `POST /api/users`, `GET/PATCH /api/users/me`, `POST /api/sessions`, `DELETE /api/sessions/current`, `POST /api/email-verification-requests`, `POST /api/email-verifications`, `POST /api/password-reset-requests`, `POST /api/password-resets`, Co-Organizer and Pilot Invitation preview/acceptance, Account Deletion & Handover (`/api/users/me/account-deletion-impact`, `/api/users/me/account-deletion-requests`, `/api/account-deletion-handover-acceptances`) | Public / Unified Session |
+| **Pilot Platform Administration** | `/api/platform-admin/pilot-invitations`, `/api/platform-admin/users`, `GET /api/platform-admin/users/{userId}`, `/api/platform-admin/users/{userId}/platform-admin` | Platform Admin session only; paginated; excludes phone and player data |
+| **Trainer Workspace** | `GET/POST/PATCH/DELETE /api/trainer/teams`, `POST/PATCH/DELETE /api/trainer/teams/{teamId}/players`, `POST /api/events/{eventId}/registrations`, `GET/PATCH /api/trainer/registrations/{registrationId}`, `POST /api/trainer/registrations/{registrationId}/cancellation`, `PUT /api/trainer/registrations/{registrationId}/players` *(CONFIRMED/PAID only)*, `GET /api/trainer/registrations/{registrationId}/receipt` | Verified Unified Session |
+| **Organizer Events** | `GET/POST /api/organizer/events`, `GET/PATCH/DELETE /api/organizer/events/{eventId}` *(DELETE for `PRIVATE` drafts only)*, `PUT/DELETE /api/organizer/events/{eventId}/publication`, `POST /api/organizer/events/{eventId}/organizer-invitations`, `DELETE /api/organizer/events/{eventId}/organizer-invitations/{invitationId}`, `DELETE /api/organizer/events/{eventId}/organizers/{userId}`, `PUT /api/organizer/events/{eventId}/desk-credentials`, `GET /api/organizer/events/{eventId}/activities`, `DELETE /api/organizer/events/{eventId}/player-lists` | Verified Unified Session (Event Organizer) |
 | **Organizer Tournaments** | `POST /api/organizer/events/{eventId}/tournaments`, `PATCH/DELETE /api/organizer/tournaments/{tournamentId}`, `GET/POST /api/organizer/tournaments/{tournamentId}/registrations`, `PATCH /api/organizer/registrations/{registrationId}`, `PUT /api/organizer/registrations/{registrationId}/players`, `PUT /api/organizer/tournaments/{tournamentId}/schedule`, `PUT /api/organizer/tournaments/{tournamentId}/schedule/publication`, `PUT /api/organizer/tournaments/{tournamentId}/groups`, `PATCH /api/organizer/tournaments/{tournamentId}/groups/{groupId}`, `PATCH /api/organizer/tournaments/{tournamentId}/matches/{matchId}` | Unified Session (Event Organizer) |
 | **Matchday Desk** | `POST /api/desk-sessions`, `DELETE /api/desk-sessions/current`, `GET /api/desk/event`, `GET /api/desk/tournaments/{tournamentId}`, `PATCH /api/desk/tournaments/{tournamentId}/rounds/{roundIndex}`, `PATCH /api/desk/tournaments/{tournamentId}/matches/{matchId}`, `GET /api/desk/tournaments/{tournamentId}/rosters` *(no DOB!)* | Shared Desk Session (or Event Organizer) |
 | **Internal Jobs** | `POST /api/internal/player-list-purges` | Cloud Scheduler OIDC Token |
@@ -200,9 +201,12 @@ Called via native `fetch('https://api.brevo.com/v3/smtp/email', ...)` with `api-
 
 1. **Konto bestätigen** (`UC-01` email verification)
 2. **Passwort zurücksetzen** (`UC-01` self-service password reset)
-3. **Co-Organisator-Einladung** (`UC-05` invite link)
-4. **Anmeldung eingegangen / Warteliste** (`UC-08` confirmation to submitter & distinct coach)
-5. **Anmeldestatus aktualisiert** (`UC-10` Confirmed / Promoted from Waitlist / Paid / Cancelled)
+3. **Pilot-Zugang-Einladung** (`UC-32` organizer pilot invitation link)
+4. **Co-Organisator-Einladung** (`UC-05` invite link)
+5. **Rollenübergabe bei Kontolöschung** (`UC-33` handover acceptance link)
+6. **Anmeldung eingegangen / Warteliste** (`UC-08` confirmation to submitter & distinct coach)
+7. **Anmeldestatus aktualisiert** (`UC-10` Confirmed / Promoted from Waitlist / Paid / Cancelled)
+8. **Team-Abmeldung durch Trainer** (`UC-11` self-cancellation notification to Event Organizers)
 
 ---
 
@@ -304,21 +308,21 @@ The trainer routes own access checks, route selection and parallel queries. Keep
 
 Key portal drafts by account and registration. Keep unsaved changes through a background refresh of the same registration. Keep coach updates, master squad writes and tournament list replacement separate. Preserve the submitted draft after a failed save and allow retry. Cancelled registrations have no editor. Live and finished tournaments expose read-only player lists. Never include private roster fields in public projections.
 
-The trainer registration list hides registrations with status `CANCELLED` from every section and count. Keep cancelled registration details unavailable through the list.
+The trainer registration list excludes registrations with status `CANCELLED` from active sections and active counts by default, and surfaces them via a dedicated **Cancelled (*Annulliert*)** tab (read-only; no editor).
 
 ### Event day planner
 
 The event-workspace planner consumes draft items and emits tournament updates through callbacks. Keep persistence in DayPlannerTab. Shared planner functions own duration, fit, snapping and slot selection. The frontend translates pointer offsets into minutes and computes a common vertical scale for the ruler, day tracks and overflow previews.
 
-Keep drag state separate from the edit dialog. Preview and drop must use the same pointer calculation, including the grab offset of an existing block. Preserve the 15-minute grid, lower bound at day start and upper bound at 23:30. Provide button alternatives for placement, nudging, editing and removal. Published items remain locked, including when a lock arrives during an edit. Exclude planner identifiers and lock flags from submitted form fields.
+Keep drag state separate from the edit dialog. Preview and drop must use the same pointer calculation, including the grab offset of an existing block. Preserve the 15-minute grid, lower bound at day start and upper bound at 23:30. Provide button alternatives for placement, nudging, editing and removal. Published items (and tournaments in a published Event) remain locked, including when a lock arrives during an edit. Exclude planner identifiers and lock flags from submitted form fields.
 
-### Event creation wizard
+### Event creation form
 
-Keep event details and account entry as separate presentational steps in `features/event-wizard`. The page composes the route and steps; `useEventWizard` owns API mutations, email verification, draft persistence, and step navigation. Persist the event draft in session storage so the details survive email verification in the same tab. Keep account credentials transient. Preserve the existing create-event flow for signed-in and new or returning accounts.
+Event creation (`/organizer/events/new`) requires an authenticated, email-verified Unified Account with Pilot Access (`canCreateEvents`). Unauthenticated users redirect to unified `/login?redirect=/organizer/events/new`. `EventWizardPage` composes the single-step `EventDetailsStep` form and `useEventWizard` owns the form draft and create-event mutation.
 
 ### Public directory and team registration
 
-The directory reads the public snapshot and separates live, upcoming and past tournaments. Search, association and category filters apply to all sections. Registration availability and waitlist filters apply only to upcoming entries. For a verified account, project saved teams to category defaults and active registrations to identifiers and team names before rendering the board. Never pass roster data into directory views.
+The directory reads the public snapshot and separates live, upcoming and past tournaments. Search, association, category, and strength-level filters apply to all sections. Registration availability and waitlist filters apply only to upcoming entries. For a verified account, project saved teams to category defaults and active registrations to identifiers and team names before rendering the board. Never pass roster data into directory views.
 
 TeamRegistrationPage resolves the event, account and return URL. Preserve the tournament selection through authentication. Require a verified account, an open registration window and an available tournament before accepting a submission. Ignore invalid initial tournament identifiers and default to the first available option. Each team has an independent draft and can override the submitter as coach. Saved team selection copies only club, suffix and a matching category. Submit all rows together or keep the draft for correction. Retain the draft on failure and show the confirmation after success. Scope drafts to the account and event.
 

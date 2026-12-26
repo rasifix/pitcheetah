@@ -1,7 +1,7 @@
 # State Machines & Permission Matrices — Pitcheetah
 
 > **Status**: Specification v2 (Aligned with [MVP Scope & Release Roadmap](./mvp-scope.md))  
-> **Scope**: Exact definition of all lifecycle states, allowed transitions (including guards, refund consequences, and side effects), and role permissions for **Events**, **Tournaments**, and **Team Registrations**.  
+> **Scope**: Exact definition of all lifecycle states, allowed transitions (including guards, refund consequences, and side effects), and role permissions for **Events**, **Tournaments**, and **Team Registrations**.
 > Trainer cancellation of one registration is in MVP. Event and tournament cancellation remain deferred.
 > **Diagram Format**: Mermaid `stateDiagram-v2` *(rendered natively on GitHub, VS Code, and standard Markdown viewers)*.
 
@@ -9,7 +9,7 @@
 
 ## 1. Event Lifecycle (`TournamentEvent`)
 
-An Event groups a tournament weekend (1..N sequential Tournaments) and controls **public visibility**, the **registration opening window**, **cancellation**, and **private player-list retention/purging**.
+An Event groups a tournament weekend (1..N sequential Tournaments) and controls **public visibility**, the **registration window**, **deletion/cancellation**, and **3-month Event-data retention/purging**.
 
 ### State Diagram
 
@@ -17,18 +17,25 @@ An Event groups a tournament weekend (1..N sequential Tournaments) and controls 
 stateDiagram-v2
     [*] --> PRIVATE : Organizer creates Event (UC-02)
 
-    PRIVATE --> PUBLISHED_PRE_REG : Publish\n[registrationOpensAt > now]
-    PRIVATE --> PUBLISHED_REG_OPEN : Publish\n[registrationOpensAt <= now ("Now")]
-    PRIVATE --> CANCELLED : Cancel Event\n[Organizer]
+    PRIVATE --> [*] : Delete Private Draft Event\n[Organizer]
+    PRIVATE --> PUBLISHED_PRE_REG : Publish\n[at least one Tournament; all schedules generated; registrationOpensAt > now; registrationClosesAt > registrationOpensAt]
+    PRIVATE --> PUBLISHED_REG_OPEN : Publish\n[at least one Tournament; all schedules generated; registrationOpensAt <= now < registrationClosesAt]
+    PRIVATE --> PUBLISHED_REG_CLOSED : Publish\n[at least one Tournament; all schedules generated; registrationOpensAt < registrationClosesAt <= now]
+    PRIVATE --> CANCELLED : Cancel Event (Rel. 2)\n[Organizer]
 
     PUBLISHED_PRE_REG --> PRIVATE : Unpublish (Revert to Private)\n[totalRegistrations == 0]
-    PUBLISHED_PRE_REG --> PUBLISHED_REG_OPEN : Opening time reached [now >= registrationOpensAt]\nOR Organizer sets "Now"
-    PUBLISHED_PRE_REG --> CANCELLED : Cancel Event\n[Organizer -> cascades to all Tournaments]
+    PUBLISHED_PRE_REG --> PUBLISHED_REG_OPEN : Opening time reached [now >= registrationOpensAt && now < registrationClosesAt]\nOR Organizer sets "Now"
+    PUBLISHED_PRE_REG --> PUBLISHED_REG_CLOSED : Deadline reached [now >= registrationClosesAt]
+    PUBLISHED_REG_OPEN --> PUBLISHED_REG_CLOSED : Deadline reached [now >= registrationClosesAt]
+    PUBLISHED_REG_CLOSED --> PUBLISHED_REG_OPEN : Extend registrationClosesAt\n[Organizer sets future deadline before Event concludes]
+    PUBLISHED_PRE_REG --> CANCELLED : Cancel Event (Rel. 2)\n[Organizer -> cascades to all Tournaments]
 
     PUBLISHED_REG_OPEN --> PRIVATE : Unpublish (Revert to Private)\n[totalRegistrations == 0]
-    PUBLISHED_REG_OPEN --> PUBLISHED_PRE_REG : Reschedule opening time\n[totalRegistrations == 0]
-    PUBLISHED_REG_OPEN --> CANCELLED : Cancel Event\n[Organizer -> cascades + refunds + emails]
+    PUBLISHED_REG_OPEN --> CANCELLED : Cancel Event (Rel. 2)\n[Organizer -> cascades + refunds + emails]
     PUBLISHED_REG_OPEN --> COMPLETED : Event concluded\n[all Tournaments FINISHED/CANCELLED or today > endDate]
+    PUBLISHED_REG_CLOSED --> PRIVATE : Unpublish (Revert to Private)\n[totalRegistrations == 0]
+    PUBLISHED_REG_CLOSED --> CANCELLED : Cancel Event (Rel. 2)\n[Organizer -> cascades + refunds + emails]
+    PUBLISHED_REG_CLOSED --> COMPLETED : Event concluded\n[all Tournaments FINISHED/CANCELLED or today > endDate]
 
     COMPLETED --> ARCHIVED_PURGED : Event data purged\n[automatic completion + 3 months]
     CANCELLED --> ARCHIVED_PURGED : Event data purged\n[automatic completion + 3 months]
@@ -40,30 +47,36 @@ stateDiagram-v2
 
 | State | Definition / Condition | Public Visibility |
 |---|---|---|
-| **`PRIVATE`** *(Draft)* | `published === false && !cancelled` *(initial state of every newly created Event)* | **Hidden** from the public directory and direct URLs (returns Not Found for non-organizers). |
-| **`PUBLISHED_PRE_REG`** *(Published, Registration Scheduled)* | `published === true && !cancelled && now < registrationOpensAt` | **Visible** in directory & direct links including Tournaments & *Turnierreglement*; registration displays *"Registration opens on `<date> <time>`"* and stays locked. |
-| **`PUBLISHED_REG_OPEN`** *(Published, Registration Open)* | `published === true && !cancelled && now >= registrationOpensAt` | **Visible**; frictionless team self-registration (`UC-08`) is enabled for all open Tournaments. |
+| **`PRIVATE`** *(Draft)* | `published === false && !cancelled` *(initial state of every newly created Event; may be permanently deleted)* | **Hidden** from the public directory and direct URLs (returns Not Found for non-organizers). |
+| **`PUBLISHED_PRE_REG`** *(Published, Registration Scheduled)* | `published === true && !cancelled && now < registrationOpensAt` | **Visible** in directory & direct links including Tournaments & *Turnierreglement*; registration displays opening and deadline times and stays locked. |
+| **`PUBLISHED_REG_OPEN`** *(Published, Registration Open)* | `published === true && !cancelled && registrationOpensAt <= now < registrationClosesAt` | **Visible**; frictionless team self-registration (`UC-08`) is enabled for all open Tournaments. |
+| **`PUBLISHED_REG_CLOSED`** *(Published, Registration Closed)* | `published === true && !cancelled && now >= registrationClosesAt` | **Visible**; new team registrations are blocked across every Tournament in the Event *(Organizer may extend `registrationClosesAt` to reopen)*. |
 | **`CANCELLED`** *(Deferred — Release 2)* | `cancelled === true` *(with optional cancellation reason)* | If previously published: **Visible with a prominent `CANCELLED` banner & reason**; all registrations blocked, all non-finished Tournaments cancelled cascadingly, all `PAID` teams flagged for **refund**, cancellation emails sent to all team coaches. |
-| **`COMPLETED`** | Event end date passed / all Tournaments `FINISHED` or `CANCELLED`, Event data still retained (`!eventDataPurgedAt`) | **Visible** (finished Tournaments open directly on **Final Standings**); registration closed. |
-| **`ARCHIVED_PURGED`** *(Event Data Purged)* | `eventDataPurgedAt != null` *(automatically 3 months after Event completion; a cancelled Tournament's own data is purged 3 months after its cancellation)* | Purged Event/Tournament data and snapshots are permanently deleted and no longer publicly visible. |
+| **`COMPLETED`** | Event end date passed / all Tournaments `FINISHED` or `CANCELLED`, Event data still retained (within 3-month retention window) | **Visible** (finished Tournaments open directly on **Final Standings**); registration closed. |
+| **`ARCHIVED_PURGED`** *(Event Data Purged)* | Automatically 3 months after Event completion *(a cancelled Tournament's own data is purged 3 months after its cancellation)* | Purged Event/Tournament data and snapshots are **permanently deleted and no longer publicly or privately accessible**. |
 
 ### Key Event Guards
+- **Delete Private Draft Guard**: An Organizer may permanently delete an Event **only while `published === false`** (`PRIVATE`). Deleting a `PRIVATE` Event removes its Tournaments, any manual draft registrations, invitations, activity logs, and verification tokens.
+- **Publication Guard**: An Event can be published only when it contains at least one Tournament and every Tournament has generated matches (`matches.length > 0`). If either condition fails, publication is rejected with `409 INVALID_STATE_TRANSITION`; the Event remains private. `schedulePublished` may remain false, which allows registration to remain open while the generated schedule is visible on the public Tournament detail page.
+- **Registration Window & Deadline Extension**: `registrationClosesAt` is required when publishing and must be later than `registrationOpensAt`. The state transition is derived from the timestamps; no scheduled job is required. `registrationOpensAt` may only be modified while `now < registrationOpensAt` (`PUBLISHED_PRE_REG`). `registrationClosesAt` may be updated — including **extended into the future after it has passed** (`PUBLISHED_REG_CLOSED → PUBLISHED_REG_OPEN`) — as long as the Event has not concluded (`!COMPLETED`) and `registrationClosesAt > registrationOpensAt`. At `now >= registrationClosesAt`, registration submission is rejected for every Tournament in the Event, even if an individual Tournament's registration toggle is open. The deadline does not cancel, remove, or alter existing registrations.
 - **Unpublish Guard (`PUBLISHED → PRIVATE`)**: **Allowed ONLY while `totalRegistrations === 0` across the entire Event.** Once at least one team has registered in any Tournament, the Event can no longer be silently reverted to `PRIVATE` — it must be explicitly **Cancelled (`→ CANCELLED`)** if it cannot take place.
 - **Event Cancellation (`→ CANCELLED`) *(Deferred — Release 2)***: Automatically cascades to all non-finished Tournaments (`Tournament → CANCELLED`), cancels all active team registrations, marks every previously `PAID` registration with **`refundRequired = true`**, and emails all affected team coaches.
 
 ### Permission Matrix — Event States
 
-| Action | `PRIVATE` | `PUBLISHED_PRE_REG` | `PUBLISHED_REG_OPEN` | `CANCELLED` | `COMPLETED` | `ARCHIVED_PURGED` |
-|---|---|---|---|---|---|---|
-| **View Event in public directory & via link** | Organizer only | Public (All) | Public (All) | Public *(if published, with Cancelled banner)* | Public (All) | Public (All) |
-| **Edit Event details, daily window & regulations** | Organizer | Organizer | Organizer | No | Limited | Read-only |
-| **Create Tournaments / use Day Planner / edit format** | Organizer | Organizer *(unpublished)* | Organizer *(unpublished)* | No | No | No |
-| **Publish Event (`→ PUBLISHED`)** | Organizer | — | — | No | No | No |
-| **Unpublish Event (`→ PRIVATE`)** | — | Organizer ***(only if 0 teams registered!)*** | Organizer ***(only if 0 teams registered!)*** | No | No | No |
-| **Cancel Event (`→ CANCELLED`) *(Deferred — Release 2)*** | Organizer | Organizer | Organizer | — | No | No |
-| **Mark refunds as processed for `PAID` teams *(Deferred — Release 2)*** | — | — | Organizer | **Organizer** | Organizer | Organizer |
-| **Self-register teams (`UC-08`)** | No | No | **Trainer** | **No** | No | No |
-| **View / manually purge private player lists (`UC-12`)** | Organizer | Organizer | Organizer | Organizer | Organizer | **Purged** |
+| Action | `PRIVATE` | `PUBLISHED_PRE_REG` | `PUBLISHED_REG_OPEN` | `PUBLISHED_REG_CLOSED` | `CANCELLED` | `COMPLETED` | `ARCHIVED_PURGED` |
+|---|---|---|---|---|---|---|---|
+| **View Event in public directory & via link** | Organizer only | Public (All) | Public (All) | Public (All) | Public *(if published, with Cancelled banner)* | Public (All) | **Deleted (404)** |
+| **Edit Event details, daily window & regulations** | Organizer | Organizer | Organizer | Organizer | No | Limited | **Deleted** |
+| **Create / delete Tournaments & edit structural format / Day Planner** | Organizer | **No** *(Event already published)* | **No** *(Event already published)* | **No** *(Event already published)* | No | No | **Deleted** |
+| **Delete Event (`PRIVATE → [*]`)** | **Organizer** | No | No | No | No | No | **Deleted** |
+| **Publish Event (`→ PUBLISHED`)** | Organizer | — | — | — | No | No | **Deleted** |
+| **Extend `registrationClosesAt`** | — | Organizer | Organizer | **Organizer** *(reopens)* | No | No | **Deleted** |
+| **Unpublish Event (`→ PRIVATE`)** | — | Organizer ***(only if 0 teams registered!)*** | Organizer ***(only if 0 teams registered!)*** | Organizer ***(only if 0 teams registered!)*** | No | No | **Deleted** |
+| **Cancel Event (`→ CANCELLED`) *(Deferred — Release 2)*** | Organizer | Organizer | Organizer | Organizer | — | No | **Deleted** |
+| **Mark refunds as processed for `PAID` teams *(Deferred — Release 2)*** | — | — | Organizer | Organizer | **Organizer** | Organizer | **Deleted** |
+| **Self-register teams (`UC-08`)** | No | No | **Trainer** | **No** | **No** | No | **Deleted** |
+| **View / manually purge private player lists (`UC-12`)** | Organizer | Organizer | Organizer | Organizer | Organizer | Organizer | **Deleted / Purged** |
 
 ---
 
@@ -141,6 +154,7 @@ stateDiagram-v2
     CONFIRMED --> CANCELLED : Trainer: Cancel [!hasStarted, policy accepted -> email Organizer]\nOR Organizer / Tournament Cancellation [!hasStarted]
     CONFIRMED --> NO_SHOW : Organizer: Mark No-Show\n(Matchday -> Forfeit UC-20)
 
+    PAID --> CONFIRMED : Organizer: Undo Paid\n[!tournament.cancelled]
     PAID --> CANCELLED : Trainer: Cancel [!hasStarted, policy accepted -> email Organizer, refundRequired]\nOR Organizer / Tournament Cancellation [!hasStarted, refundRequired]
     PAID --> NO_SHOW : Organizer: Mark No-Show\n(Matchday -> Forfeit UC-20)
 
@@ -160,6 +174,7 @@ stateDiagram-v2
 | `WAITLISTED` | **`CONFIRMED`** | **Organizer only** *(Promote)* | **`confirmedCount < maxTeams`** & `!tournament.cancelled` | Team becomes active participant (`confirmedTeamsCount + 1`), appears on Group Assignment Board, status email. |
 | `WAITLISTED` | **`CANCELLED`** | **Organizer** *(MVP)* · **Trainer** | `!hasStarted` | Confirmation email to coach. |
 | `CONFIRMED` | **`PAID`** | **Organizer only** | `!tournament.cancelled` | Remains active participant (`confirmedTeamsCount` unchanged), status email. |
+| `PAID` | **`CONFIRMED`** | **Organizer only** *(Undo Paid)* | `!tournament.cancelled` | Reverts an accidental payment mark; remains active participant (`confirmedTeamsCount` unchanged). |
 | `CONFIRMED` | **`WAITLISTED`** | **Organizer only** | **`!hasStarted`** & `!tournament.cancelled` | Team removed from active teams & unstarted groups (`confirmedTeamsCount - 1`), **slot immediately freed**, status email. |
 | `CONFIRMED` | **`CANCELLED`** | **Organizer** *(MVP)* · **Trainer *(with policy checkbox)*** | **`!hasStarted`** | Team removed from active teams & unstarted groups (`confirmedTeamsCount - 1`), **slot immediately freed**; notification email to coach *(and to Organizer on trainer self-cancel)*. |
 | `PAID` | **`CANCELLED`** | **Organizer** *(MVP)* · **Trainer *(with policy checkbox)*** | **`!hasStarted`** | Team removed from active teams & unstarted groups (`confirmedTeamsCount - 1`), **slot immediately freed**; *(Release 2)* sets **`refundRequired = true`** and notifies Organizer/coach. |
@@ -172,9 +187,10 @@ stateDiagram-v2
 |---|---|---|---|---|---|---|
 | **Counts toward `confirmedTeamsCount` & shown on Group Board** | No | No | **Yes** | **Yes** | No | Remains in schedule *(Forfeit)* |
 | Trainer cancellation | Allowed | Allowed | Policy acceptance | Policy acceptance | Already cancelled | Blocked |
-| **Trainer: Edit Team Coach & Player List** | **Allowed** *(until kickoff)* | **Allowed** *(until kickoff)* | **Allowed** *(until kickoff)* | **Allowed** *(until kickoff)* | No | No |
-| **Organizer: Edit Team Coach & Player List** | **Allowed** | **Allowed** | **Allowed** | **Allowed** | Limited | Limited |
-| **Organizer: Confirm / Promote (`→ CONFIRMED`)** | **Allowed** *(if `< maxTeams`)* | **Allowed** *(if `< maxTeams`)* | — | — | No | No |
+| **Trainer: Edit Team Coach** | **Allowed** *(until kickoff)* | **Allowed** *(until kickoff)* | **Allowed** *(until kickoff)* | **Allowed** *(until kickoff)* | No | No |
+| **Trainer: Edit Player List** | **No** *(confirm first)* | **No** *(promote first)* | **Allowed** *(until kickoff, if mandatory)* | **Allowed** *(until kickoff, if mandatory)* | No | No |
+| **Organizer: Edit Team Coach & Player List** | **Allowed** *(coach only)* | **Allowed** *(coach only)* | **Allowed** | **Allowed** | Limited | Limited |
+| **Organizer: Confirm / Promote (`→ CONFIRMED`)** | **Allowed** *(if `< maxTeams`)* | **Allowed** *(if `< maxTeams`)* | — | **Allowed** *(undo paid)* | No | No |
 | **Organizer: Move to Waitlist (`→ WAITLISTED`)** | **Allowed** | — | **Allowed** *(before kickoff)* | **FORBIDDEN** | No | No |
 | **Organizer: Mark Paid (`→ PAID`)** | No *(confirm first)* | No *(promote first)* | **Allowed** | — | No | No |
 | **Organizer: Cancel (`→ CANCELLED`)** | **Allowed** | **Allowed** | **Allowed** *(before kickoff)* | **Allowed** *(before kickoff → `refundRequired`)* | — | No |

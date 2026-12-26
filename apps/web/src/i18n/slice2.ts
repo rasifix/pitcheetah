@@ -35,6 +35,8 @@ export interface Slice2Dictionary {
     waitlistWarning: string;
     noOpenTournaments: string;
     lockedNotice: string;
+    closedNotice: string;
+    closedWithoutDeadline: string;
     accountRequired: string;
     accountHint: string;
     signInOrCreate: string;
@@ -281,12 +283,20 @@ export interface Slice2Dictionary {
     refundDoneBadge: string;
     markRefundDoneBtn: string;
     publishModalTitle: string;
+    editRegistrationWindowTitle: string;
     publishNowOption: string;
     publishScheduledOption: string;
     publishDateLabel: string;
     publishTimeLabel: string;
+    publishCloseDateLabel: string;
+    publishCloseTimeLabel: string;
     confirmPublish: string;
     regOpensLabel: string;
+    regClosesLabel: string;
+    editRegistrationWindowBtn: string;
+    saveRegistrationWindowBtn: string;
+    deadlineMustFollowOpening: string;
+    openingTimeLocked: string;
     coOrganizersHeading: string;
     inviteEmailLabel: string;
     inviteBtn: string;
@@ -318,6 +328,7 @@ export interface Slice2Dictionary {
         COACH_UPDATED: string;
         SCHEDULE_PUBLISHED: string;
         EVENT_PUBLISHED: string;
+        EVENT_REGISTRATION_WINDOW_UPDATED: string;
         EVENT_UNPUBLISHED: string;
         EVENT_CANCELLED: string;
         TOURNAMENT_CANCELLED: string;
@@ -566,7 +577,7 @@ export const SLICE2_DICTIONARIES: Record<Locale, Slice2Dictionary> = {
     navMyRegistrations: 'Meine Anmeldungen',
     loadingDirectory: 'Turniere werden geladen…',
     directoryLoadError: 'Turnierübersicht konnte nicht geladen werden.',
-    registerTeam: 'Team anmelden',
+    registerTeam: 'anmelden',
     registrationOpensAt: 'Anmeldung ab',
     registration: {
       eyebrow: 'Anmeldung',
@@ -596,6 +607,8 @@ export const SLICE2_DICTIONARIES: Record<Locale, Slice2Dictionary> = {
       waitlistWarning: 'Dieses Turnier ist voll — neue Teams kommen automatisch auf die Warteliste.',
       noOpenTournaments: 'Aktuell sind keine Turniere dieses Anlasses zur Anmeldung geöffnet.',
       lockedNotice: 'Die Anmeldung öffnet erst am',
+      closedNotice: 'Die Anmeldefrist ist abgelaufen am',
+      closedWithoutDeadline: 'Die Anmeldung ist geschlossen, da keine Anmeldefrist festgelegt ist.',
       accountRequired: 'Pitcheetah-Konto erforderlich',
       accountHint: 'Für die Team-Anmeldung benötigst du ein kostenloses Pitcheetah-Konto mit bestätigter E-Mail-Adresse. Damit kannst du deine Spielerlisten jederzeit pflegen und Quittungen herunterladen.',
       signInOrCreate: 'Anmelden oder Konto erstellen',
@@ -827,12 +840,20 @@ export const SLICE2_DICTIONARIES: Record<Locale, Slice2Dictionary> = {
       refundDoneBadge: 'Rückzahlung erledigt',
       markRefundDoneBtn: 'Rückzahlung erledigt',
       publishModalTitle: 'Anlass jetzt veröffentlichen',
+      editRegistrationWindowTitle: 'Anmeldefrist bearbeiten',
       publishNowOption: 'Anmeldung sofort öffnen',
       publishScheduledOption: 'Anmeldung später öffnen',
       publishDateLabel: 'Datum',
       publishTimeLabel: 'Uhrzeit (Ortszeit)',
+      publishCloseDateLabel: 'Anmeldefrist · Datum',
+      publishCloseTimeLabel: 'Anmeldefrist · Uhrzeit (Ortszeit)',
       confirmPublish: 'Anlass jetzt veröffentlichen',
       regOpensLabel: 'Anmeldung ab',
+      regClosesLabel: 'Anmeldung bis',
+      editRegistrationWindowBtn: 'Anmeldefrist bearbeiten',
+      saveRegistrationWindowBtn: 'Anmeldefrist speichern',
+      deadlineMustFollowOpening: 'Die Anmeldefrist muss nach dem Anmeldestart liegen.',
+      openingTimeLocked: 'Der Anmeldestart kann nach seiner Öffnung nicht mehr geändert werden.',
       coOrganizersHeading: 'Co-Organisatoren (gleichberechtigt)',
       inviteEmailLabel: 'E-Mail einladen',
       inviteBtn: 'Einladen',
@@ -864,6 +885,7 @@ export const SLICE2_DICTIONARIES: Record<Locale, Slice2Dictionary> = {
           COACH_UPDATED: 'Teamverantwortliche/r geändert',
           SCHEDULE_PUBLISHED: 'Spielplan veröffentlicht',
           EVENT_PUBLISHED: 'Anlass veröffentlicht',
+          EVENT_REGISTRATION_WINDOW_UPDATED: 'Anmeldefrist angepasst',
           EVENT_UNPUBLISHED: 'Anlass auf Privat gesetzt',
           EVENT_CANCELLED: 'Anlass abgesagt',
           TOURNAMENT_CANCELLED: 'Turnier abgesagt',
@@ -1111,7 +1133,7 @@ export const SLICE2_DICTIONARIES: Record<Locale, Slice2Dictionary> = {
     navMyRegistrations: 'Mes inscriptions',
     loadingDirectory: 'Chargement des tournois…',
     directoryLoadError: 'Impossible de charger les tournois.',
-    registerTeam: 'Inscrire une équipe',
+    registerTeam: 'inscrire',
     registrationOpensAt: 'Inscriptions dès le',
     registration: {
       eyebrow: 'Inscription',
@@ -1141,6 +1163,8 @@ export const SLICE2_DICTIONARIES: Record<Locale, Slice2Dictionary> = {
       waitlistWarning: 'Ce tournoi est complet — inscription automatique sur liste d’attente.',
       noOpenTournaments: 'Aucun tournoi de cet événement n’est ouvert aux inscriptions.',
       lockedNotice: 'Les inscriptions ouvrent le',
+      closedNotice: 'Le délai d’inscription est échu depuis le',
+      closedWithoutDeadline: 'Les inscriptions sont fermées, car aucun délai n’est défini.',
       accountRequired: 'Compte Pitcheetah requis',
       accountHint: 'Pour inscrire une équipe, créez un compte Pitcheetah gratuit et vérifiez votre adresse e-mail. Vous pourrez gérer vos listes de joueurs et télécharger vos reçus.',
       signInOrCreate: 'Se connecter ou créer un compte',
@@ -1372,12 +1396,20 @@ export const SLICE2_DICTIONARIES: Record<Locale, Slice2Dictionary> = {
       refundDoneBadge: 'Remboursé',
       markRefundDoneBtn: 'Marquer remboursé',
       publishModalTitle: 'Publier l’événement maintenant',
+      editRegistrationWindowTitle: 'Modifier le délai d’inscription',
       publishNowOption: 'Ouvrir les inscriptions maintenant',
       publishScheduledOption: 'Ouvrir les inscriptions plus tard',
       publishDateLabel: 'Date',
       publishTimeLabel: 'Heure locale',
+      publishCloseDateLabel: 'Délai d’inscription · Date',
+      publishCloseTimeLabel: 'Délai d’inscription · Heure locale',
       confirmPublish: 'Publier l’événement maintenant',
       regOpensLabel: 'Inscriptions dès le',
+      regClosesLabel: 'Inscriptions jusqu’au',
+      editRegistrationWindowBtn: 'Modifier le délai',
+      saveRegistrationWindowBtn: 'Enregistrer le délai',
+      deadlineMustFollowOpening: 'Le délai doit être postérieur à l’ouverture des inscriptions.',
+      openingTimeLocked: 'L’heure d’ouverture ne peut plus être modifiée après son passage.',
       coOrganizersHeading: 'Co-organisateurs',
       inviteEmailLabel: 'Inviter par e-mail',
       inviteBtn: 'Inviter',
@@ -1409,6 +1441,7 @@ export const SLICE2_DICTIONARIES: Record<Locale, Slice2Dictionary> = {
           COACH_UPDATED: 'Responsable d’équipe modifié',
           SCHEDULE_PUBLISHED: 'Horaire publié',
           EVENT_PUBLISHED: 'Événement publié',
+          EVENT_REGISTRATION_WINDOW_UPDATED: 'Délai d’inscription modifié',
           EVENT_UNPUBLISHED: 'Événement repassé en privé',
           EVENT_CANCELLED: 'Événement annulé',
           TOURNAMENT_CANCELLED: 'Tournoi annulé',
@@ -1656,7 +1689,7 @@ export const SLICE2_DICTIONARIES: Record<Locale, Slice2Dictionary> = {
     navMyRegistrations: 'My Registrations',
     loadingDirectory: 'Loading tournaments…',
     directoryLoadError: 'Could not load the tournament directory.',
-    registerTeam: 'Register Team',
+    registerTeam: 'register',
     registrationOpensAt: 'Registration opens',
     registration: {
       eyebrow: 'Registration',
@@ -1686,6 +1719,8 @@ export const SLICE2_DICTIONARIES: Record<Locale, Slice2Dictionary> = {
       waitlistWarning: 'This tournament is full — new teams join the Waitlist automatically.',
       noOpenTournaments: 'No tournaments in this event are currently open for registration.',
       lockedNotice: 'Registration opens on',
+      closedNotice: 'The registration deadline passed on',
+      closedWithoutDeadline: 'Registration is closed because no deadline has been set.',
       accountRequired: 'Pitcheetah account required',
       accountHint: 'To register a team, you need a free Pitcheetah account with a verified email address. You can then manage player lists and download receipts.',
       signInOrCreate: 'Sign in or create an account',
@@ -1917,12 +1952,20 @@ export const SLICE2_DICTIONARIES: Record<Locale, Slice2Dictionary> = {
       refundDoneBadge: 'Refunded',
       markRefundDoneBtn: 'Mark Refunded',
       publishModalTitle: 'Publish Event Now',
+      editRegistrationWindowTitle: 'Edit Registration Deadline',
       publishNowOption: 'Open registration immediately (Now)',
       publishScheduledOption: 'Open registration later',
       publishDateLabel: 'Date',
       publishTimeLabel: 'Time (local)',
+      publishCloseDateLabel: 'Registration deadline · Date',
+      publishCloseTimeLabel: 'Registration deadline · Time (local)',
       confirmPublish: 'Publish Event Now',
       regOpensLabel: 'Registration opens',
+      regClosesLabel: 'Registration closes',
+      editRegistrationWindowBtn: 'Edit Registration Deadline',
+      saveRegistrationWindowBtn: 'Save Registration Deadline',
+      deadlineMustFollowOpening: 'The deadline must be later than the registration opening time.',
+      openingTimeLocked: 'The opening time can no longer change after registration opens.',
       coOrganizersHeading: 'Co-Organizers (Equal Rights)',
       inviteEmailLabel: 'Invite by Email',
       inviteBtn: 'Invite',
@@ -1954,6 +1997,7 @@ export const SLICE2_DICTIONARIES: Record<Locale, Slice2Dictionary> = {
           COACH_UPDATED: 'Team coach updated',
           SCHEDULE_PUBLISHED: 'Schedule published',
           EVENT_PUBLISHED: 'Event published',
+          EVENT_REGISTRATION_WINDOW_UPDATED: 'Registration deadline updated',
           EVENT_UNPUBLISHED: 'Event reverted to private',
           EVENT_CANCELLED: 'Event cancelled',
           TOURNAMENT_CANCELLED: 'Tournament cancelled',

@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faChevronRight } from '@fortawesome/free-solid-svg-icons';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   Badge,
-  Button,
   DateColumn,
   Inline,
   Stack,
@@ -39,6 +40,13 @@ export function LiveSection({
                 className={styles.liveCard}
                 data-testid={`directory-live-item-${tournament.id}`}
               >
+                <Link
+                  to={`/tournaments/${tournament.id}`}
+                  className={styles.liveRowLink}
+                  aria-label={`${tournament.customName} · ${t.common.viewLive}`}
+                >
+                  <FontAwesomeIcon icon={faChevronRight} aria-hidden="true" />
+                </Link>
                 <DateColumn
                   date={tournament.date || event.startDate}
                   locale={locale}
@@ -47,32 +55,21 @@ export function LiveSection({
 
                 <div className={styles.mainCol}>
                   <Inline gap={2} wrap align="center">
-                    <Link
-                      to={`/tournaments/${tournament.id}`}
-                      className={styles.titleLink}
-                    >
-                      <Text as="h3" size="base" weight="bold">
-                        {tournament.customName}
-                      </Text>
-                    </Link>
+                    <Text as="h3" size="base" weight="bold">
+                      {tournament.customName}
+                    </Text>
                     <Badge tone="category">
                       {t.categories[tournament.sfvCategory]}
                     </Badge>
                     <Badge tone="live">{t.common.live}</Badge>
-                    <RegistrationBadge
-                      tournamentId={tournament.id}
-                      registrations={myRegsByTournament.get(tournament.id)}
-                    />
+                    <span className={styles.liveRegistrationSlot}>
+                      <RegistrationBadge
+                        tournamentId={tournament.id}
+                        registrations={myRegsByTournament.get(tournament.id)}
+                      />
+                    </span>
                   </Inline>
-                  <TournamentMeta event={event} tournament={tournament} />{' '}
-                </div>
-
-                <div className={styles.actionCol}>
-                  <Link to={`/tournaments/${tournament.id}`}>
-                    <Button variant="primary" size="sm">
-                      {t.common.viewLive} →
-                    </Button>
-                  </Link>
+                  <TournamentMeta event={event} tournament={tournament} />
                 </div>
               </article>
             );

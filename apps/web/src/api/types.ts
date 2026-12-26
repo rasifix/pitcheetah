@@ -76,6 +76,7 @@ export interface PublicDirectoryEventDto {
   endDate: string;
   tournamentDays: string[];
   registrationOpensAt?: string;
+  registrationClosesAt?: string;
   tournaments: PublicTournamentSummaryDto[];
 }
 
@@ -97,6 +98,7 @@ export interface PublicEventSnapshotDto {
   endDate: string;
   tournamentDays: string[];
   registrationOpensAt?: string;
+  registrationClosesAt?: string;
   regulations: EventRegulations;
   tournaments: Array<PublicTournamentSummaryDto & { rules: TournamentRules }>;
 }
@@ -109,8 +111,11 @@ export interface PublicTournamentSnapshotDto {
     clubName: string;
     regionalAssociation: SfvRegionalAssociation;
     venue: string;
+    registrationOpensAt?: string;
+    registrationClosesAt?: string;
   };
   tournament: PublicTournamentSummaryDto;
+  rules: TournamentRules;
   teams: PublicTeamDto[];
   groups: Group[];
   matches: Match[];
@@ -247,6 +252,7 @@ export interface OrganizerEventSummaryDto {
   tournamentDays: string[];
   published: boolean;
   registrationOpensAt?: string;
+  registrationClosesAt?: string;
   tournamentsCount: number;
 }
 
@@ -267,6 +273,7 @@ export interface OrganizerEventDetailDto {
   defaultEntryFeeChf?: number;
   published: boolean;
   registrationOpensAt?: string;
+  registrationClosesAt?: string;
   organizers: OrganizerMemberDto[];
   pendingOrganizerInvitations: OrganizerInvitationDto[];
   playerListsPurgedAt?: string;

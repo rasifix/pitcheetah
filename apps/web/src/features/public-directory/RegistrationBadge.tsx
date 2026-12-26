@@ -1,14 +1,19 @@
 import { Link } from 'react-router-dom';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faCheck } from '@fortawesome/free-solid-svg-icons';
 import { useI18n } from '../../i18n/I18nContext';
 import { Badge } from '../../components/ui';
+import styles from './Directory.module.css';
 import type { RegistrationSummary } from './types';
 
 export function RegistrationBadge({
   tournamentId,
   registrations = [],
+  compact = false,
 }: {
   tournamentId: string;
   registrations?: RegistrationSummary[];
+  compact?: boolean;
 }) {
   const { ta } = useI18n();
   if (!registrations.length) return null;
@@ -19,6 +24,19 @@ export function RegistrationBadge({
           '{count}',
           String(registrations.length),
         );
+  if (compact) {
+    return (
+      <Link
+        to={`/trainer/registrations/${registrations[0].id}`}
+        className={styles.registrationIndicator}
+        aria-label={myRegsLabel}
+        title={registrations.map((registration) => registration.teamName).join(', ')}
+        data-testid={`trainer-registered-badge-${tournamentId}`}
+      >
+        <FontAwesomeIcon icon={faCheck} aria-hidden="true" />
+      </Link>
+    );
+  }
   return (
     <Link
       to={`/trainer/registrations/${registrations[0].id}`}

@@ -23,18 +23,18 @@ flowchart LR
 To keep the MVP lean, reliable on matchday, and fast to build without compromising the core user experience:
 
 1. **Unified Pitcheetah Account (Mandatory & Email-Verified for Organizers & Trainers)**
-   - One account per person (email + password, **mandatory email verification**). Any signed-in verified user can both **register & manage teams as a Coach/Trainer** (including reusable saved teams & master squads) and **create & manage Events as an Organizer**.
-   - **All Email Addresses Verified**: Account emails, invited Co-Organizers, distinct Event `contactEmail` addresses (required before publishing), and distinct assigned Team Coach emails are verified via Brevo email links. For **Co-Organizer invitations**, opening and redeeming the invitation link counts as email verification; if the invitee has no account yet, they are **required to create one** before gaining access to the Event.
+   - One account per person (email + password, **mandatory email verification**). Any signed-in verified user can **register & manage teams as a Coach/Trainer** (including reusable saved teams & master squads). Creating new Events during the Pilot MVP additionally requires accepted **Pilot Access** (`canCreateEvents`, granted via Platform Admin invitation, `UC-32`); Co-Organizers gain Event access via Event invitation (`UC-05`).
+   - **All Email Addresses Verified**: Account emails, invited Co-Organizers, Pilot invitees, distinct Event `contactEmail` addresses (required before publishing), and distinct assigned Team Coach emails are verified via Brevo email links. For **Co-Organizer and Pilot invitations**, opening and redeeming the invitation link counts as email verification; if the invitee has no account yet, they are **required to create one** before gaining access.
    - **Trainer Account is mandatory for team registration** in MVP. This eliminates anonymous guest registration tokens, separate passwordless Magic-Link flows (`/my-registrations`), and duplicate guest-vs-account management portals.
+   - **Account Deletion & Role Handover (`UC-33`, `UI-24`)**: Users can request account deletion via their Profile / Account settings. Deletion runs immediately when no active non-finished/non-cancelled Event Organizer or Trainer roles require handover (empty `PRIVATE` draft Events owned solely by the user are auto-deleted); otherwise deletion completes automatically once all nominated verified successors accept.
    - **Spectators, parents, players, and Venue TV** remain **100% zero-login**.
    - **Matchday Desk (Scorekeeper & Speaker)** uses the **Event-scoped Shared Desk Login** (Event Code + Desk Password) for the club laptop.
 2. **German (`DE`) Only for Pilot Launch**
-   - Full UI copy, SFV terminology, regulations, PDFs, and transactional email templates are maintained and QA'd in **German (`DE`)** for the pilot MVP.
-   - The i18n architecture remains in place so **`FR` and `EN`** can be enabled cleanly in Release 2.
+   - Full UI copy, SFV terminology, regulations, PDFs, and transactional email templates are maintained strictly in **German (`DE`)** for the pilot MVP (`FR` and `EN` translation files are intentionally omitted until Release 2).
 3. **Auto-Polling for Live Views (10–15 s)**
    - Public Live Tournament pages (`UI-03`), Speaker Console (`UI-12`), and Venue TV Display (`UI-05`) refresh via lightweight **HTTP auto-polling (every 10–15 seconds)** rather than WebSockets/SSE — resilient against intermittent indoor hall Wi-Fi drops.
 4. **Action-Triggered Core Emails Only**
-   - Standard transactional emails only (account verification, password reset, co-organizer invitation, registration received, and registration status updates: confirmed / waitlisted).
+   - Standard transactional emails only: account verification, password reset, pilot access invitation, co-organizer invitation, account deletion handover invitation, registration received, registration status updates (confirmed / waitlisted), and trainer self-cancellation notification to organizers.
 
 ---
 
@@ -45,8 +45,8 @@ To keep the MVP lean, reliable on matchday, and fast to build without compromisi
 | Feature | MVP | Deferred Release | Notes |
 |---|:---:|:---:|---|
 | Unified Account sign-up, login, verification & password reset (`UC-01`) | **Yes** | — | Single account covers both Organizer & Trainer roles |
-| Create & manage private/published Event (`UC-02`) | **Yes** | — | Includes discrete multiple Tournament Days (`tournamentDays`) & multi-line public Event Description |
-| Scheduled registration opening (Publish now vs. fixed Date + Time) | **Yes** | — | — |
+| Create, edit & delete private/published Event (`UC-02`) | **Yes** | — | Includes discrete multiple Tournament Days (`tournamentDays`), multi-line public Event Description, unpublish (at 0 regs), and permanent deletion of `PRIVATE` draft Events |
+| Scheduled registration opening & deadline (Publish now vs. fixed Date + Time; extendable `registrationClosesAt`) | **Yes** | — | — |
 | Guided 1-question-per-step Tournament Wizard with live placeholder schedule preview (`UC-03`) | **Yes** | — | All official SFV categories & strength levels (*Stärkeklassen*) |
 | Drag & Drop Day Planner (`EventSchedulePlanner`) | **Yes** | — | Proportional tournament blocks, daily time window, overlap/overflow checks |
 | Time guideline warnings (min. 50 min playing time / max. 3h presence time) | **Yes** | — | — |
@@ -72,7 +72,7 @@ To keep the MVP lean, reliable on matchday, and fast to build without compromisi
 | Configurable Player List policy per Tournament (Mandatory vs. None) + automatic SFV birth-year verification (`UC-11`, `UC-12`) | **Yes** | — | DOB strictly private to Organizer & submitting Coach |
 | Automatic purge of all Event data (+3 months after Event completion) & manual player-list purge button | **Yes** | — | — |
 | Anonymous Guest Registration (private token link without account) & Passwordless Magic-Link Overview (`/my-registrations`) | No | **Dropped / Not needed** | Replaced by mandatory Unified Account |
-| Trainer cancellation before kickoff | Yes | MVP | UC-11 |
+| Trainer self-cancellation before kickoff (`UC-11`) | **Yes** | — | Standardized 0%/50%/100% charge schedule; notifies Event Organizers by email |
 
 ### Area C — Groups & Match Schedule (`UC-13` – `UC-15`)
 
@@ -109,11 +109,12 @@ To keep the MVP lean, reliable on matchday, and fast to build without compromisi
 | Venue TV Display (`UI-05`) | **Yes** | — | 16:9 full-screen board, auto-rotating Matches / Standings, corner QR code, fixed organizer-only URL |
 | Real-time push updates (WebSockets / SSE) | No | **Release 2** | Replaced by 10–15 s auto-polling in MVP |
 
-### Area G — Platform Administration (`UC-28` – `UC-29`, `UC-32`)
+### Area G — Platform Administration & Account Governance (`UC-28` – `UC-29`, `UC-32` – `UC-33`)
 
 | Feature | MVP | Deferred Release | Notes |
 |---|:---:|:---:|---|
 | Pilot access invitations, user/event-role directory, and Platform Admin appointment (`UC-32`, `UI-21`, `UI-22`) | **Yes — Pilot Access Slice** | — | Pilot organizers require email-bound invitations; Platform Admin is an additional global role; bootstrap is a one-time operator action |
+| Account deletion & active-role handover (`UC-33`, `UI-24`) | **Yes** | — | Excludes `CANCELLED` & `FINISHED` tournaments (and `CANCELLED` registrations); auto-deletes sole-organizer empty `PRIVATE` draft Events |
 | Event moderation, organizer suspension, and account recovery (`UC-28`–`UC-29`, `UI-23`) | No | **Release 2** | Separate from Pilot Access Slice |
 
 ---
@@ -122,16 +123,7 @@ To keep the MVP lean, reliable on matchday, and fast to build without compromisi
 
 | Topic | MVP Decision | Deferred |
 |---|---|---|
-| **Languages** | German (`DE`) only (UI, SFV labels, PDFs, emails) | French (`FR`) & English (`EN`) in Release 2 |
+| **Languages** | German (`DE`) only — single `DE` dictionary (UI, SFV labels, PDFs, emails) | French (`FR`) & English (`EN`) in Release 2 |
 | **Live Refresh** | Auto-polling every 10–15 seconds | WebSockets / SSE in Release 2 |
-| **Transactional Emails** | Account verification, Password reset, Co-Organizer invite, Registration received, Status changed (Confirmed / Waitlisted) | Schedule-published broadcast email, Cancellation/Refund notifications, Volunteer shift emails, Post-tournament feedback survey invite (`UC-30`) |
+| **Transactional Emails** | Account verification, Password reset, Pilot Access invite, Co-Organizer invite, Account deletion handover invite, Registration received, Status changed (Confirmed / Waitlisted), Trainer self-cancellation notification to organizers | Schedule-published broadcast email, Event/Tournament cancellation & Refund notifications, Volunteer shift emails, Post-tournament feedback survey invite (`UC-30`) |
 | **Explicit Permanent v1 Non-Goals** | Unchanged from [vision.md](./vision.md): no online payments/invoicing, no multi-week leagues, no in-app chat, no scheduled reminder emails, no parallel/overlapping tournaments inside one Event, no manual single-match swapping, no matchday mass time-shifting, no Club Admin hierarchy, no TV sponsor overlays | — |
-
----
-
-## 5. Delta vs. Current Interactive Frontend Prototype
-
-When moving from the browser-only prototype (`localStorage`) to the production MVP backend + frontend:
-- **Consolidate Auth into Unified Account**: Merge `organizerSession` and `trainerAccount` into a single authenticated user account; remove anonymous guest registration tokens (`/manage/:token`) and Magic-Link routes (`/my-registrations`).
-- **Hide Deferred Workflows for MVP**: Event/Tournament cancellation modals & refund flags can be feature-flagged off until Release 2.
-- **Lock Default Locale to `DE`** for the pilot launch while keeping the i18n dictionary layer intact for Release 2.

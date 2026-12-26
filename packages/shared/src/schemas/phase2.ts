@@ -232,6 +232,9 @@ export const publishEventBodySchema = z.object({
   registrationOpensAt: z.string().datetime({ offset: true }).or(
     z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/),
   ),
+  registrationClosesAt: z.string().datetime({ offset: true }).or(
+    z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/),
+  ),
 });
 
 export const createOrganizerInvitationBodySchema = z.object({

@@ -13,7 +13,7 @@
 - **Preconditions**: One or more Events are **Published** (`UC-02`). Private (unpublished) Events are strictly hidden from all non-organizers.
 - **Trigger**: Visitor opens the public platform site.
 - **Main Success Scenario**:
-  1. System displays the public directory *(German `DE` in Pilot MVP; multi-language `FR`/`EN` switcher **Deferred — Release 2**)* of upcoming **published** Events and their age-group Tournaments, including dates, SFV categories, custom names, interactive Swiss Regional Association map filter, and registration availability *(Opens `<date> <time>` / Open Spots / Waitlist / Closed / Live)*.
+  1. System displays the public directory *(German `DE` only in Pilot MVP)* of upcoming **published** Events and their age-group Tournaments, including dates, SFV categories, strength levels, interactive Swiss Regional Association map filter, and registration availability *(Opens `<date> <time>` / Open Spots / Waitlist / Closed / Live)*.
   2. Visitor selects a Tournament to inspect its details, public *Turnierreglement* (`UC-04`), or proceed to team registration (`UC-08`, once open) / live view (`UC-26`).
 - **Postconditions**: Visitor finds relevant published tournaments with zero login required.
 
@@ -22,7 +22,7 @@
 ## `UC-08`: Team Self-Registration (Authenticated Trainer Account, with Waitlist)
 
 - **Primary Actor**: Team Coach / Trainer
-- **Preconditions**: Parent Event is **Published** AND current date/time is at or after the Event's configured `registrationOpensAt` (`UC-02`), Tournament registration is open, and Trainer is signed into an **email-verified Unified Pitcheetah Account** (`UC-01`) *(prompted to sign in or create & verify an account before submitting)*.
+- **Preconditions**: Parent Event is **Published**, current date/time is at or after `registrationOpensAt` and before `registrationClosesAt` (`UC-02`), Tournament registration is open, and Trainer is signed into an **email-verified Unified Pitcheetah Account** (`UC-01`) *(prompted to sign in or create & verify an account before submitting)*.
 - **Trigger**: Trainer wants to register one or more teams for an Event's tournament(s).
 - **Main Success Scenario**:
   1. Trainer opens the registration flow for an Event/Tournament; if not yet signed in, Trainer signs in or creates their **Unified Pitcheetah Account** (`UC-01`).
@@ -62,11 +62,11 @@
 - **Preconditions**: One or more team registrations exist (`UC-08`, `UC-09`).
 - **Trigger**: Organizer reviews incoming registrations, confirms participation, records offline entry-fee payment, or processes a cancellation request.
 - **Main Success Scenario**:
-  1. Organizer views all registrations grouped by status: **Pending (*Ausstehend*)**, **Confirmed (*Bestätigt*)**, **Paid (*Bezahlt*)**, **Waitlisted (*Warteliste*)**, and **Cancelled (*Annulliert*)** alongside tournament capacity (`Confirmed + Paid` vs. max teams).
+  1. Organizer views active registrations grouped by status (**Pending (*Ausstehend*)**, **Confirmed (*Bestätigt*)**, **Paid (*Bezahlt*)**, **Waitlisted (*Warteliste*)**) alongside tournament capacity (`Confirmed + Paid` vs. max teams), plus a dedicated **Cancelled (*Annulliert*)** tab (excluded from active lists/counts by default) and `No-Show` visibility.
   2. Organizer advances registrations through the lifecycle *(strictly enforcing `CONFIRMED + PAID <= maxTeams`)*:
      - **Confirm** a pending registration (`PENDING → CONFIRMED`) or **Promote** a waitlisted team (`WAITLISTED → CONFIRMED`) — **blocked when tournament is full**.
      - **Move to Waitlist** from `PENDING` (`PENDING → WAITLISTED`) or from `CONFIRMED` before kickoff (`CONFIRMED → WAITLISTED`, freeing a spot).
-     - **Mark Paid** once the offline entry fee is received (`CONFIRMED → PAID`, no online payment processing or invoicing).
+     - **Mark Paid** once the offline entry fee is received (`CONFIRMED → PAID`, no online payment processing or invoicing), or **Undo Paid** (`PAID → CONFIRMED`) if marked accidentally.
      - **Cancel** a registration (`→ CANCELLED`), including post-confirmation cancellations requested directly by a trainer (observing the Event's cancellation policy).
   3. Whenever a registration's status changes, the system sends an action-triggered notification email to the trainer (linking to their Coach Workspace).
 - **Extensions / Alternative Flows**:
@@ -86,14 +86,14 @@
 
 - **Primary Actor**: Team Coach / Trainer
 - **Preconditions**:
-  - Trainer is signed into their **Unified Pitcheetah Account** (`UC-01`) matching the registration's Submitter or Team Coach email.
-  - For player lists: Tournament has **player list mandatory** (`UC-03`) and has not started yet. If the Organizer chose **no player list**, no player input UI is shown and player submissions are rejected.
+  - Trainer is signed into their **Unified Pitcheetah Account** (`UC-01`) matching the registration's Submitter or **verified** Team Coach email (`trainerEmailVerified === true`).
+  - For player lists: Registration status is **`CONFIRMED`** or **`PAID`**, Tournament has **player list mandatory** (`UC-03`), and Tournament has not started yet. If status is `PENDING`/`WAITLISTED`, player list entry is locked until confirmed; if the Organizer chose **no player list**, no player input UI is shown and player submissions are rejected.
 - **Trigger**: Trainer opens their Coach Workspace (`UI-07b` / `UI-07`) to check status, update the team coach, or enter/update their mandatory squad roster.
 - **Main Success Scenario**:
-  1. Trainer views each registered team's current status (`Ausstehend` / `Warteliste` / `Bestätigt` / `Bezahlt` / `Annulliert`) and its assigned **Team Responsible (Coach)**.
-  2. **Update Team Responsible (Coach)**: Trainer / club coordinator can edit a team's assigned coach (**Name**, **Email**, **Phone Number**) anytime before tournament kickoff *(e.g., when a KiFu coordinator initially registered multiple teams under their own name and later assigns each team's individual coach)*.
-  3. **Self-Cancellation**: Before tournament start, the responsible trainer may cancel. Charge is 0% through 30 days before, 50% from 29 through 7 days, and 100% within 6 days. Confirm the policy for Confirmed/Paid registrations and notify the Organizer.
-  4. **Player List** *(only when mandatory for the Tournament)*: Trainer selects players from their saved **Master Squad (*Stammkader*)** or adds/removes players (**First Name**, **Last Name**, **Date of Birth**, **Jersey Number**) up until tournament start.
+  1. Trainer views active registered teams (`Ausstehend` / `Warteliste` / `Bestätigt` / `Bezahlt`) and their assigned **Team Responsible (Coach)**; **`Annulliert` (`CANCELLED`)** registrations are excluded by default from active sections/counts and accessible via a dedicated **Cancelled (*Annulliert*)** tab (read-only).
+  2. **Update Team Responsible (Coach)**: Trainer / club coordinator can edit a team's assigned coach (**Name**, **Email**, **Phone Number**) anytime before tournament kickoff *(for non-cancelled, non-no-show registrations)* *(e.g., when a KiFu coordinator initially registered multiple teams under their own name and later assigns each team's individual coach)*.
+  3. **Self-Cancellation**: Before tournament start, the verified responsible coach may cancel. Charge is 0% through 30 days before, 50% from 29 through 7 days, and 100% within 6 days (0% if tournament date is unscheduled). Confirm the policy for Confirmed/Paid registrations, persist the recorded charge on the registration, free the slot, and notify the Event Organizers.
+  4. **Player List** *(only when mandatory for the Tournament AND registration is `CONFIRMED` or `PAID`)*: Trainer selects players from their saved **Master Squad (*Stammkader*)** or adds/removes players (**First Name**, **Last Name**, **Date of Birth**, **Jersey Number**) up until tournament start.
   5. System saves changes privately under the team registration.
 - **Extensions / Alternative Flows**:
   - **1a. Passwordless Magic-Link Overview *(Dropped / Not in MVP)***: Superseded by the mandatory Unified Pitcheetah Account (`UC-01`).
@@ -108,7 +108,7 @@
 ## `UC-12`: Review Private Player Lists for Age Verification
 
 - **Primary Actor**: Event Organizer
-- **Preconditions**: One or more trainers submitted optional player lists (`UC-11`).
+- **Preconditions**: Tournament has `playerListRequired = true` and one or more confirmed/paid trainers submitted player lists (`UC-11`).
 - **Trigger**: Organizer verifies player eligibility before or on matchday.
 - **Main Success Scenario**:
   1. Organizer opens a Tournament's private player list view.

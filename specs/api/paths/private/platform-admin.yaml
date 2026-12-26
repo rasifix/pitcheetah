@@ -57,6 +57,11 @@ paths:
         '401': { $ref: '../../openapi.yaml#/components/responses/UnauthorizedError' }
         '403': { $ref: '../../openapi.yaml#/components/responses/ForbiddenError' }
         '409': { $ref: '../../openapi.yaml#/components/responses/ConflictError' }
+        '502':
+          description: Pilot invitation email could not be delivered (EMAIL_SEND_FAILED); pending invitation is revoked
+          content:
+            application/json:
+              schema: { $ref: '../../openapi.yaml#/components/schemas/ApiError' }
 
   /api/platform-admin/pilot-invitations/{invitationId}:
     delete:

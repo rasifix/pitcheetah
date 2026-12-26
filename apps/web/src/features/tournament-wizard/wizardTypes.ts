@@ -7,6 +7,7 @@ export type TournamentStepId =
   | 'name'
   | 'teams'
   | 'groups'
+  | 'fields'
   | 'mode'
   | 'playTime'
   | 'templateConfirm'

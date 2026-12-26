@@ -125,13 +125,6 @@ describe('Pitcheetah API — Phase 3 Schedule, Matchday Desk, Public Snapshots &
     });
     const eventId = evRes.json().id as string;
 
-    await app.inject({
-      method: 'PUT',
-      url: `/api/organizer/events/${eventId}/publication`,
-      headers: { ...CSRF, cookie: org.cookie },
-      payload: { registrationOpensAt: '2026-10-01T08:00:00Z' },
-    });
-
     const tourRes = await app.inject({
       method: 'POST',
       url: `/api/organizer/events/${eventId}/tournaments`,
@@ -199,6 +192,17 @@ describe('Pitcheetah API — Phase 3 Schedule, Matchday Desk, Public Snapshots &
     expect(genRes.statusCode).toBe(200);
     expect(genRes.json().groups).toHaveLength(1);
     expect(genRes.json().matches.length).toBeGreaterThanOrEqual(8); // 6 group + 2 placement
+
+    const publishEventRes = await app.inject({
+      method: 'PUT',
+      url: `/api/organizer/events/${eventId}/publication`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: {
+        registrationOpensAt: '2026-10-01T08:00:00Z',
+        registrationClosesAt: '2027-10-01T08:00:00Z',
+      },
+    });
+    expect(publishEventRes.statusCode).toBe(200);
 
     const groupA = genRes.json().groups[0];
     const reorderRes = await app.inject({

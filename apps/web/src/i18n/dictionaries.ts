@@ -36,6 +36,7 @@ export interface Dictionary {
     allFields: string;
     allTeams: string;
     allCategories: string;
+    category: string;
     allAssociations: string;
     regionalAssociation: string;
     allStatuses: string;
@@ -79,6 +80,7 @@ export interface Dictionary {
     eyebrow: string;
     title: string;
     subtitle: string;
+    filters: string;
     emptyTitle: string;
     emptyDescription: string;
     clearFilters: string;
@@ -90,6 +92,8 @@ export interface Dictionary {
     viewStandings: string;
     viewSchedule: string;
     categoriesSelectedCount: string;
+    allStrengthLevels: string;
+    strengthLevelsSelectedCount: string;
     associationsSelectedCount: string;
     mapFilterHint: string;
     showAllAssociations: string;
@@ -111,10 +115,15 @@ export interface Dictionary {
   };
   publicTournament: {
     filterByTeam: string;
+    registrationButton: string;
+    registrationWaitlist: string;
+    notFound: string;
     nextMatchEyebrow: string;
     nextMatchVs: string;
     tabMatches: string;
     tabStandings: string;
+    tabRules: string;
+    groupsHeading: string;
     standingsHiddenNotice: string;
     unresolvedTieNotice: string;
     regulationsFooterLink: string;
@@ -375,11 +384,12 @@ export const de: Dictionary = {
     allFields: 'Alle Felder',
     allTeams: 'Alle Teams',
     allCategories: 'Alle Kategorien',
+    category: 'Kategorie',
     allAssociations: 'Alle Regionalverbände',
     regionalAssociation: 'Regionalverband',
     allStatuses: 'Alle Status',
     searchPlaceholder: 'Anlass, Verein oder Ort suchen…',
-    live: 'LIVE',
+    live: 'Live',
     finished: 'Beendet',
     scheduled: 'Geplant',
     forfeit: 'Forfait',
@@ -451,8 +461,9 @@ export const de: Dictionary = {
   },
   directory: {
     eyebrow: 'Öffentliches Turnierverzeichnis',
-    title: 'Junioren-Fussballturniere',
+    title: 'Fussballturniere',
     subtitle: 'Live-Spielpläne, Felder, Tabellen und Turnierreglemente.',
+    filters: 'Filter',
     emptyTitle: 'Keine passenden Turniere gefunden',
     emptyDescription: 'Passe Suchbegriff oder Filter an, um weitere Anlässe zu sehen.',
     clearFilters: 'Filter zurücksetzen',
@@ -464,6 +475,8 @@ export const de: Dictionary = {
     viewStandings: 'Rangliste',
     viewSchedule: 'Spielplan',
     categoriesSelectedCount: '{count} Kategorien',
+    allStrengthLevels: 'Alle Stärkeklassen',
+    strengthLevelsSelectedCount: '{count} Stärkeklassen',
     associationsSelectedCount: '{count} Regionalverbände',
     mapFilterHint: 'Verband auf der Karte anklicken, um ihn ein- oder auszublenden',
     showAllAssociations: 'Alle Verbände anzeigen',
@@ -485,10 +498,15 @@ export const de: Dictionary = {
   },
   publicTournament: {
     filterByTeam: 'Mein Team filtern',
+    registrationButton: 'Team anmelden',
+    registrationWaitlist: 'Für Warteliste anmelden',
+    notFound: 'Turnier nicht gefunden',
     nextMatchEyebrow: 'Nächstes Spiel',
     nextMatchVs: 'gegen',
     tabMatches: 'Spielplan',
     tabStandings: 'Rangliste',
+    tabRules: 'Turnierreglement',
+    groupsHeading: 'Gruppen',
     standingsHiddenNotice: 'Resultate und Ranglisten sind für diese Kategorie durch den Veranstalter ausgeblendet.',
     unresolvedTieNotice: 'Punkt- und torgleich nach allen Kriterien — endgültige Reihenfolge wird durch die Turnierleitung festgelegt.',
     regulationsFooterLink: 'Turnierreglement anzeigen / als PDF drucken',
@@ -763,11 +781,12 @@ export const fr: Dictionary = {
     allFields: 'Tous les terrains',
     allTeams: 'Toutes les équipes',
     allCategories: 'Toutes les catégories',
+    category: 'Catégorie',
     allAssociations: 'Toutes les associations régionales',
     regionalAssociation: 'Association régionale',
     allStatuses: 'Tous les statuts',
     searchPlaceholder: 'Rechercher un événement, club ou lieu…',
-    live: 'EN DIRECT',
+    live: 'En direct',
     finished: 'Terminé',
     scheduled: 'Prévu',
     forfeit: 'Forfait',
@@ -839,8 +858,9 @@ export const fr: Dictionary = {
   },
   directory: {
     eyebrow: 'Répertoire public des tournois',
-    title: 'Tournois de football juniors',
+    title: 'Tournois de football',
     subtitle: 'Horaires en direct, terrains, classements et règlements.',
+    filters: 'Filtres',
     emptyTitle: 'Aucun tournoi correspondant',
     emptyDescription: 'Ajustez votre recherche ou vos filtres pour voir plus de tournois.',
     clearFilters: 'Réinitialiser les filtres',
@@ -852,6 +872,8 @@ export const fr: Dictionary = {
     viewStandings: 'Classement',
     viewSchedule: 'Horaire',
     categoriesSelectedCount: '{count} catégories',
+    allStrengthLevels: 'Tous les niveaux',
+    strengthLevelsSelectedCount: '{count} niveaux',
     associationsSelectedCount: '{count} associations',
     mapFilterHint: 'Cliquez sur une association sur la carte pour filtrer',
     showAllAssociations: 'Toutes les associations',
@@ -873,10 +895,15 @@ export const fr: Dictionary = {
   },
   publicTournament: {
     filterByTeam: 'Filtrer mon équipe',
+    registrationButton: 'Inscrire une équipe',
+    registrationWaitlist: "S'inscrire sur la liste d'attente",
+    notFound: 'Tournoi introuvable',
     nextMatchEyebrow: 'Prochain match',
     nextMatchVs: 'contre',
     tabMatches: 'Matchs & Horaire',
     tabStandings: 'Classement',
+    tabRules: 'Règlement',
+    groupsHeading: 'Groupes',
     standingsHiddenNotice: "Les scores et classements sont masqués par l'organisateur pour cette catégorie.",
     unresolvedTieNotice: "Égalité parfaite selon tous les critères — l'ordre final sera défini par l'organisateur.",
     regulationsFooterLink: 'Consulter le règlement / imprimer en PDF',
@@ -1150,11 +1177,12 @@ export const en: Dictionary = {
     allFields: 'All Fields',
     allTeams: 'All Teams',
     allCategories: 'All Categories',
+    category: 'Category',
     allAssociations: 'All Regional Associations',
     regionalAssociation: 'Regional Association',
     allStatuses: 'All Statuses',
     searchPlaceholder: 'Search event, club, or venue…',
-    live: 'LIVE',
+    live: 'Live',
     finished: 'Finished',
     scheduled: 'Scheduled',
     forfeit: 'Forfeit',
@@ -1226,8 +1254,9 @@ export const en: Dictionary = {
   },
   directory: {
     eyebrow: 'Public Tournament Directory',
-    title: 'Youth Football Tournaments',
+    title: 'Football Tournaments',
     subtitle: 'Live match schedules, numbered fields, standings, and regulations.',
+    filters: 'Filter',
     emptyTitle: 'No matching tournaments',
     emptyDescription: 'Adjust your search term or filters to discover more events.',
     clearFilters: 'Clear filters',
@@ -1239,6 +1268,8 @@ export const en: Dictionary = {
     viewStandings: 'Standings',
     viewSchedule: 'Schedule',
     categoriesSelectedCount: '{count} categories',
+    allStrengthLevels: 'All strength levels',
+    strengthLevelsSelectedCount: '{count} strength levels',
     associationsSelectedCount: '{count} associations',
     mapFilterHint: 'Click any regional association on the map to toggle',
     showAllAssociations: 'Show all associations',
@@ -1260,10 +1291,15 @@ export const en: Dictionary = {
   },
   publicTournament: {
     filterByTeam: 'Filter by team',
+    registrationButton: 'Register a team',
+    registrationWaitlist: 'Join the waitlist',
+    notFound: 'Tournament not found',
     nextMatchEyebrow: 'Next Match',
     nextMatchVs: 'vs.',
     tabMatches: 'Matches / Schedule',
     tabStandings: 'Standings',
+    tabRules: 'Tournament Rules',
+    groupsHeading: 'Groups',
     standingsHiddenNotice: 'Live scores and standings are hidden by the organizer for this category.',
     unresolvedTieNotice: 'Completely tied after all tiebreakers — final order awaits organizer confirmation.',
     regulationsFooterLink: 'View Tournament Regulations / Print PDF',

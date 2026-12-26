@@ -448,10 +448,14 @@ export const organizerApi = {
       body,
     }),
 
-  publishEvent: (eventId: string, registrationOpensAt: string) =>
+  publishEvent: (
+    eventId: string,
+    registrationOpensAt: string,
+    registrationClosesAt: string,
+  ) =>
     apiRequest<OrganizerEventDetailDto>(
       `/api/organizer/events/${eventId}/publication`,
-      { method: 'PUT', body: { registrationOpensAt } },
+      { method: 'PUT', body: { registrationOpensAt, registrationClosesAt } },
     ),
 
   unpublishEvent: (eventId: string) =>

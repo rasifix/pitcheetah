@@ -235,7 +235,10 @@ export async function registerTrainerRoutes(
         throw new ApiError(
           409,
           'INVALID_STATE_TRANSITION',
-          'Die Anmeldung für diesen Anlass ist noch nicht geöffnet.',
+          event.registrationClosesAt &&
+          Date.now() >= Date.parse(event.registrationClosesAt)
+            ? 'Die Anmeldefrist für diesen Anlass ist abgelaufen.'
+            : 'Die Anmeldung für diesen Anlass ist noch nicht geöffnet.',
         );
       }
 

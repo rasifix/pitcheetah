@@ -169,6 +169,7 @@ export type ActivityEventType =
   | 'COACH_UPDATED'
   | 'SCHEDULE_PUBLISHED'
   | 'EVENT_PUBLISHED'
+  | 'EVENT_REGISTRATION_WINDOW_UPDATED'
   | 'EVENT_UNPUBLISHED'
   | 'EVENT_CANCELLED'
   | 'TOURNAMENT_CANCELLED'
@@ -337,6 +338,7 @@ export interface TournamentEvent {
   cancelled?: boolean;
   cancellationReason?: string;
   registrationOpensAt?: string; // ISO datetime set on publish (may be "now" or future date/time)
+  registrationClosesAt?: string; // ISO datetime deadline; registration is closed at or after this instant
   organizerEmails: string[]; // Multiple Event Organizers with equal rights (UC-05)
   playerListsPurgedAt?: string; // Set when manually purged (auto-purged 7 days after endDate)
   sharedDesk: SharedDeskCredentials;

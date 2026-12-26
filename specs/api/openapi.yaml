@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Pitcheetah MVP API & Public Snapshot Contracts
-  version: 0.3.0-pilot-access-review
+  version: 0.4.0-v10-review
   description: |
     Resource-oriented REST API (strictly noun-only URIs, standard HTTP methods/statuses)
     and Public Static Snapshot JSON specification for the Pitcheetah Pilot MVP.
@@ -300,6 +300,7 @@ components:
         - COACH_UPDATED
         - SCHEDULE_PUBLISHED
         - EVENT_PUBLISHED
+        - EVENT_REGISTRATION_WINDOW_UPDATED
         - EVENT_UNPUBLISHED
         - CO_ORGANIZER_INVITED
         - NO_SHOW_RECORDED
@@ -325,6 +326,7 @@ components:
 
     AccountDeletionHandoverRequirement:
       type: object
+      description: Required role handover scope for an Event with at least one non-cancelled, non-finished Tournament (and non-cancelled registrations for Trainer scope).
       required: [scopeId, scopeName, role]
       properties:
         scopeId: { type: string, description: Event ID; Organizer and Trainer handovers are grouped per Event. }
@@ -410,6 +412,14 @@ components:
         dateOfBirth: { type: string, format: date }
         jerseyNumber: { type: integer, minimum: 1, maximum: 99 }
 
+    PlayerListItemInput:
+      description: Player item submitted when replacing a registration player list; id is optional for newly added players and generated server-side if omitted.
+      allOf:
+        - $ref: '#/components/schemas/PlayerInput'
+        - type: object
+          properties:
+            id: { type: string }
+
     PrivatePlayer:
       allOf:
         - $ref: '#/components/schemas/PlayerInput'
@@ -465,6 +475,9 @@ components:
         registeredByEmail: { type: string, format: email }
         status: { $ref: '#/components/schemas/TeamRegistrationStatus' }
         createdAt: { type: string, format: date-time }
+        cancelledAt: { type: string, format: date-time }
+        cancellationChargePercent: { type: integer, enum: [0, 50, 100] }
+        cancellationFeeChf: { type: number, minimum: 0 }
         players:
           type: array
           items: { $ref: '#/components/schemas/PrivatePlayer' }
@@ -473,7 +486,7 @@ components:
       type: object
       required: [role, event, tournament, registration]
       properties:
-        role: { type: string, enum: [COACH, SUBMITTER] }
+        role: { type: string, enum: [COACH, SUBMITTER, BOTH] }
         event:
           type: object
           required: [id, name, clubName, venue, startDate, endDate]
@@ -598,6 +611,7 @@ components:
         id: { type: string }
         tournamentId: { type: string }
         stage: { $ref: '#/components/schemas/MatchStage' }
+        stageLabelKey: { type: string }
         placementRank: { type: integer }
         groupId: { type: string }
         fieldNumber: { type: integer }
@@ -762,6 +776,7 @@ components:
           items: { type: string, format: date }
         published: { type: boolean }
         registrationOpensAt: { type: string, format: date-time }
+        registrationClosesAt: { type: string, format: date-time }
         tournamentsCount: { type: integer }
 
     OrganizerMember:
@@ -805,6 +820,7 @@ components:
         defaultEntryFeeChf: { type: number }
         published: { type: boolean }
         registrationOpensAt: { type: string, format: date-time }
+        registrationClosesAt: { type: string, format: date-time }
         organizers:
           type: array
           items: { $ref: '#/components/schemas/OrganizerMember' }
@@ -886,13 +902,14 @@ components:
                 type: array
                 items: { type: string, format: date }
               registrationOpensAt: { type: string, format: date-time }
+              registrationClosesAt: { type: string, format: date-time }
               tournaments:
                 type: array
                 items: { $ref: '#/components/schemas/PublicTournamentSummary' }
 
     PublicEventSnapshot:
       type: object
-      required: [generatedAt, id, name, clubName, regionalAssociation, venue, contactEmail, startDate, endDate, tournamentDays, regulations, tournaments]
+      required: [generatedAt, id, name, clubName, regionalAssociation, venue, contactEmail, startDate, endDate, tournamentDays, registrationOpensAt, registrationClosesAt, regulations, tournaments]
       properties:
         generatedAt: { type: string, format: date-time }
         id: { type: string }
@@ -908,6 +925,7 @@ components:
           type: array
           items: { type: string, format: date }
         registrationOpensAt: { type: string, format: date-time }
+        registrationClosesAt: { type: string, format: date-time }
         regulations: { $ref: '#/components/schemas/EventRegulations' }
         tournaments:
           type: array
@@ -920,43 +938,50 @@ components:
                   rules: { $ref: '#/components/schemas/TournamentRules' }
 
     PublicTournamentSnapshot:
-      description: Static GCS JSON polled every 10-15s by UI-03 & UI-05. Strictly zero player data; omits scores & standings when showScoresPublicly is false.
+      description: Static GCS snapshot available for every Tournament in a published Event. At API startup, published legacy Tournaments missing matches receive a persisted maxTeams placeholder schedule before their snapshots are written. New Event publication requires every Tournament schedule to be generated with matches; the registration window may remain open. Strictly zero player data; omits scores & standings when showScoresPublicly is false. Until confirmedTeamsCount reaches maxTeams, Team and Club names are replaced by generic placeholders throughout teams, matchups, and standings.
       type: object
-      required: [generatedAt, event, tournament, teams, groups, matches]
+      required: [generatedAt, event, tournament, rules, teams, groups, matches]
       properties:
         generatedAt: { type: string, format: date-time }
         event:
           type: object
           additionalProperties: false
-          required: [id, name, clubName, regionalAssociation, venue]
+          required: [id, name, clubName, regionalAssociation, venue, registrationOpensAt, registrationClosesAt]
           properties:
             id: { type: string }
             name: { type: string }
             clubName: { type: string }
             regionalAssociation: { $ref: '#/components/schemas/SfvRegionalAssociation' }
             venue: { type: string }
+            registrationOpensAt: { type: string, format: date-time }
+            registrationClosesAt: { type: string, format: date-time }
         tournament: { $ref: '#/components/schemas/PublicTournamentSummary' }
+        rules: { $ref: '#/components/schemas/TournamentRules' }
         teams:
+          description: Contains all scheduled tournament participants. Names are generic Team N labels and clubName is empty while confirmedTeamsCount is less than maxTeams; actual names are included only when all places are confirmed. Placeholder numbering is deterministic for a given team id.
           type: array
           items: { $ref: '#/components/schemas/PublicSnapshotTeam' }
         groups:
+          description: Groups in the published tournament schedule.
           type: array
           items: { $ref: '#/components/schemas/PublicSnapshotGroup' }
         matches:
+          description: Matches in the published tournament schedule; participants use generic Team N names until all maxTeams places are confirmed.
           type: array
           items: { $ref: '#/components/schemas/PublicSnapshotMatch' }
         groupStandings:
-          description: Present ONLY when tournament.showScoresPublicly === true.
+          description: Present ONLY when tournament.showScoresPublicly === true. Team names use generic Team N placeholders until all maxTeams places are confirmed.
           type: array
           items: { $ref: '#/components/schemas/GroupStandingResult' }
         finalStandings:
-          description: Present ONLY when tournament.showScoresPublicly === true.
+          description: Present ONLY when tournament.showScoresPublicly === true. Team names use generic Team N placeholders until all maxTeams places are confirmed.
           type: array
           items: { $ref: '#/components/schemas/FinalRankingRow' }
 
     # Public snapshot DTOs deliberately duplicate selected fields from private
     # domain objects so future storage fields cannot flow into public JSON.
     PublicSnapshotTeam:
+      description: Public schedule participant. Until all tournament places are confirmed, name is a generic Team N label and clubName is empty.
       type: object
       additionalProperties: false
       required: [id, name, clubName, groupId]

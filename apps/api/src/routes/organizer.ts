@@ -10,7 +10,6 @@ import {
   createTournamentBodySchema,
   formatFullTeamName,
   generateScheduleForGroups,
-  generateTournamentSchedule,
   isActiveConfirmedRegistration,
   manualRegistrationBodySchema,
   normalizeTournamentDays,
@@ -23,7 +22,7 @@ import {
   updateGroupOrderBodySchema,
   updateTournamentBodySchema,
 } from '@pitcheetah/shared';
-import type { ActivityEventType, Team } from '@pitcheetah/shared';
+import type { ActivityEventType } from '@pitcheetah/shared';
 import type { EventDoc, RegistrationDoc, TournamentDoc } from '../db/types.js';
 import { toActivityLogDto } from '../db/types.js';
 import { ApiError, parseWithSchema } from '../lib/errors.js';
@@ -38,6 +37,7 @@ import {
   deriveStatusForDoc,
   hasTournamentStarted,
   issueVerificationToken,
+  isRegistrationWindowOpenNow,
   logEventActivity,
   syncTournamentFromRegistrations,
   toInvitationDto,
@@ -49,6 +49,7 @@ import {
   buildCoOrganizerInvitationEmail,
   buildRegistrationStatusEmail,
 } from '../services/email.js';
+import { generateTournamentScheduleDraft } from '../services/scheduleGeneration.js';
 import { requireVerifiedUser } from './identity.js';
 
 const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
@@ -80,6 +81,7 @@ function matchesActivityCategory(
   return (
     type === 'SCHEDULE_PUBLISHED' ||
     type === 'EVENT_PUBLISHED' ||
+    type === 'EVENT_REGISTRATION_WINDOW_UPDATED' ||
     type === 'EVENT_UNPUBLISHED' ||
     type === 'CO_ORGANIZER_INVITED' ||
     type === 'PLAYER_LISTS_PURGED'
@@ -141,6 +143,9 @@ export async function registerOrganizerRoutes(
           published: ev.published,
           ...(ev.registrationOpensAt
             ? { registrationOpensAt: ev.registrationOpensAt }
+            : {}),
+          ...(ev.registrationClosesAt
+            ? { registrationClosesAt: ev.registrationClosesAt }
             : {}),
           tournamentsCount: tours.length,
         };
@@ -339,13 +344,58 @@ export async function registerOrganizerRoutes(
       }
 
       const body = parseWithSchema(publishEventBodySchema, request.body);
+      const opensAtMs = Date.parse(body.registrationOpensAt);
+      const closesAtMs = Date.parse(body.registrationClosesAt);
+      if (
+        !Number.isFinite(opensAtMs) ||
+        !Number.isFinite(closesAtMs) ||
+        closesAtMs <= opensAtMs
+      ) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Die Anmeldefrist muss nach dem Anmeldestart liegen.',
+        );
+      }
+      const now = Date.now();
+      if (
+        event.published && event.registrationClosesAt &&
+        now >= Date.parse(event.registrationClosesAt)
+      ) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Die Anmeldefrist ist bereits abgelaufen und kann nicht mehr geändert werden.',
+        );
+      }
+      if (
+        event.published && event.registrationOpensAt &&
+        now >= Date.parse(event.registrationOpensAt) &&
+        opensAtMs !== Date.parse(event.registrationOpensAt)
+      ) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Der Anmeldestart kann nach seiner Öffnung nicht mehr geändert werden.',
+        );
+      }
+      const tours = await deps.db.tournaments.listByEventId(event._id);
+      if (tours.length === 0 || tours.some((tour) => tour.matches.length === 0)) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          tours.length === 0
+            ? 'Füge mindestens ein Turnier hinzu und erstelle dessen Spielplan, bevor du den Anlass veröffentlichst.'
+            : 'Erstelle zuerst den Spielplan für alle Turniere, bevor du den Anlass veröffentlichst.',
+        );
+      }
       const updated = (await deps.db.events.update(event._id, {
         published: true,
         registrationOpensAt: body.registrationOpensAt,
+        registrationClosesAt: body.registrationClosesAt,
         updatedAt: new Date().toISOString(),
       }))!;
 
-      const tours = await deps.db.tournaments.listByEventId(event._id);
       for (const tour of tours) {
         const nextStatus = deriveStatusForDoc(updated, tour);
         if (nextStatus !== tour.registrationStatus) {
@@ -358,8 +408,10 @@ export async function registerOrganizerRoutes(
 
       await logEventActivity(deps.db, {
         eventId: event._id,
-        type: 'EVENT_PUBLISHED',
-        detail: `${updated.name} (${body.registrationOpensAt.replace('T', ' ').slice(0, 16)})`,
+        type: event.published
+          ? 'EVENT_REGISTRATION_WINDOW_UPDATED'
+          : 'EVENT_PUBLISHED',
+        detail: `${updated.name} (${body.registrationOpensAt.replace('T', ' ').slice(0, 16)} – ${body.registrationClosesAt.replace('T', ' ').slice(0, 16)})`,
       });
 
       await deps.snapshots.publishEvent(updated._id);
@@ -725,6 +777,13 @@ export async function registerOrganizerRoutes(
         request.params.eventId,
         user._id,
       );
+      if (event.published) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Neue Turniere können nach Veröffentlichung des Anlasses nicht hinzugefügt werden.',
+        );
+      }
       const body = parseWithSchema(createTournamentBodySchema, request.body);
 
       if (body.date && !event.tournamentDays.includes(body.date)) {
@@ -812,7 +871,10 @@ export async function registerOrganizerRoutes(
         body.date !== undefined ||
         body.startTime !== undefined;
 
-      if (tour.schedulePublished && structuralChange) {
+      if (
+        (tour.schedulePublished || (event.published && tour.matches.length > 0)) &&
+        structuralChange
+      ) {
         throw new ApiError(
           409,
           'INVALID_STATE_TRANSITION',
@@ -845,7 +907,7 @@ export async function registerOrganizerRoutes(
       if (event.published) {
         await deps.snapshots.publishEvent(event._id);
         await deps.snapshots.publishDirectory();
-        if (updated.schedulePublished) {
+        if (updated.matches.length > 0) {
           await deps.snapshots.publishTournament(updated._id);
         }
       }
@@ -866,7 +928,7 @@ export async function registerOrganizerRoutes(
         throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
       }
       const event = await requireEventOrganizer(deps, tour.eventId, user._id);
-      if (tour.schedulePublished) {
+      if (event.published || tour.schedulePublished) {
         throw new ApiError(
           409,
           'INVALID_STATE_TRANSITION',
@@ -921,6 +983,13 @@ export async function registerOrganizerRoutes(
         throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
       }
       const event = await requireEventOrganizer(deps, tour.eventId, user._id);
+      if (event.published && !isRegistrationWindowOpenNow(event)) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Die Anmeldefrist für dieses Turnier ist geschlossen.',
+        );
+      }
       const body = parseWithSchema(manualRegistrationBodySchema, request.body);
 
       const full = tour.confirmedTeamsCount >= tour.maxTeams;
@@ -981,7 +1050,7 @@ export async function registerOrganizerRoutes(
         await Promise.all([
           deps.snapshots.publishEvent(event._id),
           deps.snapshots.publishDirectory(),
-          ...(updatedTour.schedulePublished
+          ...(updatedTour.matches.length > 0
             ? [deps.snapshots.publishTournament(updatedTour._id)]
             : []),
         ]);
@@ -1075,11 +1144,16 @@ export async function registerOrganizerRoutes(
 
       // Handle NO_SHOW forfeits (UC-20)
       if (statusChanged && body.status === 'NO_SHOW') {
+        const scheduledTeamId = tour.teams.find(
+          (team) => team.registrationId === reg._id || team.id === reg._id,
+        )?.id;
         const forfeitMatches = tour.matches.map((m) => {
           const isHome =
-            m.homeSlot.type === 'TEAM' && m.homeSlot.teamId === reg._id;
+            Boolean(scheduledTeamId) && m.homeSlot.type === 'TEAM' &&
+            m.homeSlot.teamId === scheduledTeamId;
           const isAway =
-            m.awaySlot.type === 'TEAM' && m.awaySlot.teamId === reg._id;
+            Boolean(scheduledTeamId) && m.awaySlot.type === 'TEAM' &&
+            m.awaySlot.teamId === scheduledTeamId;
           if ((!isHome && !isAway) || m.status === 'FINISHED') return m;
           const absentSide: 'HOME' | 'AWAY' = isHome ? 'HOME' : 'AWAY';
           return applyForfeitScore(m, absentSide, tour.rules.forfeitScore);
@@ -1138,7 +1212,7 @@ export async function registerOrganizerRoutes(
       if (event.published) {
         await deps.snapshots.publishEvent(event._id);
         await deps.snapshots.publishDirectory();
-        if (freshTour.schedulePublished) {
+        if (freshTour.matches.length > 0) {
           await deps.snapshots.publishTournament(freshTour._id);
         }
       }
@@ -1201,49 +1275,9 @@ export async function registerOrganizerRoutes(
         );
       }
 
-      const synced = await syncTournamentFromRegistrations(deps.db, event, tour);
-      if (synced.teams.length < 2) {
-        throw new ApiError(
-          409,
-          'INVALID_STATE_TRANSITION',
-          'Mindestens 2 bestätigte Teams erforderlich.',
-        );
-      }
+      const updated = await generateTournamentScheduleDraft(deps.db, event, tour);
 
-      const domainTeams: Team[] = synced.teams.map((t) => ({
-        ...t,
-        players: [],
-      }));
-      const generated = generateTournamentSchedule({
-        tournamentId: synced._id,
-        startTime: synced.startTime || '09:00',
-        playTimeMinutes: synced.playTimeMinutes,
-        pauseMinutes: synced.pauseMinutes,
-        fieldCount: synced.fieldCount,
-        groupCount: synced.groupCount,
-        playingMode: synced.playingMode,
-        includeLowerPlacementGames: synced.includeLowerPlacementGames,
-        teams: domainTeams,
-      });
-
-      const groupByTeamId = new Map<string, string>();
-      for (const g of generated.groups) {
-        for (const tid of g.teamIds) groupByTeamId.set(tid, g.id);
-      }
-      const nextTeams = synced.teams.map((t) => ({
-        ...t,
-        groupId: groupByTeamId.get(t.id) ?? '',
-      }));
-
-      const updated = (await deps.db.tournaments.update(synced._id, {
-        teams: nextTeams,
-        groups: generated.groups,
-        matches: generated.matches,
-        activeRoundIndex: 0,
-        updatedAt: new Date().toISOString(),
-      }))!;
-
-      if (event.published && updated.schedulePublished) {
+      if (event.published && updated.matches.length > 0) {
         await deps.snapshots.publishTournament(updated._id);
       }
 
@@ -1320,7 +1354,7 @@ export async function registerOrganizerRoutes(
         updatedAt: new Date().toISOString(),
       }))!;
 
-      if (event.published && updated.schedulePublished) {
+      if (event.published && updated.matches.length > 0) {
         await deps.snapshots.publishTournament(updated._id);
       }
 
@@ -1357,7 +1391,7 @@ export async function registerOrganizerRoutes(
         updatedAt: new Date().toISOString(),
       }))!;
 
-      if (event.published && updated.schedulePublished) {
+      if (event.published && updated.matches.length > 0) {
         await deps.snapshots.publishTournament(updated._id);
       }
 
@@ -1488,7 +1522,7 @@ export async function registerOrganizerRoutes(
         updatedAt: new Date().toISOString(),
       }))!;
 
-      if (event.published && updated.schedulePublished) {
+      if (event.published && updated.matches.length > 0) {
         await deps.snapshots.publishTournament(updated._id);
         if (nextRegStatus !== tour.registrationStatus) {
           await deps.snapshots.publishEvent(event._id);

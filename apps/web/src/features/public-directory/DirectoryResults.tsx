@@ -4,7 +4,6 @@ import {
   Button,
   Card,
   CardBody,
-  Checkbox,
   Inline,
   Stack,
   Text,
@@ -12,6 +11,7 @@ import {
 import styles from './Directory.module.css';
 import { TournamentRow } from './TournamentRow';
 import { LiveSection } from './LiveSection';
+import { UpcomingEventDayList } from './UpcomingEventDayList';
 import type { DirectoryModel } from './useDirectory';
 import type { DirectoryTournamentEntry } from './types';
 
@@ -21,18 +21,12 @@ export function DirectoryResults({
   filteredUpcomingEntries,
   pastEntries,
   myRegsByTournament,
-  onlyOpenRegistration,
   setOnlyOpenRegistration,
-  includeWaitlist,
   setIncludeWaitlist,
 }: DirectoryModel['results']) {
   const { t } = useI18n();
   const renderTournamentRow = (entry: DirectoryTournamentEntry) => (
-    <TournamentRow
-      key={entry.tournament.id}
-      {...entry}
-      registrations={myRegsByTournament.get(entry.tournament.id)}
-    />
+    <TournamentRow key={entry.tournament.id} {...entry} />
   );
   return (
     <Stack gap={6}>
@@ -52,22 +46,6 @@ export function DirectoryResults({
                 </Text>
                 <Badge tone="neutral">{filteredUpcomingEntries.length}</Badge>
               </Inline>
-
-              <div
-                className={styles.sectionControls}
-                data-testid="upcoming-registration-filters"
-              >
-                <Checkbox
-                  label={t.directory.onlyOpenRegistration}
-                  checked={onlyOpenRegistration}
-                  onChange={(e) => setOnlyOpenRegistration(e.target.checked)}
-                />
-                <Checkbox
-                  label={t.directory.includeWaitlist}
-                  checked={includeWaitlist}
-                  onChange={(e) => setIncludeWaitlist(e.target.checked)}
-                />
-              </div>
             </div>
 
             {filteredUpcomingEntries.length === 0 ? (
@@ -91,9 +69,10 @@ export function DirectoryResults({
                 </CardBody>
               </Card>
             ) : (
-              <div className={styles.board}>
-                {filteredUpcomingEntries.map(renderTournamentRow)}
-              </div>
+              <UpcomingEventDayList
+                entries={filteredUpcomingEntries}
+                myRegsByTournament={myRegsByTournament}
+              />
             )}
           </Stack>
         </section>

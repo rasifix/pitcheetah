@@ -92,7 +92,7 @@ export function useTournamentWizard({
 
   const flowSteps = useMemo<TournamentStepId[]>(() => {
     if (activeTemplateName) {
-      return ['templateConfirm', 'review'];
+      return ['templateConfirm', 'fields', 'review'];
     }
     return [
       'category',
@@ -100,6 +100,7 @@ export function useTournamentWizard({
       'name',
       'teams',
       ...(validGroupCounts.length > 1 ? (['groups'] as const) : []),
+      'fields',
       'mode',
       'playTime',
       'review',

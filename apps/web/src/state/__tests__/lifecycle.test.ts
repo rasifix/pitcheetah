@@ -88,7 +88,31 @@ describe('SFV categories, visibility lifecycle, and group editing rules', () => 
     expect(isRegistrationWindowOpen({ published: false }, now)).toBe(false);
     expect(
       isRegistrationWindowOpen(
-        { published: true, registrationOpensAt: '2026-12-20T08:00:00Z' },
+        {
+          published: true,
+          registrationOpensAt: '2026-12-20T08:00:00Z',
+          registrationClosesAt: '2026-12-21T08:00:00Z',
+        },
+        now,
+      ),
+    ).toBe(false);
+    expect(
+      isRegistrationWindowOpen(
+        {
+          published: true,
+          registrationOpensAt: '2026-12-19T08:00:00Z',
+          registrationClosesAt: '2026-12-20T08:00:00Z',
+        },
+        now,
+      ),
+    ).toBe(true);
+    expect(
+      isRegistrationWindowOpen(
+        {
+          published: true,
+          registrationOpensAt: '2026-12-19T08:00:00Z',
+          registrationClosesAt: '2026-12-19T12:00:00Z',
+        },
         now,
       ),
     ).toBe(false);
@@ -97,7 +121,7 @@ describe('SFV categories, visibility lifecycle, and group editing rules', () => 
         { published: true, registrationOpensAt: '2026-12-19T08:00:00Z' },
         now,
       ),
-    ).toBe(true);
+    ).toBe(false);
   });
 
   it('constrains valid group counts (min 3 teams per group) and playing modes', () => {

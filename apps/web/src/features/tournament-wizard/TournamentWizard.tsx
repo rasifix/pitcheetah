@@ -18,6 +18,7 @@ import { StrengthStep } from './StrengthStep';
 import { NameStep } from './NameStep';
 import { TeamsStep } from './TeamsStep';
 import { GroupsStep } from './GroupsStep';
+import { FieldsStep } from './FieldsStep';
 import { ModeStep } from './ModeStep';
 import { PlayTimeStep } from './PlayTimeStep';
 import { ReviewStep } from './ReviewStep';
@@ -140,6 +141,9 @@ export function TournamentWizard(props: TournamentWizardProps) {
         )}
         {currentStepId === 'groups' && (
           <GroupsStep model={model} footerNav={footerNav} />
+        )}
+        {currentStepId === 'fields' && (
+          <FieldsStep model={model} footerNav={footerNav} />
         )}
         {currentStepId === 'mode' && (
           <ModeStep model={model} footerNav={footerNav} />

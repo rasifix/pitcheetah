@@ -21,7 +21,7 @@ erDiagram
     TOURNAMENT ||--o{ MATCH : "schedules"
     TOURNAMENT ||--o{ SHIFT : "optionally linked (e.g. referees)"
 
-    TEAM_REGISTRATION ||--o{ PLAYER : "optional private list (within 3-month Event retention)"
+    TEAM_REGISTRATION ||--o{ PLAYER : "private list when mandatory (within 3-month Event retention)"
     GROUP ||--o{ TEAM_REGISTRATION : "contains"
     SHIFT ||--o{ SHIFT_ASSIGNMENT : "filled by volunteers"
 ```
@@ -106,7 +106,7 @@ The generated **Turnierreglement** (publicly viewable and downloadable/printable
 - Participation & eligibility boilerplate *(e.g., binding registration, one team per player when a club enters two teams in the same category, mandatory accompanying adult coach)*
 - Venue house rules *(e.g., smoking ban, locker rooms, food/drinks in playing area)*
 - Shin guards mandatory *(yes/no)*
-- Cancellation / no-show fee policy *(optional informational clauses)*
+- Cancellation / no-show fee policy *(standardized 0%/50%/100% trainer self-cancellation schedule plus optional Organizer notes)*
 - Accident insurance & liability disclaimer
 - Awards / prizes policy *(optional)*
 - Custom Event-level free-text rules
@@ -131,14 +131,15 @@ To avoid answering 15+ questions every time, the Organizer selects a **Rule Pres
 7. **Goal scoring zone**: From anywhere vs. opponent's half only
 8. **Sliding tackles (*Tackling / Hineingrätschen*)**: Allowed vs. forbidden
 9. **Free kicks (*Freistösse*)**: **Direct (except back-pass)** *(default for Futsal & Outdoor)* vs. **All indirect** *(default for Hallenfussball & Kids)*
-10. **Ceiling hit (*Schuss an die Decke*)**: **Indirect free kick at halfway line** *(default on all Indoor tournaments)* / Indirect free kick under contact point / Not applicable *(Outdoor)*
-11. **Ball type / size**: Futsal / Size 3 / Size 4 / Size 5
-12. **Penalty shootout**: Initial kickers *(e.g., 3 or 5)* + sudden death
-13. **Sanctions & Cards**:
+10. **Restarts (*Wiederaufnahmen / Anstoss & Eckball*)**: Standard (`STANDARD`) vs. all indirect with 5 m distance (`ALL_INDIRECT_5M`)
+11. **Ceiling hit (*Schuss an die Decke*)**: **Indirect free kick at halfway line** *(default on all Indoor tournaments)* / Indirect free kick under contact point / Not applicable *(Outdoor)*
+12. **Ball type / size**: Futsal / Size 3 / Size 4 / Size 5
+13. **Penalty shootout**: Initial kickers *(e.g., 3 or 5)* + sudden death
+14. **Sanctions & Cards**:
     - **Default Forfeit Score (*Forfait*)** *(e.g., `1:0`, `3:0`, `5:0` — **machine-readable rule directly enforced by `UC-20`**!)*
     - **Yellow card / Time penalty**: e.g., `2 min` *(2nd = rest of match + next match)*
     - **Red card**: Rest of match / whole tournament
-14. **Custom Tournament-level free-text rules**
+15. **Custom Tournament-level free-text rules**
 
 ---
 
@@ -154,8 +155,8 @@ To avoid answering 15+ questions every time, the Organizer selects a **Rule Pres
 - **No-Show / Forfeit (`UC-20`)**: Marking a team as No-Show or a match as Forfeited automatically scores the match using the **Default Forfeit Score** defined in the Tournament's *Turnierreglement*.
 
 ### Valid Group Counts & Playing Modes
-- **Minimum Group Size**: Every group must contain **at least 3 teams** (`Math.floor(maxTeams / groupCount) >= 3`; `1` group is always available as fallback). Valid group counts from `{1, 2, 3, 4}` are filtered accordingly — e.g.:
-  - `1–5` teams → `1` group
+- **Minimum Group Size & Team Bounds**: A Tournament accepts **`2` – `16` teams** (`minTeams = 2`, `maxTeams = 16` in the guided wizard; API permits `2..32`). Every group must contain **at least 3 teams** (`Math.floor(maxTeams / groupCount) >= 3`; `1` group is always available as fallback). Valid group counts from `{1, 2, 3, 4}` are filtered accordingly — e.g.:
+  - `2–5` teams → `1` group
   - `6–8` teams → `1, 2` groups
   - `9–11` teams → `1, 2, 3` groups *(4 groups hidden because groups would have `< 3` teams)*
   - `12+` teams → `1, 2, 3, 4` groups
@@ -177,6 +178,7 @@ The system enforces only valid combinations for the selected number of groups:
   - On the **Event Day Planner** inside the Event Workspace, Tournaments appear as blocks whose **height/length is strictly proportional to their duration** and can be **dragged and dropped** onto the Event's defined **Tournament Days** *(within the configurable daily operating window, e.g. `08:00` – `19:00`)*, moved across days/times, or returned to the unscheduled tray. Organizers can add or remove Tournament Days at any time (provided no Tournament is currently scheduled on a day being removed).
   - The planner immediately flags **overlapping tournaments** and **day-window overflows** *(when tournaments do not fit into the available days)* and allows **inline editing** of any Tournament's parameters *(teams, groups, fields, match duration, pause, playing mode, ...)* so its block resizes proportionally in real time until everything fits cleanly.
 - **Live Placeholder Schedule Preview**: Even with **zero registered teams**, the system renders a complete preview schedule using placeholder teams (`Team 1`, `Team 2`, …, `Team N`) so the Organizer can immediately verify match count, field usage, and estimated end time.
+- **Saved Pre-Registration Schedule**: UC-13 can save that complete schedule using stable participant-slot IDs before any registrations exist. Later confirmed registrations fill the available slots without changing match IDs or group membership; unfilled slots stay visible publicly as `Team N`.
 - Teams are auto-assigned into balanced groups *(max size difference of 1 if team count is not evenly divisible by group count)*.
 - Organizer can move teams between groups before kickoff (`UC-14`), regenerating group matchups cleanly.
 - Matches are distributed across numbered fields (`Field 1` .. `Field N`) in time slots spaced by `play_time + pause`.
@@ -204,12 +206,22 @@ The system enforces only valid combinations for the selected number of groups:
 
 > **Complete State Diagrams & Permission Matrices**: See [specs/state-machines.md](./state-machines.md) for detailed Mermaid `stateDiagram-v2` diagrams, transition guards, side effects, and role permission matrices for **Events**, **Tournaments**, and **Team Registrations**.
 
-### Event Visibility & Registration Opening Lifecycle
-`PRIVATE (Draft)` → `PUBLISHED` *(with mandatory `registrationOpensAt` date + time, which may be `"Now"`)* → `PRIVATE` *(if unpublished by Organizer)*
+### Event Visibility & Registration Window Lifecycle
+`PRIVATE (Draft)` → `PUBLISHED_PRE_REG` → `PUBLISHED_REG_OPEN` → `PUBLISHED_REG_CLOSED` *(at mandatory `registrationClosesAt`; Organizer may extend `registrationClosesAt` to reopen registration while the Event has not concluded)* → `COMPLETED`; a `PRIVATE` draft Event may be permanently **deleted** by an Organizer, and a published Event may return to `PRIVATE` only while it has zero registrations.
 
-- **Private (`PRIVATE`)**: Every newly created Event starts private and is visible **only** to its Event Organizers. Platform Admin status alone does not grant access to private Event data; a Platform Admin must also hold an Event-scoped Organizer role to view that Event workspace. Direct public links and the public directory never expose private Events.
+- **Private (`PRIVATE`)**: Every newly created Event starts private and is visible **only** to its Event Organizers. Platform Admin status alone does not grant access to private Event data; a Platform Admin must also hold an Event-scoped Organizer role to view that Event workspace. Direct public links and the public directory never expose private Events. Organizers may permanently delete a `PRIVATE` draft Event (`DELETE /api/organizer/events/{eventId}`).
 - **Published — Before Registration Opens** (`PUBLISHED` and `now < registrationOpensAt`): Event, its Tournaments, and its *Turnierreglement* are publicly visible so clubs can plan ahead, while team registration displays `"Registration opens on <date> at <time>"` and stays locked until that moment.
-- **Published — Registration Open** (`PUBLISHED` and `now >= registrationOpensAt`): Team self-registration (`UC-08`) opens automatically (accepting pending registrations up to capacity, then Waitlist).
+- **Published — Registration Open** (`PUBLISHED` and `now >= registrationOpensAt` and `now < registrationClosesAt`): Team self-registration (`UC-08`) opens automatically (accepting pending registrations up to capacity, then Waitlist).
+- **Published — Registration Closed** (`PUBLISHED` and `now >= registrationClosesAt`): The Event and its Tournaments remain publicly visible, but new team registrations are blocked across all Tournaments. Existing registrations are unchanged. `registrationClosesAt` is required at publication and must be later than `registrationOpensAt`; an Organizer may **extend `registrationClosesAt`** to a future timestamp even after the deadline has passed (reopening `PUBLISHED_REG_OPEN`) as long as the Event has not concluded.
+
+### Tournament Public `registrationStatus` Derivation
+Every Tournament exposes a derived `registrationStatus` (`OPEN`, `WAITLIST`, `CLOSED`, `LIVE`, `FINISHED`, `CANCELLED`):
+- `CANCELLED`: Tournament is cancelled *(Deferred — Release 2)*.
+- `FINISHED`: Has matches and all matches are `FINISHED` or `FORFEITED`.
+- `LIVE`: At least one match has started (`status !== 'SCHEDULED'`) and not all matches are `FINISHED`/`FORFEITED` *(remains `LIVE` between rounds)*.
+- `CLOSED`: Parent Event is unpublished, registration window is closed (`now < registrationOpensAt` or `now >= registrationClosesAt`), `schedulePublished === true`, or `registrationOpen === false`.
+- `WAITLIST`: Registration open and `confirmedTeamsCount >= maxTeams`.
+- `OPEN`: Registration open and `confirmedTeamsCount < maxTeams`.
 
 ### Registration Lifecycle
 Core registration states: **`PENDING` (*Ausstehend*) → `CONFIRMED` (*Bestätigt*) → `PAID` (*Bezahlt*)**, plus **`WAITLISTED` (*Warteliste*)** when full and **`CANCELLED` (*Annulliert*)** *(and matchday `NO_SHOW` triggering forfeits)*.
@@ -220,13 +232,16 @@ Core registration states: **`PENDING` (*Ausstehend*) → `CONFIRMED` (*Bestätig
 - **Fresh Registration Default Status**:
   - Whenever `confirmedTeamsCount < maxTeams`, **all fresh registrations enter `PENDING` (*Ausstehend*)** so the Organizer can decide which teams to confirm and which to move to the waitlist.
   - Once the tournament is full (`confirmedTeamsCount >= maxTeams`), fresh registrations are **automatically placed on `WAITLISTED` (*Warteliste*)**.
-- **Trainer cancellation (UC-11)**. The verified assigned coach can cancel one team before kickoff. Pending and waitlisted places are free to withdraw. Confirmed and paid places require policy acceptance. Count calendar dates in Europe/Zurich from today to the tournament date. At least 30 days costs 0%, 7–29 days costs 50%, and 0–6 days costs 100% of the entry fee. Record the charge, free the place and notify the organizers. Any settlement is offline. The regulations display this schedule.
+- **Player List Eligibility**: Trainers may submit or edit tournament player lists **only** when their registration is in status **`CONFIRMED`** or **`PAID`** (and before kickoff, when `playerListRequired === true`).
+- **Trainer cancellation (UC-11)**. The verified assigned coach can cancel one team before kickoff. Pending and waitlisted places are free to withdraw. Confirmed and paid places require policy acceptance. Count calendar dates in Europe/Zurich from today to the tournament date (if the tournament date is not yet scheduled, default charge is 0%). At least 30 days costs 0%, 7–29 days costs 50%, and 0–6 days costs 100% of the entry fee. Persist `cancellationChargePercent`, `cancellationFeeChf`, and `cancelledAt` on the registration, free the place, and notify the organizers. Any settlement is offline. The regulations display this schedule.
+- **Cancelled Registrations Visibility**: `CANCELLED` registrations remain stored and inspectable, but are **excluded by default** from active Trainer and Organizer lists/counts and surfaced via a dedicated **"Annulliert" (Cancelled)** tab.
 - **Organizer Transitions**:
   - `PENDING` → `CONFIRMED` *(only while `confirmedTeamsCount < maxTeams`)* | `WAITLISTED` | `CANCELLED`
   - `WAITLISTED` → `CONFIRMED` *(promoted, only while `confirmedTeamsCount < maxTeams`)* | `CANCELLED`
-  - `CONFIRMED` → `PAID` | `WAITLISTED` *(before kickoff — frees a confirmed slot)* | `CANCELLED` *(before kickoff)* | `NO_SHOW` *(matchday)*
-  - `PAID` → `CANCELLED` *(before kickoff; refund tracking `refundRequired` deferred to Release 2)* | `NO_SHOW` *(matchday)* — **`PAID → WAITLISTED` is strictly forbidden** *(money already transferred)*.
-- **Event Unpublish & Cancellation Rules**:
+  - `CONFIRMED` → `PAID` | `WAITLISTED` *(before kickoff — frees a confirmed slot)* | `CANCELLED` *(before kickoff)* | `NO_SHOW` *(matchday — team remains in schedule/standings with forfeited matches and is never removed or re-anonymized)*
+  - `PAID` → `CONFIRMED` *(undo accidental payment marking)* | `CANCELLED` *(before kickoff; refund tracking `refundRequired` deferred to Release 2)* | `NO_SHOW` *(matchday)* — **`PAID → WAITLISTED` is strictly forbidden** *(money already transferred)*.
+- **Event Delete, Unpublish & Cancellation Rules**:
+  - A `PRIVATE` draft Event can be permanently deleted by any of its Organizers (`DELETE /api/organizer/events/{eventId}`).
   - `PUBLISHED → PRIVATE` (Unpublish) is **blocked as soon as any team is registered** (`totalRegistrations > 0`).
   - *(Deferred — Release 2)* Formal **Event / Tournament Cancellation (`→ CANCELLED`)** with cascading registration cancellation, refund flags (`refundRequired`), and mass coach emails. During the Pilot MVP, exceptional cancellations are communicated manually by the Organizer.
 
@@ -252,9 +267,14 @@ Core registration states: **`PENDING` (*Ausstehend*) → `CONFIRMED` (*Bestätig
 
 ### Account Deletion and Role Handover
 
-- A user can request deletion of their account. Successors for every existing Event Organizer and Trainer role are nominated as part of the request. Every nominated successor must explicitly accept the handover before deletion can proceed.
+- A user can request deletion of their account. Successors for every active Event Organizer and Trainer role requiring handover are nominated as part of the request. Every nominated successor must explicitly accept the handover before deletion can proceed.
 - Until all required handovers are accepted, the account remains active and usable; neither deactivation nor deletion occurs. Once all handovers are confirmed, account deactivation and deletion are completed together, blocking login, new registrations, and Event organization. If no handover is required, deletion can complete immediately after the user confirms.
-- A cancelled Tournament does not create a handover requirement for its Organizer or Trainers. If a Trainer has registrations only in cancelled Tournaments, no Trainer handover is required for those registrations. If an Organizer's Event contains only cancelled Tournaments, no Organizer handover is required for that Event. Any role still needed by a non-cancelled Tournament does require handover. Data for each cancelled Tournament is purged 3 months after its cancellation.
+- **Exclusions (`CANCELLED` & `FINISHED`)**:
+  - Neither **`CANCELLED`** nor **`FINISHED`** Tournaments create a handover requirement for Organizers or Trainers.
+  - **`CANCELLED`** team registrations never create a Trainer handover requirement, even inside an active Tournament.
+  - If an Organizer's Event contains only `CANCELLED` and/or `FINISHED` Tournaments, no Organizer handover is required for that Event.
+  - If an Event is a `PRIVATE` draft with **0 Tournaments** and the deleting user is its sole Organizer, that empty private draft Event is **automatically deleted** together with the account (no handover required, no orphan Event left behind).
+  - Any role still needed by an active (non-cancelled, non-finished) Tournament requires handover (when the user is the sole Organizer of that Event, or holds an active non-cancelled Trainer registration).
 - Platform Administrator status is not an Event role and is not transferred with an account. If the requesting user is the last Platform Administrator, another verified user must be appointed before deletion can complete.
-- Account deletion removes the user's saved Trainer squads and account profile data (currently name, email, optional phone, and optional default club name). Event records are governed by the Event's 3-month retention deadline; deletion of a user's account does not accelerate or extend that deadline. Historical role references that are no longer needed for an active Event should be removed or de-identified as part of account deletion where feasible.
+- Account deletion removes the user's saved Trainer squads and account profile data (`firstName`, `lastName`, derived `name`, `email`, optional `phone`, and optional `defaultClubName`). Event records are governed by the Event's 3-month retention deadline; deletion of a user's account does not accelerate or extend that deadline. Historical role references (`registeredByName`, `registeredByEmail`, etc.) that are no longer needed for an active Event are removed or de-identified as part of account deletion.
 - The handover process must not expose player dates of birth to the successor unless the successor has an Event role that permits access and the data remains within its retention period.

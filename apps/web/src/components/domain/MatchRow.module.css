@@ -31,7 +31,6 @@
   font-size: var(--text-2xl);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
   line-height: 1;
   color: var(--color-ink);
 }
@@ -44,11 +43,9 @@
 }
 
 .stageLine {
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
   color: var(--color-text-subtle);
-  font-weight: var(--weight-bold);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-weight: var(--weight-medium);
 }
 
 .matchup {
@@ -67,7 +64,7 @@
 .teamButton {
   padding: 0.12rem 0.5rem;
   border-radius: var(--radius-sm);
-  border: 1.5px solid var(--color-primary-border);
+  border: 1px solid var(--color-primary-border);
   background-color: var(--color-primary-soft);
   color: var(--color-primary-ink);
   font-weight: var(--weight-semibold);
@@ -105,7 +102,6 @@
   font-size: var(--text-2xl);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
   line-height: 1.15;
   white-space: nowrap;
 }

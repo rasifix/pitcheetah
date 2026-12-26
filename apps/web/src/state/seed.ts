@@ -1689,6 +1689,7 @@ function buildLemanEvent(): TournamentEvent {
     defaultEntryFeeChf: 120,
     published: true,
     registrationOpensAt: '2026-11-15T12:00:00',
+    registrationClosesAt: '2027-11-15T12:00:00',
     organizerEmails: ['tournoi@lausanne-nord.ch'],
     sharedDesk: {
       eventCode: 'LEMAN27',
@@ -1829,6 +1830,7 @@ function buildPilatusPreRegEvent(): TournamentEvent {
     defaultEntryFeeChf: 130,
     published: true,
     registrationOpensAt: '2027-04-01T18:00:00',
+    registrationClosesAt: '2028-04-01T18:00:00',
     organizerEmails: ['ok@sckriens-junioren.ch', 'tournoi@lausanne-nord.ch'],
     sharedDesk: {
       eventCode: 'PILAT27',
@@ -1976,6 +1978,7 @@ function buildAargauEvent(): TournamentEvent {
     defaultEntryFeeChf: 110,
     published: true,
     registrationOpensAt: '2026-11-20T08:00:00',
+    registrationClosesAt: '2027-11-20T08:00:00',
     organizerEmails: ['ok@sckriens-junioren.ch', 'ok@fcwinterthur-junioren.ch'],
     sharedDesk: {
       eventCode: 'AARAU27',
@@ -2083,6 +2086,7 @@ function buildOstschweizCancelledEvent(): TournamentEvent {
     cancellationReason:
       'Hallenumbau kurzfristig verlängert – Rückerstattung aller bezahlten Turniereinsätze erfolgt innert 10 Tagen.',
     registrationOpensAt: '2026-10-15T10:00:00',
+    registrationClosesAt: '2027-10-15T10:00:00',
     organizerEmails: ['ok@sckriens-junioren.ch'],
     sharedDesk: {
       eventCode: 'OSTCH27',
@@ -2285,6 +2289,7 @@ function buildSolothurnCompletedEvent(): TournamentEvent {
     defaultEntryFeeChf: 115,
     published: true,
     registrationOpensAt: '2026-09-01T08:00:00',
+    registrationClosesAt: '2027-09-01T08:00:00',
     organizerEmails: ['ok@sckriens-junioren.ch'],
     playerListsPurgedAt: '2026-12-13T00:00:00Z',
     sharedDesk: {
@@ -2484,6 +2489,7 @@ function buildNeujahrBurgdorfCompletedEvent(): TournamentEvent {
     defaultEntryFeeChf: 120,
     published: true,
     registrationOpensAt: '2026-10-01T08:00:00',
+    registrationClosesAt: '2027-10-01T08:00:00',
     organizerEmails: [DEMO_ORGANIZER_ACCOUNT.email, 'turnier@fckoeniz.ch'],
     sharedDesk: {
       eventCode: 'BURGD27',
@@ -2627,6 +2633,7 @@ export function createSeedEvents(): TournamentEvent[] {
       defaultEntryFeeChf: 120,
       published: true,
       registrationOpensAt: '2026-10-01T08:00:00',
+      registrationClosesAt: '2027-10-01T08:00:00',
       organizerEmails: [
         DEMO_ORGANIZER_ACCOUNT.email,
         'turnier@fckoeniz.ch',
@@ -2683,6 +2690,7 @@ export function createSeedEvents(): TournamentEvent[] {
       defaultEntryFeeChf: 130,
       published: true,
       registrationOpensAt: '2026-11-01T18:00:00',
+      registrationClosesAt: '2027-11-01T18:00:00',
       organizerEmails: [DEMO_ORGANIZER_ACCOUNT.email, 'turnier@fckoeniz.ch'],
       sharedDesk: {
         eventCode: 'KOENIZ27',
@@ -2832,6 +2840,7 @@ export function createSeedEvents(): TournamentEvent[] {
       defaultEntryFeeChf: 120,
       published: true,
       registrationOpensAt: '2026-10-10T12:00:00',
+      registrationClosesAt: '2027-10-10T12:00:00',
       organizerEmails: ['ok@fcwinterthur-junioren.ch'],
       sharedDesk: {
         eventCode: 'EULACH27',

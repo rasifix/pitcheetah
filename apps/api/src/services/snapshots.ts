@@ -17,6 +17,7 @@ import type {
   Tournament,
 } from '@pitcheetah/shared';
 import type { ApiDatabase, EventDoc, TournamentDoc } from '../db/types.js';
+import { deriveStatusForDoc } from './domainSync.js';
 import type { SnapshotPublisher } from './domainSync.js';
 
 export const SNAPSHOT_CACHE_CONTROL =
@@ -141,7 +142,7 @@ export class GcsSnapshotStore implements SnapshotStore {
   }
 }
 
-export function toPublicTournamentSummary(tour: TournamentDoc) {
+export function toPublicTournamentSummary(tour: TournamentDoc, event: EventDoc) {
   return {
     id: tour._id,
     eventId: tour.eventId,
@@ -162,7 +163,7 @@ export function toPublicTournamentSummary(tour: TournamentDoc) {
     showScoresPublicly: tour.showScoresPublicly,
     schedulePublished: tour.schedulePublished,
     registrationOpen: tour.registrationOpen,
-    registrationStatus: tour.registrationStatus,
+    registrationStatus: deriveStatusForDoc(event, tour),
   };
 }
 
@@ -258,9 +259,12 @@ export function buildPublicEventSnapshotPayload(
     ...(event.registrationOpensAt
       ? { registrationOpensAt: event.registrationOpensAt }
       : {}),
+    ...(event.registrationClosesAt
+      ? { registrationClosesAt: event.registrationClosesAt }
+      : {}),
     regulations: toPublicEventRegulations(event.regulations),
     tournaments: tournaments.map((t) => ({
-      ...toPublicTournamentSummary(t),
+      ...toPublicTournamentSummary(t, event),
       rules: toPublicTournamentRules(t.rules),
     })),
   };
@@ -271,6 +275,27 @@ export function buildPublicTournamentSnapshotPayload(
   tour: TournamentDoc,
 ) {
   const showScores = tour.showScoresPublicly;
+  const anonymizeTeams = tour.confirmedTeamsCount < tour.maxTeams;
+  const participantIds = new Set([
+    ...tour.teams.map((team) => team.id),
+    ...tour.groups.flatMap((group) => group.teamIds),
+    ...tour.matches.flatMap((match) => [match.homeSlot, match.awaySlot])
+      .filter((slot): slot is Extract<SlotSource, { type: 'TEAM' }> => slot.type === 'TEAM')
+      .map((slot) => slot.teamId),
+  ]);
+  const publicTeamNames = new Map<string, string>(
+    [...participantIds]
+      .sort((left, right) => left.localeCompare(right))
+      .map(
+        (teamId, index): [string, string] => [
+          teamId,
+          anonymizeTeams
+            ? `Team ${index + 1}`
+            : tour.teams.find((team) => team.id === teamId)?.name ??
+              `Team ${index + 1}`,
+        ],
+      ),
+  );
   const toPublicSlot = (slot: SlotSource): SlotSource => {
     switch (slot.type) {
       case 'TEAM':
@@ -319,7 +344,35 @@ export function buildPublicTournamentSnapshotPayload(
       : {}),
   }));
 
+  const teamById = new Map(tour.teams.map((team) => [team.id, team]));
+  const groupByTeamId = new Map(
+    tour.groups.flatMap((group) =>
+      group.teamIds.map((teamId) => [teamId, group.id] as const),
+    ),
+  );
+
   const standings = showScores ? computeTournamentStandings(tour) : null;
+  const publicStandings = standings
+    ? {
+        groupStandings: standings.groupStandings.map((group) => ({
+          ...group,
+          rows: group.rows.map((row) => ({
+            ...row,
+            teamName:
+              publicTeamNames.get(row.teamId) ??
+              (anonymizeTeams ? 'Team' : row.teamName),
+            clubName: anonymizeTeams ? '' : row.clubName,
+          })),
+        })),
+        finalStandings: standings.finalStandings.map((row) => ({
+          ...row,
+          teamName:
+            publicTeamNames.get(row.teamId) ??
+            (anonymizeTeams ? 'Team' : row.teamName),
+          clubName: anonymizeTeams ? '' : row.clubName,
+        })),
+      }
+    : null;
 
   return {
     generatedAt: new Date().toISOString(),
@@ -329,20 +382,32 @@ export function buildPublicTournamentSnapshotPayload(
       clubName: event.clubName,
       regionalAssociation: event.regionalAssociation,
       venue: event.venue,
+      ...(event.registrationOpensAt
+        ? { registrationOpensAt: event.registrationOpensAt }
+        : {}),
+      ...(event.registrationClosesAt
+        ? { registrationClosesAt: event.registrationClosesAt }
+        : {}),
     },
-    tournament: toPublicTournamentSummary(tour),
-    teams: tour.teams.map((t) => ({
-      id: t.id,
-      name: t.name,
-      clubName: t.clubName,
-      groupId: t.groupId,
-    })),
+    tournament: toPublicTournamentSummary(tour, event),
+    rules: toPublicTournamentRules(tour.rules),
+    teams: [...participantIds]
+      .sort((left, right) => left.localeCompare(right))
+      .map((teamId) => {
+        const team = teamById.get(teamId);
+        return {
+          id: teamId,
+          name: publicTeamNames.get(teamId) ?? 'Team',
+          clubName: anonymizeTeams ? '' : team?.clubName ?? '',
+          groupId: team?.groupId || groupByTeamId.get(teamId) || '',
+        };
+      }),
     groups: publicGroups,
     matches: publicMatches,
-    ...(standings
+    ...(publicStandings
       ? {
-          groupStandings: standings.groupStandings,
-          finalStandings: standings.finalStandings,
+          groupStandings: publicStandings.groupStandings,
+          finalStandings: publicStandings.finalStandings,
         }
       : {}),
   };
@@ -374,7 +439,10 @@ export class PitcheetahSnapshotPublisher implements SnapshotPublisher {
           ...(ev.registrationOpensAt
             ? { registrationOpensAt: ev.registrationOpensAt }
             : {}),
-          tournaments: tours.map(toPublicTournamentSummary),
+          ...(ev.registrationClosesAt
+            ? { registrationClosesAt: ev.registrationClosesAt }
+            : {}),
+          tournaments: tours.map((tour) => toPublicTournamentSummary(tour, ev)),
         };
       }),
     );
@@ -389,22 +457,28 @@ export class PitcheetahSnapshotPublisher implements SnapshotPublisher {
   async publishEvent(eventId: string): Promise<void> {
     const event = await this.db.events.findById(eventId);
     if (!event || !event.published) {
-      await this.store.delete(`events/${eventId}.json`);
+      await this.removeEvent(eventId);
       return;
     }
     const tours = await this.db.tournaments.listByEventId(event._id);
     const payload = buildPublicEventSnapshotPayload(event, tours);
-    await this.store.putJson(
-      `events/${event._id}.json`,
-      JSON.stringify(payload),
-    );
+    await Promise.all([
+      this.store.putJson(`events/${event._id}.json`, JSON.stringify(payload)),
+      ...tours.map((tour) => this.publishTournament(tour._id)),
+    ]);
   }
 
   async publishTournament(tournamentId: string): Promise<void> {
     const tour = await this.db.tournaments.findById(tournamentId);
-    if (!tour || !tour.schedulePublished) return;
+    if (!tour) {
+      await this.store.delete(`tournaments/${tournamentId}.json`);
+      return;
+    }
     const event = await this.db.events.findById(tour.eventId);
-    if (!event || !event.published) return;
+    if (!event || !event.published) {
+      await this.store.delete(`tournaments/${tournamentId}.json`);
+      return;
+    }
     const payload = buildPublicTournamentSnapshotPayload(event, tour);
     await this.store.putJson(
       `tournaments/${tour._id}.json`,

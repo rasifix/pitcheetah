@@ -1,0 +1,1 @@
+export { useRegistrationWindowClock } from './useRegistrationWindowClock';

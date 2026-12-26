@@ -47,16 +47,26 @@ paths:
         schema: { type: string }
     get:
       tags: [Public Snapshots]
-      summary: Public Live Tournament & Venue TV Snapshot (UI-03, UI-05 — zero auth, zero DB read, 10–15s polling)
+      summary: Public Tournament Detail, Live & Venue TV Snapshot (UI-03, UI-05 — zero auth, zero DB read)
       description: |
-        Strictly omits all player data. Every snapshot object is built from its documented schema properties; the nested
-        team, group, match, and match-slot objects use closed allowlists, and EventRegulations/TournamentRules are mapped
-        property by property. Other stored fields are never projected. When showScoresPublicly is false, regularScore,
-        penaltyScore, groupStandings, and finalStandings are omitted at publication time. The field allowlists were
-        approved in Draft v7 and are implemented by the snapshot publisher.
+        A snapshot exists for every Tournament in a published Event with its format, TournamentRules, registration state,
+        scheduled teams, groups, and matches. At API startup, legacy published Tournaments missing matches receive a
+        persisted maxTeams placeholder schedule before their snapshots are written. New Event publication requires every
+        Tournament schedule to be generated with matches. Registration may remain open because generating the schedule
+        does not publish it or close signup.
+        When confirmedTeamsCount is less than maxTeams, every public team name is replaced with a deterministic Team N
+        placeholder and clubName is empty. The same placeholders are used in matchups and standings. Actual team and
+        club names are public only when all maxTeams places are confirmed. The snapshot is refreshed on Event publication,
+        Tournament detail/rules edits,
+        registration state or team assignment changes, and schedule/match/score changes; it is removed when the Event is
+        unpublished or the Tournament is deleted. Strictly omits all player data. Team, group, match, slot, Event, and
+        TournamentRules objects use closed allowlists. When showScoresPublicly is false, regularScore, penaltyScore,
+        groupStandings, and finalStandings are omitted.
+        Includes the Event registration opening and closing timestamps; the closing time blocks new registrations
+        Event-wide at or after the deadline (until extended by an Organizer while the Event has not concluded).
       responses:
         '200':
-          description: Tournament live snapshot
+          description: Public Tournament detail and live snapshot
           headers:
             Cache-Control:
               schema: { type: string, example: 'public, max-age=5, stale-while-revalidate=10' }

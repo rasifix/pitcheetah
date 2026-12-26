@@ -19,7 +19,7 @@ Apply the local workflows below when relevant.
 
 - Follow ../../specs/ui/design-system.md. Use existing primitives and CSS Modules with tokens. No Tailwind.
 - Document native control exceptions for specialized interactions. Check keyboard operation, focus and labels.
-- Localize user-facing text in src/i18n for de, fr and en.
+- Keep user-facing text in German (`de`) inside `src/i18n` (no `fr`/`en` dictionaries in MVP).
 
 ## Changes and verification
 

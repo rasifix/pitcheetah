@@ -57,17 +57,14 @@ export function DateColumn({
   locale = 'de',
   tone = 'default',
 }: DateColumnProps) {
-  let yearLabel: string | null = null;
   let dayLabel = '—';
   let monthLabel = 'TBD';
 
   if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    const [yStr, mStr, dStr] = date.split('-');
-    const monthIdx = Number.parseInt(mStr, 10) - 1;
+    const monthIdx = Number.parseInt(date.slice(5, 7), 10) - 1;
     const months = MONTHS_SHORT[locale] ?? MONTHS_SHORT.de;
     if (monthIdx >= 0 && monthIdx < 12) {
-      yearLabel = yStr;
-      dayLabel = dStr;
+      dayLabel = date.slice(8, 10);
       monthLabel = months[monthIdx];
     }
   }
@@ -87,7 +84,6 @@ export function DateColumn({
       aria-label={date || 'TBD'}
       data-testid="date-column"
     >
-      {yearLabel && <span className={styles.year}>{yearLabel}</span>}
       <div className={styles.body}>
         <span className={styles.day}>{dayLabel}</span>
         <span className={styles.month}>{monthLabel}</span>

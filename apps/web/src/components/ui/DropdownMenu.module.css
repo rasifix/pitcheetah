@@ -12,8 +12,6 @@
   border-radius: var(--radius-md);
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   transition: background-color 120ms ease, border-color 120ms ease;
 }
 
@@ -29,7 +27,7 @@
 }
 
 .triggerLight {
-  border: 1.5px solid var(--color-ink);
+  border: 1px solid var(--color-ink);
   background-color: var(--color-surface);
   color: var(--color-ink);
 }
@@ -50,7 +48,7 @@
   padding: var(--space-1);
   background-color: var(--color-surface);
   color: var(--color-ink);
-  border: 1.5px solid var(--color-ink);
+  border: 1px solid var(--color-ink);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-md);
   z-index: var(--z-dropdown);

@@ -1,4 +1,6 @@
-import { useMemo } from 'react';
+import { useId, useMemo, useState } from 'react';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faSliders } from '@fortawesome/free-solid-svg-icons';
 import {
   SFV_JUNIOREN_CATEGORIES,
   SFV_JUNIORINNEN_CATEGORIES,
@@ -10,8 +12,8 @@ import {
   Button,
   Card,
   CardBody,
+  Checkbox,
   Grid,
-  Inline,
   Input,
   MultiSelect,
   Stack,
@@ -19,6 +21,7 @@ import {
 } from '../../components/ui';
 import type { MultiSelectOption } from '../../components/ui';
 import styles from './Directory.module.css';
+import { DirectoryStrengthLevelFilter } from './DirectoryStrengthLevelFilter';
 import type { DirectoryModel } from './useDirectory';
 
 export function DirectoryFilters({
@@ -28,11 +31,19 @@ export function DirectoryFilters({
   setSelectedAssociations,
   selectedCategories,
   setSelectedCategories,
+  selectedStrengthLevels,
+  setSelectedStrengthLevels,
   associationCounts,
   isTrainerDefaultFilterActive,
   trainerCategories,
+  onlyOpenRegistration,
+  setOnlyOpenRegistration,
+  includeWaitlist,
+  setIncludeWaitlist,
 }: DirectoryModel['filters']) {
   const { s2, t } = useI18n();
+  const [isOpen, setIsOpen] = useState(false);
+  const panelId = useId();
   const categoryOptions = useMemo<MultiSelectOption[]>(
     () => [
       ...SFV_JUNIOREN_CATEGORIES.map((cat) => ({
@@ -52,42 +63,135 @@ export function DirectoryFilters({
       s2.organizer.wizard.categoryGroupJuniorinnen,
     ],
   );
+  const activeFilterCount =
+    selectedAssociations.length +
+    selectedCategories.length +
+    selectedStrengthLevels.length +
+    Number(onlyOpenRegistration) +
+    Number(!includeWaitlist);
 
   return (
     <Card>
       <CardBody compact>
         <Stack gap={3}>
-          <Grid columns={3} gap={3}>
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t.common.searchPlaceholder}
-              aria-label={t.common.searchPlaceholder}
-            />
-            <SwissAssociationMapFilter
-              selected={selectedAssociations}
-              onChange={setSelectedAssociations}
-              counts={associationCounts}
-            />
-            <MultiSelect
-              options={categoryOptions}
-              selected={selectedCategories}
-              onChange={(next) => setSelectedCategories(next as SfvCategory[])}
-              placeholder={t.common.allCategories}
-              ariaLabel={t.common.allCategories}
-              selectedSummary={(count) =>
-                t.directory.categoriesSelectedCount.replace(
-                  '{count}',
-                  String(count),
-                )
-              }
-              clearLabel={t.directory.clearCategorySelection}
-              testId="directory-category-multiselect"
-            />
-          </Grid>
+          <div className={styles.searchFilterRow}>
+            <div className={styles.searchField}>
+              <Input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t.common.searchPlaceholder}
+                aria-label={t.common.searchPlaceholder}
+              />
+            </div>
+            <Button
+              variant="primary"
+              aria-expanded={isOpen}
+              aria-controls={panelId}
+              onClick={() => setIsOpen((open) => !open)}
+            >
+              <FontAwesomeIcon
+                className={styles.filterIcon}
+                icon={faSliders}
+                aria-hidden="true"
+              />
+              <span>
+                {t.directory.filters}
+                {activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+              </span>
+              <svg
+                className={`${styles.filterCaret} ${isOpen ? styles.filterCaretOpen : ''}`}
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="m3 6 5 5 5-5"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </Button>
+          </div>
 
-          {(selectedAssociations.length > 0 ||
-            selectedCategories.length > 0) && (
+          {isOpen ? (
+            <div id={panelId} className={styles.filterPanel}>
+              <Grid columns={2} gap={3}>
+                <div className={styles.filterField}>
+                  <Text size="xs" weight="semibold">
+                    {t.common.regionalAssociation}
+                  </Text>
+                  <SwissAssociationMapFilter
+                    selected={selectedAssociations}
+                    onChange={setSelectedAssociations}
+                    counts={associationCounts}
+                  />
+                </div>
+                <div className={styles.filterFieldStack}>
+                  <div className={styles.filterField}>
+                    <Text size="xs" weight="semibold">
+                      {t.common.category}
+                    </Text>
+                    <MultiSelect
+                      options={categoryOptions}
+                      selected={selectedCategories}
+                      onChange={(next) =>
+                        setSelectedCategories(next as SfvCategory[])
+                      }
+                      placeholder={t.common.allCategories}
+                      ariaLabel={t.common.allCategories}
+                      selectedSummary={(count) =>
+                        t.directory.categoriesSelectedCount.replace(
+                          '{count}',
+                          String(count),
+                        )
+                      }
+                      clearLabel={t.directory.clearCategorySelection}
+                      testId="directory-category-multiselect"
+                    />
+                  </div>
+                  <DirectoryStrengthLevelFilter
+                    selected={selectedStrengthLevels}
+                    onChange={setSelectedStrengthLevels}
+                  />
+                </div>
+              </Grid>
+
+              <div className={styles.registrationFilters}>
+                <Checkbox
+                  label={t.directory.onlyOpenRegistration}
+                  checked={onlyOpenRegistration}
+                  onChange={(e) => setOnlyOpenRegistration(e.target.checked)}
+                />
+                <Checkbox
+                  label={t.directory.includeWaitlist}
+                  checked={includeWaitlist}
+                  onChange={(e) => setIncludeWaitlist(e.target.checked)}
+                />
+              </div>
+
+              {isTrainerDefaultFilterActive && (
+                <div className={styles.trainerFilterNotice}>
+                  <Text size="xs" tone="muted" weight="medium">
+                    {t.directory.trainerAutoFilterNotice.replace(
+                      '{categories}',
+                      trainerCategories
+                        .map((cat) => t.categories[cat])
+                        .join(', '),
+                    )}
+                  </Text>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setSelectedCategories([])}
+                  >
+                    {t.directory.showAllCategories}
+                  </Button>
+                </div>
+              )}
+            </div>
+          ) : activeFilterCount > 0 ? (
             <div
               className={styles.activeFiltersBar}
               data-testid="directory-active-category-filters"
@@ -108,10 +212,9 @@ export function DirectoryFilters({
                     variant="ghost"
                     size="sm"
                     key={assoc}
-                    type="button"
                     onClick={() =>
                       setSelectedAssociations((prev) =>
-                        prev.filter((a) => a !== assoc),
+                        prev.filter((item) => item !== assoc),
                       )
                     }
                   >
@@ -119,24 +222,58 @@ export function DirectoryFilters({
                     <span aria-hidden="true">×</span>
                   </Button>
                 ))}
-                {selectedCategories.map((cat) => (
+                {selectedCategories.map((category) => (
                   <Button
                     variant="ghost"
                     size="sm"
-                    key={cat}
-                    type="button"
+                    key={category}
                     onClick={() =>
                       setSelectedCategories((prev) =>
-                        prev.filter((c) => c !== cat),
+                        prev.filter((item) => item !== category),
                       )
                     }
                   >
-                    <span>{t.categories[cat]}</span>
+                    <span>{t.categories[category]}</span>
                     <span aria-hidden="true">×</span>
                   </Button>
                 ))}
+                {selectedStrengthLevels.map((level) => (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    key={level}
+                    onClick={() =>
+                      setSelectedStrengthLevels((prev) =>
+                        prev.filter((item) => item !== level),
+                      )
+                    }
+                  >
+                    <span>{t.strengthLevels[level]}</span>
+                    <span aria-hidden="true">×</span>
+                  </Button>
+                ))}
+                {onlyOpenRegistration && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setOnlyOpenRegistration(false)}
+                  >
+                    <span>{t.directory.onlyOpenRegistration}</span>
+                    <span aria-hidden="true">×</span>
+                  </Button>
+                )}
+                {!includeWaitlist && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setIncludeWaitlist(true)}
+                  >
+                    <span>{t.directory.includeWaitlist}</span>
+                    <span aria-hidden="true">×</span>
+                  </Button>
+                )}
               </div>
-              <Inline gap={2} wrap>
+              <div className={styles.activeFilterActions}>
                 {selectedAssociations.length > 0 && (
                   <Button
                     variant="ghost"
@@ -146,7 +283,7 @@ export function DirectoryFilters({
                     {t.directory.showAllAssociations}
                   </Button>
                 )}
-                {selectedCategories.length > 0 && (
+                {isTrainerDefaultFilterActive && (
                   <Button
                     variant="ghost"
                     size="sm"
@@ -155,9 +292,9 @@ export function DirectoryFilters({
                     {t.directory.showAllCategories}
                   </Button>
                 )}
-              </Inline>
+              </div>
             </div>
-          )}
+          ) : null}
         </Stack>
       </CardBody>
     </Card>

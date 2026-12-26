@@ -234,14 +234,22 @@ export function isSfvPlayerBirthYearValid(status: SfvAgeCheckStatus): boolean {
  * Checks whether registration is currently open for a published, non-cancelled Event.
  */
 export function isRegistrationWindowOpen(
-  event: Pick<TournamentEvent, 'published' | 'cancelled' | 'registrationOpensAt'>,
-  now: Date = getPrototypeNow(),
+  event: Pick<
+    TournamentEvent,
+    'published' | 'cancelled' | 'registrationOpensAt' | 'registrationClosesAt'
+  >,
+  now: Date = new Date(),
 ): boolean {
   if (!event.published || event.cancelled) return false;
-  if (!event.registrationOpensAt) return true;
+  if (!event.registrationOpensAt || !event.registrationClosesAt) return false;
   const opensAt = new Date(event.registrationOpensAt);
-  if (Number.isNaN(opensAt.getTime())) return true;
-  return now.getTime() >= opensAt.getTime();
+  const closesAt = new Date(event.registrationClosesAt);
+  if (
+    Number.isNaN(opensAt.getTime()) ||
+    Number.isNaN(closesAt.getTime()) ||
+    closesAt.getTime() <= opensAt.getTime()
+  ) return false;
+  return now.getTime() >= opensAt.getTime() && now.getTime() < closesAt.getTime();
 }
 
 /**

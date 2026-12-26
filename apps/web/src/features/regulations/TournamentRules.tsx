@@ -48,6 +48,11 @@ export function TournamentRules({ tournaments }: { tournaments: Tournament[] }) 
         <CardBody compact><Stack gap={3}>
           {isOutdoorSfv && <Alert tone="info">{rv.SFV_OUTDOOR_GENERAL_NOTICE}{' '}<a href={SFV_REGULATIONS_PDF_URL} target="_blank" rel="noreferrer"><strong>{rl.sfvFormatLinkLabel} ↗</strong></a></Alert>}
           <Table columns={columns} rows={rows} rowKey={row => row.id} />
+          {tour.rules.customNotes && (
+            <Alert tone="info">
+              <Text as="span" size="sm">{tour.rules.customNotes}</Text>
+            </Alert>
+          )}
         </Stack></CardBody>
       </Card>;
     })}

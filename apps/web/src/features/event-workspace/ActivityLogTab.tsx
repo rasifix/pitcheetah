@@ -26,6 +26,7 @@ function activityBadgeTone(type: ActivityEventType): BadgeTone {
     case 'PAYMENT_RECORDED':
     case 'REFUND_PROCESSED':
     case 'EVENT_PUBLISHED':
+    case 'EVENT_REGISTRATION_WINDOW_UPDATED':
     case 'SCHEDULE_PUBLISHED':
       return 'success';
     case 'REGISTRATION_RECEIVED':

@@ -3,10 +3,9 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  border: 1.5px solid transparent;
+  border: 1px solid transparent;
   border-radius: var(--radius-md);
   font-weight: var(--weight-semibold);
-  letter-spacing: 0.03em;
   line-height: 1;
   white-space: nowrap;
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
@@ -21,8 +20,6 @@
   height: var(--control-height-sm);
   padding-inline: var(--space-3);
   font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 
 .md {

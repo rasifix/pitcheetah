@@ -13,7 +13,7 @@
 | **D. Matchday Operations** | [04-matchday-operations.md](./04-matchday-operations.md) | `UC-16` – `UC-21` | **MVP** |
 | **E. Shift Planning & Volunteers** | [05-shift-planning-and-volunteers.md](./05-shift-planning-and-volunteers.md) | `UC-22` – `UC-25` | **Deferred — Release 3+** |
 | **F. Public & TV Views** | [06-public-and-tv-views.md](./06-public-and-tv-views.md) | `UC-26` – `UC-27` | **MVP** *(Auto-polling 10–15 s; WebSockets/SSE deferred to Release 2)* |
-| **G. Platform Administration** | [07-platform-administration.md](./07-platform-administration.md) | `UC-28` – `UC-29`, `UC-32` | **Pilot Access Slice (`UC-32`); moderation/support deferred (`UC-28`–`UC-29`)** |
+| **G. Platform Administration & Account Governance** | [07-platform-administration.md](./07-platform-administration.md) | `UC-28` – `UC-29`, `UC-32` – `UC-33` | **MVP: Pilot Access (`UC-32`) & Account Deletion (`UC-33`); moderation/support deferred (`UC-28`–`UC-29`)** |
 
 ## Complete Catalog Summary
 
@@ -50,7 +50,8 @@
 | `UC-28` | Oversee & Moderate Platform Events and Organizers | Platform Administrator | **Deferred — Release 2** |
 | `UC-29` | Support Locked-Out Organizers | Platform Administrator | **Deferred — Release 2** |
 | `UC-30` | Post-Tournament Feedback Survey *(Trainers & Volunteers)* | Event Organizer, Team Coach / Trainer, Volunteer | **Deferred — Release 3+** |
-| `UC-32` | Manage Pilot Access, Users & Platform Administrators | Platform Administrator | **Pilot Access Slice** |
+| `UC-32` | Manage Pilot Access, Users & Platform Administrators | Platform Administrator | **MVP (Pilot Access Slice)** |
+| `UC-33` | Request Account Deletion & Transfer Active Event Roles | Account Owner, Successor | **MVP** |
 
 ## Cross-Cutting Action-Triggered Email Matrix
 
@@ -60,9 +61,12 @@
 |---|---|---|---|
 | `UC-01` | Unified Account User *(Organizer / Trainer)* | Account email verification & self-service password reset | **MVP** |
 | `UC-05` | Invited Co-Organizer | Invitation link to join the Event as an Event Organizer | **MVP** |
+| `UC-32` | Invited Pilot Organizer | Pilot Access invitation link granting Event creation (`canCreateEvents`) | **MVP** |
+| `UC-33` | Nominated Successor | Account deletion role-handover acceptance link | **MVP** |
 | `UC-08` | Team Coach / Trainer | Registration confirmation (`PENDING` or `WAITLISTED`) linking to Coach Workspace | **MVP** |
 | `UC-10` | Team Coach / Trainer | Registration status change (`CONFIRMED`, Promoted from `WAITLISTED`, `PAID`, or `CANCELLED`) | **MVP** |
-| `UC-02` / `UC-11` | Team Coach / Organizer | Event/Tournament cancellation & refund notice | **Deferred — Release 2** |
+| `UC-11` | Event Organizers | Notification when a Trainer self-cancels a team registration (including applicable cancellation fee tier) | **MVP** |
+| `UC-02` | All Affected Team Coaches | Event/Tournament cancellation & refund notice | **Deferred — Release 2** |
 | `UC-15` | All Confirmed Team Coaches | Automatic broadcast email when match schedule is published | **Deferred — Release 2** |
 | `UC-29` | Event Organizer | Admin-triggered account recovery email | **Deferred — Release 2** |
 | `UC-23` | Volunteer / Support Staff | Direct shift assignment details + private personal shift link | **Deferred — Release 3+** |

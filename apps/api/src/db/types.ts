@@ -126,6 +126,7 @@ export interface EventDoc {
   defaultEntryFeeChf?: number;
   published: boolean;
   registrationOpensAt?: string;
+  registrationClosesAt?: string;
   organizerUserIds: string[];
   organizerEmails: string[];
   sharedDesk: SharedDeskDoc;
@@ -140,6 +141,8 @@ export interface PublicTeamRef {
   name: string;
   clubName: string;
   groupId: string;
+  /** Internal link for keeping a confirmed registration in its stable schedule slot. */
+  registrationId?: string;
 }
 
 export interface TournamentDoc {

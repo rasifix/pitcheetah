@@ -20,7 +20,7 @@
 ## Persona Definitions
 
 ### 1. Event Organizer
-- **Identity & Access**: **Unified Pitcheetah Account** *(email + password, self-service signup)*; multiple Organizers can co-manage the same Event (`UC-01`, `UC-05`). The same account can also act as a Team Coach / Trainer.
+- **Identity & Access**: **Unified Pitcheetah Account** *(email + password; creating new Events in the Pilot MVP requires an accepted Platform Admin pilot invitation (`UC-32`), while co-organizers join an Event via `UC-05`)*; multiple Organizers can co-manage the same Event (`UC-01`, `UC-05`). The same account can also act as a Team Coach / Trainer.
 - **Context**: Youth coordinator or club volunteer responsible for planning and running a tournament weekend.
 - **Goals & Responsibilities**:
   - Create and configure the Event and its sequential age-group Tournaments (`UC-02`, `UC-03`).
@@ -122,6 +122,6 @@
 | Create/manage Event shift plan & assign/remove | **Write** | — | — | — | — | — | — |
 | Self-signup for open shifts & view own shifts | Read | — | — | — | **Own (No Cancel)** | — | — |
 | Manage shared desk login & co-organizers | **Write** | — | — | — | — | — | — |
-| Moderate Events & support Organizer accounts | — | — | — | — | — | — | **Write** |
+| Moderate Events & support Organizer accounts *(Release 2)* | — | — | — | — | — | — | **Write** *(Rel. 2)* |
 
 *\*Results and standings are visible on Public & TV views only when enabled by the Event Organizer for that Tournament.*

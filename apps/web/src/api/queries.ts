@@ -483,8 +483,14 @@ export function useUpdateEvent(eventId: string) {
 export function usePublishEvent(eventId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (registrationOpensAt: string) =>
-      organizerApi.publishEvent(eventId, registrationOpensAt),
+    mutationFn: (input: {
+      registrationOpensAt: string;
+      registrationClosesAt: string;
+    }) => organizerApi.publishEvent(
+      eventId,
+      input.registrationOpensAt,
+      input.registrationClosesAt,
+    ),
     onSuccess: (updated) => {
       qc.setQueryData(queryKeys.organizerEvent(eventId), updated);
       qc.invalidateQueries({ queryKey: queryKeys.organizerEvents });

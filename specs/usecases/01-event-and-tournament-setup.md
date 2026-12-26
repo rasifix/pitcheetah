@@ -1,4 +1,4 @@
-# Area A — Event & Tournament Setup (`UC-01` – `UC-06`)
+# Area A — Event & Tournament Setup (`UC-01` – `UC-06`, `UC-30`)
 
 > **Release Status**: **MVP** *(aligned with [mvp-scope.md](../mvp-scope.md); Event/Tournament Cancellation cascade `UC-02` 4c is explicitly **Deferred — Release 2**)*
 
@@ -7,12 +7,12 @@
 ## `UC-01`: Unified Account Registration & Sign-In *(Organizer & Trainer)*
 
 - **Primary Actor**: Event Organizer, Team Coach / Trainer
-- **Preconditions**: None (self-service onboarding; no Platform Admin approval required).
+- **Preconditions**: None for account registration and Trainer features (self-service onboarding; creating new Events during the Pilot MVP additionally requires an accepted Pilot Access invitation per `UC-32`).
 - **Trigger**: A club member wants to organize a tournament Event (via **"Organizer"** in the header or `/login`), co-manage an existing Event, or register/manage teams as a Trainer (`UC-08`).
 - **Main Success Scenario**:
   1. Unauthenticated users land on the unified **Sign-In page (`/login`)**, which links directly to the dedicated **Registration page (`/register`)** displaying side-by-side **Benefits for Trainers** and **Benefits for Organizers**. On `/register`, a new user provides their personal **first name** and **last name** *(separate required fields — club names belong in optional `defaultClubName`)*, email address, optional club/phone number *(phone required when acting as Trainer)*, and sets a **NIST SP 800-63B-4 aligned password/passphrase** in a single field with Show/Hide toggle and live strength meter (**15–128 characters**, all Unicode characters including spaces allowed, no character-class mandate; trivial patterns, personal info, and Have-I-Been-Pwned breached passwords via backend k-anonymity are rejected).
   2. System creates one **Unified Pitcheetah Account** with `emailVerified = false` and sends a verification email via Brevo (`DE` in MVP; `FR`/`EN` in Release 2).
-  3. User opens the verification link (or enters the verification code) from their email to verify their address (`emailVerified = true`).
+  3. User opens the verification link (or pastes the verification link/token into the verification modal) from their email to verify their address (`emailVerified = true`).
   4. Authenticated & verified user lands in their Events overview (`UI-13`), their Coach Workspace (`UI-07b`), or their originally requested target URL (`?redirect=`).
 - **Extensions / Alternative Flows**:
   - **1a. Existing Account**: User switches to **Sign In** with their existing verified email + password so all Organizer Events and Trainer registrations stay linked to one Unified Account.
@@ -20,7 +20,7 @@
   - **2a. Account created via Co-Organizer Invitation (`UC-05`)**: When a new user creates their account by opening an Event Co-Organizer invitation email, opening and redeeming that invitation link **counts as email verification** (`emailVerified = true` immediately — no second verification email needed).
   - **3a. Unverified account tries protected actions**: Until `emailVerified === true`, creating/publishing Events, inviting Co-Organizers, or submitting team registrations is blocked (`EMAIL_NOT_VERIFIED`), with a one-click option to resend the verification email.
   - **3b. Forgotten password**: User triggers self-service password reset via email.
-  - **4a. Delete Account**: An authenticated user can initiate deletion of their own account from account settings. The system explains the consequences for events, team registrations, and saved player data before confirmation, then deletes or anonymizes the account's personal data and removes account access. Data that must remain for an active event or a documented legal obligation is handled under a documented retention rule and is not silently orphaned.
+  - **4a. Delete Account (`UC-33`)**: An authenticated user can request deletion of their own account from their Profile / Account settings (`UI-24`). If the user holds active Organizer or Trainer roles on non-finished, non-cancelled Tournaments, they must nominate verified successors who explicitly accept handover before deactivation/deletion completes (empty sole-organizer `PRIVATE` draft Events are auto-deleted). If no handover is required, deletion completes immediately upon confirmation. See [UC-33](./07-platform-administration.md#uc-33-request-account-deletion-and-transfer-event-roles-mvp) for full rules.
 - **Postconditions**: Authenticated, email-verified Unified Pitcheetah Account session is established.
 - **Business Rules**:
   - **All email addresses in Pitcheetah must be verified** (user accounts, invited co-organizers, distinct Event contact emails, and distinct assigned team coach emails).
@@ -41,15 +41,20 @@
   2. System creates the Event in **Private (Draft)** state (initially with zero Tournaments) and opens the **Event Workspace (`UI-15`)**.
   3. **Step 2 — Add Tournaments & Plan Days**: Inside the Event Workspace, Organizer creates one or more age-group Tournaments (`UC-03`) with their **date & start time initially left open**, then opens the visual **Day Planner** to drag and drop proportionally sized Tournament blocks onto the Event's available days *(and inline-edit team count, match length, playing mode, etc. if anything does not fit)*.
   4. Organizer configures Event-level regulations (`UC-04`) and co-organizers (`UC-05`).
-  5. When ready, Organizer **Publishes** the Event and sets a **Registration Opening Date & Time** *(which can be set to **"Now"** for immediate registration, or a future date/time)*. **Guard**: If the Event's `contactEmail` differs from any verified Event Organizer's account email, that `contactEmail` must be verified first via its verification email before publishing is allowed.
-  6. Only once published does the Event become visible to other users in the public tournament directory (`UC-07`) and via public links.
+  5. Before publishing, Organizer generates the schedule for every Tournament in the Event (`UC-13`). The Event must contain at least one Tournament, and every Tournament must have at least one generated match. Schedule publication (`schedulePublished`) is not required at this point, so registration can remain open.
+  6. When ready, Organizer **Publishes** the Event and sets a **Registration Opening Date & Time** *(which can be set to **"Now"** for immediate registration, or a future date/time)* and a **Registration Deadline Date & Time** later than the opening time. At the deadline, new registrations close across all Event Tournaments automatically; the Event remains publicly visible. **Guards**: If any Tournament has no generated matches, or the Event contains no Tournaments, publication is rejected and the Event stays private. If the Event's `contactEmail` differs from any verified Event Organizer's account email, that `contactEmail` must also be verified first via its verification email.
+  7. Only once published does the Event become visible to other users in the public tournament directory (`UC-07`) and via public links. Every Tournament detail page then displays its scheduled matches, with Team and Club names masked until all places are confirmed.
 - **Extensions / Alternative Flows**:
+  - **2a. Delete Private Draft Event**: While the Event is still in `PRIVATE` state (`published === false`), any of its Organizers may permanently delete the Event (`DELETE /api/organizer/events/{eventId}`), removing its Tournaments, draft registrations, invitations, and activity logs. Published Events cannot be deleted directly (unpublish first if 0 teams are registered).
   - **4a. Unpublish Event**: Organizer can revert a published Event back to **Private** state **only while zero teams are registered** (`totalRegistrations === 0`). Once at least one team has registered, unpublishing is blocked.
-  - **4b. Update Registration Opening Time**: Organizer can adjust the scheduled `registrationOpensAt` date/time before registration has opened.
+  - **4b. Update Registration Window & Extend Deadline**: Organizer can adjust `registrationOpensAt` before registration has opened, and can update or **extend `registrationClosesAt`** into the future even after the previous deadline has passed (reopening registration as long as the Event has not concluded). The closing time must always remain later than the opening time.
   - **4c. Cancel Event or Individual Tournament *(Deferred — Release 2)***: Organizer can cancel an individual Tournament or the entire Event (with an optional cancellation reason). Cancelling cascades to all active registrations (`→ CANCELLED`), marks already `PAID` teams as requiring a refund (`refundRequired`), and notifies all team coaches by email. *(During the Pilot MVP, any exceptional Event/Tournament cancellation is handled manually by the Organizer.)*
 - **Postconditions**: Event exists as the parent container for its age-group Tournaments *(and Event-wide shift plan in Release 3+)*; public visibility and registration opening follow the Organizer's publish configuration.
 - **Business Rules**:
   - Every newly created Event starts **Private**—never visible to other users until explicitly published.
+  - Every published Event has both `registrationOpensAt` and `registrationClosesAt`; the deadline must be later than the opening time and closes registration Event-wide at `now >= registrationClosesAt`.
+  - An Event can be published only when it contains at least one Tournament and every Tournament has generated matches. A failed publication returns `409 INVALID_STATE_TRANSITION` and leaves the Event private.
+  - New Tournaments can only be added while the Event is private, so a published Event never exposes a Tournament without a generated schedule.
   - Event-level daily operating hours *(default `08:00` – `19:00`)* define the available planning slots per day; individual Tournaments receive their concrete date and start time via the Day Planner *(or may temporarily remain unscheduled while the Event is a Private Draft)*.
   - Multiple Events organized by the same club remain separate, independent entities.
 
@@ -126,7 +131,7 @@
   2. System creates a **Pending Organizer Invitation** (with a time-limited single-use verification token) and sends an action-triggered invitation email via Brevo. The invitee does **not** gain access to the Event while the invitation is pending.
   3. Invited person opens the invitation email link. **Opening and redeeming the invitation email serves as email verification for that address.**
   4. Account requirement:
-     - **If no Pitcheetah account exists yet for that email**: the user is **required to create a Unified Pitcheetah Account** (`UC-01` — name, password, optional phone) to accept the invitation; the new account is immediately marked **`emailVerified = true`**.
+     - **If no Pitcheetah account exists yet for that email**: the user is **required to create a Unified Pitcheetah Account** (`UC-01` — first name, last name, password, optional phone) to accept the invitation; the new account is immediately marked **`emailVerified = true`**.
      - **If an account already exists for that email**: the user signs into that account and accepts the invitation (marking `emailVerified = true` if not yet verified).
   5. System marks the invitation as accepted and grants the user full, equal Event Organizer access to the Event.
 - **Extensions / Alternative Flows**:

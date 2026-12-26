@@ -1,6 +1,6 @@
-# Area G — Platform Administration (`UC-28` – `UC-29`, `UC-32`)
+# Area G — Platform Administration & Account Governance (`UC-28` – `UC-29`, `UC-32` – `UC-33`)
 
-> **Release Status**: Pilot Access (`UC-32`) is in scope. Account deletion and role handover (`UC-33`) are authorized for implementation. Event moderation and account recovery remain deferred (`UC-28`–`UC-29`).
+> **Release Status**: Pilot Access (`UC-32`) and Account Deletion with Role Handover (`UC-33`) are active **MVP** scope. Event moderation and account recovery remain deferred (`UC-28`–`UC-29`, Release 2).
 
 ## `UC-32`: Manage Pilot Access, Users & Platform Administrators
 
@@ -69,21 +69,24 @@
 
 ---
 
-## `UC-33`: Request Account Deletion and Transfer Event Roles *(Release 2)*
+## `UC-33`: Request Account Deletion and Transfer Event Roles *(MVP)*
 
 - **Primary Actor**: Account owner
-- **Secondary Actors**: Successor Trainer or Event Organizer
-- **Preconditions**: The user is authenticated and has at least one account or Event role to transfer.
-- **Trigger**: The user requests deletion of their account.
+- **Secondary Actors**: Successor Trainer or Event Organizer *(when active roles require handover)*
+- **Preconditions**: The user is authenticated. *(Zero handovers may be required, in which case deletion completes immediately after confirmation.)*
+- **Trigger**: The user requests deletion of their account from Profile / Account settings (`UI-24`).
 - **Main Success Scenario**:
-  1. For each existing Trainer or Event Organizer role, the user nominates a successor in the deletion request.
-  2. The user reviews the consequences and submits the request. The account stays active while handovers are pending. Cancelled Tournaments do not require an Organizer or Trainer handover; if all roles are tied only to cancelled Tournaments, there are no required handovers.
-  3. Each successor reviews and explicitly accepts the corresponding role handover.
-  4. Once all required handovers are accepted (or immediately when none are required), account deactivation and deletion are completed together. Login, new registrations, and Event organization are blocked, and the account's remaining personal data is deleted, including all saved Trainer squads.
+  1. System calculates active handover requirements:
+     - **Excluded from blocking deletion**: **`CANCELLED`** Tournaments, **`FINISHED`** Tournaments, and **`CANCELLED`** team registrations never require handover.
+     - **Empty sole-organizer `PRIVATE` draft Events** (0 Tournaments) are **auto-deleted** with the account and do not require handover.
+     - Any remaining active (non-cancelled, non-finished) Organizer role (where the user is the sole Organizer of the Event) or active non-cancelled Trainer registration requires nominating a successor email.
+  2. The user reviews the consequences, enters any required successor email(s), and submits the request. While handovers are pending, the account stays active.
+  3. Each successor reviews the specific Event/Role details and explicitly accepts the corresponding role handover.
+  4. Once all required handovers are accepted (or immediately when none are required), account deactivation and deletion are completed together. Login, new registrations, and Event organization are blocked, empty sole-organizer `PRIVATE` draft Events are deleted, and the account's remaining personal data is deleted, including all saved Trainer squads.
 - **Alternative Flows**:
   - **1a. No successor can be nominated**: The deletion request cannot proceed; provide a support-assisted nomination process.
   - **3a. Successor declines or does not respond**: Account remains active and deletion does not proceed. A replacement successor can be nominated.
-  - **2a. Cancelled Tournament**: No handover is required for Organizer or Trainer roles tied only to a cancelled Tournament. If the same Event has any non-cancelled Tournament that still needs the Organizer, or the Trainer has registrations in non-cancelled Tournaments, those active roles still require handover.
+  - **2a. Cancelled or Finished Tournament / Cancelled Registration**: No handover is required for Organizer or Trainer roles tied only to `CANCELLED` or `FINISHED` Tournaments, or to `CANCELLED` registrations. If the same Event still has an active (non-cancelled, non-finished) Tournament needing the Organizer, or the Trainer has an active non-cancelled registration in an active Tournament, those active roles still require handover.
   - **3b. Role already ended or Event data purged**: No handover is required for that expired role.
   - **3c. Requester is the last Platform Administrator**: Another verified Platform Administrator must be appointed before deletion can complete.
 - **Postconditions**: The account cannot authenticate. Accepted roles belong to the successor. Event data is retained only until its scheduled 3-month purge after completion, subject to a documented legal retention exception.

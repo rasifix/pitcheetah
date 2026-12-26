@@ -193,12 +193,14 @@ paths:
                     items: { $ref: '../../openapi.yaml#/components/schemas/TeamRegistration' }
         '400': { $ref: '../../openapi.yaml#/components/responses/ValidationError' }
         '401': { $ref: '../../openapi.yaml#/components/responses/UnauthorizedError' }
+        '403': { $ref: '../../openapi.yaml#/components/responses/ForbiddenError' }
         '409': { $ref: '../../openapi.yaml#/components/responses/ConflictError' }
 
   /api/trainer/registrations:
     get:
       tags: [Trainer]
       summary: List all tournament registrations for the signed-in Trainer (UI-07b)
+      description: Returns registrations where the signed-in user is the Submitter or the assigned Coach (assigned-coach matching requires both the user's account email and trainerEmailVerified to be verified). Includes CANCELLED registrations so the UI can display them in the dedicated Cancelled tab while filtering them out of active lists by default.
       security: [{ sessionCookie: [] }]
       responses:
         '200':
@@ -234,6 +236,7 @@ paths:
     patch:
       tags: [Trainer]
       summary: Update Team Responsible Coach attributes before tournament kickoff (UC-11)
+      description: Requires verified account email (403 EMAIL_NOT_VERIFIED). Blocked on CANCELLED registrations (409 INVALID_STATE_TRANSITION) or after tournament kickoff (409 KICKOFF_LOCKED).
       security: [{ sessionCookie: [] }]
       requestBody:
         required: true
@@ -246,12 +249,19 @@ paths:
           content:
             application/json:
               schema: { $ref: '../../openapi.yaml#/components/schemas/TeamRegistration' }
+        '400': { $ref: '../../openapi.yaml#/components/responses/ValidationError' }
+        '403': { $ref: '../../openapi.yaml#/components/responses/ForbiddenError' }
         '409': { $ref: '../../openapi.yaml#/components/responses/ConflictError' }
 
   /api/trainer/registrations/{registrationId}/cancellation:
     post:
       tags: [Trainer]
       summary: Cancel own registration under tournament cancellation policy (UC-11)
+      description: |
+        Requires verified account email (403 EMAIL_NOT_VERIFIED). Calculates chargePercent under the standardized fee schedule:
+        - PENDING or WAITLISTED (or unscheduled Tournament without date): 0%.
+        - CONFIRMED or PAID: 0% (>14 days before tournament date), 50% (8–14 days before), 100% (<=7 days / matchday).
+        Requires policyAccepted === true when status is CONFIRMED or PAID. Blocked after tournament kickoff (409 KICKOFF_LOCKED) or if already CANCELLED/NO_SHOW (409 INVALID_STATE_TRANSITION).
       security: [{ sessionCookie: [] }]
       parameters:
         - name: registrationId
@@ -278,6 +288,7 @@ paths:
                 properties:
                   registration: { $ref: '../../openapi.yaml#/components/schemas/TeamRegistration' }
                   chargePercent: { type: integer, enum: [0, 50, 100] }
+        '400': { $ref: '../../openapi.yaml#/components/responses/ValidationError' }
         '403': { $ref: '../../openapi.yaml#/components/responses/ForbiddenError' }
         '409': { $ref: '../../openapi.yaml#/components/responses/ConflictError' }
 
@@ -290,7 +301,7 @@ paths:
     put:
       tags: [Trainer]
       summary: Replace team's tournament player list before kickoff (UC-11)
-      description: Only CONFIRMED and PAID registrations allow player list writes. Other statuses return 409 (INVALID_STATE_TRANSITION). Blocked if tournament has started (KICKOFF_LOCKED) or playerListRequired is false (PLAYER_LIST_DISABLED).
+      description: Requires verified account email (403 EMAIL_NOT_VERIFIED). Only CONFIRMED and PAID registrations allow player list writes. Other statuses return 409 (INVALID_STATE_TRANSITION). Blocked if tournament has started (KICKOFF_LOCKED) or playerListRequired is false (PLAYER_LIST_DISABLED).
       security: [{ sessionCookie: [] }]
       requestBody:
         required: true
@@ -302,13 +313,15 @@ paths:
               properties:
                 items:
                   type: array
-                  items: { $ref: '../../openapi.yaml#/components/schemas/PrivatePlayer' }
+                  items: { $ref: '../../openapi.yaml#/components/schemas/PlayerListItemInput' }
       responses:
         '200':
           description: Player list replaced
           content:
             application/json:
               schema: { $ref: '../../openapi.yaml#/components/schemas/TeamRegistration' }
+        '400': { $ref: '../../openapi.yaml#/components/responses/ValidationError' }
+        '403': { $ref: '../../openapi.yaml#/components/responses/ForbiddenError' }
         '409': { $ref: '../../openapi.yaml#/components/responses/ConflictError' }
 
   /api/trainer/registrations/{registrationId}/receipt:
@@ -328,8 +341,5 @@ paths:
           content:
             application/json:
               schema: { $ref: '../../openapi.yaml#/components/schemas/PaymentReceipt' }
+        '403': { $ref: '../../openapi.yaml#/components/responses/ForbiddenError' }
         '409': { $ref: '../../openapi.yaml#/components/responses/ConflictError' }
-
-  # ===========================================================================
-  # PHASE 2 — ORGANIZER EVENTS
-  # ===========================================================================

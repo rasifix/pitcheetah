@@ -54,10 +54,15 @@ export function isRegistrationWindowOpenNow(
   now: Date = new Date(),
 ): boolean {
   if (!event.published) return false;
-  if (!event.registrationOpensAt) return true;
+  if (!event.registrationOpensAt || !event.registrationClosesAt) return false;
   const opensMs = Date.parse(event.registrationOpensAt);
-  if (Number.isNaN(opensMs)) return true;
-  return now.getTime() >= opensMs;
+  const closesMs = Date.parse(event.registrationClosesAt);
+  if (
+    Number.isNaN(opensMs) ||
+    Number.isNaN(closesMs) ||
+    closesMs <= opensMs
+  ) return false;
+  return now.getTime() >= opensMs && now.getTime() < closesMs;
 }
 
 export function hasTournamentStarted(tour: TournamentDoc): boolean {
@@ -72,6 +77,7 @@ export function deriveStatusForDoc(
   const pseudoEvent = {
     published: event.published,
     registrationOpensAt: event.registrationOpensAt,
+    registrationClosesAt: event.registrationClosesAt,
   } as TournamentEvent;
   const pseudoTour = {
     confirmedTeamsCount: tour.confirmedTeamsCount,
@@ -87,7 +93,7 @@ export function deriveStatusForDoc(
 }
 
 /**
- * Recomputes confirmedTeamsCount, active PublicTeamRef[], group cleanup (before kickoff),
+ * Recomputes confirmedTeamsCount, team assignments, group cleanup (before kickoff),
  * and registrationStatus from the registrations collection, persisting back to tournaments.
  */
 export async function syncTournamentFromRegistrations(
@@ -98,27 +104,82 @@ export async function syncTournamentFromRegistrations(
   const allRegs = await db.registrations.listByTournamentId(tour._id);
   const confirmedRegs = allRegs.filter((r) =>
     isActiveConfirmedRegistration(r.status),
+  ).sort((left, right) =>
+    left.createdAt.localeCompare(right.createdAt) || left._id.localeCompare(right._id),
   );
   const existingById = new Map(tour.teams.map((t) => [t.id, t]));
 
-  const nextTeams: PublicTeamRef[] = confirmedRegs.map((reg) => {
-    const existing = existingById.get(reg._id);
-    return {
-      id: reg._id,
-      name: reg.teamName,
-      clubName: reg.clubName,
-      groupId: existing?.groupId ?? '',
-    };
-  });
-
-  const activeTeamIds = new Set(nextTeams.map((t) => t.id));
   const started = hasTournamentStarted(tour);
-  const nextGroups = started
-    ? tour.groups
-    : tour.groups.map((g) => ({
-        ...g,
-        teamIds: g.teamIds.filter((id) => activeTeamIds.has(id)),
-      }));
+  const slotPrefix = `${tour._id}-slot-`;
+  const isSlotSchedule = tour.teams.some((team) => team.id.startsWith(slotPrefix));
+  let nextTeams: PublicTeamRef[];
+  let nextGroups = tour.groups;
+
+  if (isSlotSchedule) {
+    const existingSlots = tour.teams
+      .filter((team) => team.id.startsWith(slotPrefix))
+      .sort((left, right) => left.id.localeCompare(right.id));
+    const groupBySlotId = new Map(
+      tour.groups.flatMap((group) =>
+        group.teamIds.map((teamId) => [teamId, group.id] as const),
+      ),
+    );
+    const activeById = new Map(confirmedRegs.map((reg) => [reg._id, reg]));
+    const slotCount = Math.max(tour.maxTeams, existingSlots.length, confirmedRegs.length);
+    const slots = Array.from({ length: slotCount }, (_, index) => {
+      const slotId = `${slotPrefix}${String(index + 1).padStart(3, '0')}`;
+      const existing = existingSlots[index] ?? existingById.get(slotId);
+      const previousRegistrationId = existing?.registrationId ??
+        (existing && activeById.has(existing.id) ? existing.id : undefined);
+      const registration = previousRegistrationId
+        ? activeById.get(previousRegistrationId)
+        : undefined;
+      return {
+        id: existing?.id ?? slotId,
+        name: registration?.teamName ?? `Team ${index + 1}`,
+        clubName: registration?.clubName ?? '',
+        groupId: existing?.groupId ?? groupBySlotId.get(slotId) ?? '',
+        ...(registration ? { registrationId: registration._id } : {}),
+      };
+    });
+    const assignedRegistrationIds = new Set(
+      slots.flatMap((slot) => slot.registrationId ? [slot.registrationId] : []),
+    );
+    const remainingRegistrations = confirmedRegs.filter(
+      (registration) => !assignedRegistrationIds.has(registration._id),
+    );
+    nextTeams = slots.map((slot) => {
+      if (slot.registrationId) return slot;
+      const registration = remainingRegistrations.shift();
+      return registration
+        ? {
+            ...slot,
+            name: registration.teamName,
+            clubName: registration.clubName,
+            registrationId: registration._id,
+          }
+        : slot;
+    });
+  } else {
+    nextTeams = confirmedRegs.map((reg) => {
+      const existing = existingById.get(reg._id);
+      return {
+        id: reg._id,
+        name: reg.teamName,
+        clubName: reg.clubName,
+        groupId: existing?.groupId ?? '',
+        registrationId: reg._id,
+      };
+    });
+
+    const activeTeamIds = new Set(nextTeams.map((team) => team.id));
+    nextGroups = started
+      ? tour.groups
+      : tour.groups.map((group) => ({
+          ...group,
+          teamIds: group.teamIds.filter((id) => activeTeamIds.has(id)),
+        }));
+  }
 
   const draft: TournamentDoc = {
     ...tour,
@@ -161,6 +222,7 @@ export function toRegistrationDto(reg: RegistrationDoc) {
 export function toOrganizerTournamentDto(
   tour: TournamentDoc,
   counts?: { pending: number; waitlisted: number },
+  event?: EventDoc,
 ) {
   return {
     id: tour._id,
@@ -193,12 +255,17 @@ export function toOrganizerTournamentDto(
     playerListRequired: tour.playerListRequired,
     schedulePublished: tour.schedulePublished,
     registrationOpen: tour.registrationOpen,
-    registrationStatus: tour.registrationStatus,
+    registrationStatus: event ? deriveStatusForDoc(event, tour) : tour.registrationStatus,
     ...(tour.activeRoundIndex !== undefined
       ? { activeRoundIndex: tour.activeRoundIndex }
       : {}),
     rules: tour.rules,
-    teams: tour.teams,
+    teams: tour.teams.map(({ id, name, clubName, groupId }) => ({
+      id,
+      name,
+      clubName,
+      groupId,
+    })),
     groups: tour.groups,
     matches: tour.matches,
   };
@@ -259,6 +326,9 @@ export async function buildOrganizerEventDetailDto(
     ...(event.registrationOpensAt
       ? { registrationOpensAt: event.registrationOpensAt }
       : {}),
+    ...(event.registrationClosesAt
+      ? { registrationClosesAt: event.registrationClosesAt }
+      : {}),
     organizers: organizerUsers.map((u) => ({
       userId: u._id,
       name: u.name,
@@ -276,6 +346,7 @@ export async function buildOrganizerEventDetailDto(
       toOrganizerTournamentDto(
         t,
         countsByTour.get(t._id) ?? { pending: 0, waitlisted: 0 },
+        event,
       ),
     ),
   };

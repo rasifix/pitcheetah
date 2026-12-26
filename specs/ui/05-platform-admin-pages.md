@@ -1,7 +1,7 @@
-# UI Specifications — Platform Administration Pages (`UI-21` – `UI-23`)
+# UI Specifications — Platform Administration & Account Governance Pages (`UI-21` – `UI-24`)
 
-> **Release Status**: Pilot Access Slice (`UI-21`, `UI-22`) is in scope. Event moderation and organizer support (`UI-23`) remain Release 2.  
-> **Access Model**: Authenticated Platform Administrator only. A Platform Admin may separately have Event-scoped Organizer and Trainer roles.
+> **Release Status**: Pilot Access Slice (`UI-21`, `UI-22`) and Account Deletion (`UI-24`) are in MVP scope. Event moderation and organizer support (`UI-23`) remain Release 2.  
+> **Access Model**: `UI-21` – `UI-23` require an authenticated Platform Administrator (who may separately have Event-scoped Organizer and Trainer roles). `UI-24` is accessible to any authenticated account owner from Profile / Account Settings.
 
 ---
 
@@ -73,14 +73,15 @@
 ## `UI-24`: Account Deletion & Role Handover (`UC-33`)
 
 - **Primary Device**: Desktop / Mobile
-- **Access**: Authenticated account owner, from account/profile settings.
+- **Access**: Authenticated account owner, via Profile / Account Settings (`/profile` → `/account/deletion`); nominated successors accept via `/account-deletion-handovers` (requires signed-in, email-verified account matching the nominated email).
 - **Purpose**: Let a user request account deletion while preserving responsibility for active Event roles through explicit successor acceptance.
 
 ### Layout & Elements
 1. **Deletion Impact Summary**:
    - Explain that the account stays active until every required successor has accepted.
-   - List each Organizer and Trainer role scope that still applies to at least one non-cancelled Tournament, with Event name and role.
-   - Do not list roles tied only to cancelled Tournaments; explain that they do not need handover and their data is purged 3 months after cancellation.
+   - List each **Organizer** role scope *(where the user is the sole remaining Organizer on an Event that has at least one non-cancelled, non-finished Tournament)* and **Trainer** role scope *(non-cancelled registrations on non-cancelled, non-finished Tournaments)* that requires handover, showing Event name and role.
+   - Exclude **`CANCELLED` and `FINISHED` Tournaments** and **`CANCELLED` registrations** from blocking deletion; explain that they do not require handover.
+   - Note when an empty sole-organizer `PRIVATE` draft Event (0 Tournaments) will be automatically deleted together with the account (no handover required).
 2. **Successor Selection**:
    - For each required role scope, enter the email of an existing, email-verified Pitcheetah user.
    - Show the nominated successor and acceptance state. Allow replacing a pending successor.
@@ -89,11 +90,11 @@
    - Clearly state the account remains active and usable until all successors accept.
    - Show accepted and pending handovers. Allow the account owner to cancel the pending deletion request.
 4. **Completion**:
-   - After the final acceptance, delete the requesting account, its saved Trainer squads, and profile data. Sessions belonging to the deleted account become unusable; the accepting successor stays signed in.
+   - After the final acceptance (or immediately when no handovers are required), delete the requesting account, its saved Trainer squads, profile data, and any empty sole-organizer `PRIVATE` draft Events (0 Tournaments). Sessions belonging to the deleted account become unusable; the accepting successor stays signed in.
    - If no handovers are required, show a final confirmation before immediate account deletion.
    - If the user is the last Platform Admin, block completion and explain that another Platform Admin must first be appointed.
 
 ### Privacy & Security States
 - The deletion impact view is private to the signed-in account owner and exposes only their own Event/role scopes.
 - A successor can accept only while signed in with an email-verified account matching the nominated email.
-- Cancelled Tournament data and canceled-only roles are excluded from the handover requirement.
+- `CANCELLED` and `FINISHED` Tournaments, `CANCELLED` registrations, and empty sole-organizer `PRIVATE` draft Events do not block account deletion or require handover.

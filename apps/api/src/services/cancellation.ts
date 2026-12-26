@@ -49,7 +49,7 @@ export async function cancelRegistration(
   if (event.published) {
     await deps.snapshots.publishEvent(event._id);
     await deps.snapshots.publishDirectory();
-    if (tour.schedulePublished) await deps.snapshots.publishTournament(tour._id);
+    if (tour.matches.length > 0) await deps.snapshots.publishTournament(tour._id);
   }
   const detail = reg.teamName + ' — ' + tour.customName + ' (' + event.name +
     '): Annullierung durch Trainer. Gebühr: ' + cancellation.chargePercent +

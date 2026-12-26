@@ -11,6 +11,7 @@ import {
   PitcheetahSnapshotPublisher,
 } from './services/snapshots.js';
 import type { SnapshotStore } from './services/snapshots.js';
+import { ensureTournamentSchedule } from './services/scheduleGeneration.js';
 
 async function main() {
   const config = loadConfig();
@@ -43,6 +44,21 @@ async function main() {
   }
 
   const snapshots = new PitcheetahSnapshotPublisher(db, snapshotStore);
+  const publishedEvents = await db.events.listPublished();
+  await Promise.all(
+    publishedEvents.map(async (event) => {
+      const tournaments = await db.tournaments.listByEventId(event._id);
+      for (const tournament of tournaments) {
+        if (tournament.matches.length === 0) {
+          await ensureTournamentSchedule(db, event, tournament);
+          console.info(
+            `Generated placeholder schedule for published tournament ${tournament._id}`,
+          );
+        }
+      }
+      await snapshots.publishEvent(event._id);
+    }),
+  );
   await snapshots.publishDirectory();
 
   const app = await buildApp({

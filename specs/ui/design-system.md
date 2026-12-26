@@ -2,9 +2,17 @@
 
 Use warm paper surfaces, navy rules, condensed display type and flat cards. Reserve pitch green for primary emphasis and signal red for live status. Use the dedicated TV palette on the venue display. Pair status colors with text or icons. Preserve visible focus, keyboard operation and readable contrast outdoors.
 
+Use sentence case in ordinary navigation, controls, form labels, tabs and status badges. Use condensed uppercase for page and section titles, table headings, venue TV and speaker surfaces, where it carries the matchday programme and scoreboard character. Set primary page and print titles at weight 700, overlay titles at 600, and reserve 800 for match scores and broadcast data. Use restrained tracking and tight line height.
+
+Keep the programme's crisp edges while giving components a clear size hierarchy: 2px for tags and broadcast details, 4px for controls and rows, 6px for cards, and 8px for larger panels. Use the 4px spacing tokens for padding and gaps, allowing small alignment nudges only where a control or display requires them. Let one red marker lead live cards, with a clear but quiet surface around it.
+
+The compact square date stamp always shows the day and month without a year. Chronological views keep dates within a bounded time window so the year remains clear from context.
+
 ## Implementation
 
 Use plain CSS Modules and the [token definitions](../../apps/web/src/styles/tokens.css). Choose semantic colors, typography, spacing, control heights, radii, shadows and stacking levels from the existing scales. Add a token for a missing reusable value. Keep static styling in CSS and reserve inline styles for runtime geometry.
+
+Use Font Awesome's React component for standard interface icons. Import only the named icons used by a component from the Free Solid package; set decorative icons to `aria-hidden` and provide accessible labels on their controls. Keep domain-specific visualizations such as the Swiss association map and the `DateColumn` as purpose-built components.
 
 ## Primitive inventory
 

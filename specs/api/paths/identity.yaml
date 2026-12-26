@@ -166,10 +166,13 @@ paths:
       tags: [Identity & Sessions]
       summary: List Event roles that require successor handover before account deletion (UC-33)
       description: |
-        Returns only this account's Organizer and Trainer roles that still apply to at least one non-cancelled Tournament.
-        Roles tied only to cancelled Tournaments are omitted and do not block deletion. An Organizer role is included
-        for an Event when it has at least one non-cancelled Tournament. Trainer roles are grouped by Event and included
-        only when the user's registrations reference at least one non-cancelled Tournament in that Event.
+        Returns only this account's Organizer and Trainer roles that still apply to at least one non-cancelled,
+        non-finished Tournament. Roles tied only to CANCELLED or FINISHED Tournaments, CANCELLED registrations,
+        or empty sole-organizer PRIVATE draft Events (0 Tournaments) are omitted and do not block deletion.
+        An Organizer role is included only when this account is the sole remaining Organizer on an Event that
+        has at least one non-cancelled, non-finished Tournament. Trainer roles are grouped by Event and included
+        only when the user has at least one non-cancelled registration on a non-cancelled, non-finished Tournament
+        in that Event.
       security: [{ sessionCookie: [] }]
       responses:
         '200':
@@ -193,9 +196,10 @@ paths:
         The current account remains active while any required handover is pending. The server recomputes the complete
         required assignment set and rejects omissions or extra scopes. A nominated successor must be another existing,
         email-verified account; the nominated successor receives an email notice with a link to sign in and review the handover.
-        Cancelled Tournaments are excluded from required assignments. When no handovers are
-        required, account deactivation and deletion complete immediately after confirmation. If the requester is the
-        last Platform Administrator, deletion is rejected until another Platform Administrator is appointed.
+        CANCELLED and FINISHED Tournaments, CANCELLED registrations, and empty sole-organizer PRIVATE draft Events (0 Tournaments)
+        are excluded from required assignments. When no handovers are required, account deactivation, deletion, and auto-deletion
+        of any empty sole-organizer PRIVATE draft Events complete immediately after confirmation. If the requester is the
+        last Platform Administrator, deletion is rejected (409 LAST_PLATFORM_ADMIN) until another Platform Administrator is appointed.
       security: [{ sessionCookie: [] }]
       requestBody:
         required: true
@@ -311,10 +315,11 @@ paths:
       description: |
         Requires an authenticated, email-verified account matching the nominated successor email. The accepted role
         is transferred only after all required handovers are accepted. When the final required handover is accepted,
-        the requesting account is deleted as part of that completion. Sessions belonging to the deleted account become unusable; the accepting
-        successor remains signed in. The successor receives an email notice when
-        nominated. Trainer and Organizer assignments tied only to cancelled Tournaments are never
-        offered for handover. The final Platform Administrator cannot be deleted until another has been appointed.
+        the requesting account (plus any empty sole-organizer PRIVATE draft Events with 0 Tournaments) is deleted as part of
+        that completion. Sessions belonging to the deleted account become unusable; the accepting successor remains signed in.
+        The successor receives an email notice when nominated. Trainer and Organizer assignments tied only to CANCELLED or
+        FINISHED Tournaments (or CANCELLED registrations) are never offered for handover. The final Platform Administrator
+        cannot be deleted (409 LAST_PLATFORM_ADMIN) until another has been appointed.
       security: [{ sessionCookie: [] }]
       requestBody:
         required: true
@@ -549,7 +554,3 @@ paths:
                 properties:
                   updated: { type: boolean }
         '400': { $ref: '../openapi.yaml#/components/responses/ValidationError' }
-
-  # ===========================================================================
-  # PHASE 2 — TRAINER WORKSPACE, REGISTRATIONS, PLAYER LISTS & RECEIPTS
-  # ===========================================================================

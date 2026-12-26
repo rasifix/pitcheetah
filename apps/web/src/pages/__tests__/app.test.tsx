@@ -267,6 +267,7 @@ function createInitialState(): MockBackendState {
           endDate: '2027-05-08',
           tournamentDays: ['2027-01-16', '2027-05-08'],
           registrationOpensAt: '2026-10-01T08:00:00Z',
+          registrationClosesAt: '2027-05-08T00:00:00Z',
           tournaments: [
             liveTournamentSummary,
             openTournamentSummary,
@@ -289,6 +290,7 @@ function createInitialState(): MockBackendState {
         endDate: '2027-05-08',
         tournamentDays: ['2027-01-16', '2027-05-08'],
         registrationOpensAt: '2026-10-01T08:00:00Z',
+        registrationClosesAt: '2027-05-08T00:00:00Z',
         regulations: defaultRegs,
         tournaments: [
           {
@@ -317,6 +319,7 @@ function createInitialState(): MockBackendState {
           venue: 'Sporthalle Bodenacker',
         },
         tournament: liveTournamentSummary,
+        rules: { ...RULE_PRESETS.SFV_INDOOR_FUTSAL },
         teams,
         groups,
         matches,
@@ -372,6 +375,7 @@ function createInitialState(): MockBackendState {
           venue: 'Sporthalle Bodenacker',
         },
         tournament: finishedTournamentSummary,
+        rules: { ...RULE_PRESETS.KINDERFUSSBALL },
         teams,
         groups,
         matches: [
@@ -748,6 +752,7 @@ function installFetchMock(state: MockBackendState) {
           tournamentDays: ev.tournamentDays,
           published: ev.published,
           registrationOpensAt: ev.registrationOpensAt,
+          registrationClosesAt: ev.registrationClosesAt,
           tournamentsCount: ev.tournaments.length,
         }));
         return jsonResponse({ items });
@@ -916,11 +921,24 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
 
     const upcomingSection = screen.getByTestId('directory-upcoming-section');
     expect(
-      within(upcomingSection).getByText('Juniorinnen FF-14 Hallencup'),
+      within(upcomingSection).getByRole('heading', {
+        name: '30. Buchsi-Cup 2027',
+      }),
     ).toBeTruthy();
+    expect(within(upcomingSection).getByText('FF-14')).toBeTruthy();
+    expect(
+      within(upcomingSection).queryByText('Juniorinnen FF-14 Hallencup'),
+    ).toBeNull();
+    expect(within(upcomingSection).getByText('SC Münchenbuchsee')).toBeTruthy();
+    expect(
+      within(upcomingSection).getByText('1. Stärkeklasse · 5v5'),
+    ).toBeTruthy();
+    expect(within(upcomingSection).getByText('5 Plätze frei')).toBeTruthy();
 
     const pastSection = screen.getByTestId('directory-past-section');
-    expect(within(pastSection).getByText('Junioren F Plausch')).toBeTruthy();
+    expect(
+      within(pastSection).getByRole('heading', { name: 'Junioren F Plausch' }),
+    ).toBeTruthy();
 
     // Language switcher hidden in Pilot MVP (DE only)
     expect(screen.queryByRole('button', { name: /^DE$/ })).toBeNull();
@@ -1245,7 +1263,7 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     ).toHaveLength(1);
   });
 
-  it('shows the registration opening control only before registrations open', async () => {
+  it('keeps the registration deadline control available until the deadline passes', async () => {
     state.currentUser = {
       id: 'u-org',
       firstName: 'Marc',
@@ -1258,15 +1276,22 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     };
     const event = state.organizerEvents['ev-1'];
     event.published = true;
-    event.registrationOpensAt = '2028-01-16T09:00:00.000Z';
+    event.registrationOpensAt = new Date(Date.now() + 60_000).toISOString();
+    event.registrationClosesAt = new Date(Date.now() + 120_000).toISOString();
     renderApp('/organizer/events/ev-1');
-    expect(await screen.findByRole('button', { name: 'Anmeldung ab' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Anmeldefrist bearbeiten' })).toBeTruthy();
 
     cleanup();
-    event.registrationOpensAt = '2026-01-16T09:00:00.000Z';
+    event.registrationOpensAt = new Date(Date.now() - 60_000).toISOString();
     renderApp('/organizer/events/ev-1');
     await screen.findByText('30. Buchsi-Cup 2027');
-    expect(screen.queryByRole('button', { name: 'Anmeldung ab' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Anmeldefrist bearbeiten' })).toBeTruthy();
+
+    cleanup();
+    event.registrationClosesAt = new Date(Date.now() - 60_000).toISOString();
+    renderApp('/organizer/events/ev-1');
+    await screen.findByText('30. Buchsi-Cup 2027');
+    expect(screen.queryByRole('button', { name: 'Anmeldefrist bearbeiten' })).toBeNull();
   });
 
   it.each([
@@ -1530,7 +1555,7 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     expect(state.requests.filter(r => r.method === 'POST')).toHaveLength(2);
   });
 
-  it('filters the directory and restores the registration link after clearing search', async () => {
+  it('filters the directory and restores the tournament detail link after clearing search', async () => {
     renderApp('/');
     await screen.findByTestId('directory-live-section');
     const search = screen.getByPlaceholderText(/Anlass, Verein oder Ort/);
@@ -1538,13 +1563,19 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     expect(screen.queryByTestId('directory-live-section')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }));
     const row = screen.getByTestId('directory-tournament-row-tour-open');
-    expect(row.querySelector('a[href="/events/ev-1/register?tournament=tour-open"]')).toBeTruthy();
+    expect(row.querySelector('a[href="/tournaments/tour-open"]')).toBeTruthy();
+    expect(row.querySelector('a[href*="/register?tournament="]')).toBeNull();
     expect(state.requests.some(r => r.url.startsWith('/api/trainer/'))).toBe(false);
   });
 
   it('applies the waitlist toggle only to upcoming tournaments', async () => {
     state.directory.items[0].tournaments[1].registrationStatus = 'WAITLIST';
     renderApp('/');
+    const filterButton = await screen.findByRole('button', { name: 'Filter' });
+    expect(filterButton.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('checkbox', { name: 'Warteliste anzeigen' })).toBeNull();
+    fireEvent.click(filterButton);
+    expect(filterButton.getAttribute('aria-expanded')).toBe('true');
     const toggle = await screen.findByRole('checkbox', { name: 'Warteliste anzeigen' });
     fireEvent.click(toggle);
     expect(screen.queryByTestId('directory-tournament-row-tour-open')).toBeNull();
@@ -1552,6 +1583,105 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     expect(screen.getByTestId('directory-past-section')).toBeTruthy();
     fireEvent.click(toggle);
     expect(screen.getByTestId('directory-tournament-row-tour-open')).toBeTruthy();
+  });
+
+  it('filters directory tournaments by selected strength levels', async () => {
+    const tournaments = state.directory.items[0].tournaments;
+    tournaments.forEach((tournament) => {
+      tournament.strengthLevels = ['LEVEL_1'];
+    });
+    tournaments.push({
+      ...tournaments[1],
+      id: 'tour-strength-level-2',
+      customName: 'E2',
+      strengthLevels: ['LEVEL_2'],
+    });
+    renderApp('/');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Filter' }));
+    const strengthFilter = screen.getByTestId('directory-strength-multiselect');
+    fireEvent.click(within(strengthFilter).getByRole('button'));
+    fireEvent.click(within(strengthFilter).getByRole('checkbox', { name: '2. Stärkeklasse' }));
+
+    expect(screen.getByTestId('directory-tournament-row-tour-strength-level-2')).toBeTruthy();
+    expect(screen.queryByTestId('directory-tournament-row-tour-open')).toBeNull();
+    expect(screen.queryByTestId('directory-live-section')).toBeNull();
+    expect(screen.queryByTestId('directory-past-section')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Filter (1)' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filter (1)' }));
+    fireEvent.click(screen.getByRole('button', { name: /2\. Stärkeklasse/ }));
+    expect(screen.getByTestId('directory-tournament-row-tour-open')).toBeTruthy();
+  });
+
+  it('shows the logged-in trainer registration and restores the tournament detail link', async () => {
+    signInTrainer();
+    state.trainerRegistrations[0].tournament.id = 'tour-open';
+    state.directory.items[0].tournaments.push({
+      ...state.directory.items[0].tournaments[1],
+      id: 'tour-open-unregistered',
+      customName: 'E2',
+      startTime: '15:00',
+    });
+    renderApp('/');
+
+    const row = await screen.findByTestId('directory-tournament-row-tour-open');
+    expect(
+      within(row).getByRole('link', { name: 'FF-14' }).getAttribute('href'),
+    ).toBe('/tournaments/tour-open');
+    const registeredBadge = within(row).getByTestId(
+      'trainer-registered-badge-tour-open',
+    );
+    expect(registeredBadge.getAttribute('aria-label')).toBe('1 Team angemeldet');
+    expect(registeredBadge.getAttribute('href')).toBe('/trainer/registrations/reg-1');
+    expect(
+      screen.getByTestId('trainer-registration-indicator-slot-tour-open').children,
+    ).toHaveLength(1);
+    expect(
+      screen.getByTestId(
+        'trainer-registration-indicator-slot-tour-open-unregistered',
+      ).children,
+    ).toHaveLength(0);
+  });
+
+  it('links directory categories to tournament details', async () => {
+    state.directory.items[0].tournaments[1].schedulePublished = true;
+    renderApp('/');
+
+    const row = await screen.findByTestId('directory-tournament-row-tour-open');
+    expect(
+      within(row).getByRole('link', { name: 'FF-14' }).getAttribute('href'),
+    ).toBe('/tournaments/tour-open');
+  });
+
+  it('groups matching upcoming tournaments by event day', async () => {
+    state.directory.items[0].tournaments.push({
+      ...state.directory.items[0].tournaments[1],
+      id: 'tour-open-later',
+      customName: 'E2',
+      startTime: '11:15',
+    });
+    renderApp('/');
+
+    const dayCard = await screen.findByTestId(
+      'directory-event-day-ev-1-2027-05-08',
+    );
+    expect(
+      within(dayCard).getByTestId('directory-tournament-row-tour-open'),
+    ).toBeTruthy();
+    expect(
+      within(dayCard).getByTestId('directory-tournament-row-tour-open-later'),
+    ).toBeTruthy();
+    expect(screen.getAllByTestId(/^directory-event-day-ev-/)).toHaveLength(1);
+  });
+
+  it('limits upcoming and past tournaments to their date windows', async () => {
+    state.directory.items[0].tournaments[1].date = '2099-01-01';
+    state.directory.items[0].tournaments[2].date = '2020-01-01';
+    renderApp('/');
+    await screen.findByTestId('directory-live-section');
+    expect(screen.queryByTestId('directory-tournament-row-tour-open')).toBeNull();
+    expect(screen.queryByTestId('directory-past-section')).toBeNull();
   });
 
   it('rejects partial registration and recovers from an obsolete tournament link', async () => {
@@ -1827,7 +1957,7 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
 
     // 3. Public Live Tournament & TV Display load strictly from /snapshots/tournaments/*
     renderApp('/tournaments/tour-live/tv');
-    expect(await screen.findByText('Junioren E Vormittag')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Junioren E Vormittag' })).toBeTruthy();
     expect(screen.getByText(/^2\s*:\s*1$/)).toBeTruthy();
     expect(screen.queryByText('2014-05-12')).toBeNull();
 
@@ -1835,7 +1965,7 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
 
     // 4. Public Tournament with showScoresPublicly: false hides standings tab & shows privacy notice
     renderApp('/tournaments/tour-finished');
-    expect(await screen.findByText('Junioren F Plausch')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'F' })).toBeTruthy();
     expect(screen.queryByRole('tab', { name: /Rangliste|Tabelle/i })).toBeNull();
   });
 
@@ -2019,12 +2149,17 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     );
     expect(nameInput.value).toBe('Junioren E · 2. Stärkeklasse');
 
-    // Confirm Strength Level & Name -> proceeds to Overview with inline editor
+    // Confirm Strength Level & Name -> configure fields before the overview
     fireEvent.click(
       within(confirmCard).getByRole('button', {
         name: /Bestätigen & zur Übersicht/i,
       }),
     );
+
+    expect(
+      screen.getByRole('heading', { name: /Auf wie vielen Feldern wird gespielt/i }),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^Weiter$/i }));
 
     const banner = await screen.findByTestId('template-applied-banner');
     expect(banner.textContent).toContain('Junioren E · 1. Stärkeklasse');
@@ -2155,27 +2290,35 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     expect(stepNameInput.value).toBe('Junioren D9 · 1. Stärkeklasse');
     fireEvent.click(screen.getByRole('button', { name: /^Weiter$/i }));
 
-    // Step 4: Pick 5 teams -> only 1 group is valid, so Groups step is skipped (7 steps total)!
+    // Step 4: Pick 5 teams -> only 1 group is valid, so Groups is skipped.
     fireEvent.click(
       screen.getByRole('button', { name: /^5$/, pressed: false }),
     );
-    expect(screen.getByText('Schritt 4 von 7')).toBeTruthy();
+    expect(screen.getByText('Schritt 4 von 8')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^Weiter$/i }));
+
+    // Step 5: Keep the category default of one field.
+    expect(
+      screen.getByRole('heading', { name: /Auf wie vielen Feldern wird gespielt/i }),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^1 Feld$/i, pressed: true })).toBeTruthy();
+    expect(screen.getByText('Schritt 5 von 8')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^Weiter$/i }));
 
     // Lands directly on Playing Mode (NOT Groups!)
     expect(
       screen.getByRole('heading', { name: /Nach welchem Modus wird gespielt/i }),
     ).toBeTruthy();
-    expect(screen.getByText('Schritt 5 von 7')).toBeTruthy();
+    expect(screen.getByText('Schritt 6 von 8')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^Weiter$/i }));
 
-    // Step 6: Play time -> pick 15 min
+    // Step 7: Play time -> pick 15 min
     fireEvent.click(
       screen.getByRole('button', { name: /^15 min$/i, pressed: false }),
     );
     fireEvent.click(screen.getByRole('button', { name: /^Weiter$/i }));
 
-    // Step 7: Overview -> verify all defaults directly in inline controls & edit inline!
+    // Step 8: Overview -> verify defaults directly in inline controls & edit inline!
     const reviewCard = await screen.findByTestId('tournament-review-editor');
     expect(
       (within(reviewCard).getByLabelText(/Anzahl Felder/i) as HTMLSelectElement)

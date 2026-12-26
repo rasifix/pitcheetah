@@ -1,10 +1,15 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FIELD_MAX_LENGTH } from '@pitcheetah/shared/domain/validation';
+import {
+  FIELD_MAX_LENGTH,
+  hasNoControlOrEmoji,
+} from '@pitcheetah/shared/domain/validation';
 import type { EventRegulations } from '@pitcheetah/shared/domain/types';
+import { HttpApiError } from '../../api/client';
 import { useUpdateEvent } from '../../api/queries';
 import { useI18n } from '../../i18n/I18nContext';
 import {
+  Alert,
   Badge,
   Button,
   Card,
@@ -33,6 +38,10 @@ export function RegulationsTab({
   const [regsDraft, setRegsDraft] = useState<EventRegulations | null>(null);
   const [regsSaved, setRegsSaved] = useState(false);
   const effectiveRegs = regsDraft ?? event.regulations;
+  const regsValid =
+    hasNoControlOrEmoji(effectiveRegs.cancellationPolicyText, FIELD_MAX_LENGTH.regulationText) &&
+    hasNoControlOrEmoji(effectiveRegs.liabilityDisclaimerText, FIELD_MAX_LENGTH.regulationText) &&
+    hasNoControlOrEmoji(effectiveRegs.awardsPolicyText, FIELD_MAX_LENGTH.regulationText);
   if (!active) return null;
   return (
     <Card>
@@ -50,6 +59,13 @@ export function RegulationsTab({
       </CardHeader>
       <CardBody>
         <Stack gap={4}>
+          {updateEvent.isError && (
+            <Alert tone="danger">
+              {updateEvent.error instanceof HttpApiError
+                ? updateEvent.error.message
+                : t.common.actionFailed}
+            </Alert>
+          )}
           <Grid columns={2} gap={3}>
             <Checkbox
               label={t.regulations.eventRuleLabels.shinGuards}
@@ -162,7 +178,9 @@ export function RegulationsTab({
           <Button
             variant="primary"
             loading={updateEvent.isPending}
+            disabled={!regsValid}
             onClick={() => {
+              setRegsSaved(false);
               updateEvent.mutate(
                 { regulations: effectiveRegs },
                 { onSuccess: () => setRegsSaved(true) },

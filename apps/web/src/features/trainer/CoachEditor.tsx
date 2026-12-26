@@ -35,7 +35,7 @@ export function CoachEditor({
   tournamentStarted: boolean;
   setErrorMessage: (message: string | null) => void;
 }) {
-  const { s2 } = useI18n();
+  const { t, s2 } = useI18n();
   const { registration } = activeEntry;
   const updateCoach = useUpdateRegistrationCoach(registration.id);
   const resendCoachVerification = useRequestEmailVerification();
@@ -110,12 +110,21 @@ export function CoachEditor({
                   loading={resendCoachVerification.isPending}
                   onClick={() => {
                     setCoachResentFlag(false);
+                    setErrorMessage(null);
                     resendCoachVerification.mutate(
                       {
                         purpose: 'TEAM_COACH',
                         targetId: registration.id,
                       },
-                      { onSuccess: () => setCoachResentFlag(true) },
+                      {
+                        onSuccess: () => setCoachResentFlag(true),
+                        onError: (err) =>
+                          setErrorMessage(
+                            err instanceof HttpApiError
+                              ? err.message
+                              : t.common.actionFailed,
+                          ),
+                      },
                     );
                   }}
                 >

@@ -132,6 +132,7 @@ export function TournamentManage({
         )}
         <RulesAndControlTab
           tournament={tournament}
+          registrations={registrations}
           updateReg={model.updateReg}
           overrideMatch={model.overrideMatch}
           handleApiError={model.handleApiError}

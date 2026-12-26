@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { isActiveConfirmedRegistration } from '@pitcheetah/shared/domain/sfv';
+import type { ApiRegistrationDto } from '../../api/types';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   Badge,
@@ -17,6 +19,7 @@ import { TournamentRulesCard } from './TournamentRulesCard';
 
 export function RulesAndControlTab({
   tournament,
+  registrations,
   updateReg,
   overrideMatch,
   handleApiError,
@@ -35,10 +38,13 @@ export function RulesAndControlTab({
   | 'updateGroupOrder'
   | 'updateTournament'
   | 'standings'
-> & { active: boolean }) {
+> & { registrations: ApiRegistrationDto[]; active: boolean }) {
   const { t, s2 } = useI18n();
-  // No-Show selector
-  const [noShowTeamId, setNoShowTeamId] = useState('');
+  // No-Show selector (holds real registrationId, never slot ID)
+  const [noShowRegistrationId, setNoShowRegistrationId] = useState('');
+  const noShowCandidates = registrations.filter((reg) =>
+    isActiveConfirmedRegistration(reg.status),
+  );
 
   // Tiebreak draft orders per groupId
   const [tieDrafts, setTieDrafts] = useState<Record<string, string[]>>({});
@@ -128,7 +134,7 @@ export function RulesAndControlTab({
         updateTournament={updateTournament}
         handleApiError={handleApiError}
       />{' '}
-      {tournament.teams.length > 0 && tournament.matches.length > 0 && (
+      {noShowCandidates.length > 0 && tournament.matches.length > 0 && (
         <Card>
           <CardHeader>
             <Text as="h2" size="base" weight="bold">
@@ -151,13 +157,13 @@ export function RulesAndControlTab({
               <Inline gap={3} align="end" wrap>
                 <Select
                   label={s2.organizer.selectNoShowTeam}
-                  value={noShowTeamId}
-                  onChange={(e) => setNoShowTeamId(e.target.value)}
+                  value={noShowRegistrationId}
+                  onChange={(e) => setNoShowRegistrationId(e.target.value)}
                 >
                   <option value="">—</option>
-                  {tournament.teams.map((tm) => (
-                    <option key={tm.id} value={tm.id}>
-                      {tm.name}
+                  {noShowCandidates.map((reg) => (
+                    <option key={reg.id} value={reg.id}>
+                      {reg.teamName}
                     </option>
                   ))}
                 </Select>
@@ -165,16 +171,16 @@ export function RulesAndControlTab({
                   variant="danger"
                   size="md"
                   loading={updateReg.isPending && updateReg.variables.patch.status === 'NO_SHOW'}
-                  disabled={!noShowTeamId || updateReg.isPending}
+                  disabled={!noShowRegistrationId || updateReg.isPending}
                   onClick={() => {
-                    if (!noShowTeamId) return;
+                    if (!noShowRegistrationId) return;
                     updateReg.mutate(
                       {
-                        registrationId: noShowTeamId,
+                        registrationId: noShowRegistrationId,
                         patch: { status: 'NO_SHOW' },
                       },
                       {
-                        onSuccess: () => setNoShowTeamId(''),
+                        onSuccess: () => setNoShowRegistrationId(''),
                         onError: handleApiError,
                       },
                     );

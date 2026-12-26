@@ -275,7 +275,11 @@ export function buildPublicTournamentSnapshotPayload(
   tour: TournamentDoc,
 ) {
   const showScores = tour.showScoresPublicly;
-  const anonymizeTeams = tour.confirmedTeamsCount < tour.maxTeams;
+  const assignedTeamsCount = tour.teams.filter(
+    (team) => Boolean(team.registrationId),
+  ).length;
+  const anonymizeTeams =
+    Math.max(tour.confirmedTeamsCount, assignedTeamsCount) < tour.maxTeams;
   const participantIds = new Set([
     ...tour.teams.map((team) => team.id),
     ...tour.groups.flatMap((group) => group.teamIds),

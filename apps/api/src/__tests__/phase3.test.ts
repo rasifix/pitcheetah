@@ -369,6 +369,48 @@ describe('Pitcheetah API — Phase 3 Schedule, Matchday Desk, Public Snapshots &
     expect(changedSnapshot.statusCode).toBe(200);
     expect(changedSnapshot.headers.etag).not.toBe(tourSnap.headers.etag);
 
+    // Regression (B-6): Marking a scheduled team NO_SHOW forfeits its matches while
+    // keeping its real team/club name in schedule & public snapshot (never re-anonymizing)
+    const beforeNoShowRegs = await db.registrations.listByTournamentId(tourId);
+    const noShowTarget = beforeNoShowRegs.find((r) => r.clubName === 'FC Bern')!;
+    const noShowRes = await app.inject({
+      method: 'PATCH',
+      url: `/api/organizer/registrations/${noShowTarget._id}`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { status: 'NO_SHOW' },
+    });
+    expect(noShowRes.statusCode).toBe(200);
+    expect(noShowRes.json().status).toBe('NO_SHOW');
+
+    const afterNoShowSnap = await app.inject({
+      method: 'GET',
+      url: `/snapshots/tournaments/${tourId}.json`,
+    });
+    expect(afterNoShowSnap.statusCode).toBe(200);
+    const snapTeams = afterNoShowSnap.json().teams as Array<{
+      id: string;
+      name: string;
+      clubName: string;
+    }>;
+    expect(snapTeams.map((t) => t.name)).toContain('FC Bern');
+    expect(snapTeams.every((t) => !/^Team \d+$/.test(t.name))).toBe(true);
+    const forfeitedMatches = (
+      afterNoShowSnap.json().matches as Array<{ status: string }>
+    ).filter((m) => m.status === 'FORFEITED');
+    expect(forfeitedMatches.length).toBeGreaterThan(0);
+
+    // Restore FC Bern back to CONFIRMED & reset matches to SCHEDULED for subsequent round-lock test
+    await db.registrations.update(noShowTarget._id, { status: 'CONFIRMED' });
+    const restoredTour = (await db.tournaments.findById(tourId))!;
+    await db.tournaments.update(tourId, {
+      matches: restoredTour.matches.map((m) => ({
+        ...m,
+        status: 'SCHEDULED' as const,
+        regularScore: undefined,
+        forfeitedSide: undefined,
+      })),
+    });
+
     // 4. Shared Desk Login & password rotation invalidation
     const rotate1 = await app.inject({
       method: 'PUT',

@@ -103,11 +103,24 @@ export async function syncTournamentFromRegistrations(
   tour: TournamentDoc,
 ): Promise<TournamentDoc> {
   const allRegs = await db.registrations.listByTournamentId(tour._id);
-  const confirmedRegs = allRegs.filter((r) =>
-    isActiveConfirmedRegistration(r.status),
-  ).sort((left, right) =>
-    left.createdAt.localeCompare(right.createdAt) || left._id.localeCompare(right._id),
-  );
+  const confirmedRegs = allRegs
+    .filter((r) => isActiveConfirmedRegistration(r.status))
+    .sort(
+      (left, right) =>
+        left.createdAt.localeCompare(right.createdAt) ||
+        left._id.localeCompare(right._id),
+    );
+  // NO_SHOW teams remain in their scheduled slots with real names/clubs so
+  // forfeited matches & standings stay intact and snapshots never re-anonymize.
+  const scheduledRegs = allRegs
+    .filter(
+      (r) => isActiveConfirmedRegistration(r.status) || r.status === 'NO_SHOW',
+    )
+    .sort(
+      (left, right) =>
+        left.createdAt.localeCompare(right.createdAt) ||
+        left._id.localeCompare(right._id),
+    );
   const existingById = new Map(tour.teams.map((t) => [t.id, t]));
 
   const started = hasTournamentStarted(tour);
@@ -125,8 +138,8 @@ export async function syncTournamentFromRegistrations(
         group.teamIds.map((teamId) => [teamId, group.id] as const),
       ),
     );
-    const activeById = new Map(confirmedRegs.map((reg) => [reg._id, reg]));
-    const slotCount = Math.max(tour.maxTeams, existingSlots.length, confirmedRegs.length);
+    const activeById = new Map(scheduledRegs.map((reg) => [reg._id, reg]));
+    const slotCount = Math.max(tour.maxTeams, existingSlots.length, scheduledRegs.length);
     const slots = Array.from({ length: slotCount }, (_, index) => {
       const slotId = `${slotPrefix}${String(index + 1).padStart(3, '0')}`;
       const existing = existingSlots[index] ?? existingById.get(slotId);
@@ -146,7 +159,7 @@ export async function syncTournamentFromRegistrations(
     const assignedRegistrationIds = new Set(
       slots.flatMap((slot) => slot.registrationId ? [slot.registrationId] : []),
     );
-    const remainingRegistrations = confirmedRegs.filter(
+    const remainingRegistrations = scheduledRegs.filter(
       (registration) => !assignedRegistrationIds.has(registration._id),
     );
     nextTeams = slots.map((slot) => {
@@ -162,7 +175,7 @@ export async function syncTournamentFromRegistrations(
         : slot;
     });
   } else {
-    nextTeams = confirmedRegs.map((reg) => {
+    nextTeams = scheduledRegs.map((reg) => {
       const existing = existingById.get(reg._id);
       return {
         id: reg._id,

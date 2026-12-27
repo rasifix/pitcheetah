@@ -1,7 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
-import { RULE_PRESETS } from '@pitcheetah/shared/domain/regulations';
 import type { PublicTournamentSnapshotDto } from '../../../api/types';
 import { I18nProvider } from '../../../i18n/I18nContext';
 import { TvDisplayView } from '../TvDisplayView';
@@ -41,10 +40,7 @@ function buildTvSnapshot(): PublicTournamentSnapshotDto {
       registrationOpen: false,
       registrationStatus: 'LIVE',
     },
-    rules: {
-      ...RULE_PRESETS.SFV_INDOOR_FUTSAL,
-      forfeitScore: { ...RULE_PRESETS.SFV_INDOOR_FUTSAL.forfeitScore },
-    },
+    rules: { forfeitScore: { winner: 1, loser: 0 }, entries: [] },
     teams: [
       { id: 'tm-1', clubName: 'FC Musterstadt', name: 'FC Musterstadt a', groupId: 'g-a' },
       { id: 'tm-2', clubName: 'SC Münchenbuchsee', name: 'SC Münchenbuchsee a', groupId: 'g-a' },

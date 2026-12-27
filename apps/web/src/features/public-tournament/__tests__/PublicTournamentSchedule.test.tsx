@@ -1,6 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { RULE_PRESETS } from '@pitcheetah/shared/domain/regulations';
 import type { ResolvedMatch } from '@pitcheetah/shared/domain/types';
 import type { PublicTournamentSnapshotDto } from '../../../api/types';
 import { I18nProvider } from '../../../i18n/I18nContext';
@@ -44,7 +43,7 @@ function makeSnapshot(
       registrationStatus: 'FINISHED',
       ...overrides,
     },
-    rules: { ...RULE_PRESETS.SFV_INDOOR_FUTSAL },
+    rules: { forfeitScore: { winner: 1, loser: 0 }, entries: [] },
     teams: [
       { id: 't1', name: 'FC Belp', clubName: 'FC Belp', groupId: 'g1' },
       { id: 't2', name: 'SC Bern', clubName: 'SC Bern', groupId: 'g1' },

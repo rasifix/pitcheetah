@@ -26,6 +26,7 @@ import type {
   PublicDirectorySnapshotDto,
   PublicEventSnapshotDto,
   PublicTournamentSnapshotDto,
+  RuleTemplateCatalog,
   TrainerRegistrationEntryDto,
 } from './types';
 
@@ -438,6 +439,11 @@ export const trainerApi = {
 };
 
 export const organizerApi = {
+  getRuleTemplates: (locale: 'de' = 'de') =>
+    apiRequest<RuleTemplateCatalog>(
+      `/api/organizer/rule-templates?locale=${locale}`,
+    ),
+
   listEvents: () =>
     apiRequest<{ items: OrganizerEventSummaryDto[] }>('/api/organizer/events'),
 

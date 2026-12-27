@@ -1,12 +1,12 @@
 import {
-  getRulePresetForCategory,
+  BUILTIN_TEMPLATE_IDS,
+  createDefaultTournamentRules,
+  createTournamentRulesFromTemplate,
   PLAYING_FORMATS,
   SFV_REGULATIONS_PDF_URL,
 } from '@pitcheetah/shared/domain/regulations';
-import type {
-  PlayingFormat,
-  RulePresetId,
-} from '@pitcheetah/shared/domain/types';
+import type { PlayingFormat } from '@pitcheetah/shared/domain/types';
+import { useRuleTemplates } from '../../api/queries';
 import { useI18n } from '../../i18n/I18nContext';
 import { Alert, Checkbox, Grid, Input, Select } from '../../components/ui';
 import type { WizardModel } from './useTournamentWizard';
@@ -17,41 +17,48 @@ export function ReviewRulesFields({
   model: Pick<WizardModel, 'draft' | 'updateDraft' | 'setFormat'>;
 }) {
   const { t } = useI18n();
+  const re = t.organizer.rulesEditor;
   const { draft, updateDraft, setFormat } = model;
+  const templatesQuery = useRuleTemplates('de');
+  const templates = templatesQuery.data?.tournamentTemplates ?? [];
+  const activeTemplate = templates.find(
+    (tpl) => tpl.id === draft.rules.templateId,
+  );
   const isOutdoorSfv =
-    draft.rules.presetId === 'SFV_OUTDOOR' || draft.playersOnPitch === 'SFV';
+    draft.rules.templateId === BUILTIN_TEMPLATE_IDS.SFV_OUTDOOR ||
+    draft.playersOnPitch === 'SFV';
 
   return (
     <>
-      {' '}
-      {/* Ruleset, Playing Format & Max Squad Size */}
       <Grid columns={3} gap={3}>
         <Select
           size="sm"
           label={t.fields.rules}
-          value={draft.rules.presetId}
-          onChange={(e) =>
+          value={draft.rules.templateId}
+          onChange={(e) => {
+            const nextId = e.target.value;
+            const tpl = templates.find((item) => item.id === nextId);
             updateDraft(
               'rules',
-              getRulePresetForCategory(
-                e.target.value as RulePresetId,
-                draft.sfvCategory,
-              ),
-            )
-          }
+              tpl
+                ? createTournamentRulesFromTemplate(tpl, draft.rules.customRules)
+                : createDefaultTournamentRules(nextId),
+            );
+          }}
         >
-          {(
-            [
-              'SFV_INDOOR_FUTSAL',
-              'SFV_INDOOR_HALL',
-              'SFV_OUTDOOR',
-              'KINDERFUSSBALL',
-            ] as RulePresetId[]
-          ).map((presetId) => (
-            <option key={presetId} value={presetId}>
-              {t.regulations.ruleValues[presetId]}
-            </option>
-          ))}
+          {templates.length > 0 ? (
+            templates.map((tpl) => (
+              <option key={tpl.id} value={tpl.id}>
+                {tpl.name}
+              </option>
+            ))
+          ) : (
+            Object.entries(re.fallbackTemplateNames).map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))
+          )}
         </Select>
 
         <Select
@@ -85,15 +92,29 @@ export function ReviewRulesFields({
           }
         />
       </Grid>
-      {isOutdoorSfv && (
+      {activeTemplate?.externalReference ? (
         <Alert tone="info">
-          {t.regulations.ruleValues.SFV_OUTDOOR_GENERAL_NOTICE}{' '}
-          <a href={SFV_REGULATIONS_PDF_URL} target="_blank" rel="noreferrer">
-            <strong>{t.regulations.ruleLabels.sfvFormatLinkLabel} ↗</strong>
+          {activeTemplate.externalReference.notice
+            ? `${activeTemplate.externalReference.notice} `
+            : ''}
+          <a
+            href={activeTemplate.externalReference.url}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <strong>{activeTemplate.externalReference.label} ↗</strong>
           </a>
         </Alert>
+      ) : (
+        isOutdoorSfv && (
+          <Alert tone="info">
+            {t.regulations.sfvOutdoorGeneralNotice}{' '}
+            <a href={SFV_REGULATIONS_PDF_URL} target="_blank" rel="noreferrer">
+              <strong>{t.regulations.sfvFormatLinkLabel} ↗</strong>
+            </a>
+          </Alert>
+        )
       )}
-      {/* Default-Active Checkboxes: Referee, Public Scores, Player List */}
       <Grid columns={3} gap={3}>
         <Checkbox
           label={t.fields.withReferee}

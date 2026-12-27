@@ -8,6 +8,8 @@ import type {
 import {
   deriveTournamentRegistrationStatus,
   isActiveConfirmedRegistration,
+  normalizeEventRegulations,
+  normalizeTournamentRules,
 } from '@pitcheetah/shared';
 import type {
   ApiDatabase,
@@ -22,6 +24,8 @@ import { generateId, generateOpaqueToken, hashToken } from '../lib/security.js';
 import { buildVerificationEmail } from './email.js';
 import type { EmailService } from './email.js';
 import type { PasswordBreachChecker } from './hibp.js';
+import { getDefaultRuleTemplateService } from './ruleTemplates.js';
+import type { RuleTemplateService } from './ruleTemplates.js';
 
 const VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -46,6 +50,7 @@ export interface RouteDeps {
   db: ApiDatabase;
   emailService: EmailService;
   snapshots: SnapshotPublisher;
+  ruleTemplates: RuleTemplateService;
   passwordBreachChecker: PasswordBreachChecker;
   verifyInternalOidcToken?: (token: string) => Promise<boolean>;
 }
@@ -245,6 +250,7 @@ export function toOrganizerTournamentDto(
   tour: TournamentDoc,
   counts?: { pending: number; waitlisted: number },
   event?: EventDoc,
+  ruleTemplates: RuleTemplateService = getDefaultRuleTemplateService(),
 ) {
   return {
     id: tour._id,
@@ -281,7 +287,11 @@ export function toOrganizerTournamentDto(
     ...(tour.activeRoundIndex !== undefined
       ? { activeRoundIndex: tour.activeRoundIndex }
       : {}),
-    rules: tour.rules,
+    rules: normalizeTournamentRules(
+      tour.rules,
+      ruleTemplates.listTournamentTemplates('de'),
+      tour.sfvCategory,
+    ),
     teams: tour.teams.map(({ id, name, clubName, groupId }) => ({
       id,
       name,
@@ -307,6 +317,7 @@ export function toInvitationDto(inv: OrganizerInvitationDoc) {
 export async function buildOrganizerEventDetailDto(
   db: ApiDatabase,
   event: EventDoc,
+  ruleTemplates: RuleTemplateService = getDefaultRuleTemplateService(),
 ) {
   const [organizerUsers, pendingInvitations, tournaments, allRegs] =
     await Promise.all([
@@ -363,12 +374,16 @@ export async function buildOrganizerEventDetailDto(
     sharedDesk: {
       eventCode: event.sharedDesk.eventCode,
     },
-    regulations: event.regulations,
+    regulations: normalizeEventRegulations(
+      event.regulations,
+      ruleTemplates.getDefaultEventTemplate('de'),
+    ),
     tournaments: tournaments.map((t) =>
       toOrganizerTournamentDto(
         t,
         countsByTour.get(t._id) ?? { pending: 0, waitlisted: 0 },
         event,
+        ruleTemplates,
       ),
     ),
   };

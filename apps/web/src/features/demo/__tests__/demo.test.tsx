@@ -2,7 +2,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RULE_PRESETS } from '@pitcheetah/shared/domain/regulations';
+import {
+  BUILTIN_TEMPLATE_IDS,
+  createDefaultTournamentRules,
+} from '@pitcheetah/shared/domain/regulations';
 import type {
   OrganizerEventDetailDto,
   OrganizerTournamentDto,
@@ -68,10 +71,7 @@ function buildDraftOrganizerFixtures(): {
     schedulePublished: false,
     registrationOpen: true,
     registrationStatus: 'OPEN',
-    rules: {
-      ...RULE_PRESETS.KINDERFUSSBALL,
-      forfeitScore: { ...RULE_PRESETS.KINDERFUSSBALL.forfeitScore },
-    },
+    rules: createDefaultTournamentRules(BUILTIN_TEMPLATE_IDS.KINDERFUSSBALL),
     teams: [
       { id: 'team-a', name: 'FC Buchsi a', clubName: 'FC Buchsi', groupId: '' },
       { id: 'team-b', name: 'SC Langenthal', clubName: 'SC Langenthal', groupId: '' },
@@ -98,14 +98,7 @@ function buildDraftOrganizerFixtures(): {
     pendingOrganizerInvitations: [],
     sharedDesk: { eventCode: 'BUCHSI27' },
     regulations: {
-      shinGuardsMandatory: true,
-      oneTeamPerPlayerInCategory: true,
-      maxCoachesOnBench: 2,
-      noSmokingInVenue: true,
-      noFoodInPlayingArea: true,
-      cancellationPolicyText: '',
-      liabilityDisclaimerText: '',
-      awardsPolicyText: '',
+      entries: [],
     },
     tournaments: [tournament],
   };

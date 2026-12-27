@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Pitcheetah MVP API & Public Snapshot Contracts
-  version: 0.4.0-v10-review
+  version: 0.5.0-v13-review
   description: |
     Resource-oriented REST API (strictly noun-only URIs, standard HTTP methods/statuses)
     and Public Static Snapshot JSON specification for the Pitcheetah Pilot MVP.
@@ -78,6 +78,8 @@ paths:
     $ref: './paths/identity.yaml#/paths/~1api~1organizer-invitation-previews'
   "/api/organizer/events":
     $ref: './paths/private/organizer/events.yaml#/paths/~1api~1organizer~1events'
+  "/api/organizer/rule-templates":
+    $ref: './paths/private/organizer/events.yaml#/paths/~1api~1organizer~1rule-templates'
   "/api/organizer/events/{eventId}":
     $ref: './paths/private/organizer/events.yaml#/paths/~1api~1organizer~1events~1{eventId}'
   "/api/organizer/events/{eventId}/activities":
@@ -268,9 +270,12 @@ components:
       type: string
       enum: [POINTS, GOAL_DIFFERENCE, GOALS_SCORED, HEAD_TO_HEAD, GOALS_CONCEDED]
 
-    RulePresetId:
+    RuleTemplateId:
       type: string
-      enum: [SFV_INDOOR_FUTSAL, SFV_INDOOR_HALL, SFV_OUTDOOR, KINDERFUSSBALL]
+      minLength: 1
+      maxLength: 80
+      pattern: '^[a-z0-9][a-z0-9_-]*$'
+      description: Slug identifying an externalized Tournament Rule Template JSON file (e.g. 'sfv-indoor-futsal', 'sfv-indoor-hall', 'sfv-outdoor', 'kinderfussball', or any newly added template file).
 
     MatchStage:
       type: string
@@ -536,60 +541,217 @@ components:
         trainerName: { type: string }
         entryFeeChf: { type: number }
 
-    # --- Regulations, Rules & Matches ---
+    # --- Regulations, Externalized Rule Templates, Rules & Matches ---
+    RuleExternalReference:
+      type: object
+      additionalProperties: false
+      required: [label, url]
+      properties:
+        notice: { type: string, maxLength: 1000 }
+        label: { type: string, minLength: 1, maxLength: 160 }
+        url: { type: string, format: uri }
+
+    ForfeitScore:
+      type: object
+      additionalProperties: false
+      required: [winner, loser]
+      properties:
+        winner: { type: integer, minimum: 1, maximum: 20 }
+        loser: { type: integer, minimum: 0, maximum: 20 }
+
+    EventRuleTemplateEntry:
+      type: object
+      required: [key, title, explanation]
+      properties:
+        key: { type: string, minLength: 1, maxLength: 64, pattern: '^[a-z0-9][a-z0-9_-]*$' }
+        title: { type: string, minLength: 1, maxLength: 140 }
+        explanation: { type: string, minLength: 1, maxLength: 4000 }
+        defaultEnabled: { type: boolean, default: true }
+
+    EventRuleTemplate:
+      type: object
+      required: [id, version, name, entries]
+      properties:
+        id: { $ref: '#/components/schemas/RuleTemplateId' }
+        version: { type: string, minLength: 1, maxLength: 40 }
+        name: { type: string, minLength: 1, maxLength: 140 }
+        entries:
+          type: array
+          items: { $ref: '#/components/schemas/EventRuleTemplateEntry' }
+
+    TemplateRuleOption:
+      type: object
+      required: [id, summary, explanation]
+      properties:
+        id: { type: string, minLength: 1, maxLength: 64, pattern: '^[a-z0-9][a-z0-9_-]*$' }
+        summary: { type: string, minLength: 1, maxLength: 240 }
+        explanation: { type: string, minLength: 1, maxLength: 4000 }
+
+    TemplateRuleDefinition:
+      type: object
+      required: [key, title, summary, explanation]
+      properties:
+        key: { type: string, minLength: 1, maxLength: 64, pattern: '^[a-z0-9][a-z0-9_-]*$' }
+        title: { type: string, minLength: 1, maxLength: 140 }
+        summary: { type: string, minLength: 1, maxLength: 240 }
+        explanation: { type: string, minLength: 1, maxLength: 4000 }
+        defaultOptionId: { type: string, maxLength: 64 }
+        options:
+          type: array
+          description: Optional predefined choices with built-in localized summary & explanation. Organizers may pick an option, override summary/explanation with free text, or exclude the rule.
+          items: { $ref: '#/components/schemas/TemplateRuleOption' }
+
+    TemplateCategoryDefault:
+      type: object
+      required: [categories, ruleKey]
+      properties:
+        categories:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/SfvCategory' }
+        ruleKey: { type: string, minLength: 1, maxLength: 64 }
+        optionId: { type: string, maxLength: 64 }
+        summary: { type: string, maxLength: 240 }
+        explanation: { type: string, maxLength: 4000 }
+
+    TournamentRuleTemplate:
+      type: object
+      required: [id, version, name, defaultForfeitScore, rules]
+      properties:
+        id: { $ref: '#/components/schemas/RuleTemplateId' }
+        version: { type: string, minLength: 1, maxLength: 40 }
+        name: { type: string, minLength: 1, maxLength: 140 }
+        description: { type: string, maxLength: 1000 }
+        externalReference: { $ref: '#/components/schemas/RuleExternalReference' }
+        defaultForfeitScore: { $ref: '#/components/schemas/ForfeitScore' }
+        categoryDefaults:
+          type: array
+          items: { $ref: '#/components/schemas/TemplateCategoryDefault' }
+        rules:
+          type: array
+          items: { $ref: '#/components/schemas/TemplateRuleDefinition' }
+
+    RuleTemplateCatalog:
+      type: object
+      required: [defaultEventTemplate, tournamentTemplates]
+      properties:
+        defaultEventTemplate: { $ref: '#/components/schemas/EventRuleTemplate' }
+        tournamentTemplates:
+          type: array
+          items: { $ref: '#/components/schemas/TournamentRuleTemplate' }
+
+    EventRuleEntry:
+      type: object
+      required: [id, title, explanation, enabled]
+      properties:
+        id: { type: string, minLength: 1, maxLength: 64 }
+        title: { type: string, minLength: 1, maxLength: 140 }
+        explanation: { type: string, minLength: 1, maxLength: 4000 }
+        enabled: { type: boolean }
+        templateKey:
+          type: string
+          maxLength: 64
+          description: Present on entries seeded from the default Event-rules template; omitted on organizer-added custom entries.
+
     EventRegulations:
       type: object
-      required: [shinGuardsMandatory, oneTeamPerPlayerInCategory, maxCoachesOnBench, noSmokingInVenue, noFoodInPlayingArea, cancellationPolicyText, liabilityDisclaimerText, awardsPolicyText]
+      required: [entries]
       properties:
-        shinGuardsMandatory: { type: boolean }
-        oneTeamPerPlayerInCategory: { type: boolean }
-        maxCoachesOnBench: { type: integer, minimum: 1, maximum: 5 }
-        noSmokingInVenue: { type: boolean }
-        noFoodInPlayingArea: { type: boolean }
-        cancellationPolicyText: { type: string }
-        liabilityDisclaimerText: { type: string }
-        awardsPolicyText: { type: string }
-        customNotes: { type: string }
+        cancellationAddendum:
+          type: string
+          maxLength: 2000
+          description: Optional organizer-authored addendum displayed beneath the pinned platform 0%/50%/100% self-cancellation schedule (UC-11).
+        entries:
+          type: array
+          maxItems: 50
+          description: Ordered list of Event-level venue, participation, house, and organizational rules. Pre-seeded from defaultEventTemplate on Event creation; organizer may edit, toggle, reorder, remove, or add arbitrary entries (organizer is responsible for custom translations).
+          items: { $ref: '#/components/schemas/EventRuleEntry' }
+
+    TournamentRuleOverride:
+      type: object
+      required: [ruleKey]
+      properties:
+        ruleKey: { type: string, minLength: 1, maxLength: 64 }
+        excluded:
+          type: boolean
+          default: false
+          description: When true, excludes this template rule from the Tournament's public Turnierreglement.
+        optionId:
+          type: string
+          maxLength: 64
+          description: Selected standard option ID from the template rule's options[].
+        title:
+          type: string
+          maxLength: 140
+          description: Optional organizer free-text override of the rule title (organizer is responsible for translations).
+        summary:
+          type: string
+          maxLength: 240
+          description: Optional organizer free-text override of the short rule summary (organizer is responsible for translations).
+        explanation:
+          type: string
+          maxLength: 4000
+          description: Optional organizer free-text override of the detailed explanation (organizer is responsible for translations).
+
+    CustomRuleEntry:
+      type: object
+      required: [id, title, explanation]
+      properties:
+        id: { type: string, minLength: 1, maxLength: 64 }
+        title: { type: string, minLength: 1, maxLength: 140 }
+        summary: { type: string, maxLength: 240 }
+        explanation: { type: string, minLength: 1, maxLength: 4000 }
 
     TournamentRules:
       type: object
-      required: [presetId, offside, backPassRule, sidelines, substitutions, goalkeeperDistribution, goalScoringZone, slidingTackles, freeKicks, restarts, ceilingHit, ballType, penaltyKickersCount, forfeitScore, yellowCardMinutes, redCardSanction]
+      required: [templateId, forfeitScore, overrides, customRules]
       properties:
-        presetId: { $ref: '#/components/schemas/RulePresetId' }
-        offside: { type: boolean }
-        backPassRule: { type: boolean }
-        backPassMode:
-          type: string
-          enum: [NONE, STANDARD, FUTSAL]
-          description: Detailed back-pass rule mode (`NONE`, `STANDARD`, or `FUTSAL` where the goalkeeper may touch the ball only once in their own half per possession — default for Futsal from category C / FF-17 upwards; optional for legacy records and derived from `backPassRule` in public snapshots).
-        sidelines: { type: string, enum: [KICK_IN, THROW_IN, DRIBBLE_IN, BOARDS_NO_OUT] }
-        cornerKick:
-          type: string
-          enum: [INDIRECT_KICK, DIRECT_KICK]
-          description: Corner kick execution and scoring rule (`INDIRECT_KICK` = kicked, does not need to stay on the ground, no direct goal allowed — default for all tournaments; `DIRECT_KICK` = kicked, does not need to stay on the ground, direct goal allowed; optional for legacy records and defaulted from the preset in public snapshots).
-        substitutions: { type: string, enum: [FLYING, STOPPAGES] }
-        goalkeeperDistribution: { type: string, enum: [OWN_HALF_FIRST, ANYWHERE] }
-        goalScoringZone: { type: string, enum: [OPPONENT_HALF_ONLY, ANYWHERE] }
-        slidingTackles: { type: string, enum: [FORBIDDEN, ALLOWED] }
-        freeKicks: { type: string, enum: [DIRECT_EXCEPT_BACKPASS, ALL_INDIRECT] }
-        restarts: { type: string, enum: [ALL_INDIRECT_5M, STANDARD] }
-        restartDistanceMeters:
-          type: number
-          minimum: 0
-          maximum: 15
-          description: Minimum opponent distance in meters on free kicks, kick-ins/throw-ins, and corners (default 5 in Futsal, Hallenfussball, and Kinderfussball presets; optional for legacy persisted records and defaulted from the preset in public snapshots).
-        ceilingHit: { type: string, enum: [KICK_IN_NEAREST_SIDELINE, INDIRECT_FREE_KICK_HALFWAY, INDIRECT_FREE_KICK, NOT_APPLICABLE] }
-        ballType: { type: string, enum: [FUTSAL, SIZE_3, SIZE_4, SIZE_5] }
-        penaltyKickersCount: { type: integer, minimum: 1, maximum: 11 }
-        forfeitScore:
-          type: object
-          required: [winner, loser]
-          properties:
-            winner: { type: integer, minimum: 1 }
-            loser: { type: integer, minimum: 0 }
-        yellowCardMinutes: { type: integer, minimum: 0 }
-        redCardSanction: { type: string, enum: [WHOLE_TOURNAMENT, REST_OF_MATCH] }
-        customNotes: { type: string }
+        templateId: { $ref: '#/components/schemas/RuleTemplateId' }
+        templateVersion: { type: string, maxLength: 40 }
+        forfeitScore: { $ref: '#/components/schemas/ForfeitScore' }
+        overrides:
+          type: array
+          maxItems: 50
+          description: Sparse per-ruleKey overrides against the selected externalized template (Organizer UI uses these + template definition to display TEMPLATE / OVERRIDDEN / EXCLUDED provenance).
+          items: { $ref: '#/components/schemas/TournamentRuleOverride' }
+        customRules:
+          type: array
+          maxItems: 50
+          description: Arbitrary organizer-added Tournament rules (shown as CUSTOM in Organizer UI; organizer is responsible for translations).
+          items: { $ref: '#/components/schemas/CustomRuleEntry' }
+
+    PublicRuleEntry:
+      type: object
+      additionalProperties: false
+      required: [id, title, explanation]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        summary: { type: string }
+        explanation: { type: string }
+
+    PublicEventRegulations:
+      type: object
+      additionalProperties: false
+      required: [entries]
+      properties:
+        cancellationAddendum: { type: string }
+        entries:
+          type: array
+          description: Enabled Event-level rules only, in organizer-defined order, stripped of internal template metadata.
+          items: { $ref: '#/components/schemas/PublicRuleEntry' }
+
+    PublicTournamentRules:
+      type: object
+      additionalProperties: false
+      required: [forfeitScore, entries]
+      properties:
+        externalReference: { $ref: '#/components/schemas/RuleExternalReference' }
+        forfeitScore: { $ref: '#/components/schemas/ForfeitScore' }
+        entries:
+          type: array
+          description: Clean unified list of resolved active Tournament rules (template rules with category defaults & overrides applied + custom rules; excluded template rules omitted; zero template/override provenance metadata exposed publicly).
+          items: { $ref: '#/components/schemas/PublicRuleEntry' }
 
     ScorePair:
       type: object
@@ -943,7 +1105,7 @@ components:
           items: { type: string, format: date }
         registrationOpensAt: { type: string, format: date-time }
         registrationClosesAt: { type: string, format: date-time }
-        regulations: { $ref: '#/components/schemas/EventRegulations' }
+        regulations: { $ref: '#/components/schemas/PublicEventRegulations' }
         tournaments:
           type: array
           items:
@@ -952,7 +1114,7 @@ components:
               - type: object
                 required: [rules]
                 properties:
-                  rules: { $ref: '#/components/schemas/TournamentRules' }
+                  rules: { $ref: '#/components/schemas/PublicTournamentRules' }
 
     PublicTournamentSnapshot:
       description: Static GCS snapshot available for every Tournament in a published Event. At API startup, published legacy Tournaments missing matches receive a persisted maxTeams placeholder schedule before their snapshots are written. New Event publication requires every Tournament schedule to be generated with matches; the registration window may remain open. Strictly zero player data; omits scores & standings when showScoresPublicly is false. Until confirmedTeamsCount reaches maxTeams, Team and Club names are replaced by generic placeholders throughout teams, matchups, and standings.
@@ -973,7 +1135,7 @@ components:
             registrationOpensAt: { type: string, format: date-time }
             registrationClosesAt: { type: string, format: date-time }
         tournament: { $ref: '#/components/schemas/PublicTournamentSummary' }
-        rules: { $ref: '#/components/schemas/TournamentRules' }
+        rules: { $ref: '#/components/schemas/PublicTournamentRules' }
         teams:
           description: Contains all scheduled tournament participants. Names are generic Team N labels and clubName is empty while confirmedTeamsCount is less than maxTeams; actual names are included only when all places are confirmed. Placeholder numbering is deterministic for a given team id.
           type: array

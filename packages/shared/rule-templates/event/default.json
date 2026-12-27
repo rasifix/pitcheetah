@@ -1,0 +1,89 @@
+{
+  "id": "event-default",
+  "version": "2026-27.1",
+  "name": {
+    "de": "Standard Allgemeine Turnierweisungen"
+  },
+  "entries": [
+    {
+      "key": "participation_one_team",
+      "title": {
+        "de": "Teilnahme & ein Spieler pro Kategorie"
+      },
+      "explanation": {
+        "de": "Nach bestätigter Anmeldung ist die Teilnahme verbindlich. Nehmen von einem Verein mehrere Mannschaften in derselben Kategorie teil, darf ein Spieler bzw. eine Spielerin nur in einer Mannschaft eingesetzt werden."
+      },
+      "defaultEnabled": true
+    },
+    {
+      "key": "coaches_on_bench",
+      "title": {
+        "de": "Begleitung & Spielerbank"
+      },
+      "explanation": {
+        "de": "Jede teilnehmende Mannschaft ist von einer erwachsenen Betreuungsperson (Trainer/in oder Vereinsfunktionär/in) zu begleiten. Pro Mannschaft dürfen sich höchstens zwei Betreuer/innen auf der Spielerbank aufhalten."
+      },
+      "defaultEnabled": true
+    },
+    {
+      "key": "shin_guards",
+      "title": {
+        "de": "Schienbeinschoner"
+      },
+      "explanation": {
+        "de": "Das Tragen von Schienbeinschonern ist für alle Spielenden obligatorisch."
+      },
+      "defaultEnabled": true
+    },
+    {
+      "key": "locker_rooms",
+      "title": {
+        "de": "Garderoben"
+      },
+      "explanation": {
+        "de": "Die Garderoben dienen zum Umziehen und Duschen der Mannschaften. Das Essen und Trinken in den Garderoben ist untersagt; die Garderoben sind sauber zu hinterlassen."
+      },
+      "defaultEnabled": true
+    },
+    {
+      "key": "food_and_drinks",
+      "title": {
+        "de": "Getränke & Essen im Spielbereich"
+      },
+      "explanation": {
+        "de": "Es dürfen keine Esswaren und Getränke in den Spielbereich bzw. die Spielhalle mitgenommen werden. Ausgenommen ist Wasser in einer dichten Trinkflasche."
+      },
+      "defaultEnabled": true
+    },
+    {
+      "key": "no_smoking",
+      "title": {
+        "de": "Rauchverbot"
+      },
+      "explanation": {
+        "de": "In der gesamten Sporthalle und den gekennzeichneten Bereichen der Anlage gilt ein striktes Rauchverbot."
+      },
+      "defaultEnabled": true
+    },
+    {
+      "key": "liability_insurance",
+      "title": {
+        "de": "Haftung & Versicherung"
+      },
+      "explanation": {
+        "de": "Unfall- und Haftpflichtversicherung sind Sache der Teilnehmenden. Der Veranstalter lehnt bei Unfällen, Verletzungen sowie Diebstahl jegliche Haftung ab."
+      },
+      "defaultEnabled": true
+    },
+    {
+      "key": "awards",
+      "title": {
+        "de": "Auszeichnungen"
+      },
+      "explanation": {
+        "de": "Alle teilnehmenden Teams bzw. Spielenden erhalten eine Auszeichnung gemäss Turnierprogramm (unter Berücksichtigung der maximalen Kadergrösse)."
+      },
+      "defaultEnabled": true
+    }
+  ]
+}

@@ -2,7 +2,10 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { RULE_PRESETS } from '@pitcheetah/shared/domain/regulations';
+import {
+  BUILTIN_TEMPLATE_IDS,
+  createDefaultTournamentRules,
+} from '@pitcheetah/shared/domain/regulations';
 import { I18nProvider } from '../../../i18n/I18nContext';
 import type { OrganizerEventDetailDto, OrganizerTournamentDto } from '../../../api/types';
 import { PlayerListsTab } from '../PlayerListsTab';
@@ -41,7 +44,7 @@ function makeTournament(
     schedulePublished: false,
     registrationOpen: true,
     registrationStatus: 'OPEN',
-    rules: { ...RULE_PRESETS.SFV_INDOOR_FUTSAL },
+    rules: createDefaultTournamentRules(BUILTIN_TEMPLATE_IDS.SFV_INDOOR_FUTSAL),
     teams: [],
     groups: [],
     matches: [],
@@ -68,14 +71,7 @@ function makeEvent(tournament: OrganizerTournamentDto): OrganizerEventDetailDto 
     pendingOrganizerInvitations: [],
     sharedDesk: { eventCode: 'TEST27' },
     regulations: {
-      shinGuardsMandatory: true,
-      oneTeamPerPlayerInCategory: true,
-      maxCoachesOnBench: 2,
-      noSmokingInVenue: true,
-      noFoodInPlayingArea: true,
-      cancellationPolicyText: '',
-      liabilityDisclaimerText: '',
-      awardsPolicyText: '',
+      entries: [],
     },
     tournaments: [tournament],
   };

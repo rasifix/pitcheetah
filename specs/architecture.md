@@ -79,7 +79,8 @@ pitcheetah/
 │       ├── ci.yml                # PR checks: typecheck, unit & API tests, build
 │       └── deploy.yml            # Main branch: deploy Cloud Run API + Firebase Hosting
 ├── packages/
-│   └── shared/                   # Shared pure TypeScript domain logic & Zod schemas
+│   └── shared/                   # Shared pure TypeScript domain logic, Zod schemas & externalized rule templates
+│       ├── rule-templates/       # Externalized declarative JSON templates (event/default.json, tournaments/*.json)
 │       └── src/
 │           ├── domain/           # Moved from current src/domain/ (sfv, schedule, standings, rounds, planner, regulations, privacy, types)
 │           ├── schemas/          # Zod request/response & snapshot contracts
@@ -344,9 +345,13 @@ Keep route selection and desk/snapshot access at the route boundary. Extract pre
 
 The client-side Live Demo (`features/demo`, routes `/demo`, `/demo/scorekeeper`, `/demo/speaker`, `/demo/tv`) runs strictly in browser memory with zero backend mutations and zero public snapshot writes. It supports a fixed sample tournament and read-only cloning of an organizer's own tournament configuration/schedule into memory (reusing `@pitcheetah/shared` schedule preview, round locking, and standings calculations). Demo state syncs across browser tabs via `BroadcastChannel` and `localStorage` and must never store real player rosters or personal data (synthetic fictional rosters are generated locally when `playerListRequired` is enabled).
 
-### Regulations
+### Regulations & Externalized Rule Templates
 
-Keep event snapshot loading and not-found handling in the page. Extract the event overview and per-tournament rule tables into presentational feature components. Preserve the allowed birth-year summary on this regulations surface and retain the print action and SFV source link.
+Tournament rule templates and the default Event-rules template live as declarative JSON files under `packages/shared/rule-templates/` (`event/default.json` and `tournaments/*.json`), validated at load time by shared Zod schemas. The API loads these templates via a dedicated template-loader service (supporting an optional `RULE_TEMPLATES_DIR` environment override so new templates can be added without modifying application code) and exposes them to authenticated Organizers via `GET /api/organizer/rule-templates`.
+
+When building static public snapshots (`PublicEventSnapshot`, `PublicTournamentSnapshot`), the API resolves enabled Event rules and active Tournament rules (template + SFV category defaults + Organizer overrides + custom rules, omitting excluded rules) into clean, self-contained `PublicEventRegulations` and `PublicTournamentRules` lists with zero provenance metadata and zero runtime dependency on `/api/organizer/rule-templates` from public pages.
+
+Keep event snapshot loading and not-found handling in the Regulations page. Extract the event overview and per-tournament rule lists into presentational feature components. Preserve the allowed birth-year summary on this regulations surface and retain the print action and external SFV source link.
 
 ### Group assignment board
 

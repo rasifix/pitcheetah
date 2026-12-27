@@ -1,7 +1,10 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
-import { RULE_PRESETS } from '@pitcheetah/shared/domain/regulations';
+import {
+  BUILTIN_TEMPLATE_IDS,
+  createDefaultTournamentRules,
+} from '@pitcheetah/shared/domain/regulations';
 import type { DeskRostersDto, DeskTournamentViewDto } from '../../../api/types';
 import { I18nProvider } from '../../../i18n/I18nContext';
 import { SpeakerView } from '../SpeakerView';
@@ -42,10 +45,7 @@ function buildDeskData(
       registrationOpen: false,
       registrationStatus: 'CLOSED',
       activeRoundIndex: 1,
-      rules: {
-        ...RULE_PRESETS.KINDERFUSSBALL,
-        forfeitScore: { ...RULE_PRESETS.KINDERFUSSBALL.forfeitScore },
-      },
+      rules: createDefaultTournamentRules(BUILTIN_TEMPLATE_IDS.KINDERFUSSBALL),
       teams: [
         { id: 'tm-1', clubName: 'FC Belp', name: 'FC Belp a', groupId: 'g-a' },
         { id: 'tm-2', clubName: 'FC Bern', name: 'FC Bern', groupId: 'g-a' },

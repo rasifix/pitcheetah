@@ -1,7 +1,8 @@
 import {
-  getRulePresetForCategory,
+  BUILTIN_TEMPLATE_IDS,
+  createDefaultTournamentRules,
+  createTournamentRulesFromTemplate,
   PLAYING_FORMATS,
-  RULE_PRESETS,
   SFV_REGULATIONS_PDF_URL,
 } from '@pitcheetah/shared/domain/regulations';
 import {
@@ -16,9 +17,9 @@ import {
 import type {
   PlayingFormat,
   PlayingMode,
-  RulePresetId,
   SfvCategory,
   Tournament,
+  TournamentRuleTemplate,
 } from '@pitcheetah/shared/domain/types';
 import { useI18n } from '../../i18n/I18nContext';
 import type { CreateTournamentInput } from '../../api/types';
@@ -58,7 +59,7 @@ export function createDefaultTournamentDraft(
     tiebreakers: ['POINTS', 'GOAL_DIFFERENCE', 'GOALS_SCORED', 'HEAD_TO_HEAD'],
     showScoresPublicly: true,
     playerListRequired: true,
-    rules: { ...RULE_PRESETS.SFV_INDOOR_FUTSAL },
+    rules: createDefaultTournamentRules(BUILTIN_TEMPLATE_IDS.SFV_INDOOR_FUTSAL),
   };
 }
 
@@ -85,6 +86,7 @@ export interface TournamentFormFieldsProps {
   eventDays?: string[];
   minDate?: string;
   maxDate?: string;
+  ruleTemplates?: TournamentRuleTemplate[];
 }
 
 export function TournamentFormFields({
@@ -95,8 +97,11 @@ export function TournamentFormFields({
   eventDays,
   minDate,
   maxDate,
+  ruleTemplates = [],
 }: TournamentFormFieldsProps) {
   const { t } = useI18n();
+  const re = t.organizer.rulesEditor;
+  const templates = ruleTemplates;
   const validGroupCounts = getValidGroupCounts(value.maxTeams);
   const validModes = getValidPlayingModes(value.groupCount);
   const overlaps = hasTournamentTimeOverlap(
@@ -285,17 +290,15 @@ export function TournamentFormFields({
           value={value.playersOnPitch}
           onChange={(e) => {
             const fmt = e.target.value as PlayingFormat;
-            const nextRules =
-              fmt === 'SFV' && value.rules.presetId !== 'SFV_OUTDOOR'
-                ? getRulePresetForCategory('SFV_OUTDOOR', value.sfvCategory)
-                : value.rules;
+            const outdoorTpl = templates.find((tpl) => tpl.id === BUILTIN_TEMPLATE_IDS.SFV_OUTDOOR);
+            const nextRules = fmt === 'SFV' && value.rules.templateId !== BUILTIN_TEMPLATE_IDS.SFV_OUTDOOR
+              ? (outdoorTpl ? createTournamentRulesFromTemplate(outdoorTpl, value.rules.customRules) : createDefaultTournamentRules(BUILTIN_TEMPLATE_IDS.SFV_OUTDOOR))
+              : value.rules;
             onChange({ ...value, playersOnPitch: fmt, rules: nextRules });
           }}
         >
           {PLAYING_FORMATS.map((fmt) => (
-            <option key={fmt} value={fmt}>
-              {fmt === 'SFV' ? t.regulations.ruleValues.SFV_FORMAT_DESC : fmt}
-            </option>
+            <option key={fmt} value={fmt}>{fmt === 'SFV' ? t.regulations.sfvFormatDesc : fmt}</option>
           ))}
         </Select>
         <Input
@@ -304,46 +307,27 @@ export function TournamentFormFields({
           min={4}
           max={25}
           value={value.maxSquadSize}
-          onChange={(e) =>
-            setField('maxSquadSize', Math.max(4, Number.parseInt(e.target.value, 10) || 7))
-          }
+          onChange={(e) => setField('maxSquadSize', Math.max(4, Number.parseInt(e.target.value, 10) || 7))}
         />
         <Select
           label={t.organizer.rulePreset}
-          value={value.rules.presetId}
+          value={value.rules.templateId}
           onChange={(e) => {
-            const presetId = e.target.value as RulePresetId;
-            setField(
-              'rules',
-              getRulePresetForCategory(presetId, value.sfvCategory),
-            );
+            const tpl = templates.find((item) => item.id === e.target.value);
+            setField('rules', tpl ? createTournamentRulesFromTemplate(tpl, value.rules.customRules) : createDefaultTournamentRules(e.target.value));
           }}
         >
-          <option value="SFV_INDOOR_FUTSAL">
-            {t.regulations.ruleValues.SFV_INDOOR_FUTSAL}
-          </option>
-          <option value="SFV_INDOOR_HALL">
-            {t.regulations.ruleValues.SFV_INDOOR_HALL}
-          </option>
-          <option value="SFV_OUTDOOR">
-            {t.regulations.ruleValues.SFV_OUTDOOR}
-          </option>
-          <option value="KINDERFUSSBALL">
-            {t.regulations.ruleValues.KINDERFUSSBALL}
-          </option>
+          {templates.length > 0
+            ? templates.map((tpl) => <option key={tpl.id} value={tpl.id}>{tpl.name}</option>)
+            : Object.entries(re.fallbackTemplateNames).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
         </Select>
       </Grid>
 
-      {(value.rules.presetId === 'SFV_OUTDOOR' ||
-        value.playersOnPitch === 'SFV') && (
+      {(value.rules.templateId === BUILTIN_TEMPLATE_IDS.SFV_OUTDOOR || value.playersOnPitch === 'SFV') && (
         <Alert tone="info">
-          {t.regulations.ruleValues.SFV_OUTDOOR_GENERAL_NOTICE}{' '}
-          <a
-            href={SFV_REGULATIONS_PDF_URL}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <strong>{t.regulations.ruleLabels.sfvFormatLinkLabel} ↗</strong>
+          {t.regulations.sfvOutdoorGeneralNotice}{' '}
+          <a href={SFV_REGULATIONS_PDF_URL} target="_blank" rel="noreferrer">
+            <strong>{t.regulations.sfvFormatLinkLabel} ↗</strong>
           </a>
         </Alert>
       )}

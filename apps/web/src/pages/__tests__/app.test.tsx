@@ -10,7 +10,10 @@ import {
 } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RULE_PRESETS } from '@pitcheetah/shared/domain/regulations';
+import {
+  BUILTIN_TEMPLATE_IDS,
+  createDefaultTournamentRules,
+} from '@pitcheetah/shared/domain/regulations';
 import { queryKeys } from '../../api/queries';
 import { AppRoutes } from '../../App';
 import { I18nProvider } from '../../i18n/I18nContext';
@@ -55,14 +58,62 @@ interface MockBackendState {
 
 function createInitialState(): MockBackendState {
   const defaultRegs = {
-    shinGuardsMandatory: true,
-    oneTeamPerPlayerInCategory: true,
-    maxCoachesOnBench: 2,
-    noSmokingInVenue: true,
-    noFoodInPlayingArea: true,
-    cancellationPolicyText: 'Abmeldung bis 14 Tage vor Turnier gratis.',
-    liabilityDisclaimerText: 'Versicherung ist Sache der Teilnehmenden.',
-    awardsPolicyText: 'Alle Kinder erhalten eine Medaille.',
+    entries: [
+      {
+        id: 'evt_shin_guards',
+        title: 'Schienbeinschoner',
+        explanation: 'Das Tragen von Schienbeinschonern ist obligatorisch.',
+        enabled: true,
+        templateKey: 'shin_guards',
+      },
+      {
+        id: 'evt_liability',
+        title: 'Haftung & Versicherung',
+        explanation: 'Versicherung ist Sache der Teilnehmenden.',
+        enabled: true,
+        templateKey: 'liability_insurance',
+      },
+      {
+        id: 'evt_awards',
+        title: 'Auszeichnungen',
+        explanation: 'Alle Kinder erhalten eine Medaille.',
+        enabled: true,
+        templateKey: 'awards',
+      },
+    ],
+  };
+
+  const defaultPublicRegs = {
+    entries: defaultRegs.entries.map(({ id, title, explanation }) => ({
+      id,
+      title,
+      explanation,
+    })),
+  };
+
+  const defaultPublicFutsalRules = {
+    forfeitScore: { winner: 1, loser: 0 },
+    entries: [
+      {
+        id: 'tpl_goal_scoring_zone',
+        title: 'Torschuss-Zone',
+        summary: 'Nur aus gegnerischer Platzhälfte',
+        explanation:
+          'Ein Tor ist nur gültig, wenn der Torschuss in der gegnerischen Platzhälfte abgegeben oder der Ball dort von einem Spieler berührt wird. Eigentore können vom ganzen Spielfeld aus erzielt werden.',
+      },
+    ],
+  };
+
+  const defaultPublicKidsRules = {
+    forfeitScore: { winner: 3, loser: 0 },
+    entries: [
+      {
+        id: 'tpl_goal_scoring_zone',
+        title: 'Torschuss-Zone',
+        summary: 'Vom ganzen Spielfeld erlaubt',
+        explanation: 'Tore können direkt aus beiden Spielhälften erzielt werden.',
+      },
+    ],
   };
 
   const liveTournamentSummary = {
@@ -230,7 +281,9 @@ function createInitialState(): MockBackendState {
         tiebreakers: ['POINTS', 'GOAL_DIFFERENCE', 'GOALS_SCORED'],
         playerListRequired: true,
         activeRoundIndex: 0,
-        rules: { ...RULE_PRESETS.SFV_INDOOR_FUTSAL },
+        rules: createDefaultTournamentRules(
+          BUILTIN_TEMPLATE_IDS.SFV_INDOOR_FUTSAL,
+        ),
         teams,
         groups,
         matches,
@@ -242,7 +295,9 @@ function createInitialState(): MockBackendState {
         includeLowerPlacementGames: true,
         tiebreakers: ['POINTS', 'GOAL_DIFFERENCE', 'GOALS_SCORED'],
         playerListRequired: true,
-        rules: { ...RULE_PRESETS.SFV_INDOOR_FUTSAL },
+        rules: createDefaultTournamentRules(
+          BUILTIN_TEMPLATE_IDS.SFV_INDOOR_FUTSAL,
+        ),
         teams: [],
         groups: [],
         matches: [],
@@ -291,19 +346,19 @@ function createInitialState(): MockBackendState {
         tournamentDays: ['2027-01-16', '2027-05-08'],
         registrationOpensAt: '2026-10-01T08:00:00Z',
         registrationClosesAt: '2027-05-08T00:00:00Z',
-        regulations: defaultRegs,
+        regulations: defaultPublicRegs,
         tournaments: [
           {
             ...liveTournamentSummary,
-            rules: { ...RULE_PRESETS.SFV_INDOOR_FUTSAL },
+            rules: defaultPublicFutsalRules,
           },
           {
             ...openTournamentSummary,
-            rules: { ...RULE_PRESETS.SFV_INDOOR_FUTSAL },
+            rules: defaultPublicFutsalRules,
           },
           {
             ...finishedTournamentSummary,
-            rules: { ...RULE_PRESETS.KINDERFUSSBALL },
+            rules: defaultPublicKidsRules,
           },
         ],
       },
@@ -319,7 +374,7 @@ function createInitialState(): MockBackendState {
           venue: 'Sporthalle Bodenacker',
         },
         tournament: liveTournamentSummary,
-        rules: { ...RULE_PRESETS.SFV_INDOOR_FUTSAL },
+        rules: defaultPublicFutsalRules,
         teams,
         groups,
         matches,
@@ -375,7 +430,7 @@ function createInitialState(): MockBackendState {
           venue: 'Sporthalle Bodenacker',
         },
         tournament: finishedTournamentSummary,
-        rules: { ...RULE_PRESETS.KINDERFUSSBALL },
+        rules: defaultPublicKidsRules,
         teams,
         groups,
         matches: [
@@ -712,6 +767,69 @@ function installFetchMock(state: MockBackendState) {
       }
 
       // Organizer endpoints
+      if (url.startsWith('/api/organizer/rule-templates') && method === 'GET') {
+        return jsonResponse({
+          defaultEventTemplate: {
+            id: 'event-default',
+            version: '2026-27.1',
+            name: 'Standard Allgemeine Turnierweisungen',
+            entries: [],
+          },
+          tournamentTemplates: [
+            {
+              id: 'sfv-indoor-futsal',
+              version: '2026-27.1',
+              name: 'Futsal (Indoor)',
+              defaultForfeitScore: { winner: 1, loser: 0 },
+              rules: [
+                {
+                  key: 'goal_scoring_zone',
+                  title: 'Torschuss-Zone',
+                  defaultOptionId: 'opponent_half_only',
+                  summary: 'Nur aus gegnerischer Platzhälfte',
+                  explanation:
+                    'Ein Tor ist nur gültig, wenn der Torschuss in der gegnerischen Platzhälfte abgegeben oder der Ball dort von einem Spieler berührt wird. Eigentore können vom ganzen Spielfeld aus erzielt werden.',
+                  options: [
+                    {
+                      id: 'opponent_half_only',
+                      summary: 'Nur aus gegnerischer Platzhälfte',
+                      explanation:
+                        'Ein Tor ist nur gültig, wenn der Torschuss in der gegnerischen Platzhälfte abgegeben oder der Ball dort von einem Spieler berührt wird. Eigentore können vom ganzen Spielfeld aus erzielt werden.',
+                    },
+                    {
+                      id: 'anywhere',
+                      summary: 'Vom ganzen Spielfeld erlaubt',
+                      explanation:
+                        'Tore können direkt aus beiden Spielhälften erzielt werden.',
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'sfv-indoor-hall',
+              version: '2026-27.1',
+              name: 'Hallenfussball (Indoor)',
+              defaultForfeitScore: { winner: 1, loser: 0 },
+              rules: [],
+            },
+            {
+              id: 'sfv-outdoor',
+              version: '2026-27.1',
+              name: 'SFV Feldfussball (Outdoor)',
+              defaultForfeitScore: { winner: 3, loser: 0 },
+              rules: [],
+            },
+            {
+              id: 'kinderfussball',
+              version: '2026-27.1',
+              name: 'Kinderfussball (G/F)',
+              defaultForfeitScore: { winner: 3, loser: 0 },
+              rules: [],
+            },
+          ],
+        });
+      }
       if (url === '/api/organizer/events' && method === 'POST') {
         if (!state.currentUser?.emailVerified) {
           return jsonResponse(
@@ -1161,7 +1279,7 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
       r => r.url.endsWith('/activities?category=OPERATIONS'),
     )).toBe(true));
     select(/Reglement/);
-    select(/Übersicht & Turniere/);
+    select(/Turniere/);
     select(/Einstellungen & Zugänge/);
     expect(screen.getByLabelText<HTMLTextAreaElement>(description).value).toBe('Unpublished changes');
     expect(invite().value).toBe('draft@example.org');

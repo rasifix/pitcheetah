@@ -369,3 +369,25 @@ paths:
               schema: { $ref: '../../../openapi.yaml#/components/schemas/OrganizerEventDetail' }
         '403': { $ref: '../../../openapi.yaml#/components/responses/ForbiddenError' }
 
+  /api/organizer/rule-templates:
+    get:
+      tags: [Organizer Events]
+      summary: List externalized Event and Tournament rule templates (UC-03, UC-04, UI-14b, UI-15, UI-20)
+      description: Returns all externalized Tournament rule templates loaded from the configured JSON template directory (default `packages/shared/rule-templates/tournaments/*.json` or `RULE_TEMPLATES_DIR`) alongside the default Event-rules template (`event/default.json`), localized for the requested locale (`de` in MVP). Used exclusively by authenticated Organizer screens; public pages read pre-resolved static snapshots and never call this endpoint.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - name: locale
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [de]
+            default: de
+      responses:
+        '200':
+          description: Externalized rule template catalog
+          content:
+            application/json:
+              schema: { $ref: '../../../openapi.yaml#/components/schemas/RuleTemplateCatalog' }
+        '401': { $ref: '../../../openapi.yaml#/components/responses/UnauthorizedError' }
+

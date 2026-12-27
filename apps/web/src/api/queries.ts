@@ -48,6 +48,8 @@ export const queryKeys = {
   trainerRegistration: (regId: string) =>
     ['trainer', 'registration', regId] as const,
   trainerReceipt: (regId: string) => ['trainer', 'receipt', regId] as const,
+  organizerRuleTemplates: (locale: 'de' = 'de') =>
+    ['organizer', 'rule-templates', locale] as const,
   organizerEvents: ['organizer', 'events'] as const,
   organizerEvent: (eventId: string) => ['organizer', 'event', eventId] as const,
   organizerActivities: (eventId: string, category: string) =>
@@ -475,6 +477,15 @@ export function useRegistrationReceipt(registrationId: string | undefined) {
 // =============================================================================
 // ORGANIZER HOOKS
 // =============================================================================
+
+export function useRuleTemplates(locale: 'de' = 'de', enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.organizerRuleTemplates(locale),
+    queryFn: () => organizerApi.getRuleTemplates(locale),
+    enabled,
+    staleTime: 5 * 60_000,
+  });
+}
 
 export function useOrganizerEvents(enabled = true) {
   return useQuery({

@@ -1,4 +1,5 @@
 import { getEventTournamentDays } from '@pitcheetah/shared/domain/planner';
+import type { TournamentRuleTemplate } from '@pitcheetah/shared/domain/types';
 import { useI18n } from '../../i18n/I18nContext';
 import { TournamentFormFields } from '../../components/domain/TournamentFormFields';
 import { Badge, Card, CardBody, CardHeader, Text } from '../../components/ui';
@@ -10,6 +11,7 @@ export function ScheduleFormatCard({
   previewSchedule,
   updateTournament,
   handleApiError,
+  ruleTemplates,
 }: Pick<
   Management,
   | 'event'
@@ -17,7 +19,7 @@ export function ScheduleFormatCard({
   | 'previewSchedule'
   | 'updateTournament'
   | 'handleApiError'
->) {
+> & { ruleTemplates?: TournamentRuleTemplate[] }) {
   const { t } = useI18n();
   return (
     <Card>
@@ -61,6 +63,7 @@ export function ScheduleFormatCard({
           eventDays={getEventTournamentDays(event)}
           minDate={event.startDate}
           maxDate={event.endDate}
+          ruleTemplates={ruleTemplates}
           onChange={(next) =>
             updateTournament.mutate(
               { tournamentId: tournament.id, patch: next },

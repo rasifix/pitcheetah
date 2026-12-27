@@ -27,12 +27,24 @@ describe('tournament wizard transitions', () => {
     expect(next.draft).toMatchObject({
       playersOnPitch: 'SFV',
       maxSquadSize: 11,
-      rules: { presetId: 'SFV_OUTDOOR' },
+      rules: { templateId: 'sfv-outdoor' },
     });
   });
 
-  it('selects Futsal back-pass rules automatically for category C and above', () => {
+  it('selects kinderfussball template for G/F categories and futsal template for older categories', () => {
     const state = initialState(makeFreshDraft());
+    const catG = wizardReducer(state, {
+      type: 'category',
+      cat: 'JUNIOREN_G',
+      applyFullDefaults: true,
+      availableTemplates: [],
+      autoName: () => 'Junioren G',
+    });
+    expect(catG.draft.rules).toMatchObject({
+      templateId: 'kinderfussball',
+      overrides: [],
+      customRules: [],
+    });
     const catC = wizardReducer(state, {
       type: 'category',
       cat: 'JUNIOREN_C',
@@ -41,21 +53,9 @@ describe('tournament wizard transitions', () => {
       autoName: () => 'Junioren C',
     });
     expect(catC.draft.rules).toMatchObject({
-      presetId: 'SFV_INDOOR_FUTSAL',
-      backPassRule: true,
-      backPassMode: 'FUTSAL',
-      cornerKick: 'INDIRECT_KICK',
-    });
-    const catE = wizardReducer(catC, {
-      type: 'category',
-      cat: 'JUNIOREN_E',
-      applyFullDefaults: false,
-      availableTemplates: [],
-      autoName: () => 'Junioren E',
-    });
-    expect(catE.draft.rules).toMatchObject({
-      backPassRule: true,
-      backPassMode: 'STANDARD',
+      templateId: 'sfv-indoor-futsal',
+      overrides: [],
+      customRules: [],
     });
   });
 

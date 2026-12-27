@@ -1,8 +1,9 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HttpApiError } from '../../../api/client';
 import { I18nProvider } from '../../../i18n/I18nContext';
+import type { OrganizerEventDetailDto } from '../../../api/types';
 import { RegulationsTab } from '../RegulationsTab';
 
 const updateEventState = vi.hoisted(() => ({
@@ -23,6 +24,39 @@ afterEach(() => {
   updateEventState.error = null;
 });
 
+function makeEvent(): OrganizerEventDetailDto {
+  return {
+    id: 'ev-1',
+    name: 'Cup',
+    clubName: 'FC Test',
+    regionalAssociation: 'FVBJ',
+    venue: 'Halle',
+    contactEmail: 'ok@fctest.ch',
+    contactEmailVerified: true,
+    startDate: '2027-06-12',
+    endDate: '2027-06-12',
+    tournamentDays: ['2027-06-12'],
+    dayStartTime: '08:00',
+    dayEndTime: '19:00',
+    published: false,
+    organizers: [],
+    pendingOrganizerInvitations: [],
+    sharedDesk: { eventCode: 'CUP27' },
+    regulations: {
+      entries: [
+        {
+          id: 'evt_locker_rooms',
+          title: 'Garderoben',
+          explanation: 'Kein Essen und Trinken in den Garderoben.',
+          enabled: true,
+          templateKey: 'locker_rooms',
+        },
+      ],
+    },
+    tournaments: [],
+  };
+}
+
 describe('RegulationsTab', () => {
   it('displays save errors when updating event regulations fails', () => {
     updateEventState.isError = true;
@@ -35,42 +69,45 @@ describe('RegulationsTab', () => {
     render(
       <MemoryRouter>
         <I18nProvider>
-          <RegulationsTab
-            active
-            event={{
-              id: 'ev-1',
-              name: 'Cup',
-              clubName: 'FC Test',
-              regionalAssociation: 'FVBJ',
-              venue: 'Halle',
-              contactEmail: 'ok@fctest.ch',
-              contactEmailVerified: true,
-              startDate: '2027-06-12',
-              endDate: '2027-06-12',
-              tournamentDays: ['2027-06-12'],
-              dayStartTime: '08:00',
-              dayEndTime: '19:00',
-              published: false,
-              organizers: [],
-              pendingOrganizerInvitations: [],
-              sharedDesk: { eventCode: 'CUP27' },
-              regulations: {
-                shinGuardsMandatory: true,
-                oneTeamPerPlayerInCategory: true,
-                maxCoachesOnBench: 2,
-                noSmokingInVenue: true,
-                noFoodInPlayingArea: true,
-                cancellationPolicyText: '',
-                liabilityDisclaimerText: '',
-                awardsPolicyText: '',
-              },
-              tournaments: [],
-            }}
-          />
+          <RegulationsTab active event={makeEvent()} />
         </I18nProvider>
       </MemoryRouter>,
     );
 
-    expect(screen.getByText('Reglement enthält unzulässige Zeichen.')).toBeTruthy();
+    expect(
+      screen.getByText('Reglement enthält unzulässige Zeichen.'),
+    ).toBeTruthy();
+  });
+
+  it('allows adding an arbitrary custom event rule and saving updated entries', () => {
+    render(
+      <MemoryRouter>
+        <I18nProvider>
+          <RegulationsTab active event={makeEvent()} />
+        </I18nProvider>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /\+ Weisung hinzufügen/i }),
+    );
+    const titleInputs = screen.getAllByLabelText(/^Titel$/i);
+    const explanationInputs = screen.getAllByLabelText(/Erklärung \/ Wortlaut/i);
+    fireEvent.change(titleInputs[1], { target: { value: 'Parkplätze' } });
+    fireEvent.change(explanationInputs[1], {
+      target: { value: 'Nur bezeichnete Parkplätze benützen.' },
+    });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Reglement speichern/i }),
+    );
+    expect(updateEventState.mutate).toHaveBeenCalledTimes(1);
+    const [payload] = updateEventState.mutate.mock.calls[0];
+    expect(payload.regulations.entries).toHaveLength(2);
+    expect(payload.regulations.entries[1]).toMatchObject({
+      title: 'Parkplätze',
+      explanation: 'Nur bezeichnete Parkplätze benützen.',
+      enabled: true,
+    });
   });
 });

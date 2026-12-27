@@ -27,6 +27,7 @@ COPY apps/web/package.json apps/web/package.json
 RUN npm ci --omit=dev --workspace=@pitcheetah/shared --workspace=@pitcheetah/api --include-workspace-root=false
 
 COPY --from=builder /app/packages/shared/dist packages/shared/dist
+COPY --from=builder /app/packages/shared/rule-templates packages/shared/rule-templates
 COPY --from=builder /app/apps/api/dist apps/api/dist
 
 USER node

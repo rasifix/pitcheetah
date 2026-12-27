@@ -1,6 +1,9 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { RULE_PRESETS } from '@pitcheetah/shared/domain/regulations';
+import {
+  BUILTIN_TEMPLATE_IDS,
+  createDefaultTournamentRules,
+} from '@pitcheetah/shared/domain/regulations';
 import { I18nProvider } from '../../../i18n/I18nContext';
 import type { ApiRegistrationDto, OrganizerTournamentDto } from '../../../api/types';
 import { RegistrationsTab } from '../RegistrationsTab';
@@ -45,7 +48,7 @@ function makeTournament(): OrganizerTournamentDto {
     schedulePublished: false,
     registrationOpen: true,
     registrationStatus: 'OPEN',
-    rules: { ...RULE_PRESETS.SFV_INDOOR_FUTSAL },
+    rules: createDefaultTournamentRules(BUILTIN_TEMPLATE_IDS.SFV_INDOOR_FUTSAL),
     teams: [],
     groups: [],
     matches: [],

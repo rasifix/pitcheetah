@@ -90,54 +90,121 @@ export const tiebreakerCriterionSchema = z.enum([
   'GOALS_CONCEDED',
 ]);
 
-export const rulePresetIdSchema = z.enum([
-  'SFV_INDOOR_FUTSAL',
-  'SFV_INDOOR_HALL',
-  'SFV_OUTDOOR',
-  'KINDERFUSSBALL',
-]);
+const ruleSlugPattern = /^[a-z0-9][a-z0-9_-]*$/;
+const safeRuleText = (max: number) =>
+  z.string().trim().min(1).max(max).refine((v) => hasNoControlOrEmoji(v, max), INVALID_TEXT_CHARS_MSG);
+const optionalSafeRuleText = (max: number) =>
+  z.string().trim().max(max).refine((v) => hasNoControlOrEmoji(v, max), INVALID_TEXT_CHARS_MSG).optional();
+
+export const ruleTemplateIdSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(80)
+  .regex(ruleSlugPattern, 'Expected lowercase slug (a-z, 0-9, -, _)');
+
+export const forfeitScoreSchema = z.object({
+  winner: z.number().int().min(1).max(20),
+  loser: z.number().int().min(0).max(20),
+});
+
+export const eventRuleEntrySchema = z.object({
+  id: z.string().trim().min(1).max(64),
+  title: safeRuleText(140),
+  explanation: safeRuleText(4000),
+  enabled: z.boolean(),
+  templateKey: z.string().trim().min(1).max(64).optional(),
+});
 
 export const eventRegulationsSchema = z.object({
-  shinGuardsMandatory: z.boolean(),
-  oneTeamPerPlayerInCategory: z.boolean(),
-  maxCoachesOnBench: z.number().int().min(1).max(5),
-  noSmokingInVenue: z.boolean(),
-  noFoodInPlayingArea: z.boolean(),
-  cancellationPolicyText: safeMultilineText(2000),
-  liabilityDisclaimerText: safeMultilineText(2000),
-  awardsPolicyText: safeMultilineText(2000),
-  customNotes: safeMultilineText(4000).optional(),
+  cancellationAddendum: safeMultilineText(2000).optional(),
+  entries: z.array(eventRuleEntrySchema).max(50),
+});
+
+export const tournamentRuleOverrideSchema = z.object({
+  ruleKey: z.string().trim().min(1).max(64),
+  excluded: z.boolean().optional(),
+  optionId: z.string().trim().min(1).max(64).optional(),
+  title: optionalSafeRuleText(140),
+  summary: optionalSafeRuleText(240),
+  explanation: optionalSafeRuleText(4000),
+});
+
+export const customRuleEntrySchema = z.object({
+  id: z.string().trim().min(1).max(64),
+  title: safeRuleText(140),
+  summary: optionalSafeRuleText(240),
+  explanation: safeRuleText(4000),
 });
 
 export const tournamentRulesSchema = z.object({
-  presetId: rulePresetIdSchema,
-  offside: z.boolean(),
-  backPassRule: z.boolean(),
-  backPassMode: z.enum(['NONE', 'STANDARD', 'FUTSAL']).optional(),
-  sidelines: z.enum(['KICK_IN', 'THROW_IN', 'DRIBBLE_IN', 'BOARDS_NO_OUT']),
-  cornerKick: z.enum(['INDIRECT_KICK', 'DIRECT_KICK']).optional(),
-  substitutions: z.enum(['FLYING', 'STOPPAGES']),
-  goalkeeperDistribution: z.enum(['OWN_HALF_FIRST', 'ANYWHERE']),
-  goalScoringZone: z.enum(['OPPONENT_HALF_ONLY', 'ANYWHERE']),
-  slidingTackles: z.enum(['FORBIDDEN', 'ALLOWED']),
-  freeKicks: z.enum(['DIRECT_EXCEPT_BACKPASS', 'ALL_INDIRECT']),
-  restarts: z.enum(['ALL_INDIRECT_5M', 'STANDARD']),
-  restartDistanceMeters: z.number().min(0).max(15).optional(),
-  ceilingHit: z.enum([
-    'KICK_IN_NEAREST_SIDELINE',
-    'INDIRECT_FREE_KICK_HALFWAY',
-    'INDIRECT_FREE_KICK',
-    'NOT_APPLICABLE',
-  ]),
-  ballType: z.enum(['FUTSAL', 'SIZE_3', 'SIZE_4', 'SIZE_5']),
-  penaltyKickersCount: z.number().int().min(1).max(11),
-  forfeitScore: z.object({
-    winner: z.number().int().min(1).max(20),
-    loser: z.number().int().min(0).max(20),
-  }),
-  yellowCardMinutes: z.number().int().min(0).max(15),
-  redCardSanction: z.enum(['WHOLE_TOURNAMENT', 'REST_OF_MATCH']),
-  customNotes: safeMultilineText(4000).optional(),
+  templateId: ruleTemplateIdSchema,
+  templateVersion: z.string().trim().min(1).max(40).optional(),
+  forfeitScore: forfeitScoreSchema,
+  overrides: z.array(tournamentRuleOverrideSchema).max(50),
+  customRules: z.array(customRuleEntrySchema).max(50),
+});
+
+const localizedTextSchema = z.object({
+  de: z.string().min(1),
+}).catchall(z.string().min(1));
+
+export const rawEventRuleTemplateSchema = z.object({
+  id: ruleTemplateIdSchema,
+  version: z.string().min(1).max(40),
+  name: localizedTextSchema,
+  entries: z.array(
+    z.object({
+      key: z.string().min(1).max(64).regex(ruleSlugPattern),
+      title: localizedTextSchema,
+      explanation: localizedTextSchema,
+      defaultEnabled: z.boolean().optional(),
+    }),
+  ),
+});
+
+export const rawTournamentRuleTemplateSchema = z.object({
+  id: ruleTemplateIdSchema,
+  version: z.string().min(1).max(40),
+  name: localizedTextSchema,
+  description: localizedTextSchema.optional(),
+  externalReference: z
+    .object({
+      notice: localizedTextSchema.optional(),
+      label: localizedTextSchema,
+      url: z.string().url(),
+    })
+    .optional(),
+  defaultForfeitScore: forfeitScoreSchema,
+  categoryDefaults: z
+    .array(
+      z.object({
+        categories: z.array(sfvCategorySchema).min(1),
+        ruleKey: z.string().min(1).max(64),
+        optionId: z.string().min(1).max(64).optional(),
+        summary: localizedTextSchema.optional(),
+        explanation: localizedTextSchema.optional(),
+      }),
+    )
+    .optional(),
+  rules: z.array(
+    z.object({
+      key: z.string().min(1).max(64).regex(ruleSlugPattern),
+      title: localizedTextSchema,
+      summary: localizedTextSchema,
+      explanation: localizedTextSchema,
+      defaultOptionId: z.string().min(1).max(64).optional(),
+      options: z
+        .array(
+          z.object({
+            id: z.string().min(1).max(64).regex(ruleSlugPattern),
+            summary: localizedTextSchema,
+            explanation: localizedTextSchema,
+          }),
+        )
+        .optional(),
+    }),
+  ),
 });
 
 export const createEventBodySchema = z.object({

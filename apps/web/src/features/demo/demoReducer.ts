@@ -1,3 +1,4 @@
+import { toPublicTournamentRules } from '@pitcheetah/shared/domain/regulations';
 import {
   buildTournamentRounds,
   canScorekeeperEditMatch,
@@ -114,7 +115,7 @@ export function computeDemoTvSnapshot(
       registrationOpen: false,
       registrationStatus: tournament.registrationStatus,
     },
-    rules: tournament.rules,
+    rules: toPublicTournamentRules(tournament.rules),
     teams: tournament.teams,
     groups: tournament.groups,
     matches,

@@ -21,10 +21,11 @@ export function PlannerEditModal({
   endDate,
   onUpdateItem,
   getDisplayName,
+  ruleTemplates,
   closeEditModal,
 }: Pick<
   EventSchedulePlannerProps,
-  'items' | 'startDate' | 'endDate' | 'onUpdateItem'
+  'items' | 'startDate' | 'endDate' | 'onUpdateItem' | 'ruleTemplates'
 > & {
   item: PlannerDraftItem;
   days: string[];
@@ -150,6 +151,7 @@ export function PlannerEditModal({
           eventDays={days}
           minDate={startDate}
           maxDate={endDate}
+          ruleTemplates={ruleTemplates}
         />
       </Stack>
     </Modal>

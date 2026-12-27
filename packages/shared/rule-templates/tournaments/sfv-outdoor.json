@@ -1,0 +1,107 @@
+{
+  "id": "sfv-outdoor",
+  "version": "2026-27.1",
+  "name": {
+    "de": "SFV Feldfussball (Outdoor)"
+  },
+  "description": {
+    "de": "Outdoorturnier gemäss offiziellen SFV Ausführungsbestimmungen Kinder- und Jugendfussball 2026/27 mit turnierspezifischen Sanktions- und Entscheidungsregeln."
+  },
+  "externalReference": {
+    "notice": {
+      "de": "Für dieses Outdoor-Turnier gelten generell die offiziellen SFV Ausführungsbestimmungen Kinder- und Jugendfussball 2026/27 (mit den untenstehenden turnierspezifischen Angaben)."
+    },
+    "label": {
+      "de": "SFV Ausführungsbestimmungen 2026/27 (PDF)"
+    },
+    "url": "https://org.football.ch/portaldata/28/Resources/dokumente/de/05_junioren_breitenfussball/5.1_Ausfuehrungsbestimmungen_Kinder_und_Jugendfussball_2026_27.pdf"
+  },
+  "defaultForfeitScore": {
+    "winner": 3,
+    "loser": 0
+  },
+  "rules": [
+    {
+      "key": "penalty_shootout",
+      "title": { "de": "Penaltyschiessen" },
+      "defaultOptionId": "5_kickers",
+      "summary": { "de": "5 Schützen, danach Sudden Death" },
+      "explanation": {
+        "de": "Endet ein K.-o.- oder Platzierungsspiel nach regulärer Spielzeit unentschieden, erfolgt direkt ein Penaltyschiessen mit 5 Schützen pro Team (danach Sudden Death)."
+      },
+      "options": [
+        {
+          "id": "5_kickers",
+          "summary": { "de": "5 Schützen, danach Sudden Death" },
+          "explanation": {
+            "de": "Endet ein K.-o.- oder Platzierungsspiel nach regulärer Spielzeit unentschieden, erfolgt direkt ein Penaltyschiessen mit 5 Schützen pro Team (danach Sudden Death)."
+          }
+        },
+        {
+          "id": "3_kickers",
+          "summary": { "de": "3 Schützen, danach Sudden Death" },
+          "explanation": {
+            "de": "Endet ein K.-o.- oder Platzierungsspiel nach regulärer Spielzeit unentschieden, erfolgt direkt ein Penaltyschiessen mit 3 Schützen pro Team (danach Sudden Death)."
+          }
+        }
+      ]
+    },
+    {
+      "key": "yellow_card",
+      "title": { "de": "Zeitstrafe / Gelbe Karte" },
+      "defaultOptionId": "5_min",
+      "summary": { "de": "5 Minuten" },
+      "explanation": {
+        "de": "Bei einer Zeitstrafe spielt das Team während 5 Minuten in Unterzahl (2. Zeitstrafe im selben Spiel = Ausschluss für den Rest des Spiels)."
+      },
+      "options": [
+        {
+          "id": "5_min",
+          "summary": { "de": "5 Minuten" },
+          "explanation": {
+            "de": "Bei einer Zeitstrafe spielt das Team während 5 Minuten in Unterzahl (2. Zeitstrafe im selben Spiel = Ausschluss für den Rest des Spiels)."
+          }
+        },
+        {
+          "id": "2_min",
+          "summary": { "de": "2 Minuten" },
+          "explanation": {
+            "de": "Bei einer Zeitstrafe spielt das Team während 2 Minuten in Unterzahl (2. Zeitstrafe im selben Spiel = Ausschluss für den Rest des Spiels)."
+          }
+        },
+        {
+          "id": "none",
+          "summary": { "de": "Keine Zeitstrafe (Verwarnung)" },
+          "explanation": {
+            "de": "Gelbe Karten erfolgen als Verwarnung gemäss SFV-Spielregeln (Gelb-Rot = Ausschluss für den Rest des Spiels)."
+          }
+        }
+      ]
+    },
+    {
+      "key": "red_card",
+      "title": { "de": "Rote Karte / Ausschluss" },
+      "defaultOptionId": "whole_tournament",
+      "summary": { "de": "Ausschluss für das ganze Turnier" },
+      "explanation": {
+        "de": "Die ausgeschlossene Person ist für das laufende Spiel und alle weiteren Spiele des Turniers gesperrt."
+      },
+      "options": [
+        {
+          "id": "whole_tournament",
+          "summary": { "de": "Ausschluss für das ganze Turnier" },
+          "explanation": {
+            "de": "Die ausgeschlossene Person ist für das laufende Spiel und alle weiteren Spiele des Turniers gesperrt."
+          }
+        },
+        {
+          "id": "rest_of_match",
+          "summary": { "de": "Ausschluss für das laufende Spiel" },
+          "explanation": {
+            "de": "Die ausgeschlossene Person ist für den Rest des laufenden Spiels gesperrt und im nächsten Spiel wieder spielberechtigt."
+          }
+        }
+      ]
+    }
+  ]
+}

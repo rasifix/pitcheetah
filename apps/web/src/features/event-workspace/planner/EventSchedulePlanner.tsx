@@ -36,6 +36,7 @@ export function EventSchedulePlanner({
   items,
   onUpdateItem,
   onAddAnother,
+  ruleTemplates,
 }: EventSchedulePlannerProps) {
   const { t } = useI18n();
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -185,6 +186,7 @@ export function EventSchedulePlanner({
           endDate={endDate}
           onUpdateItem={onUpdateItem}
           getDisplayName={getDisplayName}
+          ruleTemplates={ruleTemplates}
           closeEditModal={() => setEditingId(null)}
         />
       )}

@@ -1,6 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { RULE_PRESETS } from '@pitcheetah/shared';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {
+  BUILTIN_TEMPLATE_IDS,
+  createDefaultTournamentRules,
+} from '@pitcheetah/shared';
+import {
+  DEFAULT_RULE_TEMPLATES_DIR,
+  RuleTemplateService,
+} from '../services/ruleTemplates.js';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config.js';
 import { InMemoryDatabase } from '../db/memory.js';
@@ -208,7 +218,7 @@ describe('Events, Tournaments & Trainer Registrations API', () => {
         tiebreakers: ['POINTS', 'GOAL_DIFFERENCE'],
         showScoresPublicly: true,
         playerListRequired: true,
-        rules: RULE_PRESETS.SFV_OUTDOOR,
+        rules: createDefaultTournamentRules(BUILTIN_TEMPLATE_IDS.SFV_OUTDOOR),
       },
     });
     expect(tournamentRes.statusCode).toBe(201);
@@ -388,7 +398,7 @@ describe('Events, Tournaments & Trainer Registrations API', () => {
         tiebreakers: ['POINTS', 'GOAL_DIFFERENCE'],
         showScoresPublicly: true,
         playerListRequired: true,
-        rules: RULE_PRESETS.SFV_OUTDOOR,
+        rules: createDefaultTournamentRules(BUILTIN_TEMPLATE_IDS.SFV_OUTDOOR),
       },
     });
     expect(tourRes.statusCode).toBe(201);
@@ -812,5 +822,232 @@ describe('Events, Tournaments & Trainer Registrations API', () => {
     });
     expect(delDraft.statusCode).toBe(204);
     expect(await db.events.findById(draftEventId)).toBeNull();
+  });
+
+  it('loads externalized rule templates from directory, supports custom event/tournament rules & overrides, and projects clean public snapshots', async () => {
+    // Create a temporary template directory copying built-ins + adding one brand-new template JSON
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pitcheetah-tpl-'));
+    try {
+      fs.cpSync(DEFAULT_RULE_TEMPLATES_DIR, tmpDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(tmpDir, 'tournaments', 'buchsicup-custom.json'),
+        JSON.stringify({
+          id: 'buchsicup-custom',
+          version: '2027.1',
+          name: { de: 'Buchsicup Spezial' },
+          defaultForfeitScore: { winner: 2, loser: 0 },
+          rules: [
+            {
+              key: 'goal_scoring_zone',
+              title: { de: 'Torschuss' },
+              defaultOptionId: 'opponent_half_only',
+              summary: { de: 'Nur aus gegnerischer Platzhälfte' },
+              explanation: {
+                de: 'Ein Tor ist nur gültig, wenn der Torschuss in der gegnerischen Platzhälfte abgegeben oder der Ball dort berührt wird. Eigentore zählen immer.',
+              },
+              options: [
+                {
+                  id: 'opponent_half_only',
+                  summary: { de: 'Nur aus gegnerischer Platzhälfte' },
+                  explanation: {
+                    de: 'Ein Tor ist nur gültig, wenn der Torschuss in der gegnerischen Platzhälfte abgegeben oder der Ball dort berührt wird. Eigentore zählen immer.',
+                  },
+                },
+                {
+                  id: 'anywhere',
+                  summary: { de: 'Vom ganzen Feld' },
+                  explanation: { de: 'Tore zählen vom ganzen Spielfeld.' },
+                },
+              ],
+            },
+          ],
+        }),
+      );
+
+      const customDb = new InMemoryDatabase();
+      const customEmailService = new MemoryEmailService(false);
+      const customConfig = loadConfig({
+        NODE_ENV: 'test',
+        DB_DRIVER: 'memory',
+        APP_BASE_URL: 'https://pitcheetah.ch',
+      });
+      const customApp = await buildApp({
+        config: customConfig,
+        db: customDb,
+        emailService: customEmailService,
+        ruleTemplates: new RuleTemplateService(tmpDir),
+        logger: false,
+      });
+
+      try {
+        // Unauthenticated request rejected
+        const unauth = await customApp.inject({
+          method: 'GET',
+          url: '/api/organizer/rule-templates',
+        });
+        expect(unauth.statusCode).toBe(401);
+
+        const org = await createVerifiedUser(
+          customApp,
+          customEmailService,
+          customDb,
+          {
+            firstName: 'OK',
+            lastName: 'Buchsi',
+            email: 'rules@scmuenchenbuchsee.ch',
+            password: 'sicheres-turnier-passwort-2027',
+          },
+        );
+
+        // Authenticated organizer receives built-ins + dynamically dropped template
+        const catalogRes = await customApp.inject({
+          method: 'GET',
+          url: '/api/organizer/rule-templates',
+          headers: { cookie: org.cookie },
+        });
+        expect(catalogRes.statusCode).toBe(200);
+        const catalog = catalogRes.json();
+        expect(catalog.defaultEventTemplate.entries.length).toBeGreaterThanOrEqual(8);
+        expect(
+          catalog.tournamentTemplates.some(
+            (t: { id: string }) => t.id === 'buchsicup-custom',
+          ),
+        ).toBe(true);
+
+        // Create Event -> seeded with default Event rules
+        const evRes = await customApp.inject({
+          method: 'POST',
+          url: '/api/organizer/events',
+          headers: { ...CSRF, cookie: org.cookie },
+          payload: {
+            name: '30. Buchsicup',
+            clubName: 'SC Münchenbuchsee',
+            regionalAssociation: 'FVBJ',
+            venue: 'Sporthalle Bodenacker',
+            contactEmail: 'rules@scmuenchenbuchsee.ch',
+            tournamentDays: ['2027-01-16'],
+          },
+        });
+        expect(evRes.statusCode).toBe(201);
+        const event = evRes.json();
+        expect(event.regulations.entries.length).toBeGreaterThanOrEqual(8);
+
+        // Edit Event rules: disable first rule, add arbitrary custom rule + cancellation addendum
+        const updatedEntries = [
+          { ...event.regulations.entries[0], enabled: false },
+          ...event.regulations.entries.slice(1),
+          {
+            id: 'custom_u_players',
+            title: 'U-Spieler',
+            explanation: 'Nationale U-Spieler ab U15 sind nicht spielberechtigt.',
+            enabled: true,
+          },
+        ];
+        const patchEvRes = await customApp.inject({
+          method: 'PATCH',
+          url: `/api/organizer/events/${event.id}`,
+          headers: { ...CSRF, cookie: org.cookie },
+          payload: {
+            regulations: {
+              cancellationAddendum: 'Bei unentschuldigtem Fernbleiben folgt eine Busse.',
+              entries: updatedEntries,
+            },
+          },
+        });
+        expect(patchEvRes.statusCode).toBe(200);
+
+        // Create Tournament using the dynamically loaded external template + override + custom rule
+        const tourRes = await customApp.inject({
+          method: 'POST',
+          url: `/api/organizer/events/${event.id}/tournaments`,
+          headers: { ...CSRF, cookie: org.cookie },
+          payload: {
+            customName: 'Junioren E',
+            sfvCategory: 'JUNIOREN_E',
+            strengthLevels: ['LEVEL_1'],
+            date: '2027-01-16',
+            startTime: '09:00',
+            maxTeams: 4,
+            groupCount: 1,
+            fieldCount: 2,
+            playersOnPitch: '4v4',
+            maxSquadSize: 7,
+            withReferee: true,
+            playingMode: 'GROUP_ONLY',
+            includeLowerPlacementGames: false,
+            playTimeMinutes: 12,
+            pauseMinutes: 2,
+            tiebreakers: ['POINTS', 'GOAL_DIFFERENCE'],
+            showScoresPublicly: true,
+            playerListRequired: true,
+            rules: {
+              templateId: 'buchsicup-custom',
+              forfeitScore: { winner: 3, loser: 0 },
+              overrides: [
+                { ruleKey: 'goal_scoring_zone', optionId: 'anywhere' },
+              ],
+              customRules: [
+                {
+                  id: 'custom_foul_limit',
+                  title: 'Kumulierte Fouls',
+                  summary: 'Statistik durch Turnierleitung',
+                  explanation: 'Die Turnierleitung führt Statistik über kumulierte Fouls.',
+                },
+              ],
+            },
+          },
+        });
+        expect(tourRes.statusCode).toBe(201);
+        const tourId = tourRes.json().id as string;
+        expect(tourRes.json().rules.templateVersion).toBe('2027.1');
+
+        // Generate schedule and publish event -> verify clean unified public snapshot
+        await customApp.inject({
+          method: 'PUT',
+          url: `/api/organizer/tournaments/${tourId}/schedule`,
+          headers: { ...CSRF, cookie: org.cookie },
+        });
+        const pubRes = await customApp.inject({
+          method: 'PUT',
+          url: `/api/organizer/events/${event.id}/publication`,
+          headers: { ...CSRF, cookie: org.cookie },
+          payload: {
+            registrationOpensAt: '2026-01-01T08:00:00Z',
+            registrationClosesAt: '2027-01-10T18:00:00Z',
+          },
+        });
+        expect(pubRes.statusCode).toBe(200);
+
+        const snapRes = await customApp.inject({
+          method: 'GET',
+          url: `/snapshots/events/${event.id}.json`,
+        });
+        expect(snapRes.statusCode).toBe(200);
+        const snap = snapRes.json();
+        expect(snap.regulations.cancellationAddendum).toContain('Busse');
+        expect(
+          snap.regulations.entries.some(
+            (e: { id: string }) => e.id === event.regulations.entries[0].id,
+          ),
+        ).toBe(false);
+        expect(
+          snap.regulations.entries.some(
+            (e: { id: string }) => e.id === 'custom_u_players',
+          ),
+        ).toBe(true);
+
+        const snapTourRules = snap.tournaments[0].rules;
+        expect(snapTourRules.forfeitScore).toEqual({ winner: 3, loser: 0 });
+        expect(snapTourRules.templateId).toBeUndefined();
+        expect(snapTourRules.overrides).toBeUndefined();
+        expect(snapTourRules.entries).toHaveLength(2);
+        expect(snapTourRules.entries[0].summary).toBe('Vom ganzen Feld');
+        expect(snapTourRules.entries[1].id).toBe('custom_foul_limit');
+      } finally {
+        await customApp.close();
+      }
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

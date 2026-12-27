@@ -49,7 +49,7 @@ paths:
       tags: [Public Snapshots]
       summary: Public Tournament Detail, Live & Venue TV Snapshot (UI-03, UI-05 — zero auth, zero DB read)
       description: |
-        A snapshot exists for every Tournament in a published Event with its format, TournamentRules, registration state,
+        A snapshot exists for every Tournament in a published Event with its format, resolved PublicTournamentRules, registration state,
         scheduled teams, groups, and matches. At API startup, legacy published Tournaments missing matches receive a
         persisted maxTeams placeholder schedule before their snapshots are written. New Event publication requires every
         Tournament schedule to be generated with matches. Registration may remain open because generating the schedule
@@ -59,8 +59,9 @@ paths:
         club names are public only when all maxTeams places are confirmed. The snapshot is refreshed on Event publication,
         Tournament detail/rules edits,
         registration state or team assignment changes, and schedule/match/score changes; it is removed when the Event is
-        unpublished or the Tournament is deleted. Strictly omits all player data. Team, group, match, slot, Event, and
-        TournamentRules objects use closed allowlists. When showScoresPublicly is false, regularScore, penaltyScore,
+        unpublished or the Tournament is deleted. Strictly omits all player data and omits Organizer template/override
+        provenance metadata. Team, group, match, slot, Event, PublicEventRegulations, and PublicTournamentRules objects
+        use closed allowlists. When showScoresPublicly is false, regularScore, penaltyScore,
         groupStandings, and finalStandings are omitted.
         Includes the Event registration opening and closing timestamps; the closing time blocks new registrations
         Event-wide at or after the deadline (until extended by an Organizer while the Event has not concluded).

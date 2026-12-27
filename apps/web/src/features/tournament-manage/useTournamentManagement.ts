@@ -7,6 +7,7 @@ import {
   usePublishSchedule,
   usePurgeEventPlayerLists,
   useReplaceGroups,
+  useRuleTemplates,
   useUpdateGroupOrder,
   useUpdateOrganizerRegistration,
   useUpdateTournament,
@@ -36,6 +37,7 @@ export function useTournamentManagement(
   const publishSchedule = usePublishSchedule(eventId, tournamentId);
   const overrideMatch = useOverrideMatch(eventId, tournamentId);
   const purgePlayerLists = usePurgeEventPlayerLists(eventId);
+  const ruleTemplates = useRuleTemplates('de').data?.tournamentTemplates;
   const [actionError, setActionError] = useState<string | null>(null);
   const hasStarted = tournament.matches.some((m) => m.status !== 'SCHEDULED');
   const isFull = tournament.confirmedTeamsCount >= tournament.maxTeams;
@@ -62,6 +64,7 @@ export function useTournamentManagement(
     addManualReg,
     generateSchedule,
     replaceGroups,
+    ruleTemplates,
     updateGroupOrder,
     publishSchedule,
     overrideMatch,

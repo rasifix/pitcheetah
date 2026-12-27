@@ -149,6 +149,7 @@ export function TournamentManage({
             hasStarted={model.hasStarted}
             generateSchedule={model.generateSchedule}
             publishSchedule={model.publishSchedule}
+            ruleTemplates={model.ruleTemplates}
             replaceGroups={model.replaceGroups}
             updateTournament={model.updateTournament}
             previewSchedule={model.previewSchedule}

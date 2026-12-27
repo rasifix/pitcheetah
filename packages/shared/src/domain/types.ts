@@ -51,11 +51,113 @@ export type TiebreakerCriterion =
   | 'HEAD_TO_HEAD'
   | 'GOALS_CONCEDED';
 
-export type RulePresetId =
-  | 'SFV_INDOOR_FUTSAL'
-  | 'SFV_INDOOR_HALL'
-  | 'SFV_OUTDOOR'
-  | 'KINDERFUSSBALL';
+export type RuleTemplateId = string;
+
+export interface RuleExternalReference {
+  notice?: string;
+  label: string;
+  url: string;
+}
+
+export interface ForfeitScore {
+  winner: number;
+  loser: number;
+}
+
+export interface LocalizedText {
+  de: string;
+  [locale: string]: string | undefined;
+}
+
+export interface EventRuleTemplateEntry {
+  key: string;
+  title: string;
+  explanation: string;
+  defaultEnabled: boolean;
+}
+
+export interface EventRuleTemplate {
+  id: RuleTemplateId;
+  version: string;
+  name: string;
+  entries: EventRuleTemplateEntry[];
+}
+
+export interface TemplateRuleOption {
+  id: string;
+  summary: string;
+  explanation: string;
+}
+
+export interface TemplateRuleDefinition {
+  key: string;
+  title: string;
+  summary: string;
+  explanation: string;
+  defaultOptionId?: string;
+  options?: TemplateRuleOption[];
+}
+
+export interface TemplateCategoryDefault {
+  categories: SfvCategory[];
+  ruleKey: string;
+  optionId?: string;
+  summary?: string;
+  explanation?: string;
+}
+
+export interface TournamentRuleTemplate {
+  id: RuleTemplateId;
+  version: string;
+  name: string;
+  description?: string;
+  externalReference?: RuleExternalReference;
+  defaultForfeitScore: ForfeitScore;
+  categoryDefaults?: TemplateCategoryDefault[];
+  rules: TemplateRuleDefinition[];
+}
+
+export interface RuleTemplateCatalog {
+  defaultEventTemplate: EventRuleTemplate;
+  tournamentTemplates: TournamentRuleTemplate[];
+}
+
+export type RuleProvenance = 'TEMPLATE' | 'OVERRIDDEN' | 'EXCLUDED' | 'CUSTOM';
+
+export interface ResolvedTournamentRule {
+  id: string;
+  ruleKey?: string;
+  provenance: RuleProvenance;
+  title: string;
+  summary?: string;
+  explanation: string;
+  selectedOptionId?: string;
+  templateBaseline?: {
+    title: string;
+    summary: string;
+    explanation: string;
+    optionId?: string;
+  };
+  options?: TemplateRuleOption[];
+}
+
+export interface PublicRuleEntry {
+  id: string;
+  title: string;
+  summary?: string;
+  explanation: string;
+}
+
+export interface PublicEventRegulations {
+  cancellationAddendum?: string;
+  entries: PublicRuleEntry[];
+}
+
+export interface PublicTournamentRules {
+  externalReference?: RuleExternalReference;
+  forfeitScore: ForfeitScore;
+  entries: PublicRuleEntry[];
+}
 
 export type PlayingFormat =
   | '4v4'
@@ -247,46 +349,41 @@ export interface Match {
   forfeitedSide?: 'HOME' | 'AWAY';
 }
 
-export type BackPassMode = 'NONE' | 'STANDARD' | 'FUTSAL';
-export type CornerKickRule = 'INDIRECT_KICK' | 'DIRECT_KICK';
+export interface TournamentRuleOverride {
+  ruleKey: string;
+  excluded?: boolean;
+  optionId?: string;
+  title?: string;
+  summary?: string;
+  explanation?: string;
+}
+
+export interface CustomRuleEntry {
+  id: string;
+  title: string;
+  summary?: string;
+  explanation: string;
+}
 
 export interface TournamentRules {
-  presetId: RulePresetId;
-  offside: boolean;
-  backPassRule: boolean;
-  backPassMode?: BackPassMode;
-  sidelines: 'KICK_IN' | 'THROW_IN' | 'DRIBBLE_IN' | 'BOARDS_NO_OUT';
-  cornerKick?: CornerKickRule;
-  substitutions: 'FLYING' | 'STOPPAGES';
-  goalkeeperDistribution: 'OWN_HALF_FIRST' | 'ANYWHERE';
-  goalScoringZone: 'OPPONENT_HALF_ONLY' | 'ANYWHERE';
-  slidingTackles: 'FORBIDDEN' | 'ALLOWED';
-  freeKicks: 'DIRECT_EXCEPT_BACKPASS' | 'ALL_INDIRECT';
-  restarts: 'ALL_INDIRECT_5M' | 'STANDARD';
-  restartDistanceMeters?: number;
-  ceilingHit:
-    | 'KICK_IN_NEAREST_SIDELINE'
-    | 'INDIRECT_FREE_KICK_HALFWAY'
-    | 'INDIRECT_FREE_KICK'
-    | 'NOT_APPLICABLE';
-  ballType: 'FUTSAL' | 'SIZE_3' | 'SIZE_4' | 'SIZE_5';
-  penaltyKickersCount: number;
-  forfeitScore: { winner: number; loser: number };
-  yellowCardMinutes: number;
-  redCardSanction: 'WHOLE_TOURNAMENT' | 'REST_OF_MATCH';
-  customNotes?: string;
+  templateId: RuleTemplateId;
+  templateVersion?: string;
+  forfeitScore: ForfeitScore;
+  overrides: TournamentRuleOverride[];
+  customRules: CustomRuleEntry[];
+}
+
+export interface EventRuleEntry {
+  id: string;
+  title: string;
+  explanation: string;
+  enabled: boolean;
+  templateKey?: string;
 }
 
 export interface EventRegulations {
-  shinGuardsMandatory: boolean;
-  oneTeamPerPlayerInCategory: boolean;
-  maxCoachesOnBench: number;
-  noSmokingInVenue: boolean;
-  noFoodInPlayingArea: boolean;
-  cancellationPolicyText: string;
-  liabilityDisclaimerText: string;
-  awardsPolicyText: string;
-  customNotes?: string;
+  cancellationAddendum?: string;
+  entries: EventRuleEntry[];
 }
 
 export interface Tournament {

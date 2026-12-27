@@ -1,6 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { RULE_PRESETS } from '@pitcheetah/shared/domain/regulations';
+import {
+  BUILTIN_TEMPLATE_IDS,
+  createDefaultTournamentRules,
+} from '@pitcheetah/shared/domain/regulations';
 import { I18nProvider } from '../../../i18n/I18nContext';
 import type { OrganizerEventDetailDto, OrganizerTournamentDto } from '../../../api/types';
 import { ScheduleTab } from '../ScheduleTab';
@@ -34,7 +37,7 @@ function makeTournament(
     schedulePublished: false,
     registrationOpen: true,
     registrationStatus: 'CLOSED',
-    rules: { ...RULE_PRESETS.SFV_INDOOR_FUTSAL },
+    rules: createDefaultTournamentRules(BUILTIN_TEMPLATE_IDS.SFV_INDOOR_FUTSAL),
     teams: [],
     groups: [],
     matches: [],
@@ -61,14 +64,7 @@ function makeEvent(tournament: OrganizerTournamentDto): OrganizerEventDetailDto 
     pendingOrganizerInvitations: [],
     sharedDesk: { eventCode: 'TEST27' },
     regulations: {
-      shinGuardsMandatory: true,
-      oneTeamPerPlayerInCategory: true,
-      maxCoachesOnBench: 2,
-      noSmokingInVenue: true,
-      noFoodInPlayingArea: true,
-      cancellationPolicyText: '',
-      liabilityDisclaimerText: '',
-      awardsPolicyText: '',
+      entries: [],
     },
     tournaments: [tournament],
   };
@@ -215,6 +211,43 @@ describe('ScheduleTab', () => {
           maxTeams: 5,
           groupCount: 1,
         }),
+      },
+      expect.any(Object),
+    );
+  });
+
+  it('keeps the public scores toggle accessible on Gruppen & Spielplan after schedule publication', () => {
+    const tournament = makeTournament({
+      schedulePublished: true,
+      showScoresPublicly: true,
+    });
+    const updateMutate = vi.fn();
+
+    render(
+      <I18nProvider>
+        <ScheduleTab
+          event={makeEvent(tournament)}
+          tournament={tournament}
+          hasStarted={false}
+          generateSchedule={{ isPending: false, mutate: vi.fn() } as never}
+          publishSchedule={{ isPending: false, mutate: vi.fn() } as never}
+          replaceGroups={{ isPending: false, mutate: vi.fn() } as never}
+          updateTournament={{ isPending: false, mutate: updateMutate } as never}
+          previewSchedule={{ teams: [], groups: [], matches: [], estimatedEndTime: '11:00' }}
+          resolvedMatches={[]}
+          handleApiError={vi.fn()}
+        />
+      </I18nProvider>,
+    );
+
+    const checkbox = screen.getByLabelText(
+      'Resultate & Rangliste öffentlich anzeigen',
+    );
+    fireEvent.click(checkbox);
+    expect(updateMutate).toHaveBeenCalledWith(
+      {
+        tournamentId: tournament.id,
+        patch: { showScoresPublicly: false },
       },
       expect.any(Object),
     );

@@ -7,7 +7,7 @@ import {
   isTournamentCompleted,
   resolveTournamentMatches,
 } from '../standings.js';
-import { RULE_PRESETS } from '../regulations.js';
+import { createDefaultTournamentRules } from '../regulations.js';
 import type { Group, Match, Team, Tournament } from '../types.js';
 
 function makeTeam(id: string, name: string, groupId = 'gA'): Team {
@@ -154,7 +154,7 @@ describe('standings & tiebreakers engine', () => {
       schedulePublished: true,
       registrationOpen: false,
       registrationStatus: 'LIVE',
-      rules: RULE_PRESETS.SFV_INDOOR_FUTSAL,
+      rules: createDefaultTournamentRules(),
       registrations: [],
       teams: [makeTeam('a', 'FC Alpha'), makeTeam('b', 'FC Beta')],
       groups: [],
@@ -277,7 +277,7 @@ describe('standings & tiebreakers engine', () => {
       schedulePublished: true,
       registrationOpen: false,
       registrationStatus: 'FINISHED',
-      rules: RULE_PRESETS.SFV_INDOOR_FUTSAL,
+      rules: createDefaultTournamentRules(),
       registrations: [],
       teams,
       groups,
@@ -357,7 +357,7 @@ describe('standings & tiebreakers engine', () => {
       schedulePublished: true,
       registrationOpen: false,
       registrationStatus: 'LIVE',
-      rules: RULE_PRESETS.SFV_INDOOR_FUTSAL,
+      rules: createDefaultTournamentRules(),
       registrations: [],
       teams,
       groups: [group],

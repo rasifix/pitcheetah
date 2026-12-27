@@ -1,6 +1,7 @@
 import {
-  getDefaultBackPassMode,
-  getRulePresetForCategory,
+  BUILTIN_TEMPLATE_IDS,
+  createDefaultTournamentRules,
+  getDefaultTemplateIdForCategory,
 } from '@pitcheetah/shared/domain/regulations';
 import {
   getDefaultFieldCountForCategory,
@@ -92,17 +93,11 @@ function categoryDraft(
   const nextCustomName = nameManuallyEdited ? prev.customName : autoName;
 
   if (!applyFullDefaults) {
-    const backPassMode = getDefaultBackPassMode(prev.rules.presetId, cat);
     return {
       ...prev,
       sfvCategory: cat,
       customName: nextCustomName,
       fieldCount: getDefaultFieldCountForCategory(cat),
-      rules: {
-        ...prev.rules,
-        backPassMode,
-        backPassRule: backPassMode !== 'NONE',
-      },
     };
   }
 
@@ -112,21 +107,19 @@ function categoryDraft(
   const nextSquad = isKinder
     ? 7
     : (nonKinderSeed?.maxSquadSize ?? DEFAULT_SQUAD_BY_FORMAT[nextFormat]);
-  const nextRules = isKinder
-    ? getRulePresetForCategory('KINDERFUSSBALL', cat)
-    : nonKinderSeed
-      ? (() => {
-          const backPassMode = getDefaultBackPassMode(
-            nonKinderSeed.rules.presetId,
-            cat,
-          );
-          return {
-            ...nonKinderSeed.rules,
-            backPassMode,
-            backPassRule: backPassMode !== 'NONE',
-          };
-        })()
-      : getRulePresetForCategory('SFV_INDOOR_FUTSAL', cat);
+  const nextTemplateId = getDefaultTemplateIdForCategory(
+    cat,
+    nonKinderSeed?.rules.templateId,
+  );
+  const nextRules =
+    !isKinder && nonKinderSeed
+      ? {
+          ...nonKinderSeed.rules,
+          forfeitScore: { ...nonKinderSeed.rules.forfeitScore },
+          overrides: nonKinderSeed.rules.overrides.map((o) => ({ ...o })),
+          customRules: nonKinderSeed.rules.customRules.map((c) => ({ ...c })),
+        }
+      : createDefaultTournamentRules(nextTemplateId);
   const allowedModes = getValidPlayingModes(prev.groupCount);
   const preferredMode: PlayingMode = isKinder
     ? 'GROUP_ONLY'
@@ -222,8 +215,9 @@ export function wizardReducer(state: WizardState, action: Action): WizardState {
           playersOnPitch: fmt,
           maxSquadSize: DEFAULT_SQUAD_BY_FORMAT[fmt],
           rules:
-            fmt === 'SFV' && prev.rules.presetId !== 'SFV_OUTDOOR'
-              ? getRulePresetForCategory('SFV_OUTDOOR', prev.sfvCategory)
+            fmt === 'SFV' &&
+            prev.rules.templateId !== BUILTIN_TEMPLATE_IDS.SFV_OUTDOOR
+              ? createDefaultTournamentRules(BUILTIN_TEMPLATE_IDS.SFV_OUTDOOR)
               : prev.rules,
         },
       };

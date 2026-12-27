@@ -2,7 +2,10 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { RULE_PRESETS } from '@pitcheetah/shared/domain/regulations';
+import {
+  BUILTIN_TEMPLATE_IDS,
+  createDefaultTournamentRules,
+} from '@pitcheetah/shared/domain/regulations';
 import { I18nProvider } from '../../../i18n/I18nContext';
 import type {
   ApiRegistrationDto,
@@ -46,7 +49,7 @@ function makeTournament(
     schedulePublished: true,
     registrationOpen: false,
     registrationStatus: 'LIVE',
-    rules: { ...RULE_PRESETS.SFV_INDOOR_FUTSAL },
+    rules: createDefaultTournamentRules(BUILTIN_TEMPLATE_IDS.SFV_INDOOR_FUTSAL),
     teams: [
       { id: 'tour-1-slot-001', name: 'FC Belp a', clubName: 'FC Belp', groupId: 'g1' },
       { id: 'tour-1-slot-002', name: 'SC Bern a', clubName: 'SC Bern', groupId: 'g1' },
@@ -90,14 +93,7 @@ function makeEvent(tournament: OrganizerTournamentDto): OrganizerEventDetailDto 
     pendingOrganizerInvitations: [],
     sharedDesk: { eventCode: 'BUCHSI27' },
     regulations: {
-      shinGuardsMandatory: true,
-      oneTeamPerPlayerInCategory: true,
-      maxCoachesOnBench: 2,
-      noSmokingInVenue: true,
-      noFoodInPlayingArea: true,
-      cancellationPolicyText: '',
-      liabilityDisclaimerText: '',
-      awardsPolicyText: '',
+      entries: [],
     },
     tournaments: [tournament],
   };

@@ -46,7 +46,7 @@
             - **Pause Between Matches**: **`2 min`** by default (skipped as a Wizard step).
             - **Squad / Player List & Referee**: **Player list mandatory (`true`)** and **With referee (`true`)** are enabled by default (no Wizard steps).
             - **Public Scores & Standings**: **Shown publicly (`true`)** by default (no Wizard step).
-            - **Rule Preset & Playing Format**: *Kinderfussball* (`G`/`F`/`FF-7`/`FF-9`) defaults to `KINDERFUSSBALL` / `4v4` / max. 7 squad; older categories default to inherited non-*Kinderfussball* preset (or `SFV_INDOOR_FUTSAL`) / `5v5` / max. 9 squad.
+            - **Rule Template & Playing Format**: *Kinderfussball* (`G`/`F`/`FF-7`/`FF-9`) defaults to `kinderfussball` / `4v4` / max. 7 squad; older categories default to inherited non-*Kinderfussball* template (or `sfv-indoor-futsal`) / `5v5` / max. 9 squad. Template dropdown is populated dynamically from the externalized rule template catalog (`GET /api/organizer/rule-templates`).
           - Offers two primary completion actions:
             - **Save & Add Another Tournament**: saves this Tournament to the Event (immediately available in the Step 1 template selector) and starts the next Tournament at Step 1 (`SFV Category`).
             - **Save & Open Day Planner →**: saves this Tournament and navigates directly to the Event Workspace's **Day Planner (`UI-15`)** to drag and drop all Tournaments onto the available days.
@@ -92,8 +92,11 @@
    - Scoped strictly to the current Event, ordered reverse-chronologically with timestamps (`dd.MM.yyyy HH:mm`).
    - Quick category filters: **All**, **Registrations** *(received, waitlisted, confirmed, paid, player lists, coach updates)*, **Cancellations & Matchday** *(team cancellations, no-shows; tournament/event cancellations & refund completions → Release 2)*, and **Operations** *(event/schedule publications, registration window updates, co-organizer invitations, data purges)*.
    - Each entry displays a semantic event-type badge *(e.g. `Registration received`, `Confirmation sent`, `Cancellation received`, `Payment recorded`)*, a concise summary with team/tournament context, an inline email-recipient indicator whenever an action-triggered email was dispatched, and a direct jump link to the affected Tournament.
-4. **Event-Level Regulations Editor**:
-   - Pre-populated defaults for venue house rules, participation/cancellation policies, shin guards, liability/insurance disclaimer, awards, and custom Event notes + **"Preview Full *Turnierreglement* / PDF"** (`UI-04`).
+4. **Event-Level Regulations Editor (*Allgemeine Turnierweisungen*)**:
+   - **Pinned Cancellation Fee Schedule**: Always displays the platform-enforced 0% / 50% / 100% self-cancellation schedule (`UC-11`) with an optional free-text **Cancellation Addendum** field.
+   - **Flexible Ordered Event Rules List**: Pre-seeded from the externalized default Event-rules template *(participation/eligibility, coaches on bench, shin guards, locker rooms, food/drinks in playing area, smoking ban, liability & insurance, awards)*. Each entry has a **Title**, multi-line **Explanation**, **Enabled/Disabled** toggle, **Move Up / Move Down** reorder controls, and **Delete** action.
+   - **"+ Add Rule" (*Regel hinzufügen*)**: Lets the Organizer add arbitrary Event/venue rules (e.g., locker-room food ban, U-player eligibility, unsportsmanlike conduct, prize handover), with a subtle reminder that the Organizer is responsible for the wording/translations of custom entries.
+   - **"Preview Full *Turnierreglement* / PDF"** (`UI-04`).
 5. **Settings Panel**:
    - **Co-Organizers**: List of verified Organizers (with remove action; guard: cannot remove last Organizer), list of **Pending Invitations** (with revoke action — invited email receives no access until accepted), and invite-by-email form (`UC-05`). Opening the invitation email counts as email verification; invitees without an existing account are required to create one before gaining access.
    - **Event Contact Email Verification**: Displays verified status badge; if `contactEmail` differs from any verified Event Organizer's email, shows a resend-verification button and blocks publishing until verified.
@@ -178,8 +181,9 @@
 - **Purpose**: Edit tournament format while unpublished, immediately preview the full match schedule with placeholder teams (`Team 1` .. `Team N`) even with 0 registrations, assign/move confirmed teams between groups, and publish live links + QR codes.
 
 ### Layout & Elements
-1. **Unpublished Schedule Format Editor** *(visible & editable whenever the Tournament schedule is not yet published and has not started — including after the parent Event is published)*:
-   - Lets the Organizer change **Playing Mode** *(incl. Knockout with Placement Matches)*, **Number of Teams** *(`>= confirmed/paid`)*, **Groups**, **Fields**, **Play Time**, **Pause**, **Date/Start Time**, etc. — regenerating the draft schedule & live Schedule Preview instantaneously *(and refreshing public snapshots when the Event is published)*.
+1. **Unpublished Schedule Format Editor & Public Scores Toggle**:
+   - While the Tournament schedule is not yet published and has not started *(including after the parent Event is published)*, lets the Organizer change **Playing Mode** *(incl. Knockout with Placement Matches)*, **Number of Teams** *(`>= confirmed/paid`)*, **Groups**, **Fields**, **Play Time**, **Pause**, **Date/Start Time**, etc. — regenerating the draft schedule & live Schedule Preview instantaneously *(and refreshing public snapshots when the Event is published)*.
+   - **Show/Hide Public Scores & Standings** toggle *(lives exclusively on this tab — never duplicated on `UI-20` Rules — and remains accessible here even after the schedule is published or matches start, taking effect immediately on `UI-03` & `UI-05`)*.
 2. **Drag-and-Drop Group Assignment Board** *(visible whenever confirmed teams exist)*:
    - **"Auto-Generate Groups & Schedule"** button (`UC-13`).
    - **Unassigned Teams Tray** *(shown when confirmed teams are not yet assigned to a group, and acts as a drop zone to unassign a team)*.
@@ -204,7 +208,13 @@
 
 ### Layout & Elements
 1. **Rules Tab (*Regeln*)** *(always visible)*:
-   - Toggle **Show/Hide Public Scores & Standings** *(takes effect immediately on `UI-03` & `UI-05`)*, and edit **Preset-Driven Category Rules** *(including Default Forfeit Score)* + preview *Turnierreglement* (`UI-04`).
+   - **Rule Template Selector & Forfeit Score**: Pick any externalized Tournament Rule Template loaded from `GET /api/organizer/rule-templates` *(switching templates resets template overrides with confirmation while preserving custom rules)* and configure the machine-readable **Default Forfeit Score** *(badges clearly indicate whether it matches the template or is overridden, with 1-click reset)*.
+   - **Template Rules List with Explicit Provenance & Hybrid Overrides**: Displays every rule defined by the active template (with category-conditional defaults already applied) together with a clear **provenance badge**:
+     - **`Aus Vorlage` (`TEMPLATE`)**: inherited unchanged from the template; click **"Anpassen"** to override.
+     - **`Angepasst` (`OVERRIDDEN`)**: visually highlighted when modified via a predefined option dropdown *(e.g. `Torschuss-Zone`: opponent half vs. anywhere; `Rückpassregel`: none / standard / Futsal)* and/or custom title/summary/explanation text; includes a 1-click **"Auf Vorlage zurücksetzen"** (reset) button.
+     - **`Deaktiviert` (`EXCLUDED`)**: dimmed when excluded from the Tournament, with a 1-click **"Wiederherstellen"** (restore) button.
+   - **Custom Tournament Rules (*Eigene Regeln*)**: Add, edit, reorder, and delete arbitrary Tournament-specific rules (`Title`, optional short `Summary`, multi-line `Explanation`), each clearly badged **`Eigene Regel` (`CUSTOM`)** with a note that the Organizer is responsible for translations.
+   - Quick link to preview the clean unified public *Turnierreglement* (`UI-04`, which omits template/override provenance badges).
 2. **Matchday Tab (*Matchday*)** *(shown only on match day — `today >= tournament.date` in `Europe/Zurich` — or once the Tournament has started/finished so Organizers can still correct results afterwards; hidden before match day and for unscheduled drafts)*:
    - **Unbreakable Group Tie Alert (`UC-19`)**: Prominent action card whenever a finished group has 100% tied teams—lets Organizer drag/order the tied teams manually and click **"Confirm Final Group Order"** to unlock knockout/placement matches.
    - **Team No-Show / Forfeit Action (`UC-20`)**: Available once the Tournament schedule is published (`schedulePublished === true`, including on matchday before Round 1 starts). Select a confirmed team and click **"Mark Team No-Show (Forfeit Matches)"** *(or forfeit a single match)* — clearly previews the configured Reglement forfeit score *(e.g., `1:0` or `3:0`)* before applying.

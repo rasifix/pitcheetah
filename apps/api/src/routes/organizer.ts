@@ -9,6 +9,7 @@ import {
   canOrganizerModifyMatchResults,
   canTransitionRegistrationStatus,
   createEventBodySchema,
+  createEventRegulationsFromTemplate,
   createOrganizerInvitationBodySchema,
   createTournamentBodySchema,
   formatFullTeamName,
@@ -55,7 +56,7 @@ import {
   buildRegistrationStatusEmail,
 } from '../services/email.js';
 import { generateTournamentScheduleDraft } from '../services/scheduleGeneration.js';
-import { requireVerifiedUser } from './identity.js';
+import { requireUserSession, requireVerifiedUser } from './identity.js';
 
 const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
@@ -146,6 +147,20 @@ export async function registerOrganizerRoutes(
   // ORGANIZER EVENTS (UC-02, UC-04, UC-05, UC-06, UC-12)
   // =========================================================================
 
+  // GET /api/organizer/rule-templates
+  app.get<{ Querystring: { locale?: string } }>(
+    '/api/organizer/rule-templates',
+    async (request) => {
+      await requireUserSession(request, deps);
+      const locale =
+        request.query?.locale === 'de' || !request.query?.locale ? 'de' : null;
+      if (!locale) {
+        throw new ApiError(400, 'VALIDATION_ERROR', 'Nicht unterstützte Sprache.');
+      }
+      return deps.ruleTemplates.getCatalog(locale);
+    },
+  );
+
   // GET /api/organizer/events
   app.get('/api/organizer/events', async (request) => {
     const user = await requireVerifiedUser(request, deps);
@@ -222,17 +237,9 @@ export async function registerOrganizerRoutes(
         passwordHash: await hashPassword(deskPassword),
         tokenVersion: 1,
       },
-      regulations: {
-        shinGuardsMandatory: true,
-        oneTeamPerPlayerInCategory: true,
-        maxCoachesOnBench: 2,
-        noSmokingInVenue: true,
-        noFoodInPlayingArea: true,
-        cancellationPolicyText: '',
-        liabilityDisclaimerText:
-          'Versicherung ist Sache der Teilnehmenden. Der Veranstalter lehnt jede Haftung ab.',
-        awardsPolicyText: 'Auszeichnungen für alle Teilnehmenden.',
-      },
+      regulations: createEventRegulationsFromTemplate(
+        deps.ruleTemplates.getDefaultEventTemplate('de'),
+      ),
       createdAt: nowIso,
       updatedAt: nowIso,
     };
@@ -251,7 +258,13 @@ export async function registerOrganizerRoutes(
     reply.header('Location', `/api/organizer/events/${eventDoc._id}`);
     return reply
       .code(201)
-      .send(await buildOrganizerEventDetailDto(deps.db, eventDoc));
+      .send(
+        await buildOrganizerEventDetailDto(
+          deps.db,
+          eventDoc,
+          deps.ruleTemplates,
+        ),
+      );
   });
 
   // GET /api/organizer/events/:eventId
@@ -264,7 +277,7 @@ export async function registerOrganizerRoutes(
         request.params.eventId,
         user._id,
       );
-      return buildOrganizerEventDetailDto(deps.db, event);
+      return buildOrganizerEventDetailDto(deps.db, event, deps.ruleTemplates);
     },
   );
 
@@ -890,6 +903,18 @@ export async function registerOrganizerRoutes(
         );
       }
 
+      const selectedTemplate = deps.ruleTemplates.getTournamentTemplate(
+        body.rules.templateId,
+        'de',
+      );
+      if (!selectedTemplate) {
+        throw new ApiError(
+          400,
+          'VALIDATION_ERROR',
+          `Unbekannte Regel-Vorlage (${body.rules.templateId}).`,
+        );
+      }
+
       const nowIso = new Date().toISOString();
       const draft: TournamentDoc = {
         _id: generateId('tour'),
@@ -919,7 +944,10 @@ export async function registerOrganizerRoutes(
         schedulePublished: false,
         registrationOpen: true,
         registrationStatus: 'CLOSED',
-        rules: body.rules,
+        rules: {
+          ...body.rules,
+          templateVersion: body.rules.templateVersion ?? selectedTemplate.version,
+        },
         teams: [],
         groups: [],
         matches: [],
@@ -984,6 +1012,24 @@ export async function registerOrganizerRoutes(
           'VALIDATION_ERROR',
           'Das Turnierdatum muss einem definierten Turniertag des Anlasses entsprechen.',
         );
+      }
+
+      if (body.rules !== undefined) {
+        const selectedTemplate = deps.ruleTemplates.getTournamentTemplate(
+          body.rules.templateId,
+          'de',
+        );
+        if (!selectedTemplate) {
+          throw new ApiError(
+            400,
+            'VALIDATION_ERROR',
+            `Unbekannte Regel-Vorlage (${body.rules.templateId}).`,
+          );
+        }
+        body.rules = {
+          ...body.rules,
+          templateVersion: body.rules.templateVersion ?? selectedTemplate.version,
+        };
       }
 
       const patch: Partial<Omit<TournamentDoc, '_id'>> = {

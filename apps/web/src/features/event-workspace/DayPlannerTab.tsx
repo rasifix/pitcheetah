@@ -4,7 +4,11 @@ import {
   DEFAULT_DAY_START_TIME,
   getEventTournamentDays,
 } from '@pitcheetah/shared/domain/planner';
-import { useUpdateEvent, useUpdateTournament } from '../../api/queries';
+import {
+  useRuleTemplates,
+  useUpdateEvent,
+  useUpdateTournament,
+} from '../../api/queries';
 import { EventSchedulePlanner } from './planner/EventSchedulePlanner';
 import { useI18n } from '../../i18n/I18nContext';
 import { Alert, Stack } from '../../components/ui';
@@ -15,6 +19,7 @@ export function DayPlannerTab({ event }: { event: OrganizerEventDetailDto }) {
   const navigate = useNavigate();
   const updateEvent = useUpdateEvent(event.id);
   const updateTournament = useUpdateTournament(event.id);
+  const ruleTemplates = useRuleTemplates('de').data?.tournamentTemplates;
   const eventDays = getEventTournamentDays(event);
   return (
     <Stack gap={4}>
@@ -23,6 +28,7 @@ export function DayPlannerTab({ event }: { event: OrganizerEventDetailDto }) {
         startDate={event.startDate}
         endDate={event.endDate}
         days={eventDays}
+        ruleTemplates={ruleTemplates}
         onChangeDays={(nextDays) =>
           updateEvent.mutateAsync({ tournamentDays: nextDays }).then(() => true, () => false)
         }

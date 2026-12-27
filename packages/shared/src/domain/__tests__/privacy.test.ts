@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { toPublicTournamentView, toSpeakerRosterView } from '../privacy';
-import { RULE_PRESETS } from '../regulations';
+import { createDefaultTournamentRules } from '../regulations';
 import type { ResolvedMatch, Team, Tournament } from '../types';
 
 const sampleTeam: Team = {
@@ -52,7 +52,7 @@ function makeTournament(overrides: Partial<Tournament> = {}): Tournament {
     schedulePublished: true,
     registrationOpen: false,
     registrationStatus: 'LIVE',
-    rules: RULE_PRESETS.SFV_INDOOR_FUTSAL,
+    rules: createDefaultTournamentRules(),
     registrations: [],
     teams: [sampleTeam],
     groups: [],

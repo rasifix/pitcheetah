@@ -9,7 +9,10 @@ import type {
   PlayingFormat,
   PlayingMode,
   PrivatePlayer,
+  PublicEventRegulations,
+  PublicTournamentRules,
   RegistrationStatus,
+  RuleTemplateCatalog,
   ScorePair,
   SfvCategory,
   SfvRegionalAssociation,
@@ -21,6 +24,8 @@ import type {
   TournamentRules,
   TrainerTeam,
 } from '@pitcheetah/shared';
+
+export type { RuleTemplateCatalog };
 
 export type CreateTournamentInput = Omit<
   Tournament,
@@ -99,8 +104,8 @@ export interface PublicEventSnapshotDto {
   tournamentDays: string[];
   registrationOpensAt?: string;
   registrationClosesAt?: string;
-  regulations: EventRegulations;
-  tournaments: Array<PublicTournamentSummaryDto & { rules: TournamentRules }>;
+  regulations: PublicEventRegulations;
+  tournaments: Array<PublicTournamentSummaryDto & { rules: PublicTournamentRules }>;
 }
 
 export interface PublicTournamentSnapshotDto {
@@ -115,7 +120,7 @@ export interface PublicTournamentSnapshotDto {
     registrationClosesAt?: string;
   };
   tournament: PublicTournamentSummaryDto;
-  rules: TournamentRules;
+  rules: PublicTournamentRules;
   teams: PublicTeamDto[];
   groups: Group[];
   matches: Match[];

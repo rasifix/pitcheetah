@@ -19,6 +19,7 @@ const envSchema = z.object({
   SNAPSHOT_STORAGE: z.enum(['memory', 'local', 'gcs']).default('memory'),
   SNAPSHOT_LOCAL_DIR: z.string().default('./data/snapshots'),
   SNAPSHOT_GCS_BUCKET: z.string().optional(),
+  RULE_TEMPLATES_DIR: z.string().optional(),
   INTERNAL_JOB_SECRET: z
     .string()
     .min(16)

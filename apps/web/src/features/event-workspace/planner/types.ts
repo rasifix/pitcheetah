@@ -1,3 +1,4 @@
+import type { TournamentRuleTemplate } from '@pitcheetah/shared/domain/types';
 import type { CreateTournamentInput } from '../../../api/types';
 
 export interface PlannerDraftItem extends CreateTournamentInput {
@@ -16,6 +17,7 @@ export interface EventSchedulePlannerProps {
   items: PlannerDraftItem[];
   onUpdateItem: (id: string, next: CreateTournamentInput) => void | Promise<boolean>;
   onAddAnother?: () => void;
+  ruleTemplates?: TournamentRuleTemplate[];
 }
 export interface DragPreviewState {
   date: string;

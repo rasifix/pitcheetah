@@ -107,17 +107,18 @@
 - **Preconditions**: Event and Tournament(s) exist (`UC-02`, `UC-03`).
 - **Trigger**: Organizer configures the Event-level regulations and/or a Tournament's category rules.
 - **Main Success Scenario**:
-  1. **Event-level regulations** *(once per Event, prefilled with sensible defaults)*: Organizer reviews/edits venue house rules, participation & cancellation policies, shin guards, liability/insurance disclaimer, awards, contact email, and optional Event-level custom notes.
-  2. **Tournament-level rules** *(per Tournament)*: Organizer selects a **Rule Preset** *(Futsal, Hallenfussball, SFV Feldfussball Outdoor, Kinderfussball)*:
-     - For **Outdoor (`SFV Feldfussball`)**: the official **SFV Ausführungsbestimmungen Kinder- und Jugendfussball 2026/27** apply generally (linked automatically in the published *Turnierreglement*); indoor-only rules are omitted.
-     - For **Indoor (`Futsal` / `Hallenfussball`)**: presets prefill standard indoor rules *(including indirect corner kicks that need not stay on the ground, 5 m opponent distance on free kicks, kick-ins/throw-ins, and corners; Futsal back-pass rule from category C / FF-17 upwards; ceiling hit = kick-in for opposing team at nearest touchline point for Futsal vs. indirect free kick at halfway line for Hallenfussball; and free kicks: direct except back-pass for Futsal vs. indirect for Hallenfussball)*, and Organizer adapts only exceptions *(offside, back-pass mode, sidelines vs. boards, corner kick, restart distance, ceiling hit, penalty kickers, forfeit score, custom notes)*.
+  1. **Event-level regulations** *(once per Event, pre-seeded from the externalized default Event-rules template)*: Organizer reviews the pinned platform cancellation schedule (optionally adding a `cancellationAddendum`) and manages the ordered list of venue, participation, house, and organizational rules *(editing titles/explanations, toggling/deleting defaults, reordering items, or adding arbitrary custom entries such as locker room rules, U-player eligibility, or prize handover; Organizer is responsible for wording and translations of custom/edited entries)*.
+  2. **Tournament-level rules** *(per Tournament, driven by externalized JSON Rule Templates)*: Organizer selects a **Rule Template** loaded from the externalized template catalog *(e.g. `sfv-indoor-futsal`, `sfv-indoor-hall`, `sfv-outdoor`, `kinderfussball`, or any added template file)*:
+     - Each template supplies `defaultForfeitScore` *(enforced by `UC-20`)*, optional SFV category defaults *(e.g., waiving back-pass for `G`/`F`/`FF-7`/`FF-9` or Futsal back-pass from `C`/`FF-17` upwards)*, optional `externalReference` *(e.g., official SFV Ausführungsbestimmungen 2026/27 PDF for Outdoor)*, and an ordered set of gameplay rules with short summaries, detailed multi-line explanations *(e.g. goalkeeper distribution / Abstoss, goal scoring zone 3.9 including own goals, ceiling hit, corner kick)*, and optional selectable standard choices.
+     - Organizer may override `forfeitScore`, override individual template rules *(selecting a predefined option, customizing the title/summary/explanation text, or excluding a rule)*, reset any overridden rule back to the template default, and append arbitrary **custom Tournament rules** *(Organizer is responsible for translations)*.
+     - In the Organizer UI, each rule clearly indicates whether it comes from the **Template**, is **Overridden**, is **Excluded**, or is a **Custom** rule.
   3. System automatically merges:
-     - Event-level regulations
-     - Tournament overview properties from `UC-03` *(SFV category, players on pitch, max squad size, officiating, entry fee info, play time/pause, tiebreakers)*
-     - Tournament-level rule answers + custom notes
+     - Tournament overview properties from `UC-03` *(SFV category, allowed birth years, players on pitch, max squad size, officiating, entry fee info, play time/pause)*
+     - Enabled Event-level rules + pinned cancellation schedule
+     - Resolved active Tournament rules *(template rules with overrides applied + custom rules, excluding disabled rules, rendered as a clean unified list without template/override provenance badges)*
      into a structured **Turnierreglement** *(German `DE` in MVP; localized `FR` & `EN` in Release 2)*.
-  4. System publishes the *Turnierreglement* on the public Event/Tournament page and makes it available as a **printable / downloadable PDF**.
-- **Postconditions**: Official Tournament Regulations are published and linked to matchday rules (including forfeit score enforcement in `UC-20`).
+  4. System publishes the resolved *Turnierreglement* into the static public snapshots (`UI-03`, `UI-04`) and makes it available as a **printable / downloadable PDF**.
+- **Postconditions**: Official Tournament Regulations are published as self-contained static snapshots and linked to matchday forfeit enforcement (`UC-20`).
 
 ---
 

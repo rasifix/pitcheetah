@@ -108,9 +108,9 @@
 
 ### Layout & Elements
 1. **Header**: Event Name, Organizing Club, Dates + prominent **"Download PDF / Print"** button.
-2. **Section 1 — Tournament Overview (*Ablauf Turnier*)**: Auto-generated summary table per Tournament *(Custom Name, SFV Category, Date & Start Time, Play Time & Pause, Number of Fields, Players on Pitch, Max Squad Size, Officiating, Entry Fee info)*.
-3. **Section 2 — Event Participation, Cancellation Fees & House Rules**: Generated from Event-level regulations, including the standardized trainer self-cancellation fee schedule (`0%` until >14 days before the tournament, `50%` within 14 days, `100%` within 7 days / matchday for `CONFIRMED`/`PAID` teams; `0%` for `PENDING`/`WAITLISTED` or unscheduled tournaments).
-4. **Section 3 — Category Football Rules & Sanctions**: Generated from Tournament-level rules *(offside, back-pass, sidelines, goalkeeper release, sliding tackles, penalty shootouts, default forfeit score, cards/time penalties, tiebreakers)* + custom Organizer notes.
+2. **Section 1 — Tournament Overview (*Ablauf Turnier*)**: Auto-generated summary table per Tournament *(Custom Name, SFV Category + allowed birth years, Date & Start Time, Play Time & Pause, Number of Fields, Players on Pitch, Max Squad Size, Officiating, Entry Fee info)*.
+3. **Section 2 — Event Participation, Cancellation Fees & House Rules (*Allgemeine Turnierweisungen*)**: Renders the pinned standardized trainer self-cancellation fee schedule (`0%` ≥30 days, `50%` 7–29 days, `100%` 0–6 days for `CONFIRMED`/`PAID` teams; `0%` for `PENDING`/`WAITLISTED` or unscheduled tournaments, plus optional Organizer addendum) alongside all enabled Event-level rules in Organizer-defined order *(title + multi-line explanation)*.
+4. **Section 3 — Category Football Rules & Sanctions (*Spielregeln nach Kategorie*)**: Renders each Tournament's resolved active rules as a **clean, unified list** *(optional external SFV reference banner + `title`, optional `summary`, and full multi-line `explanation`, including forfeit score and any custom Tournament rules — without exposing template/override provenance badges publicly)*.
 
 ---
 

@@ -1,4 +1,7 @@
-import { RULE_PRESETS } from '@pitcheetah/shared/domain/regulations';
+import {
+  BUILTIN_TEMPLATE_IDS,
+  createDefaultTournamentRules,
+} from '@pitcheetah/shared/domain/regulations';
 import {
   buildTournamentRounds,
   getActiveRoundIndex,
@@ -139,6 +142,8 @@ function deepCloneTournament(
     rules: {
       ...tour.rules,
       forfeitScore: { ...tour.rules.forfeitScore },
+      overrides: tour.rules.overrides.map((o) => ({ ...o })),
+      customRules: tour.rules.customRules.map((c) => ({ ...c })),
     },
     teams: tour.teams.map((tm) => ({ ...tm })),
     groups: tour.groups.map((g) => ({
@@ -313,10 +318,7 @@ function createLargeSampleDemoState(): DemoState {
     registrationOpen: false,
     registrationStatus: 'LIVE',
     activeRoundIndex: liveRoundIndex,
-    rules: {
-      ...RULE_PRESETS.SFV_OUTDOOR,
-      forfeitScore: { ...RULE_PRESETS.SFV_OUTDOOR.forfeitScore },
-    },
+    rules: createDefaultTournamentRules(BUILTIN_TEMPLATE_IDS.SFV_OUTDOOR),
     teams,
     groups: generated.groups,
     matches,
@@ -424,10 +426,7 @@ export function createSampleDemoState(
     registrationOpen: false,
     registrationStatus: 'LIVE',
     activeRoundIndex: rounds.length > 1 ? 1 : 0,
-    rules: {
-      ...RULE_PRESETS.SFV_INDOOR_FUTSAL,
-      forfeitScore: { ...RULE_PRESETS.SFV_INDOOR_FUTSAL.forfeitScore },
-    },
+    rules: createDefaultTournamentRules(BUILTIN_TEMPLATE_IDS.SFV_INDOOR_FUTSAL),
     teams,
     groups: generated.groups,
     matches,

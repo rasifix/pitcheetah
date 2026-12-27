@@ -110,47 +110,40 @@ The generated **Turnierreglement** (publicly viewable and downloadable/printable
 | Play Time & Pause | e.g., `10 min play + 2 min pause` *(same duration for all matches in v1)* |
 | Playing Mode & Tiebreakers | Auto-described from format configuration |
 
-### B. Event-Level Regulations *(configured once per Event with sensible defaults)*
-- Organizing club name, venue name/address, and official contact email
-- Participation & eligibility boilerplate *(e.g., binding registration, one team per player when a club enters two teams in the same category, mandatory accompanying adult coach)*
-- Venue house rules *(e.g., smoking ban, locker rooms, food/drinks in playing area)*
-- Shin guards mandatory *(yes/no)*
-- Cancellation / no-show fee policy *(standardized 0%/50%/100% trainer self-cancellation schedule plus optional Organizer notes)*
-- Accident insurance & liability disclaimer
-- Awards / prizes policy *(optional)*
-- Custom Event-level free-text rules
+### B. Event-Level Regulations *(flexible ordered list, pre-seeded from externalized Event template)*
+Event-level regulations cover venue, participation, house, and organizational rules shared across all Tournaments in the Event *(e.g., locker room rules, food/drinks in the playing area, smoking ban, shin guards, one-team-per-player eligibility, U-player rules, bench coaches, liability & insurance, awards/prize ceremony, unsportsmanlike conduct)*.
 
-### C. Tournament-Level Football Rules *(Preset-driven, editable per Tournament)*
-To avoid answering 15+ questions every time, the Organizer selects a **Rule Preset** and adapts only what differs:
+- **Pinned Platform Cancellation Schedule**: The standardized trainer self-cancellation schedule (`0%` ≥30 days, `50%` 7–29 days, `100%` 0–6 days for `CONFIRMED`/`PAID` teams; enforced by `UC-11`) is always displayed as a non-removable section, with an optional Organizer-authored addendum (`cancellationAddendum`).
+- **Unified Ordered Rule Entries**: All other Event-level rules are stored as an ordered list of titled entries (`id`, `title`, `explanation`, `enabled`, optional `templateKey`).
+- **Pre-Seeded from Externalized Default Template**: On Event creation, the list is automatically seeded from the externalized default Event-rules template JSON *(covering participation/eligibility, coaches on bench, shin guards, locker rooms, food/drinks in playing area, smoking ban, liability & insurance, and awards)* so Organizers start with a complete, well-explained *Turnierreglement*.
+- **Full Organizer Customization**: Organizers may edit any entry's title or multi-line explanation, disable/re-enable or delete default entries, reorder entries, and add arbitrary new entries (`+ Regel hinzufügen`). Organizers are responsible for the wording and translations of custom/edited free-text entries.
+- **Public Projection**: Only `enabled === true` entries (in Organizer-defined order, stripped of internal template metadata) plus the pinned cancellation schedule and optional addendum appear in the published *Turnierreglement*.
 
-| Preset | Typical Use |
+### C. Tournament-Level Football Rules *(Externalized Templates + Hybrid Overrides + Custom Rules)*
+To standardize youth tournament football rules while allowing local exceptions and detailed explanations *(such as how goalkeeper distribution / Abstoss or goal scoring zone / Torschuss work)*, Tournament rules are driven by **externalized JSON rule templates** loaded by the backend (default directory in repo + optional runtime directory override `RULE_TEMPLATES_DIR`) so new templates can be added without modifying application code.
+
+#### Built-In Externalized Templates *(initial catalog — extensible via JSON files)*
+| Template ID | Typical Use |
 |---|---|
-| **Futsal (Indoor)** | No offside, back-pass applies (**Futsal back-pass rule from category C / FF-17 upwards**, standard below C, waived for *Kinderfussball*), kick-in on sidelines, **indirect corner kick** (kicked, need not be played on the ground, no direct goal), flying substitutions, no sliding tackles, **free kicks direct (except back-pass)**, **5 m minimum opponent distance** on free kicks, kick-ins, and corners, **ceiling hit = kick-in for the opposing team on the nearest point of the touchline**, Futsal ball, 3 penalty kickers, `1:0` or `3:0` forfeit |
-| **Hallenfussball (Indoor)** | No offside, standard back-pass applies, kick-in/boards, **indirect corner kick** (kicked, need not be played on the ground, no direct goal), flying substitutions, no sliding tackles, **free kicks indirect**, **5 m minimum opponent distance**, **ceiling hit = indirect free kick at halfway line**, 2-min time penalty, 3 penalty kickers |
-| **SFV Feldfussball (Outdoor)** | **Generally governed by the official SFV Ausführungsbestimmungen Kinder- und Jugendfussball 2026/27** (auto-linked in the *Turnierreglement*); indoor-only rules *(ceiling hit, goalkeeper halfway release, half-field shot zone)* are omitted. Organizer only configures tournament-specific settings such as forfeit score, penalties, and optional local notes. |
-| **Kinderfussball (G / F / Play More Football)** | No offside, no back-pass, dribble-in/kick-in, **indirect corner kick** (kicked, need not be played on the ground, no direct goal), flying substitutions, no sliding tackles, **free kicks indirect**, **5 m minimum opponent distance**, no referee or simplified rules |
+| **`sfv-indoor-futsal`** | Futsal (Indoor): no offside, back-pass applies (**Futsal back-pass rule from category C / FF-17 upwards**, standard below C, waived for *Kinderfussball*), kick-in on sidelines, **indirect corner kick** (kicked, need not stay on the ground, no direct goal), flying substitutions, goalkeeper distribution must touch own half first (detailed explanation for *Torabwurf* & *Ballannahme mit der Hand*), **goal scoring zone: opponent's half only** *(3.9: shot taken in or ball touched by a player in the opponent's half; own goals count from anywhere)*, no sliding tackles, **free kicks direct (except back-pass)**, **5 m minimum opponent distance**, **ceiling hit = kick-in for opposing team on nearest touchline point**, Futsal ball, 3 penalty kickers, `1:0` default forfeit, 2-min yellow time penalty, red = whole tournament |
+| **`sfv-indoor-hall`** | Hallenfussball (Indoor): similar indoor baseline with **all free kicks indirect**, **ceiling hit = indirect free kick at halfway line**, `1:0` default forfeit, 2-min yellow time penalty, 3 penalty kickers |
+| **`sfv-outdoor`** | SFV Feldfussball (Outdoor): **generally governed by the official SFV Ausführungsbestimmungen Kinder- und Jugendfussball 2026/27** (auto-linked via template `externalReference`); indoor-only rules are omitted, leaving tournament-specific rules (`forfeitScore` default `3:0`, penalty kickers, yellow/red cards) plus any overrides or custom rules |
+| **`kinderfussball`** | Kinderfussball (G / F / Play More Football): no offside, back-pass waived (`NONE`), dribble-in/kick-in, indirect corner kick, flying substitutions, goal scoring from anywhere, no sliding tackles, indirect free kicks, 5 m distance, size 3 ball, `3:0` default forfeit, red = rest of match |
 
-**Configurable Tournament-Level Rules (pre-populated by chosen Preset, rendered with detailed explanations in the published *Turnierreglement*):**
-1. **Kick-off (*Anspiel*)**: First-named team kicks off *(default)*
-2. **Substitutions**: Flying/rolling vs. stoppages only
-3. **Offside (*Abseits*)**: Yes / No
-4. **Back-pass rule (*Rückpassregel*)**: **None (`NONE`)** / **Standard (`STANDARD`)** / **Futsal (`FUTSAL`)** *(in Futsal back-pass mode, the goalkeeper may touch the ball only once in their own half per possession — cannot receive the ball back from a teammate in their own half until it has crossed the halfway line or been touched by an opponent — and intentional back-passes may not be handled. Automatically waived / `NONE` for **Junioren G**, **Junioren F**, **Juniorinnen FF-7**, and **Juniorinnen FF-9** across all presets; automatically defaults to `FUTSAL` on Futsal tournaments from **Junioren C / Juniorinnen FF-17** upwards)*
-5. **Sidelines (*Seitenlinie / Aus*)**: Kick-in (*Einkick*) / Throw-in (*Einwurf*) / Dribble-in / Boards or no out (*Bande*)
-6. **Corner kick (*Eckball / Corner*)**: **Indirect kick (`INDIRECT_KICK`)** *(default for all tournaments: kicked, does not have to be played flat on the ground, direct goals are not allowed)* vs. **Direct kick (`DIRECT_KICK`)** *(kicked, does not have to be played flat on the ground, direct goals allowed)*
-7. **Goalkeeper distribution**: Allowed over halfway line vs. must bounce/touch in own half first
-8. **Goal scoring zone**: From anywhere vs. opponent's half only
-9. **Sliding tackles (*Tackling / Hineingrätschen*)**: Allowed vs. forbidden
-10. **Free kicks (*Freistösse*)**: **Direct (except back-pass)** *(default for Futsal & Outdoor)* vs. **All indirect** *(default for Hallenfussball & Kids)*
-11. **Restarts (*Anstoss / Wiederaufnahme*)**: Standard (`STANDARD`) vs. indirect with 5 m distance (`ALL_INDIRECT_5M`)
-12. **Minimum opponent distance (*Abstand bei Freistössen, Einkick/Einwurf & Corner*)**: Configurable distance in metres (`5 m` default in Futsal, Hallenfussball, and *Kinderfussball*; `9.15 m` in SFV 11v11 Outdoor)
-13. **Ceiling hit (*Schuss an die Decke*)**: **Kick-in for opposing team on nearest touchline point** *(default for Futsal: awarded to the team that did not last touch the ball before touching the ceiling, taken at the point on the touchline nearest to the ceiling contact point)* / **Indirect free kick at halfway line** *(default for Hallenfussball & Kinderfussball)* / Indirect free kick under contact point / Not applicable *(Outdoor)*
-14. **Ball type / size**: Futsal / Size 3 / Size 4 / Size 5
-15. **Penalty shootout**: Initial kickers *(e.g., 3 or 5)* + sudden death
-16. **Sanctions & Cards**:
-    - **Default Forfeit Score (*Forfait*)** *(e.g., `1:0`, `3:0`, `5:0` — **machine-readable rule directly enforced by `UC-20`**!)*
-    - **Yellow card / Time penalty**: e.g., `2 min` *(2nd = rest of match + next match)*
-    - **Red card**: Rest of match / whole tournament
-17. **Custom Tournament-level free-text rules**
+#### Template Structure, Hybrid Overrides & Provenance
+1. **Declarative Template Definition**: Each template JSON defines `id` (free slug), `version`, localized `name` & `description`, optional `externalReference` *(e.g. SFV 2026/27 PDF notice + URL)*, `defaultForfeitScore` *(machine-readable rule enforced by `UC-20`)*, optional SFV `categoryDefaults` *(e.g. waiving back-pass in `G`/`F`/`FF-7`/`FF-9`, enabling Futsal back-pass from `C`/`FF-17` upwards)*, and an ordered `rules[]` list where each rule specifies `key`, localized `title`, short `summary`, detailed multi-line `explanation`, and optional selectable `options[]` *(each carrying its own pre-written localized `summary` & `explanation`)*.
+2. **Stored per Tournament**: Each Tournament stores:
+   - `templateId` & `templateVersion`
+   - `forfeitScore: { winner, loser }` *(the sole machine-readable football rule enforced automatically by `UC-20` on no-shows/forfeits; defaulted from the template and overridable)*
+   - `overrides[]`: sparse list of per-`ruleKey` modifications — each override can select a predefined `optionId` from the template rule's `options[]`, customize `title` / `summary` / `explanation` with free text, or set `excluded: true` to omit that template rule
+   - `customRules[]`: arbitrary Organizer-added Tournament rules (`id`, `title`, optional `summary`, multi-line `explanation`; Organizer is responsible for wording and translations)
+3. **Rule Provenance *(Organizer UI only)***:
+   - In the **Organizer UI**, every Tournament rule clearly displays its origin:
+     - **`TEMPLATE`** *(Aus Vorlage)* — inherited unchanged from the template (or its category default)
+     - **`OVERRIDDEN`** *(Angepasst)* — modified via option choice or custom text, with a one-click **"Reset to Template"** action
+     - **`EXCLUDED`** *(Deaktiviert)* — turned off from the template, shown dimmed with a one-click **"Restore"** action
+     - **`CUSTOM`** *(Eigene Regel)* — added by the Organizer, editable/reorderable/deletable
+   - In the **Public *Turnierreglement* & PDF**, template/override provenance is **not** exposed: active resolved template rules (with overrides applied, excluding `excluded: true` rules) and `customRules` are merged into one clean, unified list of rules (`title`, optional `summary`, `explanation`) alongside `forfeitScore` and any `externalReference`.
 
 ---
 

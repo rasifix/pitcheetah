@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { generateKeyPair, SignJWT } from 'jose';
-import { RULE_PRESETS } from '@pitcheetah/shared';
+import {
+  BUILTIN_TEMPLATE_IDS,
+  createDefaultTournamentRules,
+} from '@pitcheetah/shared';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config.js';
 import { InMemoryDatabase } from '../db/memory.js';
@@ -151,7 +154,7 @@ describe('Schedule, Matchday Desk, Public Snapshots & Retention Purge API', () =
         tiebreakers: ['POINTS', 'GOAL_DIFFERENCE', 'GOALS_SCORED'],
         showScoresPublicly: true,
         playerListRequired: true,
-        rules: RULE_PRESETS.SFV_INDOOR_FUTSAL,
+        rules: createDefaultTournamentRules(BUILTIN_TEMPLATE_IDS.SFV_INDOOR_FUTSAL),
       },
     });
     const tourId = tourRes.json().id as string;
@@ -326,23 +329,39 @@ describe('Schedule, Matchday Desk, Public Snapshots & Retention Purge API', () =
     expect(eventSnap.body).not.toContain('REGULATIONS_PRIVATE_TEST_MARKER');
     expect(eventSnap.body).not.toContain('RULES_PRIVATE_TEST_MARKER');
     expect(eventSnap.body).not.toContain('FORFEIT_PRIVATE_TEST_MARKER');
-    const regulationKeys = new Set([
-      'shinGuardsMandatory', 'oneTeamPerPlayerInCategory', 'maxCoachesOnBench',
-      'noSmokingInVenue', 'noFoodInPlayingArea', 'cancellationPolicyText',
-      'liabilityDisclaimerText', 'awardsPolicyText', 'customNotes',
-    ]);
-    expect(Object.keys(eventSnap.json().regulations).every((key) => regulationKeys.has(key))).toBe(true);
-    const ruleKeys = new Set([
-      'presetId', 'offside', 'backPassRule', 'backPassMode', 'sidelines', 'cornerKick', 'substitutions',
-      'goalkeeperDistribution', 'goalScoringZone', 'slidingTackles', 'freeKicks',
-      'restarts', 'restartDistanceMeters', 'ceilingHit', 'ballType', 'penaltyKickersCount', 'forfeitScore',
-      'yellowCardMinutes', 'redCardSanction', 'customNotes',
-    ]);
-    expect(Object.keys(eventSnap.json().tournaments[0].rules).every((key) => ruleKeys.has(key))).toBe(true);
-    expect(eventSnap.json().tournaments[0].rules.ceilingHit).toBe('KICK_IN_NEAREST_SIDELINE');
-    expect(eventSnap.json().tournaments[0].rules.restartDistanceMeters).toBe(5);
-    expect(eventSnap.json().tournaments[0].rules.cornerKick).toBe('INDIRECT_KICK');
-    expect(eventSnap.json().tournaments[0].rules.backPassMode).toBe('STANDARD');
+    const regulationKeys = new Set(['cancellationAddendum', 'entries']);
+    expect(
+      Object.keys(eventSnap.json().regulations).every((key) =>
+        regulationKeys.has(key),
+      ),
+    ).toBe(true);
+    expect(eventSnap.json().regulations.entries.length).toBeGreaterThan(0);
+    for (const entry of eventSnap.json().regulations.entries) {
+      expect(
+        Object.keys(entry).every((k) =>
+          ['id', 'title', 'summary', 'explanation'].includes(k),
+        ),
+      ).toBe(true);
+    }
+    const ruleKeys = new Set(['externalReference', 'forfeitScore', 'entries']);
+    const pubTourRules = eventSnap.json().tournaments[0].rules;
+    expect(
+      Object.keys(pubTourRules).every((key) => ruleKeys.has(key)),
+    ).toBe(true);
+    expect(pubTourRules.forfeitScore).toEqual({ winner: 1, loser: 0 });
+    expect(
+      pubTourRules.entries.some((e: { id: string }) => e.id === 'tpl_goal_scoring_zone'),
+    ).toBe(true);
+    expect(
+      pubTourRules.entries.find((e: { id: string }) => e.id === 'tpl_ceiling_hit')?.summary,
+    ).toBe('Einkick auf der Seitenlinie (Futsal)');
+    for (const entry of pubTourRules.entries) {
+      expect(
+        Object.keys(entry).every((k) =>
+          ['id', 'title', 'summary', 'explanation'].includes(k),
+        ),
+      ).toBe(true);
+    }
     const event304 = await app.inject({
       method: 'GET',
       url: `/snapshots/events/${eventId}.json`,
@@ -944,7 +963,7 @@ describe('Schedule, Matchday Desk, Public Snapshots & Retention Purge API', () =
         tiebreakers: ['POINTS', 'GOAL_DIFFERENCE', 'GOALS_SCORED'],
         showScoresPublicly: true,
         playerListRequired: false,
-        rules: RULE_PRESETS.SFV_INDOOR_FUTSAL,
+        rules: createDefaultTournamentRules(BUILTIN_TEMPLATE_IDS.SFV_INDOOR_FUTSAL),
       },
     });
     expect(tourRes.statusCode).toBe(201);

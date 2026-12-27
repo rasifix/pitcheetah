@@ -42,14 +42,15 @@ function makeTestEventDoc(
     organizerEmails: ['ok@scmuenchenbuchsee.ch'],
     sharedDesk: { eventCode: 'TEST27', passwordHash: 'hash', tokenVersion: 1 },
     regulations: {
-      shinGuardsMandatory: true,
-      oneTeamPerPlayerInCategory: true,
-      maxCoachesOnBench: 2,
-      noSmokingInVenue: true,
-      noFoodInPlayingArea: true,
-      cancellationPolicyText: 'Standard',
-      liabilityDisclaimerText: 'Standard',
-      awardsPolicyText: 'Standard',
+      entries: [
+        {
+          id: 'evt_shin_guards',
+          title: 'Schienbeinschoner',
+          explanation: 'Schienbeinschoner sind obligatorisch.',
+          enabled: true,
+          templateKey: 'shin_guards',
+        },
+      ],
     },
     createdAt: now,
     updatedAt: now,

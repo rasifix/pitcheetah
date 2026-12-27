@@ -24,9 +24,9 @@ import {
   swapTeamsInGroups,
 } from '../schedule.js';
 import {
-  getRulePresetForCategory,
+  BUILTIN_TEMPLATE_IDS,
+  getDefaultTemplateIdForCategory,
   PLAYING_FORMATS,
-  RULE_PRESETS,
 } from '../regulations.js';
 import type { Group } from '../types.js';
 
@@ -212,7 +212,7 @@ describe('SFV categories, visibility lifecycle, and group editing rules', () => 
     expect(isActiveConfirmedRegistration('CANCELLED')).toBe(false);
   });
 
-  it('defines playing format list (4v4..11v11, SFV) and accurate indoor ceiling + free-kick presets', () => {
+  it('defines playing format list (4v4..11v11, SFV) and default template IDs per category', () => {
     expect(PLAYING_FORMATS).toEqual([
       '4v4',
       '5v5',
@@ -222,50 +222,21 @@ describe('SFV categories, visibility lifecycle, and group editing rules', () => 
       '11v11',
       'SFV',
     ]);
-    expect(RULE_PRESETS.SFV_INDOOR_FUTSAL.freeKicks).toBe('DIRECT_EXCEPT_BACKPASS');
-    expect(RULE_PRESETS.SFV_INDOOR_FUTSAL.ceilingHit).toBe(
-      'KICK_IN_NEAREST_SIDELINE',
+    expect(getDefaultTemplateIdForCategory('JUNIOREN_G')).toBe(
+      BUILTIN_TEMPLATE_IDS.KINDERFUSSBALL,
     );
-    expect(RULE_PRESETS.SFV_INDOOR_FUTSAL.restartDistanceMeters).toBe(5);
-    expect(RULE_PRESETS.SFV_INDOOR_FUTSAL.cornerKick).toBe('INDIRECT_KICK');
-    expect(RULE_PRESETS.SFV_INDOOR_HALL.freeKicks).toBe('ALL_INDIRECT');
-    expect(RULE_PRESETS.SFV_INDOOR_HALL.ceilingHit).toBe(
-      'INDIRECT_FREE_KICK_HALFWAY',
+    expect(getDefaultTemplateIdForCategory('JUNIORINNEN_FF9')).toBe(
+      BUILTIN_TEMPLATE_IDS.KINDERFUSSBALL,
     );
-    expect(RULE_PRESETS.SFV_INDOOR_HALL.restartDistanceMeters).toBe(5);
-    expect(RULE_PRESETS.SFV_INDOOR_HALL.cornerKick).toBe('INDIRECT_KICK');
-    expect(RULE_PRESETS.KINDERFUSSBALL.restartDistanceMeters).toBe(5);
-    expect(RULE_PRESETS.KINDERFUSSBALL.cornerKick).toBe('INDIRECT_KICK');
-    expect(RULE_PRESETS.SFV_OUTDOOR.ceilingHit).toBe('NOT_APPLICABLE');
-    expect(RULE_PRESETS.SFV_OUTDOOR.restartDistanceMeters).toBe(9.15);
-    expect(RULE_PRESETS.SFV_OUTDOOR.cornerKick).toBe('INDIRECT_KICK');
+    expect(getDefaultTemplateIdForCategory('JUNIOREN_E')).toBe(
+      BUILTIN_TEMPLATE_IDS.SFV_INDOOR_FUTSAL,
+    );
     expect(
-      getRulePresetForCategory('SFV_INDOOR_FUTSAL', 'JUNIOREN_G'),
-    ).toMatchObject({ backPassRule: false, backPassMode: 'NONE' });
-    expect(
-      getRulePresetForCategory('SFV_INDOOR_HALL', 'JUNIOREN_F'),
-    ).toMatchObject({ backPassRule: false, backPassMode: 'NONE' });
-    expect(
-      getRulePresetForCategory('SFV_OUTDOOR', 'JUNIORINNEN_FF9'),
-    ).toMatchObject({ backPassRule: false, backPassMode: 'NONE' });
-    expect(
-      getRulePresetForCategory('SFV_INDOOR_FUTSAL', 'JUNIOREN_E'),
-    ).toMatchObject({ backPassRule: true, backPassMode: 'STANDARD' });
-    expect(
-      getRulePresetForCategory('SFV_INDOOR_FUTSAL', 'JUNIOREN_D9'),
-    ).toMatchObject({ backPassRule: true, backPassMode: 'STANDARD' });
-    expect(
-      getRulePresetForCategory('SFV_INDOOR_FUTSAL', 'JUNIOREN_C'),
-    ).toMatchObject({ backPassRule: true, backPassMode: 'FUTSAL' });
-    expect(
-      getRulePresetForCategory('SFV_INDOOR_FUTSAL', 'JUNIOREN_A'),
-    ).toMatchObject({ backPassRule: true, backPassMode: 'FUTSAL' });
-    expect(
-      getRulePresetForCategory('SFV_INDOOR_FUTSAL', 'JUNIORINNEN_FF17'),
-    ).toMatchObject({ backPassRule: true, backPassMode: 'FUTSAL' });
-    expect(
-      getRulePresetForCategory('SFV_INDOOR_HALL', 'JUNIOREN_C'),
-    ).toMatchObject({ backPassRule: true, backPassMode: 'STANDARD' });
+      getDefaultTemplateIdForCategory(
+        'JUNIOREN_D7',
+        BUILTIN_TEMPLATE_IDS.SFV_INDOOR_HALL,
+      ),
+    ).toBe(BUILTIN_TEMPLATE_IDS.SFV_INDOOR_HALL);
   });
 
   it('supports multi-selecting Stärkeklassen while keeping offen mutually exclusive', () => {

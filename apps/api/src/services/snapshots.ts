@@ -3,11 +3,13 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import {
-  RULE_PRESETS,
   calculateFinalRankings,
   calculateGroupStandings,
-  resolveBackPassMode,
+  normalizeEventRegulations,
+  normalizeTournamentRules,
   resolveTournamentMatches,
+  toPublicEventRegulations,
+  toPublicTournamentRules,
 } from '@pitcheetah/shared';
 import type {
   FinalRankingRow,
@@ -21,6 +23,8 @@ import type {
 import type { ApiDatabase, EventDoc, TournamentDoc } from '../db/types.js';
 import { deriveStatusForDoc } from './domainSync.js';
 import type { SnapshotPublisher } from './domainSync.js';
+import { getDefaultRuleTemplateService } from './ruleTemplates.js';
+import type { RuleTemplateService } from './ruleTemplates.js';
 
 export const SNAPSHOT_CACHE_CONTROL =
   'public, max-age=5, stale-while-revalidate=10';
@@ -169,53 +173,32 @@ export function toPublicTournamentSummary(tour: TournamentDoc, event: EventDoc) 
   };
 }
 
-function toPublicEventRegulations(regulations: EventDoc['regulations']) {
-  return {
-    shinGuardsMandatory: regulations.shinGuardsMandatory,
-    oneTeamPerPlayerInCategory: regulations.oneTeamPerPlayerInCategory,
-    maxCoachesOnBench: regulations.maxCoachesOnBench,
-    noSmokingInVenue: regulations.noSmokingInVenue,
-    noFoodInPlayingArea: regulations.noFoodInPlayingArea,
-    cancellationPolicyText: regulations.cancellationPolicyText,
-    liabilityDisclaimerText: regulations.liabilityDisclaimerText,
-    awardsPolicyText: regulations.awardsPolicyText,
-    ...(regulations.customNotes !== undefined
-      ? { customNotes: regulations.customNotes }
-      : {}),
-  };
+function projectPublicEventRegulations(
+  regulations: EventDoc['regulations'],
+  ruleTemplates: RuleTemplateService,
+) {
+  const normalized = normalizeEventRegulations(
+    regulations,
+    ruleTemplates.getDefaultEventTemplate('de'),
+  );
+  return toPublicEventRegulations(normalized);
 }
 
-function toPublicTournamentRules(rules: TournamentDoc['rules']) {
-  return {
-    presetId: rules.presetId,
-    offside: rules.offside,
-    backPassRule: rules.backPassRule,
-    backPassMode: resolveBackPassMode(rules),
-    sidelines: rules.sidelines,
-    cornerKick:
-      rules.cornerKick ??
-      RULE_PRESETS[rules.presetId].cornerKick ??
-      'INDIRECT_KICK',
-    substitutions: rules.substitutions,
-    goalkeeperDistribution: rules.goalkeeperDistribution,
-    goalScoringZone: rules.goalScoringZone,
-    slidingTackles: rules.slidingTackles,
-    freeKicks: rules.freeKicks,
-    restarts: rules.restarts,
-    restartDistanceMeters:
-      rules.restartDistanceMeters ??
-      RULE_PRESETS[rules.presetId].restartDistanceMeters,
-    ceilingHit: rules.ceilingHit,
-    ballType: rules.ballType,
-    penaltyKickersCount: rules.penaltyKickersCount,
-    forfeitScore: {
-      winner: rules.forfeitScore.winner,
-      loser: rules.forfeitScore.loser,
-    },
-    yellowCardMinutes: rules.yellowCardMinutes,
-    redCardSanction: rules.redCardSanction,
-    ...(rules.customNotes !== undefined ? { customNotes: rules.customNotes } : {}),
-  };
+function projectPublicTournamentRules(
+  tour: TournamentDoc,
+  ruleTemplates: RuleTemplateService,
+) {
+  const templates = ruleTemplates.listTournamentTemplates('de');
+  const normalized = normalizeTournamentRules(
+    tour.rules,
+    templates,
+    tour.sfvCategory,
+  );
+  const template = ruleTemplates.getTournamentTemplate(
+    normalized.templateId,
+    'de',
+  );
+  return toPublicTournamentRules(normalized, template, tour.sfvCategory);
 }
 
 export function computeTournamentStandings(tour: TournamentDoc): {
@@ -253,6 +236,7 @@ export function computeTournamentStandings(tour: TournamentDoc): {
 export function buildPublicEventSnapshotPayload(
   event: EventDoc,
   tournaments: TournamentDoc[],
+  ruleTemplates: RuleTemplateService = getDefaultRuleTemplateService(),
 ) {
   return {
     generatedAt: new Date().toISOString(),
@@ -272,10 +256,13 @@ export function buildPublicEventSnapshotPayload(
     ...(event.registrationClosesAt
       ? { registrationClosesAt: event.registrationClosesAt }
       : {}),
-    regulations: toPublicEventRegulations(event.regulations),
+    regulations: projectPublicEventRegulations(
+      event.regulations,
+      ruleTemplates,
+    ),
     tournaments: tournaments.map((t) => ({
       ...toPublicTournamentSummary(t, event),
-      rules: toPublicTournamentRules(t.rules),
+      rules: projectPublicTournamentRules(t, ruleTemplates),
     })),
   };
 }
@@ -283,6 +270,7 @@ export function buildPublicEventSnapshotPayload(
 export function buildPublicTournamentSnapshotPayload(
   event: EventDoc,
   tour: TournamentDoc,
+  ruleTemplates: RuleTemplateService = getDefaultRuleTemplateService(),
 ) {
   const showScores = tour.showScoresPublicly;
   const assignedTeamsCount = tour.teams.filter(
@@ -404,7 +392,7 @@ export function buildPublicTournamentSnapshotPayload(
         : {}),
     },
     tournament: toPublicTournamentSummary(tour, event),
-    rules: toPublicTournamentRules(tour.rules),
+    rules: projectPublicTournamentRules(tour, ruleTemplates),
     teams: [...participantIds]
       .sort((left, right) => left.localeCompare(right))
       .map((teamId) => {
@@ -430,10 +418,16 @@ export function buildPublicTournamentSnapshotPayload(
 export class PitcheetahSnapshotPublisher implements SnapshotPublisher {
   private readonly db: ApiDatabase;
   readonly store: SnapshotStore;
+  private readonly ruleTemplates: RuleTemplateService;
 
-  constructor(db: ApiDatabase, store: SnapshotStore) {
+  constructor(
+    db: ApiDatabase,
+    store: SnapshotStore,
+    ruleTemplates: RuleTemplateService = getDefaultRuleTemplateService(),
+  ) {
     this.db = db;
     this.store = store;
+    this.ruleTemplates = ruleTemplates;
   }
 
   async publishDirectory(): Promise<void> {
@@ -475,7 +469,11 @@ export class PitcheetahSnapshotPublisher implements SnapshotPublisher {
       return;
     }
     const tours = await this.db.tournaments.listByEventId(event._id);
-    const payload = buildPublicEventSnapshotPayload(event, tours);
+    const payload = buildPublicEventSnapshotPayload(
+      event,
+      tours,
+      this.ruleTemplates,
+    );
     await Promise.all([
       this.store.putJson(`events/${event._id}.json`, JSON.stringify(payload)),
       ...tours.map((tour) => this.publishTournament(tour._id)),
@@ -493,7 +491,11 @@ export class PitcheetahSnapshotPublisher implements SnapshotPublisher {
       await this.store.delete(`tournaments/${tournamentId}.json`);
       return;
     }
-    const payload = buildPublicTournamentSnapshotPayload(event, tour);
+    const payload = buildPublicTournamentSnapshotPayload(
+      event,
+      tour,
+      this.ruleTemplates,
+    );
     await this.store.putJson(
       `tournaments/${tour._id}.json`,
       JSON.stringify(payload),

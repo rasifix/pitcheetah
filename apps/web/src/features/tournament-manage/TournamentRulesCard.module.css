@@ -1,0 +1,49 @@
+.provenanceBar {
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+}
+
+.ruleRow {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+}
+
+.ruleOverridden {
+  border-left: 4px solid var(--color-warning-border);
+  background: var(--color-warning-soft);
+}
+
+.ruleExcluded {
+  background: var(--color-surface-subtle);
+  opacity: 0.72;
+}
+
+.ruleCustom {
+  border-left: 4px solid var(--color-primary-border);
+}
+
+.ruleHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.explanation {
+  white-space: pre-line;
+}
+
+.baselinePreview {
+  border-top: 1px dashed var(--color-border);
+  padding-top: var(--space-2);
+}
+
+.sectionDivider {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-4);
+}

@@ -3,7 +3,7 @@ import {
   createEmptyGroups,
   evaluateTournamentTimeGuidelines,
 } from '@pitcheetah/shared/domain/schedule';
-import type { Group } from '@pitcheetah/shared/domain/types';
+import type { Group, TournamentRuleTemplate } from '@pitcheetah/shared/domain/types';
 import { HttpApiError } from '../../api/client';
 import { useI18n } from '../../i18n/I18nContext';
 import { GroupAssignmentBoard } from '../../components/domain/GroupAssignmentBoard';
@@ -17,6 +17,7 @@ import {
   Card,
   CardBody,
   CardHeader,
+  Checkbox,
   ConfirmDialog,
   Inline,
   Stack,
@@ -37,6 +38,7 @@ export function ScheduleTab({
   previewSchedule,
   resolvedMatches,
   handleApiError,
+  ruleTemplates,
 }: Pick<
   Management,
   | 'event'
@@ -49,7 +51,7 @@ export function ScheduleTab({
   | 'previewSchedule'
   | 'resolvedMatches'
   | 'handleApiError'
->) {
+> & { ruleTemplates?: TournamentRuleTemplate[] }) {
   const { t } = useI18n();
   const [confirmPublish, setConfirmPublish] = useState(false);
 
@@ -126,6 +128,7 @@ export function ScheduleTab({
           previewSchedule={previewSchedule}
           updateTournament={updateTournament}
           handleApiError={handleApiError}
+          ruleTemplates={ruleTemplates}
         />
       )}
 
@@ -167,6 +170,22 @@ export function ScheduleTab({
                   </Button>
                 )}
             </Inline>
+            {!canEditFormat && (
+              <Checkbox
+                label={t.fields.showScoresPublicly}
+                checked={tournament.showScoresPublicly}
+                disabled={updateTournament.isPending}
+                onChange={(e) =>
+                  updateTournament.mutate(
+                    {
+                      tournamentId: tournament.id,
+                      patch: { showScoresPublicly: e.target.checked },
+                    },
+                    { onError: handleApiError },
+                  )
+                }
+              />
+            )}
             {tournament.maxTeams < 2 && (
               <Text size="xs" tone="muted">
                 {t.organizer.needAtLeastTwoTeams}

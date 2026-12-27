@@ -27,6 +27,10 @@ import {
   registerSnapshotServeRoutes,
 } from './services/snapshots.js';
 import type { SnapshotStore } from './services/snapshots.js';
+import {
+  DEFAULT_RULE_TEMPLATES_DIR,
+  RuleTemplateService,
+} from './services/ruleTemplates.js';
 
 export interface BuildAppOptions {
   config: AppConfig;
@@ -34,6 +38,7 @@ export interface BuildAppOptions {
   emailService: EmailService;
   snapshots?: SnapshotPublisher;
   snapshotStore?: SnapshotStore;
+  ruleTemplates?: RuleTemplateService;
   passwordBreachChecker?: PasswordBreachChecker;
   verifyInternalOidcToken?: (token: string) => Promise<boolean>;
   serveLocalSnapshots?: boolean;
@@ -118,8 +123,14 @@ export async function buildApp(
   });
 
   const snapshotStore = opts.snapshotStore ?? new MemorySnapshotStore();
+  const ruleTemplates =
+    opts.ruleTemplates ??
+    new RuleTemplateService(
+      opts.config.RULE_TEMPLATES_DIR || DEFAULT_RULE_TEMPLATES_DIR,
+    );
   const snapshots =
-    opts.snapshots ?? new PitcheetahSnapshotPublisher(opts.db, snapshotStore);
+    opts.snapshots ??
+    new PitcheetahSnapshotPublisher(opts.db, snapshotStore, ruleTemplates);
   const passwordBreachChecker =
     opts.passwordBreachChecker ??
     (opts.config.NODE_ENV === 'test'
@@ -133,6 +144,7 @@ export async function buildApp(
     db: opts.db,
     emailService: opts.emailService,
     snapshots,
+    ruleTemplates,
     passwordBreachChecker,
     ...(opts.verifyInternalOidcToken
       ? { verifyInternalOidcToken: opts.verifyInternalOidcToken }

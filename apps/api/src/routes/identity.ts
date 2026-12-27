@@ -171,6 +171,9 @@ export async function registerIdentityRoutes(
       name: fullName,
       ...(body.phone ? { phone: body.phone } : {}),
       ...(body.defaultClubName ? { defaultClubName: body.defaultClubName } : {}),
+      ...(body.defaultClubSfvClubNumber
+        ? { defaultClubSfvClubNumber: body.defaultClubSfvClubNumber }
+        : {}),
       emailVerified,
       platformAdmin: false,
       canCreateEvents: false,
@@ -284,6 +287,13 @@ export async function registerIdentityRoutes(
         : {}),
       ...(body.defaultClubName !== undefined
         ? { defaultClubName: body.defaultClubName || undefined }
+        : {}),
+      ...(body.defaultClubName !== undefined ||
+      body.defaultClubSfvClubNumber !== undefined
+        ? {
+            defaultClubSfvClubNumber:
+              body.defaultClubSfvClubNumber || undefined,
+          }
         : {}),
       updatedAt: new Date().toISOString(),
     });

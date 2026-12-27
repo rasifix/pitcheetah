@@ -15,6 +15,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import type { RegistrationIndex } from './types';
 import { getDirectoryDateWindow } from './directoryDateWindow';
 import { computeDirectoryGroups } from './filterDirectory';
+import { inferRegionalAssociation } from '@pitcheetah/shared/domain/swissClubs';
 
 export function useDirectory() {
   const { t } = useI18n();
@@ -49,6 +50,8 @@ export function useDirectory() {
   const trainerCategoryKey = trainerCategories.join(',');
 
   const [query, setQuery] = useState('');
+  const [standardClubAssociation, setStandardClubAssociation] =
+    useState<SfvRegionalAssociation>();
   const [selectedAssociations, setSelectedAssociations] = useState<
     SfvRegionalAssociation[]
   >([]);
@@ -68,6 +71,38 @@ export function useDirectory() {
         : [],
     );
   }, [user?.email, trainerCategoryKey]);
+
+  useEffect(() => {
+    let active = true;
+    setStandardClubAssociation(undefined);
+    if (!user?.defaultClubName) {
+      setSelectedAssociations([]);
+      return () => {
+        active = false;
+      };
+    }
+    void inferRegionalAssociation(
+      user.defaultClubName,
+      user.defaultClubSfvClubNumber,
+    ).then((association) => {
+      if (!active) return;
+      setStandardClubAssociation(association);
+      setSelectedAssociations(association ? [association] : []);
+    });
+    return () => {
+      active = false;
+    };
+  }, [
+    user?.id,
+    user?.defaultClubName,
+    user?.defaultClubSfvClubNumber,
+  ]);
+
+  const isStandardClubAssociationDefaultActive = Boolean(
+    standardClubAssociation &&
+      selectedAssociations.length === 1 &&
+      selectedAssociations[0] === standardClubAssociation,
+  );
 
   const isTrainerDefaultFilterActive =
     trainerCategories.length > 0 &&
@@ -168,6 +203,8 @@ export function useDirectory() {
       setQuery,
       selectedAssociations,
       setSelectedAssociations,
+      isStandardClubAssociationDefaultActive,
+      standardClubAssociation,
       selectedCategories,
       setSelectedCategories,
       selectedStrengthLevels,

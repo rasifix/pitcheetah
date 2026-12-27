@@ -42,6 +42,13 @@ const optionalClubName = z
     INVALID_CLUB_OR_TEAM_NAME_MSG,
   )
   .optional();
+const optionalClubSfvClubNumber = z
+  .string()
+  .trim()
+  .refine((value) => value === '' || /^\d{1,6}$/.test(value), {
+    message: 'SFV club number must contain 1 to 6 digits.',
+  })
+  .optional();
 
 export const strongPasswordSchema = z
   .string()
@@ -69,6 +76,7 @@ export const createUserBodySchema = z
     password: strongPasswordSchema,
     phone: optionalPhone,
     defaultClubName: optionalClubName,
+    defaultClubSfvClubNumber: optionalClubSfvClubNumber,
     invitationToken: z.string().trim().min(16).optional(),
     pilotInvitationToken: z.string().trim().min(16).optional(),
   })
@@ -100,13 +108,15 @@ export const updateUserProfileBodySchema = z
     lastName: personNamePart.optional(),
     phone: optionalPhone,
     defaultClubName: optionalClubName,
+    defaultClubSfvClubNumber: optionalClubSfvClubNumber,
   })
   .refine(
     (v) =>
       v.firstName !== undefined ||
       v.lastName !== undefined ||
       v.phone !== undefined ||
-      v.defaultClubName !== undefined,
+      v.defaultClubName !== undefined ||
+      v.defaultClubSfvClubNumber !== undefined,
     { message: 'At least one profile field must be provided.' },
   );
 
@@ -159,6 +169,7 @@ export interface AuthUserDto {
   name: string;
   phone?: string;
   defaultClubName?: string;
+  defaultClubSfvClubNumber?: string;
   emailVerified: boolean;
   platformAdmin: boolean;
   canCreateEvents: boolean;

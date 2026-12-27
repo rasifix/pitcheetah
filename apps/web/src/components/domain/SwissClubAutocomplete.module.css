@@ -1,0 +1,45 @@
+.autocomplete {
+  position: relative;
+  min-width: 0;
+}
+
+.suggestions {
+  position: absolute;
+  z-index: var(--z-dropdown);
+  top: calc(100% - 1px);
+  right: 0;
+  left: 0;
+  max-height: 280px;
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+}
+
+.suggestions li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+.suggestions li:hover,
+.activeOption {
+  background: var(--color-surface-hover);
+}
+
+.clubName {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.clubDetails {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}

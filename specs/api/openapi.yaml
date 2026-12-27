@@ -320,6 +320,10 @@ components:
           description: Derived full display name ("firstName lastName").
         phone: { type: string }
         defaultClubName: { type: string }
+        defaultClubSfvClubNumber:
+          type: string
+          pattern: '^[0-9]{1,6}$'
+          description: SFV club number disambiguating a Standard-Verein that shares its name with another directory entry.
         emailVerified: { type: boolean }
         platformAdmin: { type: boolean, description: Global Platform Admin role; independent of Event roles. }
         canCreateEvents: { type: boolean, description: Pilot invitation-derived permission to create Events. }

@@ -22,6 +22,8 @@ export const publicDe = {
     allStrengthLevels: 'Alle Stärkeklassen',
     strengthLevelsSelectedCount: '{count} Stärkeklassen',
     associationsSelectedCount: '{count} Regionalverbände',
+    standardClubAssociationNotice:
+      'Regionalverband deines Standard-Vereins: {association}',
     mapFilterHint: 'Verband auf der Karte anklicken, um ihn ein- oder auszublenden',
     showAllAssociations: 'Alle Verbände anzeigen',
     trainerAutoFilterNotice: 'Gefiltert nach deinen Trainer-Teams ({categories})',

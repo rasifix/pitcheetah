@@ -28,6 +28,7 @@ export interface UserDoc {
   name: string;
   phone?: string;
   defaultClubName?: string;
+  defaultClubSfvClubNumber?: string;
   emailVerified: boolean;
   platformAdmin?: boolean;
   canCreateEvents?: boolean;
@@ -235,6 +236,9 @@ export function toAuthUserDto(user: UserDoc): AuthUserDto {
     name: user.name,
     ...(user.phone ? { phone: user.phone } : {}),
     ...(user.defaultClubName ? { defaultClubName: user.defaultClubName } : {}),
+    ...(user.defaultClubSfvClubNumber
+      ? { defaultClubSfvClubNumber: user.defaultClubSfvClubNumber }
+      : {}),
     emailVerified: user.emailVerified,
     platformAdmin: user.platformAdmin === true,
     canCreateEvents: user.canCreateEvents === true,

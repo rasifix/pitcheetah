@@ -5,6 +5,8 @@ import {
 import { SFV_REGIONAL_ASSOCIATIONS } from '@pitcheetah/shared/domain/sfv';
 import { FIELD_MAX_LENGTH } from '@pitcheetah/shared/domain/validation';
 import type { SfvRegionalAssociation } from '@pitcheetah/shared/domain/types';
+import { SwissClubAutocomplete } from '../../components/domain/SwissClubAutocomplete';
+import type { SwissClub } from '@pitcheetah/shared/domain/swissClubs';
 import { useI18n } from '../../i18n/I18nContext';
 import { TournamentDaysEditor } from '../../components/domain/TournamentDaysEditor';
 import {
@@ -67,11 +69,27 @@ export function EventDetailsStep({
             required
           />
           <Grid columns={2} gap={3}>
-            <Input
+            <SwissClubAutocomplete
               label={t.organizer.clubName}
               maxLength={FIELD_MAX_LENGTH.clubName}
               value={draft.clubName}
-              onChange={(e) => onChange({ clubName: e.target.value })}
+              onChange={(value) =>
+                onChange({ clubName: value, regionalAssociation: '' })
+              }
+              onSelect={(club: SwissClub) =>
+                onChange({
+                  clubName: club.name,
+                  regionalAssociation: club.regionalAssociation,
+                })
+              }
+              optionLabel={(club) =>
+                t.organizer.clubSuggestionDetails
+                  .replace('{number}', club.sfvClubNumber)
+                  .replace(
+                    '{association}',
+                    t.regionalAssociations[club.regionalAssociation],
+                  )
+              }
               placeholder="SC Münchenbuchsee"
               required
             />

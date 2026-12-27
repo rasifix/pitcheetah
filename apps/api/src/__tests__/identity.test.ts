@@ -224,6 +224,7 @@ describe('Pitcheetah API — Phase 1 Identity, Sessions & Mandatory Email Verifi
         password: 'SuperSecretPassword2027!',
         phone: '+41 79 123 45 67',
         defaultClubName: 'SC Münchenbuchsee',
+        defaultClubSfvClubNumber: '12345',
       },
     });
     expect(createRes.statusCode).toBe(201);
@@ -234,6 +235,8 @@ describe('Pitcheetah API — Phase 1 Identity, Sessions & Mandatory Email Verifi
       firstName: 'Marco',
       lastName: 'Duss',
       name: 'Marco Duss',
+      defaultClubName: 'SC Münchenbuchsee',
+      defaultClubSfvClubNumber: '12345',
       emailVerified: false,
     });
 
@@ -294,12 +297,17 @@ describe('Pitcheetah API — Phase 1 Identity, Sessions & Mandatory Email Verifi
       method: 'PATCH',
       url: '/api/users/me',
       headers: { ...CSRF, cookie },
-      payload: { firstName: 'Marco', lastName: 'Duss-Keller' },
+      payload: {
+        firstName: 'Marco',
+        lastName: 'Duss-Keller',
+        defaultClubSfvClubNumber: '23456',
+      },
     });
     expect(patchRes.statusCode).toBe(200);
     expect(patchRes.json().firstName).toBe('Marco');
     expect(patchRes.json().lastName).toBe('Duss-Keller');
     expect(patchRes.json().name).toBe('Marco Duss-Keller');
+    expect(patchRes.json().defaultClubSfvClubNumber).toBe('23456');
 
     // 5. DELETE /api/sessions/current logs out
     const logoutRes = await app.inject({

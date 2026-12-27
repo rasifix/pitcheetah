@@ -8,6 +8,7 @@ export const organizerDe = {
     wizardTitle: 'Neuen Anlass erstellen',
     eventName: 'Anlass-Name (z.B. 30. Buchsicup 2027)',
     clubName: 'Veranstaltender Verein',
+    clubSuggestionDetails: 'SFV-Nr. {number} · {association}',
     regionalAssociation: 'SFV-Regionalverband',
     regionalAssociationPlaceholder: '— Regionalverband wählen —',
     venue: 'Ort / Halle / Sportplatz',

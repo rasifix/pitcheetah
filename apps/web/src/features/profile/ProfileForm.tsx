@@ -8,6 +8,8 @@ import {
 } from '@pitcheetah/shared/domain/validation';
 import { HttpApiError } from '../../api/client';
 import { useUpdateProfile } from '../../api/queries';
+import { SwissClubAutocomplete } from '../../components/domain/SwissClubAutocomplete';
+import type { SwissClub } from '@pitcheetah/shared/domain/swissClubs';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   Alert,
@@ -30,6 +32,7 @@ export interface ProfileFormInitial {
   email: string;
   phone: string;
   defaultClubName: string;
+  defaultClubSfvClubNumber: string;
 }
 
 export function ProfileForm({ initial }: { initial: ProfileFormInitial }) {
@@ -40,6 +43,9 @@ export function ProfileForm({ initial }: { initial: ProfileFormInitial }) {
   const [phone, setPhone] = useState(initial.phone);
   const [defaultClubName, setDefaultClubName] = useState(
     initial.defaultClubName,
+  );
+  const [defaultClubSfvClubNumber, setDefaultClubSfvClubNumber] = useState(
+    initial.defaultClubSfvClubNumber,
   );
   const [saved, setSaved] = useState(false);
 
@@ -55,6 +61,9 @@ export function ProfileForm({ initial }: { initial: ProfileFormInitial }) {
     lastName.trim() !== initial.lastName ||
     phone.trim() !== initial.phone ||
     defaultClubName.trim() !== initial.defaultClubName;
+  const clubNumberChanged =
+    defaultClubSfvClubNumber !== initial.defaultClubSfvClubNumber;
+  const profileIsDirty = isDirty || clubNumberChanged;
 
   const markDirty = () => {
     if (saved) setSaved(false);
@@ -62,7 +71,7 @@ export function ProfileForm({ initial }: { initial: ProfileFormInitial }) {
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!isValid || !isDirty || updateProfile.isPending) return;
+    if (!isValid || !profileIsDirty || updateProfile.isPending) return;
     setSaved(false);
     updateProfile.mutate(
       {
@@ -70,6 +79,7 @@ export function ProfileForm({ initial }: { initial: ProfileFormInitial }) {
         lastName: lastName.trim(),
         phone: phone.trim(),
         defaultClubName: defaultClubName.trim(),
+        defaultClubSfvClubNumber,
       },
       { onSuccess: () => setSaved(true) },
     );
@@ -130,14 +140,27 @@ export function ProfileForm({ initial }: { initial: ProfileFormInitial }) {
                 }}
                 placeholder="+41 79 123 45 67"
               />
-              <Input
+              <SwissClubAutocomplete
                 label={t.fields.defaultClub}
                 maxLength={FIELD_MAX_LENGTH.clubName}
                 value={defaultClubName}
-                onChange={(e) => {
-                  setDefaultClubName(e.target.value);
+                onChange={(value) => {
+                  setDefaultClubName(value);
+                  setDefaultClubSfvClubNumber('');
                   markDirty();
                 }}
+                onSelect={(club: SwissClub) => {
+                  setDefaultClubSfvClubNumber(club.sfvClubNumber);
+                  markDirty();
+                }}
+                optionLabel={(club) =>
+                  t.profile.clubSuggestionDetails
+                    .replace('{number}', club.sfvClubNumber)
+                    .replace(
+                      '{association}',
+                      t.regionalAssociations[club.regionalAssociation],
+                    )
+                }
               />
             </Grid>
           </Stack>
@@ -154,7 +177,7 @@ export function ProfileForm({ initial }: { initial: ProfileFormInitial }) {
               variant="primary"
               size="sm"
               loading={updateProfile.isPending}
-              disabled={!isValid || !isDirty || updateProfile.isPending}
+              disabled={!isValid || !profileIsDirty || updateProfile.isPending}
             >
               {t.profile.saveProfileBtn}
             </Button>

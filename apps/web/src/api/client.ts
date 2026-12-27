@@ -164,6 +164,7 @@ export const identityApi = {
     password: string;
     phone?: string;
     defaultClubName?: string;
+    defaultClubSfvClubNumber?: string;
     invitationToken?: string;
     pilotInvitationToken?: string;
   }) =>
@@ -186,6 +187,7 @@ export const identityApi = {
     lastName?: string;
     phone?: string;
     defaultClubName?: string;
+    defaultClubSfvClubNumber?: string;
   }) => apiRequest<AuthUserDto>('/api/users/me', { method: 'PATCH', body }),
 
   getAccountDeletionImpact: () =>

@@ -16,10 +16,12 @@ import {
 } from '@pitcheetah/shared/domain/validation';
 import { HttpApiError } from '../api/client';
 import { useCreateUser, useCurrentUser } from '../api/queries';
+import type { SwissClub } from '@pitcheetah/shared/domain/swissClubs';
 import {
   AccountBenefits,
   buildAuthPath,
   PasswordFields,
+  RegisterClubContactFields,
   resolveSafeRedirect,
 } from '../features/auth';
 import { useI18n } from '../i18n/I18nContext';
@@ -54,6 +56,7 @@ export function RegisterPage() {
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [defaultClubName, setDefaultClubName] = useState('');
+  const [defaultClubSfvClubNumber, setDefaultClubSfvClubNumber] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -89,6 +92,7 @@ export function RegisterPage() {
         password,
         phone: phone.trim() || undefined,
         defaultClubName: defaultClubName.trim() || undefined,
+        defaultClubSfvClubNumber: defaultClubSfvClubNumber || undefined,
         ...(pilotInvitationToken ? { pilotInvitationToken } : {}),
       });
       navigate(redirectTo, { replace: true });
@@ -150,24 +154,18 @@ export function RegisterPage() {
                   required
                 />
 
-                <Grid columns={2} gap={4}>
-                  <Input
-                    label={t.auth.defaultClubLabel}
-                    maxLength={FIELD_MAX_LENGTH.clubName}
-                    value={defaultClubName}
-                    onChange={(e) => setDefaultClubName(e.target.value)}
-                    placeholder="z.B. FC Herzogenbuchsee"
-                  />
-                  <Input
-                    label={t.auth.phoneOptionalLabel}
-                    type="tel"
-                    autoComplete="tel"
-                    maxLength={FIELD_MAX_LENGTH.phone}
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+41 79 000 00 00"
-                  />
-                </Grid>
+                <RegisterClubContactFields
+                  defaultClubName={defaultClubName}
+                  onClubNameChange={(value) => {
+                    setDefaultClubName(value);
+                    setDefaultClubSfvClubNumber('');
+                  }}
+                  onClubSelected={(club: SwissClub) =>
+                    setDefaultClubSfvClubNumber(club.sfvClubNumber)
+                  }
+                  phone={phone}
+                  onPhoneChange={setPhone}
+                />
 
                 <PasswordFields
                   password={password}

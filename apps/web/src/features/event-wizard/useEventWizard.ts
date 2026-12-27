@@ -16,6 +16,7 @@ import {
 import { HttpApiError } from '../../api/client';
 import { useCreateEvent, useCurrentUser } from '../../api/queries';
 import type { EventWizardDraft } from './types';
+import { inferRegionalAssociation } from '@pitcheetah/shared/domain/swissClubs';
 
 export function useEventWizard() {
   const session = useCurrentUser();
@@ -46,10 +47,23 @@ export function useEventWizard() {
       }));
     }
     if (user?.defaultClubName) {
-      setDraft((current) => ({
-        ...current,
-        clubName: current.clubName || user.defaultClubName || '',
-      }));
+      let active = true;
+      void inferRegionalAssociation(
+        user.defaultClubName,
+        user.defaultClubSfvClubNumber,
+      ).then((inferredAssociation) => {
+        if (!active) return;
+        setDraft((current) => ({
+          ...current,
+          clubName: current.clubName || user.defaultClubName || '',
+          regionalAssociation:
+            current.regionalAssociation ||
+            (current.clubName ? '' : inferredAssociation || ''),
+        }));
+      });
+      return () => {
+        active = false;
+      };
     }
   }, [user]);
 

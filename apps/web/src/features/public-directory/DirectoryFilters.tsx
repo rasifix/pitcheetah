@@ -22,6 +22,7 @@ import {
 import type { MultiSelectOption } from '../../components/ui';
 import styles from './Directory.module.css';
 import { DirectoryStrengthLevelFilter } from './DirectoryStrengthLevelFilter';
+import { DirectoryDefaultNotice } from './DirectoryDefaultNotice';
 import type { DirectoryModel } from './useDirectory';
 
 export function DirectoryFilters({
@@ -34,6 +35,8 @@ export function DirectoryFilters({
   selectedStrengthLevels,
   setSelectedStrengthLevels,
   associationCounts,
+  isStandardClubAssociationDefaultActive,
+  standardClubAssociation,
   isTrainerDefaultFilterActive,
   trainerCategories,
   onlyOpenRegistration,
@@ -158,6 +161,20 @@ export function DirectoryFilters({
                 </div>
               </Grid>
 
+              <DirectoryDefaultNotice
+                association={
+                  isStandardClubAssociationDefaultActive
+                    ? standardClubAssociation
+                    : undefined
+                }
+                categories={
+                  isTrainerDefaultFilterActive ? trainerCategories : []
+                }
+                showResetActions
+                onClearAssociation={() => setSelectedAssociations([])}
+                onClearCategories={() => setSelectedCategories([])}
+              />
+
               <div className={styles.registrationFilters}>
                 <Checkbox
                   label={t.directory.onlyOpenRegistration}
@@ -171,25 +188,6 @@ export function DirectoryFilters({
                 />
               </div>
 
-              {isTrainerDefaultFilterActive && (
-                <div className={styles.trainerFilterNotice}>
-                  <Text size="xs" tone="muted" weight="medium">
-                    {t.directory.trainerAutoFilterNotice.replace(
-                      '{categories}',
-                      trainerCategories
-                        .map((cat) => t.categories[cat])
-                        .join(', '),
-                    )}
-                  </Text>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setSelectedCategories([])}
-                  >
-                    {t.directory.showAllCategories}
-                  </Button>
-                </div>
-              )}
             </div>
           ) : activeFilterCount > 0 ? (
             <div
@@ -197,16 +195,16 @@ export function DirectoryFilters({
               data-testid="directory-active-category-filters"
             >
               <div className={styles.chipList}>
-                {isTrainerDefaultFilterActive && (
-                  <Text size="xs" tone="muted" weight="medium">
-                    {t.directory.trainerAutoFilterNotice.replace(
-                      '{categories}',
-                      trainerCategories
-                        .map((cat) => t.categories[cat])
-                        .join(', '),
-                    )}
-                  </Text>
-                )}
+                <DirectoryDefaultNotice
+                  association={
+                    isStandardClubAssociationDefaultActive
+                      ? standardClubAssociation
+                      : undefined
+                  }
+                  categories={
+                    isTrainerDefaultFilterActive ? trainerCategories : []
+                  }
+                />
                 {selectedAssociations.map((assoc) => (
                   <Button
                     variant="ghost"

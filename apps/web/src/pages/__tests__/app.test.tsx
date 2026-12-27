@@ -1593,6 +1593,36 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     expect(state.requests.some(r => r.url.startsWith('/api/trainer/'))).toBe(false);
   });
 
+  it('defaults the association filter to the saved Standard-Verein and allows changing it', async () => {
+    state.currentUser = {
+      id: 'u-trainer',
+      firstName: 'Sandra',
+      lastName: 'Moser',
+      name: 'Sandra Moser',
+      email: 'trainer@fcbelp.ch',
+      emailVerified: true,
+      platformAdmin: false,
+      canCreateEvents: true,
+      defaultClubName: 'FC Gossau',
+      defaultClubSfvClubNumber: '11076',
+    };
+    state.directory.items[0].regionalAssociation = 'OFV';
+    renderApp('/');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Keine passenden Turniere gefunden' }),
+    ).toBeTruthy();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /^Filter(?: \(\d+\))?$/ }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Alle Regionalverbände' }));
+    const region = await screen.findByTestId('swiss-map-region-FVRZ');
+    expect(region.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(region);
+    expect(region.getAttribute('aria-pressed')).toBe('false');
+  });
+
   it('applies the waitlist toggle only to upcoming tournaments', async () => {
     state.directory.items[0].tournaments[1].registrationStatus = 'WAITLIST';
     renderApp('/');
@@ -2030,7 +2060,8 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
       lastName: 'Müller',
       name: 'Reto Müller',
       email: 'ok@fctest.ch',
-      defaultClubName: 'FC Test',
+      defaultClubName: 'FC Gossau',
+      defaultClubSfvClubNumber: '11076',
       emailVerified: false,
       platformAdmin: false,
       canCreateEvents: true,
@@ -2061,7 +2092,13 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     expect(
       (screen.getByLabelText(/Veranstaltender Verein/i) as HTMLInputElement)
         .value,
-    ).toBe('FC Test');
+    ).toBe('FC Gossau');
+    await waitFor(() => {
+      expect(
+        (screen.getByLabelText(/SFV-Regionalverband/i) as HTMLSelectElement)
+          .value,
+      ).toBe('FVRZ');
+    });
     expect(
       (screen.getByLabelText(/Kontakt-E-Mail OK/i) as HTMLInputElement).value,
     ).toBe('ok@fctest.ch');

@@ -51,13 +51,14 @@ export function ProfilePage() {
           subtitle={t.profile.subtitle}
         />
         <ProfileForm
-          key={`${user.id}-${user.firstName}-${user.lastName}-${user.phone ?? ''}-${user.defaultClubName ?? ''}`}
+          key={`${user.id}-${user.firstName}-${user.lastName}-${user.phone ?? ''}-${user.defaultClubName ?? ''}-${user.defaultClubSfvClubNumber ?? ''}`}
           initial={{
             firstName: user.firstName,
             lastName: user.lastName,
             email: user.email,
             phone: user.phone ?? '',
             defaultClubName: user.defaultClubName ?? '',
+            defaultClubSfvClubNumber: user.defaultClubSfvClubNumber ?? '',
           }}
         />
         <div className={styles.deleteAction}>

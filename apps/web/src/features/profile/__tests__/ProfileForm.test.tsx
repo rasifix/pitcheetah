@@ -31,6 +31,7 @@ describe('ProfileForm', () => {
             email: 'sandra@fcbelp.ch',
             phone: '+41 79 111 22 33',
             defaultClubName: 'FC Belp',
+            defaultClubSfvClubNumber: '',
           }}
         />
       </I18nProvider>,
@@ -53,6 +54,7 @@ describe('ProfileForm', () => {
         lastName: 'Moser',
         phone: '+41 79 111 22 33',
         defaultClubName: 'FC Bern',
+        defaultClubSfvClubNumber: '',
       },
       expect.any(Object),
     );

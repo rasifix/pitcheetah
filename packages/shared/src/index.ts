@@ -11,6 +11,7 @@ export * from './domain/receipt.js';
 export * from './domain/password.js';
 export * from './domain/validation.js';
 export * from './domain/swissMap.js';
+export * from './domain/swissClubs.js';
 export * from './schemas/auth.js';
 export * from './schemas/accountDeletion.js';
 export * from './schemas/events.js';

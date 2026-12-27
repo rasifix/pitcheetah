@@ -135,9 +135,9 @@ Every email address in Pitcheetah must be verified:
 | Method | Resource URI | Purpose |
 |---|---|---|
 | `GET` | `/api/health` | Liveness & MongoDB connectivity check |
-| `POST` | `/api/users` | Create Unified Pitcheetah Account (`UC-01`, requires `firstName`, `lastName`, `email`, and NIST-aligned `password` 15–128 chars incl. spaces, no trivial/personal/HIBP-breached passwords; optional `invitationToken` verifies email & accepts Co-Organizer invite atomically) |
+| `POST` | `/api/users` | Create Unified Pitcheetah Account (`UC-01`, requires `firstName`, `lastName`, `email`, and NIST-aligned `password` 15–128 chars incl. spaces, no trivial/personal/HIBP-breached passwords; optional Standard-Verein includes `defaultClubName` and disambiguating `defaultClubSfvClubNumber`; optional `invitationToken` verifies email & accepts Co-Organizer invite atomically) |
 | `GET` | `/api/users/me` | Get authenticated user profile |
-| `PATCH` | `/api/users/me` | Update own profile (`firstName`, `lastName`, `phone`, `defaultClubName`) |
+| `PATCH` | `/api/users/me` | Update own profile (`firstName`, `lastName`, `phone`, `defaultClubName`, optional disambiguating `defaultClubSfvClubNumber`) |
 | `POST` | `/api/sessions` | Sign in with email + password (sets `__session` cookie) |
 | `DELETE` | `/api/sessions/current` | Sign out (clears `__session` cookie) |
 | `POST` | `/api/email-verification-requests` | Resend verification email (`ACCOUNT`, `EVENT_CONTACT`, or `TEAM_COACH`; `202 Accepted`) |

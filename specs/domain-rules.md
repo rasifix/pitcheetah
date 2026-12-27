@@ -79,6 +79,15 @@ Every Event is assigned to one of the **13 official SFV Regional Associations** 
 | `OFV` | *Ostschweizer Fussballverband* (Eastern Switzerland incl. Liechtenstein) |
 | `SOFV` | *Solothurner Fussballverband* (Solothurn) |
 
+### Swiss Club Directory Metadata
+
+- The supplied `vereine.csv` is the source dataset for Swiss football clubs and their SFV Regional Association. It contains club display name, SFV club number, association name, association code, and club URL. Keep this as application reference metadata; it does not create Club entities or a Club Admin hierarchy.
+- Club selection uses the dataset for suggestions while still allowing a manually entered name when no exact dataset club applies (for example, a team or a club not present in the source file).
+- The CSV uses `FFV` and `WFV` as source abbreviations for Fribourg and Valais; normalize these to the app's official SFV codes `AFF` and `AVF`. All other CSV association codes map directly to the official codes. Retain the source abbreviation only as provenance metadata, not as the Event's association value.
+- Selecting a known club sets the associated `regionalAssociation` from its normalized association code. The Organizer may change the association explicitly for an Event; a later selection of another known club refreshes the inferred association.
+- An account's existing `defaultClubName` plus optional `defaultClubSfvClubNumber` identify its Standard-Verein. The number disambiguates the seven duplicate club names in the source dataset. When the saved club matches a known directory entry, its Regionalverband is inferred for the signed-in user's default tournament-directory filter. Unknown or empty Standard-Verein values do not restrict the directory.
+- Club names are normalized for matching by trimming and case-insensitive Unicode comparison. Suggestions preserve the source display name; duplicate names with different SFV club numbers remain distinct choices and show the SFV club number to disambiguate.
+
 ---
 
 ## 3. Tournament Properties vs. Two-Tier *Turnierreglement*

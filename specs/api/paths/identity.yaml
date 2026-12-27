@@ -39,6 +39,10 @@ paths:
                     Rejects trivial patterns (low character variety, keyboard/numeric sequences, common passwords), personal context (name/email/pitcheetah), and passwords found in Have I Been Pwned (k-anonymity breach check, fail-open).
                 phone: { type: string, maxLength: 40 }
                 defaultClubName: { type: string, maxLength: 120 }
+                defaultClubSfvClubNumber:
+                  type: string
+                  pattern: '^[0-9]{1,6}$'
+                  description: SFV club number disambiguating a Standard-Verein that shares its name with another directory entry.
                 invitationToken:
                   type: string
                   minLength: 16
@@ -152,6 +156,10 @@ paths:
                 lastName: { type: string, minLength: 1, maxLength: 60 }
                 phone: { type: string, maxLength: 40 }
                 defaultClubName: { type: string, maxLength: 120 }
+                defaultClubSfvClubNumber:
+                  type: string
+                  pattern: '^[0-9]{1,6}$'
+                  description: SFV club number disambiguating a Standard-Verein that shares its name with another directory entry.
       responses:
         '200':
           description: Updated user profile

@@ -15,19 +15,45 @@ import {
   Text,
 } from '../ui';
 import type { TableColumn } from '../ui';
+import styles from './StandingsTable.module.css';
 
 export interface StandingsTableProps {
   groupStandings: GroupStandingResult[];
   finalRankings?: FinalRankingRow[];
   highlightedTeamId?: string;
+  layout?: 'stack' | 'grid';
+  compact?: boolean;
+  onSelectTeam?: (teamId: string) => void;
 }
 
 export function StandingsTable({
   groupStandings,
   finalRankings = [],
   highlightedTeamId,
+  layout = 'stack',
+  compact = false,
+  onSelectTeam,
 }: StandingsTableProps) {
   const { t } = useI18n();
+
+  const renderTeamCell = (teamId: string, teamName: string) => {
+    if (onSelectTeam) {
+      return (
+        <button
+          type="button"
+          className={styles.teamButton}
+          onClick={() => onSelectTeam(teamId)}
+        >
+          {teamName}
+        </button>
+      );
+    }
+    return (
+      <Text as="span" weight="semibold">
+        {teamName}
+      </Text>
+    );
+  };
 
   const finalColumns: TableColumn<FinalRankingRow>[] = [
     {
@@ -43,11 +69,7 @@ export function StandingsTable({
     {
       key: 'team',
       header: t.fields.team,
-      render: (r) => (
-        <Text as="span" weight="semibold">
-          {r.teamName}
-        </Text>
-      ),
+      render: (r) => renderTeamCell(r.teamId, r.teamName),
     },
   ];
 
@@ -56,11 +78,7 @@ export function StandingsTable({
     {
       key: 'team',
       header: t.fields.team,
-      render: (r) => (
-        <Text as="span" weight="semibold">
-          {r.teamName}
-        </Text>
-      ),
+      render: (r) => renderTeamCell(r.teamId, r.teamName),
     },
     { key: 'played', header: t.publicTournament.tableHeaders.played, numeric: true, render: (r) => r.played },
     { key: 'won', header: t.publicTournament.tableHeaders.won, numeric: true, render: (r) => r.won },
@@ -91,6 +109,35 @@ export function StandingsTable({
     },
   ];
 
+  const groupCards = groupStandings.map((gs) => (
+    <Card key={gs.groupId}>
+      <CardHeader>
+        <Text as="h3" size="base" weight="bold">
+          {t.fields.group} {gs.groupName}
+        </Text>
+        {gs.hasUnresolvedTie && (
+          <Badge tone="warning">{t.publicTournament.tieBadge}</Badge>
+        )}
+      </CardHeader>
+      <CardBody compact>
+        <Stack gap={3}>
+          {gs.hasUnresolvedTie && (
+            <Alert tone="warning">
+              {t.publicTournament.unresolvedTieNotice}
+            </Alert>
+          )}
+          <Table
+            columns={groupColumns}
+            rows={gs.rows}
+            rowKey={(r) => r.teamId}
+            compact={compact}
+            isRowHighlighted={(r) => r.teamId === highlightedTeamId}
+          />
+        </Stack>
+      </CardBody>
+    </Card>
+  ));
+
   return (
     <Stack gap={5}>
       {finalRankings.length > 0 && (
@@ -106,6 +153,7 @@ export function StandingsTable({
               columns={finalColumns}
               rows={finalRankings}
               rowKey={(r) => r.teamId}
+              compact={compact}
               isRowHighlighted={(r) => r.teamId === highlightedTeamId}
             />
           </CardBody>
@@ -119,33 +167,15 @@ export function StandingsTable({
               {t.publicTournament.groupStandingsTitle}
             </Text>
           )}
-          {groupStandings.map((gs) => (
-            <Card key={gs.groupId}>
-              <CardHeader>
-                <Text as="h3" size="base" weight="bold">
-                  {t.fields.group} {gs.groupName}
-                </Text>
-                {gs.hasUnresolvedTie && (
-                  <Badge tone="warning">{t.publicTournament.tieBadge}</Badge>
-                )}
-              </CardHeader>
-              <CardBody compact>
-                <Stack gap={3}>
-                  {gs.hasUnresolvedTie && (
-                    <Alert tone="warning">
-                      {t.publicTournament.unresolvedTieNotice}
-                    </Alert>
-                  )}
-                  <Table
-                    columns={groupColumns}
-                    rows={gs.rows}
-                    rowKey={(r) => r.teamId}
-                    isRowHighlighted={(r) => r.teamId === highlightedTeamId}
-                  />
-                </Stack>
-              </CardBody>
-            </Card>
-          ))}
+          {layout === 'grid' ? (
+            <div
+              className={`${styles.groupGrid} ${groupStandings.length > 1 ? styles.groupGridMulti : ''}`}
+            >
+              {groupCards}
+            </div>
+          ) : (
+            groupCards
+          )}
         </Stack>
       )}
     </Stack>

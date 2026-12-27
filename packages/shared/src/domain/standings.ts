@@ -25,9 +25,18 @@ interface TeamStats {
   points: number;
 }
 
-function isCountedMatch(match: Match): boolean {
+function isFinalizedMatch(match: Match): boolean {
   return (
     (match.status === 'FINISHED' || match.status === 'FORFEITED') &&
+    match.regularScore !== undefined
+  );
+}
+
+function isStandingsMatch(match: Match): boolean {
+  return (
+    (match.status === 'LIVE' ||
+      match.status === 'FINISHED' ||
+      match.status === 'FORFEITED') &&
     match.regularScore !== undefined
   );
 }
@@ -55,7 +64,7 @@ function computeStats(teams: Team[], matches: Match[]): Map<string, TeamStats> {
   }
 
   for (const match of matches) {
-    if (!isCountedMatch(match) || !match.regularScore) continue;
+    if (!isStandingsMatch(match) || !match.regularScore) continue;
     const homeId = getTeamIdFromSlot(match.homeSlot);
     const awayId = getTeamIdFromSlot(match.awaySlot);
     if (!homeId || !awayId) continue;
@@ -130,7 +139,7 @@ function partitionByTiebreakers(
     const h2hMatches = groupMatches.filter((m) => {
       const h = getTeamIdFromSlot(m.homeSlot);
       const a = getTeamIdFromSlot(m.awaySlot);
-      return h && a && cohortIds.has(h) && cohortIds.has(a) && isCountedMatch(m);
+      return h && a && cohortIds.has(h) && cohortIds.has(a) && isStandingsMatch(m);
     });
 
     if (h2hMatches.length === 0) {
@@ -227,7 +236,7 @@ export function calculateGroupStandings(
   );
 
   const allMatchesFinished =
-    groupMatches.length > 0 && groupMatches.every((m) => isCountedMatch(m));
+    groupMatches.length > 0 && groupMatches.every((m) => isFinalizedMatch(m));
 
   const statsMap = computeStats(groupTeams, groupMatches);
   const initialList = groupTeams.map((t) => statsMap.get(t.id)!);
@@ -294,7 +303,7 @@ export function getMatchOutcome(
   homeTeamId?: string,
   awayTeamId?: string,
 ): { winnerTeamId?: string; loserTeamId?: string } {
-  if (!isCountedMatch(match) || !match.regularScore || !homeTeamId || !awayTeamId) {
+  if (!isFinalizedMatch(match) || !match.regularScore || !homeTeamId || !awayTeamId) {
     return {};
   }
 
@@ -459,7 +468,7 @@ export function resolveTournamentMatches(
 }
 
 export function isTournamentCompleted(matches: Match[]): boolean {
-  return matches.length > 0 && matches.every((m) => isCountedMatch(m));
+  return matches.length > 0 && matches.every((m) => isFinalizedMatch(m));
 }
 
 /**

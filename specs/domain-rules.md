@@ -189,15 +189,16 @@ The system enforces only valid combinations for the selected number of groups:
 - **No individual match swapping** and **no matchday mass time-shifting** in v1.
 
 ### Standings & Tiebreaker Engine (`UC-17`, `UC-18`, `UC-19`)
-1. Group standings are calculated dynamically in real time using the Tournament's **ordered tiebreaker criteria**, selectable from:
+1. Group standings are calculated dynamically as a **live table (*Live-Tabelle*)** using the Tournament's **ordered tiebreaker criteria**, incorporating all `FINISHED`, `FORFEITED`, and currently `LIVE` group matches (using each live match's current regular-time score as if it had finished, so every goal immediately updates points, goal difference, and rank):
    - **Total Points** *(always first)*
    - **Goal Difference** *(Goals For − Goals Against)*
    - **Goals Scored** *(Goals For)*
    - **Head-to-Head** *(mini-table among tied teams: points → goal difference → goals scored)*
    - **Goals Conceded (fewest)** *(optional)*
-2. **Unbreakable Group Tie (`UC-19`)**: If 2+ teams remain completely equal after all configured criteria once all group matches finish, the system flags an **Unresolved Tie** and blocks automatic knockout seeding for those positions until an **Event Organizer** manually assigns the final rank order.
-3. **Knockout / Placement Draws (`UC-18`)**: A knockout or placement match ending tied in regular time cannot be finalized without a decisive **Penalty Shootout score** *(e.g., `1–1 (4–3 pens)`)* where penalty scores are unequal.
-4. **Final Overall Standings (*Schlussrangliste*)**:
+2. **Completion & Seeding Gate**: Live matches update the group table immediately, but **only `FINISHED` and `FORFEITED` matches** count toward group completion (`allMatchesFinished`), unresolved tie flagging (`hasUnresolvedTie`), knockout/placement seeding (`GROUP_RANK`, `BEST_GROUP_RANK`, `MATCH_WINNER`, `MATCH_LOSER`), and overall final rankings (*Schlussrangliste*).
+3. **Unbreakable Group Tie (`UC-19`)**: If 2+ teams remain completely equal after all configured criteria once all group matches finish, the system flags an **Unresolved Tie** and blocks automatic knockout seeding for those positions until an **Event Organizer** manually assigns the final rank order.
+4. **Knockout / Placement Draws (`UC-18`)**: A knockout or placement match ending tied in regular time cannot be finalized without a decisive **Penalty Shootout score** *(e.g., `1–1 (4–3 pens)`)* where penalty scores are unequal.
+5. **Final Overall Standings (*Schlussrangliste*)**:
    - Post-group matches establish the overall final ranking: `FINAL` decides ranks `1` & `2`, `THIRD_PLACE` decides ranks `3` & `4`, and each `PLACEMENT` match (`placementRank`) decides `placementRank` & `placementRank + 1`.
    - Any teams without a lower placement match are ranked below determined placements by group rank → points → goal difference → goals scored once all tournament matches finish.
    - Group stage tables remain visible alongside/below the final overall ranking.

@@ -88,11 +88,12 @@
 - **Preconditions**: Operator is signed into the Shared Tournament Desk (`UC-16`) in **Speaker View**.
 - **Trigger**: Speaker monitors the entire tournament (on a laptop or iPad) to announce current matches, call upcoming teams to fields, read out past results and live standings, and optionally announce player names over the PA system.
 - **Main Success Scenario**:
-  1. System displays a **strictly read-only**, auto-updating console combining:
-     - **Current Fields Overview**: One focused card per numbered field (`Field 1`, `Field 2`, ...) showing the **Current Match** and the **Next Match** on that field.
-     - **Full Match Overview**: Direct read-only access to **all past match results**, current matches, and **all upcoming group, placement, and knockout matches**.
-     - **Live Standings & Bracket**: Full read-only group tables and knockout/placement progression *(with a clear warning if public scores/standings are hidden by the Organizer)*.
-  2. Whenever the Tournament collects player lists (`playerListRequired === true`), the Speaker can tap any team name to inspect **player names and jersey numbers** for announcements.
+  1. System displays a **strictly read-only**, auto-updating console optimized for tablets and laptops combining:
+     - **Round Status & Quick-Access Bar**: Current round number, kickoff time, match status summary, and one-tap shortcuts to Active Fields, Next Games Announcement, Current Table, and Full Schedule.
+     - **Current Fields Overview**: One focused card per numbered field (`Field 1`, `Field 2`, ...) showing who is currently playing on that field, stage/group, kickoff time, status, and live score.
+     - **Next Games Announcement Strip**: A unified cue block listing the upcoming matchup across all numbered fields together so the Speaker can call the next teams to every field in one glance.
+     - **Live Standings (Default) & Full Match Overview**: Immediately visible live group tables and final rankings, paired with one-tap read-only access to **all past match results**, current matches, and **all upcoming group, placement, and knockout matches** *(with a clear warning if public scores/standings are hidden by the Organizer)*.
+  2. Whenever the Tournament collects player lists (`playerListRequired === true`), the Speaker can tap any team name across active fields, upcoming announcements, live standings, or the full schedule to inspect **player names and jersey numbers** for announcements.
 - **Postconditions**: Speaker has complete read-only situational awareness of the entire tournament without any risk of altering scores.
 - **Privacy Constraints**:
   - Speaker **never** sees player dates of birth or private contact details.

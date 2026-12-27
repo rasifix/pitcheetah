@@ -295,4 +295,89 @@ describe('standings & tiebreakers engine', () => {
     expect(finalRankings.map((r) => r.rank)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(finalRankings.map((r) => r.teamId)).toEqual(['a1', 'b1', 'b2', 'a2', 'a3', 'b3']);
   });
+
+  it('updates live group standings immediately from LIVE match scores without prematurely unlocking knockout seeding or unresolved ties', () => {
+    const teams = [makeTeam('a', 'FC Alpha'), makeTeam('b', 'FC Beta')];
+    const group: Group = { id: 'gA', name: 'A', teamIds: ['a', 'b'] };
+
+    // Live draw: both teams immediately receive 1 point & 1 played,
+    // but allMatchesFinished & hasUnresolvedTie remain false while LIVE
+    const liveDraw: Match = {
+      ...makeGroupMatch('m1', 'a', 'b', 1, 1),
+      status: 'LIVE',
+    };
+    const drawStandings = calculateGroupStandings(group, teams, [liveDraw], [
+      'POINTS',
+      'GOAL_DIFFERENCE',
+      'GOALS_SCORED',
+    ]);
+    expect(drawStandings.allMatchesFinished).toBe(false);
+    expect(drawStandings.hasUnresolvedTie).toBe(false);
+    expect(drawStandings.rows.every((r) => r.played === 1 && r.points === 1)).toBe(true);
+
+    // Live goal for away team immediately flips rank 1 to FC Beta
+    const liveAwayLead: Match = {
+      ...liveDraw,
+      regularScore: { home: 1, away: 2 },
+    };
+    const leadStandings = calculateGroupStandings(group, teams, [liveAwayLead], [
+      'POINTS',
+      'GOAL_DIFFERENCE',
+      'GOALS_SCORED',
+    ]);
+    expect(leadStandings.allMatchesFinished).toBe(false);
+    expect(leadStandings.rows.map((r) => r.teamId)).toEqual(['b', 'a']);
+    expect(leadStandings.rows[0].points).toBe(3);
+    expect(leadStandings.rows[0].goalDifference).toBe(1);
+    expect(leadStandings.rows[1].points).toBe(0);
+
+    // Knockout slot referencing 1st in Group A must remain unresolved while group match is still LIVE
+    const tournament: Tournament = {
+      id: 't1',
+      eventId: 'e1',
+      customName: 'Junioren E',
+      sfvCategory: 'JUNIOREN_E',
+      strengthLevels: ['LEVEL_1'],
+      date: '2027-01-10',
+      startTime: '09:00',
+      maxTeams: 2,
+      confirmedTeamsCount: 2,
+      groupCount: 1,
+      fieldCount: 1,
+      playersOnPitch: '5v5',
+      maxSquadSize: 9,
+      withReferee: true,
+      playingMode: 'GROUP_AND_PLACEMENT',
+      includeLowerPlacementGames: false,
+      playTimeMinutes: 10,
+      pauseMinutes: 2,
+      tiebreakers: ['POINTS', 'GOAL_DIFFERENCE'],
+      showScoresPublicly: true,
+      playerListRequired: false,
+      schedulePublished: true,
+      registrationOpen: false,
+      registrationStatus: 'LIVE',
+      rules: RULE_PRESETS.SFV_INDOOR_FUTSAL,
+      registrations: [],
+      teams,
+      groups: [group],
+      matches: [
+        liveAwayLead,
+        {
+          id: 'final',
+          tournamentId: 't1',
+          stage: 'FINAL',
+          fieldNumber: 1,
+          kickoffTime: '09:20',
+          homeSlot: { type: 'GROUP_RANK', groupId: 'gA', rank: 1 },
+          awaySlot: { type: 'GROUP_RANK', groupId: 'gA', rank: 2 },
+          status: 'SCHEDULED',
+        },
+      ],
+    };
+
+    const resolved = resolveTournamentMatches(tournament, [leadStandings]);
+    expect(resolved[1].homeTeamId).toBeUndefined();
+    expect(calculateFinalRankings(tournament, [leadStandings], resolved)).toEqual([]);
+  });
 });

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { HttpApiError } from '../api/client';
 import { useDeskEvent, useDeskLogin } from '../api/queries';
 import { useI18n } from '../i18n/I18nContext';
@@ -94,6 +94,14 @@ export function DeskLoginPage() {
             </form>
           </CardBody>
         </Card>
+
+        <Inline justify="center">
+          <Link to="/demo">
+            <Button variant="ghost" size="sm">
+              {t.demo.launchFromDeskLogin}
+            </Button>
+          </Link>
+        </Inline>
       </Stack>
     </Container>
   );

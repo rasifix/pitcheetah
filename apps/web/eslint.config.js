@@ -7,9 +7,7 @@ const ceilings = {
   'src/components/domain/SwissAssociationMapFilter.tsx': 316,
   'src/components/domain/TournamentFormFields.tsx': 400,
   'src/pages/PublicEventPage.tsx': 214,
-  'src/pages/PublicTournamentPage.tsx': 261,
-  'src/pages/SpeakerPage.tsx': 401,
-  'src/pages/TvDisplayPage.tsx': 235
+  'src/pages/PublicTournamentPage.tsx': 261
 };
 
 export default [

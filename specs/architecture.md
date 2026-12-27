@@ -338,9 +338,11 @@ The directory reads the public snapshot and separates live, upcoming and past to
 
 TeamRegistrationPage resolves the event, account and return URL. Preserve the tournament selection through authentication. Require a verified account, an open registration window and an available tournament before accepting a submission. Ignore invalid initial tournament identifiers and default to the first available option. Each team has an independent draft and can override the submitter as coach. Saved team selection copies only club, suffix and a matching category. Submit all rows together or keep the draft for correction. Retain the draft on failure and show the confirmation after success. Scope drafts to the account and event.
 
-### Scorekeeper
+### Scorekeeper, Speaker, Venue TV & Client-Side Live Demo
 
-Keep route selection and desk access at the route boundary. The scorekeeper feature owns tournament queries, round and match transitions, score validation, and standings presentation. Keep each match score card presentational and preserve the round completion gate before advancing. A score update failure must remain visible without losing the selected match edit state.
+Keep route selection and desk/snapshot access at the route boundary. Extract presentational views for Scorekeeper (`features/scorekeeper`), Speaker (`features/speaker`), and Venue TV (`features/tv`) so live routes and client-side demo routes render the exact same UI. Keep each match score card presentational and preserve the round completion gate before advancing. A score update failure must remain visible without losing the selected match edit state.
+
+The client-side Live Demo (`features/demo`, routes `/demo`, `/demo/scorekeeper`, `/demo/speaker`, `/demo/tv`) runs strictly in browser memory with zero backend mutations and zero public snapshot writes. It supports a fixed sample tournament and read-only cloning of an organizer's own tournament configuration/schedule into memory (reusing `@pitcheetah/shared` schedule preview, round locking, and standings calculations). Demo state syncs across browser tabs via `BroadcastChannel` and `localStorage` and must never store real player rosters or personal data (synthetic fictional rosters are generated locally when `playerListRequired` is enabled).
 
 ### Regulations
 

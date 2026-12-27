@@ -13,6 +13,7 @@ export interface TableProps<T> {
   columns: TableColumn<T>[];
   rows: T[];
   rowKey: (row: T) => string;
+  compact?: boolean;
   isRowHighlighted?: (row: T) => boolean;
   /** Spotlights the matching row above a full-page dimmed backdrop (e.g. inline edit focus) */
   isRowFocused?: (row: T) => boolean;
@@ -24,6 +25,7 @@ export function Table<T>({
   columns,
   rows,
   rowKey,
+  compact = false,
   isRowHighlighted,
   isRowFocused,
   onCancelFocus,
@@ -53,7 +55,7 @@ export function Table<T>({
           onClick={onCancelFocus}
         />
       )}
-      <table className={styles.table}>
+      <table className={`${styles.table} ${compact ? styles.compact : ''}`}>
         <thead>
           <tr>
             {columns.map((col) => (

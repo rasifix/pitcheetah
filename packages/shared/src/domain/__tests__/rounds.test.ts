@@ -6,6 +6,7 @@ import {
   canScorekeeperEditMatch,
   getActiveRoundIndex,
   getFieldSnapshotsForSpeaker,
+  getNextScheduledMatchesPerField,
   isTournamentMatchdayVisible,
 } from '../rounds';
 import type { Match, ResolvedMatch } from '../types';
@@ -205,5 +206,31 @@ describe('round progression & scorekeeper lock', () => {
     expect(snapshots[0].nextMatch?.id).toBe('r3f1');
     expect(snapshots[1].currentMatch?.id).toBe('r2f2');
     expect(snapshots[1].nextMatch?.id).toBe('r3f2');
+  });
+
+  it('returns only the single next scheduled match per field for Venue TV', () => {
+    const matches = [
+      makeMatch('r1f1', '09:00', 1, 'FINISHED'),
+      makeMatch('r2f1', '09:12', 1, 'LIVE'),
+      makeMatch('r2f2', '09:12', 2, 'LIVE'),
+      makeMatch('r3f2', '09:24', 2, 'SCHEDULED'),
+      makeMatch('r3f1', '09:24', 1, 'SCHEDULED'),
+      makeMatch('r4f1', '09:36', 1, 'SCHEDULED'),
+      makeMatch('r4f2', '09:36', 2, 'SCHEDULED'),
+      makeMatch('r5f1', '09:48', 1, 'SCHEDULED'),
+    ];
+
+    const nextPerField = getNextScheduledMatchesPerField(matches, 2);
+    expect(nextPerField.map((m) => m.id)).toEqual(['r3f1', 'r3f2']);
+
+    // When only field 1 still has a scheduled match (e.g. Final), omit idle fields and later matches
+    const singleFinal = [
+      makeMatch('sf1', '11:00', 1, 'LIVE'),
+      makeMatch('final', '11:15', 1, 'SCHEDULED'),
+      makeMatch('extra', '11:30', 1, 'SCHEDULED'),
+    ];
+    expect(getNextScheduledMatchesPerField(singleFinal, 2).map((m) => m.id)).toEqual([
+      'final',
+    ]);
   });
 });

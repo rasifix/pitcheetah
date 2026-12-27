@@ -31,6 +31,14 @@
   border-bottom: none;
 }
 
+.compact th {
+  padding: var(--space-2) var(--space-2);
+}
+
+.compact td {
+  padding: var(--space-2) var(--space-2);
+}
+
 .numeric {
   text-align: right !important;
   font-variant-numeric: tabular-nums;

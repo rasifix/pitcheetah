@@ -26,6 +26,7 @@ Pitcheetah uses a **unified editorial header** across the Public, Trainer, and O
 | **Organizer Area** | `/organizer/*` | Same normalized warm-ivory editorial header as Public & Coach *(without the public footer)* | Identical responsive header navigation: Brand logo (`Pitcheetah` → `/`; emblem-only on mobile), **"Tournaments"** (`/`), **"Trainer"** (`/trainer`), **"Organizer"** (`/organizer`, highlighted when active), **"Platform Admin"** (`/platform-admin`, when applicable), and signed-in Unified Account identity (`/profile`) + Sign Out *(or Sign In button linking to unified `/login`; collapsed into the Hamburger Menu on mobile; creating a new Event lives in the content area of `UI-13`)*. |
 | **Platform Admin Area** | `/platform-admin/*` | Protected desktop/laptop admin workspace | Visible only to a signed-in user with the global `PLATFORM_ADMIN` role; access is checked server-side. |
 | **Matchday Desk Area** | `/desk/*` | Stark pitch-ink operations header (`3px` amber-gold bottom rule) | Event-scoped **Desk Event Hub** (`/desk`), active Event name, Sign Out. Zero public directory or Organizer links. |
+| **Live Demo Area** | `/demo/*` | Isolated client-side Demo banner over Desk & TV views | Zero-backend sandbox for Scorekeeper (`/demo/scorekeeper`), Speaker (`/demo/speaker`), and TV (`/demo/tv`) with fixed sample or cloned in-memory tournament and cross-tab sync. |
 | **Venue TV Display** | `/tournaments/:id/tv` | Full-screen dark broadcast display *(no nav shell)* | Fixed organizer URL only; zero public buttons linking to it. |
 
 ### 2. Language Support (`DE` Only in MVP; Additional Languages Deferred — Release 2+)
@@ -96,6 +97,7 @@ flowchart TD
 | `UI-10` | Shared Desk Login & Event Hub | Scorekeeper, Speaker | `UC-16` | **MVP** |
 | `UI-11` | Scorekeeper View | Scorekeeper | `UC-17`, `UC-18` | **MVP** |
 | `UI-12` | Speaker / Announcer Console (Read-Only) | Speaker | `UC-21` | **MVP** |
+| `UI-12b` | Client-Side Live Demo Mode (Hub, Scorekeeper, Speaker, TV) | Event Organizer, Scorekeeper, Speaker | `UC-17`, `UC-21`, `UC-27` | **MVP** |
 | `UI-13` | Unified Auth & My Events Dashboard | Event Organizer | `UC-01`, `UC-02` | **MVP** |
 | `UI-14` | Guided Event & Tournament Creation Wizards | Event Organizer | `UC-02`, `UC-03`, `UC-04` | **MVP** |
 | `UI-15` | Event Workspace — Overview, Day Planner, Activity Log, Regulations & Settings | Event Organizer | `UC-02`, `UC-04`, `UC-05`, `UC-06`, `UC-15` | **MVP** *(Event cancellation → Release 2)* |

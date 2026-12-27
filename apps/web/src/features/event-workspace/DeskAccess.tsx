@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { HttpApiError } from '../../api/client';
 import { useRotateDeskCredentials } from '../../api/queries';
 import { useI18n } from '../../i18n/I18nContext';
@@ -69,7 +70,7 @@ export function DeskAccess({
             </Text>
           )}
 
-          <Inline justify="start">
+          <Inline justify="start" gap={2} wrap>
             <Button
               variant="secondary"
               size="sm"
@@ -81,6 +82,17 @@ export function DeskAccess({
             >
               {t.organizer.rotatePasswordBtn}
             </Button>
+            <Link
+              to={
+                event.tournaments[0]
+                  ? `/demo?eventId=${encodeURIComponent(event.id)}&tournamentId=${encodeURIComponent(event.tournaments[0].id)}`
+                  : '/demo'
+              }
+            >
+              <Button variant="ghost" size="sm">
+                {t.demo.launchFromDeskSettings}
+              </Button>
+            </Link>
           </Inline>
         </Stack>
       </CardBody>

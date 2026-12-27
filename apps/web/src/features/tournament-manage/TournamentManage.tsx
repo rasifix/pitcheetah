@@ -8,6 +8,7 @@ import {
   Badge,
   Button,
   Container,
+  Inline,
   PageHeader,
   Stack,
   Tabs,
@@ -76,13 +77,22 @@ export function TournamentManage({
             </>
           }
           actions={
-            tournament.schedulePublished ? (
-              <Link to={`/tournaments/${tournament.id}`}>
+            <Inline gap={2} wrap>
+              <Link
+                to={`/demo?eventId=${encodeURIComponent(event.id)}&tournamentId=${encodeURIComponent(tournament.id)}`}
+              >
                 <Button variant="secondary" size="sm">
-                  {t.common.viewLive}
+                  {t.demo.launchFromOrganizerBtn}
                 </Button>
               </Link>
-            ) : undefined
+              {tournament.schedulePublished && (
+                <Link to={`/tournaments/${tournament.id}`}>
+                  <Button variant="secondary" size="sm">
+                    {t.common.viewLive}
+                  </Button>
+                </Link>
+              )}
+            </Inline>
           }
         />
 

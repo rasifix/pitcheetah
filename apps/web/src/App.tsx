@@ -33,6 +33,11 @@ import { DeskLoginPage } from './pages/DeskLoginPage';
 import { DeskEventPage } from './pages/DeskEventPage';
 import { ScorekeeperPage } from './pages/ScorekeeperPage';
 import { SpeakerPage } from './pages/SpeakerPage';
+import { DemoHubPage } from './pages/DemoHubPage';
+import { DemoScorekeeperPage } from './pages/DemoScorekeeperPage';
+import { DemoSpeakerPage } from './pages/DemoSpeakerPage';
+import { DemoTvPage } from './pages/DemoTvPage';
+import { DemoShell } from './features/demo';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { OrganizerDashboardPage } from './pages/OrganizerDashboardPage';
@@ -69,8 +74,24 @@ function OrganizerLoginRedirect() {
 export function AppRoutes() {
   return (
     <Routes>
-      {/* Dedicated full-screen Venue TV route (fixed organizer URL, no nav shell) */}
+      {/* Dedicated full-screen Venue TV routes (no nav shell) */}
       <Route path="/tournaments/:tournamentId/tv" element={<TvDisplayPage />} />
+      <Route path="/demo/tv" element={<DemoTvPage />} />
+
+      {/* Client-Side Live Demo Area (/demo/*) — zero backend writes */}
+      <Route
+        path="/demo/*"
+        element={
+          <DemoShell>
+            <Routes>
+              <Route index element={<DemoHubPage />} />
+              <Route path="scorekeeper" element={<DemoScorekeeperPage />} />
+              <Route path="speaker" element={<DemoSpeakerPage />} />
+              <Route path="*" element={<Navigate to="/demo" replace />} />
+            </Routes>
+          </DemoShell>
+        }
+      />
 
       {/* AREA 2: Matchday Desk Area (/desk/*) — isolated operations shell */}
       <Route

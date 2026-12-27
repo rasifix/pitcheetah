@@ -127,10 +127,10 @@
    - **No branding overlays, no sponsor banners, no announcement tickers** *(out of scope for v1)*.
 2. **Main Full-Screen Viewport** *(high contrast, oversized typography, zero scrollbars)*:
    - **Primary Focus — Live & Upcoming Matches**:
-     - Large cards for **Currently Live Matches** *(huge `FIELD 1` / `FIELD 2` badges, team names, live score if public scores enabled)*
-     - Clean list of **Next Upcoming Matches** *(kickoff time, field badge, teams)* so teams move to the right field on time.
+     - Large cards for **Currently Live Matches** *(huge `FIELD 1` / `FIELD 2` badges, single-line team names that adapt font size and card density to field count without wrapping, live score if public scores enabled)*
+     - Clean list of **Next Match per Field** *(kickoff time, field badge, single-line teams, stage)* showing **only the single next scheduled match for each numbered field** (omitting matches from further rounds down the schedule).
    - **Live Standings / Bracket Rotation**:
-     - Shown cleanly alongside (on widescreen when 1–2 small groups fit comfortably) **or** automatically alternating on a timed interval *(e.g., every 12–15 seconds)* between **Live/Upcoming Matches** and **Live Group Standings / Knockout Bracket** *(with subtle slide indicator dots)*.
+     - Shown cleanly alongside (on widescreen when 1–2 small groups fit comfortably) **or** automatically alternating on a timed interval *(e.g., every 12–15 seconds)* between **Live/Upcoming Matches** and **Live Group Standings / Knockout Bracket** *(with subtle slide indicator dots; single-line team names and adaptive grid density for 1–4 groups)*.
      - If Organizer disabled public scores/standings: displays **Live & Upcoming Matches only** (no scores, no standings slides).
 3. **Corner QR Code Block** *(always visible in bottom-right or top-right corner)*:
    - Crisp scannable **QR Code** linking directly to `UI-03` with short caption *"Live Schedule on Your Phone"*.

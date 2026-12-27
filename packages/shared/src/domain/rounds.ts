@@ -206,3 +206,37 @@ export function getFieldSnapshotsForSpeaker(
     };
   });
 }
+
+/**
+ * Returns only the next upcoming SCHEDULED match for each numbered field (1..fieldCount),
+ * ordered by fieldNumber ascending. Matches further down the schedule are omitted.
+ */
+export function getNextScheduledMatchesPerField<M extends Match>(
+  matches: ReadonlyArray<M>,
+  fieldCount: number,
+): M[] {
+  const scheduled = [...matches]
+    .filter((m) => m.status === 'SCHEDULED')
+    .sort(
+      (a, b) =>
+        a.kickoffTime.localeCompare(b.kickoffTime) ||
+        a.fieldNumber - b.fieldNumber,
+    );
+
+  const byField = new Map<number, M>();
+  for (const match of scheduled) {
+    if (
+      match.fieldNumber >= 1 &&
+      match.fieldNumber <= fieldCount &&
+      !byField.has(match.fieldNumber)
+    ) {
+      byField.set(match.fieldNumber, match);
+    }
+  }
+
+  return [...byField.values()].sort(
+    (a, b) =>
+      a.fieldNumber - b.fieldNumber ||
+      a.kickoffTime.localeCompare(b.kickoffTime),
+  );
+}

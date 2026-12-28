@@ -41,7 +41,8 @@
   background: var(--color-success-bg, #dff3e6);
 }
 
-.replacement {
+.replacement,
+.modalActions {
   display: flex;
   align-items: end;
   gap: 0.75rem;
@@ -53,7 +54,8 @@
 
 @media (max-width: 640px) {
   .handoverHeading,
-  .replacement {
+  .replacement,
+  .modalActions {
     align-items: stretch;
     flex-direction: column;
   }

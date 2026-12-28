@@ -1,20 +1,14 @@
-import { useState } from 'react';
 import { failedRead, QueryFailure } from '../features/query-feedback';
 import {
   Navigate,
   useLocation,
-  useNavigate,
   useParams,
   useSearchParams,
 } from 'react-router-dom';
-import {
-  useCreateTournament,
-  useCurrentUser,
-  useOrganizerEvent,
-} from '../api/queries';
+import { useCurrentUser, useOrganizerEvent } from '../api/queries';
 import { buildAuthPath } from '../features/auth';
 import { useI18n } from '../i18n/I18nContext';
-import { TournamentWizard } from '../features/tournament-wizard';
+import { AddTournamentWorkflow } from '../features/tournament-wizard';
 import { Container, EmptyState, PageHeader, Text } from '../components/ui';
 
 export function AddTournamentWizardPage() {
@@ -26,9 +20,6 @@ export function AddTournamentWizardPage() {
   const session = useCurrentUser();
   const { data: user, isLoading: userLoading } = session;
   const eventQuery = useOrganizerEvent(user ? eventId : undefined);
-  const [action, setAction] = useState<'another' | 'finish'>('finish');
-  const createTournament = useCreateTournament(eventId ?? '');
-  const navigate = useNavigate();
 
   if (userLoading || eventQuery.isLoading) {
     return (
@@ -65,30 +56,9 @@ export function AddTournamentWizardPage() {
   }
 
   return (
-    <TournamentWizard
-      backTo={`/organizer/events/${event.id}`}
-      backLabel={event.name}
-      eyebrow={event.name}
-      title={t.organizer.addTournamentTitle}
-      defaultEntryFeeChf={
-        event.defaultEntryFeeChf ?? event.tournaments[0]?.entryFeeChf
-      }
-      existingTournaments={event.tournaments}
+    <AddTournamentWorkflow
+      event={event}
       initialTemplateId={initialTemplateId}
-      pendingAction={createTournament.isPending ? action : undefined}
-      saveError={createTournament.error?.message}
-      onSaveAndAddAnother={(tournamentInput, onSuccess) => {
-        setAction('another');
-        createTournament.mutate(tournamentInput, { onSuccess });
-      }}
-      onSaveAndFinish={(tournamentInput) => {
-        setAction('finish');
-        createTournament.mutate(tournamentInput, {
-          onSuccess: () => {
-            navigate(`/organizer/events/${event.id}?tab=planner`);
-          },
-        });
-      }}
     />
   );
 }

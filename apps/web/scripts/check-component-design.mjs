@@ -58,24 +58,9 @@ const LEGACY_MAX_CALC_OPS = {
   'features/trainer/TrainerRegistrations.tsx::TrainerRegistrations': 8,
 };
 
-const LEGACY_PAGE_STATE = {
-  'pages/AccountDeletionPage.tsx': 6,
-  'pages/DeskLoginPage.tsx': 3,
-  'pages/LoginPage.tsx': 5,
-  'pages/RegisterPage.tsx': 8,
-};
+const LEGACY_PAGE_STATE = {};
 
-const LEGACY_PAGE_MUTATIONS = new Set([
-  'pages/AccountDeletionPage.tsx',
-  'pages/AddTournamentWizardPage.tsx',
-  'pages/DeskLoginPage.tsx',
-  'pages/InvitationPage.tsx',
-  'pages/LoginPage.tsx',
-  'pages/PilotInvitationPage.tsx',
-  'pages/RegisterPage.tsx',
-  'pages/ResetPasswordPage.tsx',
-  'pages/VerifyEmailPage.tsx',
-]);
+const LEGACY_PAGE_MUTATIONS = new Set([]);
 
 const LEGACY_HOOK_RETURN_PROPS = new Set([]);
 

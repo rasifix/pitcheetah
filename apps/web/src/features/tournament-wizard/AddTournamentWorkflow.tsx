@@ -1,0 +1,47 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useCreateTournament } from '../../api/queries';
+import type { OrganizerEventDetailDto } from '../../api/types';
+import { useI18n } from '../../i18n/I18nContext';
+import { TournamentWizard } from './TournamentWizard';
+
+export function AddTournamentWorkflow({
+  event,
+  initialTemplateId,
+}: {
+  event: OrganizerEventDetailDto;
+  initialTemplateId?: string;
+}) {
+  const { t } = useI18n();
+  const [action, setAction] = useState<'another' | 'finish'>('finish');
+  const createTournament = useCreateTournament(event.id);
+  const navigate = useNavigate();
+
+  return (
+    <TournamentWizard
+      backTo={`/organizer/events/${event.id}`}
+      backLabel={event.name}
+      eyebrow={event.name}
+      title={t.organizer.addTournamentTitle}
+      defaultEntryFeeChf={
+        event.defaultEntryFeeChf ?? event.tournaments[0]?.entryFeeChf
+      }
+      existingTournaments={event.tournaments}
+      initialTemplateId={initialTemplateId}
+      pendingAction={createTournament.isPending ? action : undefined}
+      saveError={createTournament.error?.message}
+      onSaveAndAddAnother={(tournamentInput, onSuccess) => {
+        setAction('another');
+        createTournament.mutate(tournamentInput, { onSuccess });
+      }}
+      onSaveAndFinish={(tournamentInput) => {
+        setAction('finish');
+        createTournament.mutate(tournamentInput, {
+          onSuccess: () => {
+            navigate(`/organizer/events/${event.id}?tab=planner`);
+          },
+        });
+      }}
+    />
+  );
+}

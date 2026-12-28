@@ -5,6 +5,7 @@ import {
 } from '../../api/queries';
 import type { OrganizerEventDetailDto } from '../../api/types';
 import { useI18n } from '../../i18n/I18nContext';
+import { formatTournamentLabel } from '../../components/domain/formatHelpers';
 import { failedRead, QueryFailure } from '../query-feedback';
 import {
   Alert,
@@ -153,13 +154,14 @@ export function RegistrationsTab({ event }: { event: OrganizerEventDetailDto }) 
             const pendingCount = tournamentEntries.filter(
               ({ registration }) => registration.status === 'PENDING',
             ).length;
+            const tournamentLabel = formatTournamentLabel(tournament, t);
             return (
               <Card key={tournament.id} data-testid={`event-registration-group-${tournament.id}`}>
                 <CardBody>
                   <Stack gap={3}>
                     <Inline justify="between" align="center" wrap gap={2}>
                       <Text as="h2" size="lg" weight="bold">
-                        {tournament.customName}
+                        {tournamentLabel}
                       </Text>
                       <Badge tone={pendingCount ? 'warning' : 'neutral'}>
                         {pendingCount} {t.registrationStatuses.PENDING}
@@ -179,7 +181,7 @@ export function RegistrationsTab({ event }: { event: OrganizerEventDetailDto }) 
                             {pending && (
                               <Checkbox
                                 label={registration.teamName}
-                                aria-label={`${registration.teamName} — ${tournament.customName}`}
+                                aria-label={`${registration.teamName} — ${tournamentLabel}`}
                                 checked={selectedIds.has(registration.id)}
                                 disabled={batchConfirm.isPending}
                                 onChange={(e) =>

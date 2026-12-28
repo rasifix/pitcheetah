@@ -1,7 +1,10 @@
 import { getSfvAllowedBirthYears } from '@pitcheetah/shared/domain/sfv';
 import { isTournamentScheduled } from '@pitcheetah/shared/domain/planner';
 import type { PublicEventSnapshotDto } from '../../api/types';
-import { formatEntryFeeChf } from '../../components/domain/formatHelpers';
+import {
+  formatEntryFeeChf,
+  formatTournamentLabel,
+} from '../../components/domain/formatHelpers';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   Card,
@@ -32,10 +35,9 @@ export function RegulationsOverview({ event }: { event: EventSnapshot }) {
         return (
           <Stack gap={1}>
             <Text as="span" weight="bold">
-              {tour.customName}
+              {formatTournamentLabel(tour, t)}
             </Text>
             <Text as="span" size="xs" tone="muted">
-              {t.categories[tour.sfvCategory]} ·{' '}
               {t.organizer.wizard.birthYearShortPrefix} {years.allowedSummary}
             </Text>
           </Stack>

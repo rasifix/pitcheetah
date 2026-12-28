@@ -45,9 +45,10 @@ export function makeFreshDraft(
 
 export function buildDraftFromTemplate(
   template: TournamentTemplateSource,
+  autoName: string,
 ): CreateTournamentInput {
   return {
-    customName: template.customName.trim(),
+    customName: autoName,
     sfvCategory: template.sfvCategory,
     strengthLevels: [...template.strengthLevels],
     date: '',

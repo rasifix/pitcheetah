@@ -27,7 +27,6 @@ type AutoName = (cat: SfvCategory, levels: StrengthLevel[]) => string;
 interface WizardState {
   draft: CreateTournamentInput;
   selectedCategory: SfvCategory | null;
-  nameManuallyEdited: boolean;
   currentStepId: TournamentStepId;
   activeTemplateName: string | null;
   selectedTemplateId: string;
@@ -59,14 +58,12 @@ type Action =
       autoName: AutoName;
     }
   | { type: 'strength'; level: StrengthLevel; autoName: AutoName }
-  | { type: 'name'; value: string; autoName: AutoName }
   | { type: 'format'; format: PlayingFormat };
 
 export function initialState(draft: CreateTournamentInput): WizardState {
   return {
     draft,
     selectedCategory: null,
-    nameManuallyEdited: false,
     currentStepId: 'category',
     activeTemplateName: null,
     selectedTemplateId: '',
@@ -76,7 +73,6 @@ export function initialState(draft: CreateTournamentInput): WizardState {
 
 function categoryDraft(
   prev: CreateTournamentInput,
-  nameManuallyEdited: boolean,
   {
     cat,
     applyFullDefaults,
@@ -89,8 +85,7 @@ function categoryDraft(
     .reverse()
     .find((tpl) => !isKinderfussballCategory(tpl.sfvCategory));
 
-  const autoName = getAutoNameFor(cat, prev.strengthLevels);
-  const nextCustomName = nameManuallyEdited ? prev.customName : autoName;
+  const nextCustomName = getAutoNameFor(cat, prev.strengthLevels);
 
   if (!applyFullDefaults) {
     return {
@@ -150,15 +145,16 @@ export function wizardReducer(state: WizardState, action: Action): WizardState {
     case 'selectTemplate':
       return { ...state, selectedTemplateId: action.id };
     case 'apply': {
-      const draft = buildDraftFromTemplate(action.template);
+      const templateLabel = action.autoName(
+        action.template.sfvCategory,
+        action.template.strengthLevels,
+      );
+      const draft = buildDraftFromTemplate(action.template, templateLabel);
       return {
         ...state,
         draft,
         selectedCategory: draft.sfvCategory,
-        activeTemplateName: action.template.customName,
-        nameManuallyEdited:
-          draft.customName.trim() !==
-          action.autoName(draft.sfvCategory, draft.strengthLevels),
+        activeTemplateName: templateLabel,
         currentStepId: 'templateConfirm',
       };
     }
@@ -178,7 +174,7 @@ export function wizardReducer(state: WizardState, action: Action): WizardState {
       return {
         ...state,
         selectedCategory: action.cat,
-        draft: categoryDraft(prev, state.nameManuallyEdited, action),
+        draft: categoryDraft(prev, action),
       };
     case 'strength': {
       const strengthLevels = toggleStrengthLevel(
@@ -190,20 +186,8 @@ export function wizardReducer(state: WizardState, action: Action): WizardState {
         draft: {
           ...prev,
           strengthLevels,
-          customName: state.nameManuallyEdited
-            ? prev.customName
-            : action.autoName(prev.sfvCategory, strengthLevels),
+          customName: action.autoName(prev.sfvCategory, strengthLevels),
         },
-      };
-    }
-    case 'name': {
-      const value = action.value.trim();
-      return {
-        ...state,
-        nameManuallyEdited:
-          value !== '' &&
-          value !== action.autoName(prev.sfvCategory, prev.strengthLevels),
-        draft: { ...prev, customName: action.value },
       };
     }
     case 'format': {

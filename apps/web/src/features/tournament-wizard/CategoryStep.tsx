@@ -4,6 +4,7 @@ import {
 } from '@pitcheetah/shared/domain/sfv';
 import type { SfvCategory } from '@pitcheetah/shared/domain/types';
 import { useI18n } from '../../i18n/I18nContext';
+import { formatTournamentLabel } from '../../components/domain/formatHelpers';
 import {
   Button,
   Card,
@@ -83,8 +84,8 @@ export function CategoryStep({
                   >
                     {availableTemplates.map((tpl) => (
                       <option key={tpl.id} value={tpl.id}>
-                        {tpl.customName} ({tpl.maxTeams} {t.fields.teams},{' '}
-                        {tpl.groupCount}{' '}
+                        {formatTournamentLabel(tpl, t)} ({tpl.maxTeams}{' '}
+                        {t.fields.teams}, {tpl.groupCount}{' '}
                         {tpl.groupCount === 1
                           ? t.fields.group
                           : t.fields.groups}

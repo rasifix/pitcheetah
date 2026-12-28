@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { isTournamentScheduled } from '@pitcheetah/shared/domain/planner';
 import { isTournamentMatchdayVisible } from '@pitcheetah/shared/domain/rounds';
 import { useI18n } from '../../i18n/I18nContext';
+import { formatTournamentLabel } from '../../components/domain/formatHelpers';
 import {
   Alert,
   Badge,
@@ -57,8 +58,8 @@ export function TournamentManage({
         <PageHeader
           backTo={`/organizer/events/${event.id}`}
           backLabel={event.name}
-          eyebrow={`${event.name} · ${t.categories[tournament.sfvCategory]}`}
-          title={tournament.customName}
+          eyebrow={event.name}
+          title={formatTournamentLabel(tournament, t)}
           meta={
             <>
               <Badge tone="neutral">

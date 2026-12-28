@@ -12,7 +12,10 @@ import { resolveDtoMatches } from '../../api/projections';
 import type { DeskRostersDto, DeskTournamentViewDto } from '../../api/types';
 import { MatchRow } from '../../components/domain/MatchRow';
 import { StandingsTable } from '../../components/domain/StandingsTable';
-import { formatSlotPlaceholder } from '../../components/domain/formatHelpers';
+import {
+  formatSlotPlaceholder,
+  formatTournamentLabel,
+} from '../../components/domain/formatHelpers';
 import {
   Alert,
   Badge,
@@ -169,15 +172,8 @@ export function SpeakerView({
           backTo={backTo}
           backLabel={backLabel}
           eyebrow={eventName}
-          title={activeTournament.customName}
-          meta={
-            <>
-              <Badge tone="warning">{t.desk.speakerBadge}</Badge>
-              <Badge tone="category">
-                {t.categories[activeTournament.sfvCategory]}
-              </Badge>
-            </>
-          }
+          title={formatTournamentLabel(activeTournament, t)}
+          meta={<Badge tone="warning">{t.desk.speakerBadge}</Badge>}
           actions={
             <Link to={scorekeeperTo}>
               <Button variant="secondary" size="sm">

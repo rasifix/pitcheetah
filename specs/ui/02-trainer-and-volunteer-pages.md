@@ -20,7 +20,7 @@
    - Email *(required, prefilled from account — receives registration confirmation & status updates)*
    - **Phone Number *(required, prefilled from account)***
 3. **Step/Section 2 — Select Tournament(s), Teams & Per-Team Coach**:
-   - List of the Event's open Tournaments showing Custom Name, SFV Category, Date/Start Time, Entry Fee *(informational)*, and availability badge:
+   - List of the Event's open Tournaments showing SFV Category & Strength Level(s), Date/Start Time, Entry Fee *(informational)*, and availability badge:
      - `Open (X spots left)`
      - `Full — Waitlist Open` *(clearly highlighted so trainer knows they are joining the waitlist)*
      - `Closed` *(disabled)*
@@ -47,7 +47,7 @@
 ### Layout & Elements
 1. **Header**: Event Name, Trainer Name/Email, and a **Team Switcher** *(if trainer registered multiple teams for this Event)*.
 2. **Team Status & Team Responsible (Coach) Card**:
-   - Team Name, Tournament Custom Name & SFV Category, Date/Start Time
+   - Team Name, SFV Category, Date/Start Time
    - **Registration Status badge**: `Pending (Ausstehend)` | `Waitlisted (Warteliste)` | `Confirmed (Bestätigt)` | `Paid (Bezahlt)` | `Cancelled (Annulliert)`
    - **Editable Team Responsible (Coach)** *(editable until tournament kickoff for non-cancelled registrations; read-only once `CANCELLED` or after kickoff)*: **Coach Name** *(required)*, **Coach Email** *(required)*, and **Coach Phone Number** *(required)* with explicit **"Save Coach"** action so a club coordinator can assign or update the responsible coach per team anytime.
    - **Cancel Registration** *(available on non-cancelled registrations before kickoff)* opens a team-specific confirmation dialog. Shows the cancellation policy, applicable percentage (`0%` / `50%` / `100%`), and amount in CHF. Requires explicit acceptance for `CONFIRMED` and `PAID` teams. Keeps the dialog open on failure.

@@ -5,9 +5,8 @@ const limit = max => ['error', { max, skipBlankLines: true, skipComments: true }
 // Reduce these limits after extraction. Remove entries once compliant.
 const ceilings = {
   'src/components/domain/SwissAssociationMapFilter.tsx': 316,
-  'src/components/domain/TournamentFormFields.tsx': 400,
-  'src/pages/PublicEventPage.tsx': 214,
-  'src/pages/PublicTournamentPage.tsx': 261
+  'src/components/domain/TournamentFormFields.tsx': 380,
+  'src/pages/PublicEventPage.tsx': 202,
 };
 
 export default [

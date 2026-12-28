@@ -178,7 +178,7 @@
     {
       "key": "goalkeeper_distribution",
       "title": { "de": "Torabwurf / Abstoss" },
-      "defaultOptionId": "own_half_first",
+      "defaultOptionId": "anywhere",
       "summary": { "de": "Muss zuerst eigene Hälfte berühren" },
       "explanation": {
         "de": "Ist der Ball hinter der Torlinie (kein Tor) oder hat der Torhüter den Ball mit der Hand aufgenommen, muss der Ball beim Abwurf, Abstoss oder Abschlag zuerst in der eigenen Spielhälfte den Boden oder einen Spieler berühren, bevor er die Mittellinie überquert (sonst indirekter Freistoss auf der Mittellinie). Legt der Torhüter den Ball auf den Boden und führt ihn aus dem Strafraum hinaus, ist ein hohes Zuspiel über die Mittellinie erlaubt."
@@ -203,7 +203,7 @@
     {
       "key": "goal_scoring_zone",
       "title": { "de": "Torschuss-Zone" },
-      "defaultOptionId": "opponent_half_only",
+      "defaultOptionId": "anywhere",
       "summary": { "de": "Nur aus gegnerischer Platzhälfte" },
       "explanation": {
         "de": "Ein Tor ist nur gültig, wenn der Torschuss in der gegnerischen Platzhälfte abgegeben oder der Ball dort von einem Spieler berührt wird. Eigentore können vom ganzen Spielfeld aus erzielt werden."

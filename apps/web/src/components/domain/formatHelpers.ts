@@ -2,6 +2,7 @@ import type {
   Group,
   Match,
   ResolvedMatch,
+  SfvCategory,
   SlotSource,
   StrengthLevel,
 } from '@pitcheetah/shared/domain/types';
@@ -99,4 +100,19 @@ export function formatStrengthLevels(
 ): string {
   if (!levels || levels.length === 0) return labels.OPEN;
   return levels.map((lvl) => labels[lvl]).join(' / ');
+}
+
+export function formatShortCategory(label: string): string {
+  return label.replace(/^(Junioren|Juniorinnen|Juniors|Juniores|Girls)\s+/i, '');
+}
+
+export function formatTournamentLabel(
+  tournament: { sfvCategory: SfvCategory; strengthLevels?: StrengthLevel[] },
+  t: Pick<Dictionary, 'categories' | 'strengthLevels'>,
+): string {
+  const category = t.categories[tournament.sfvCategory];
+  if (!tournament.strengthLevels || tournament.strengthLevels.length === 0) {
+    return category;
+  }
+  return `${category} · ${formatStrengthLevels(tournament.strengthLevels, t.strengthLevels)}`;
 }

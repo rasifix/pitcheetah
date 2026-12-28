@@ -5,7 +5,10 @@ import { evaluateTournamentTimeGuidelines } from '@pitcheetah/shared/domain/sche
 import { HttpApiError } from '../../api/client';
 import { useDeleteTournament } from '../../api/queries';
 import { useI18n } from '../../i18n/I18nContext';
-import { formatDurationHoursMinutes } from '../../components/domain/formatHelpers';
+import {
+  formatDurationHoursMinutes,
+  formatTournamentLabel,
+} from '../../components/domain/formatHelpers';
 import {
   Alert,
   Badge,
@@ -107,11 +110,8 @@ export function OverviewTab({
                     <Stack gap={1}>
                       <Inline gap={2} wrap>
                         <Text as="h3" size="lg" weight="bold">
-                          {tour.customName}
+                          {formatTournamentLabel(tour, t)}
                         </Text>
-                        <Badge tone="category">
-                          {t.categories[tour.sfvCategory]}
-                        </Badge>
                         {tour.schedulePublished && (
                           <Badge tone="primary">
                             {t.organizer.schedulePublishedBadge}
@@ -224,7 +224,7 @@ export function OverviewTab({
         <Text size="sm">
           {t.organizer.deleteTournamentConfirmBody.replace(
             '{name}',
-            deleteTarget?.customName ?? '',
+            deleteTarget ? formatTournamentLabel(deleteTarget, t) : '',
           )}
         </Text>
       </ConfirmDialog>

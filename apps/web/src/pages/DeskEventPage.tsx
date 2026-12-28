@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router-dom';
 import { formatEventDaysSummary } from '@pitcheetah/shared/domain/planner';
 import { useDeskEvent } from '../api/queries';
 import { useI18n } from '../i18n/I18nContext';
+import { formatTournamentLabel } from '../components/domain/formatHelpers';
 import {
   Badge,
   Button,
@@ -59,11 +60,8 @@ export function DeskEventPage() {
                       <Stack gap={1}>
                         <Inline gap={2} wrap>
                           <Text as="h2" size="lg" weight="bold">
-                            {tour.customName}
+                            {formatTournamentLabel(tour, t)}
                           </Text>
-                          <Badge tone="category">
-                            {t.categories[tour.sfvCategory]}
-                          </Badge>
                           {isLive && <Badge tone="live">{t.common.live}</Badge>}
                         </Inline>
                         <Text size="sm" tone="muted" tabular>

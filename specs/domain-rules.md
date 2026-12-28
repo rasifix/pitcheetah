@@ -28,7 +28,7 @@ erDiagram
 
 ### Core Entity Boundaries
 - **Event**: Independent top-level entity *(no permanent Club Admin hierarchy)*. Owns Name, Organizing Club Name, **SFV Regional Association (*Regionalverband*)**, Organizer Contact Email, optional **Event Description** *(multi-line public info about venue, surface, catering, parking, or highlights)*, **Tournament Days** *(1..N discrete calendar dates — contiguous weekend days or non-contiguous multi-weekend dates, from which `startDate` and `endDate` are derived as earliest and latest day)*, optional Daily Operating Window *(default `08:00` – `19:00` for day-slot planning)*, Publish State, Co-Organizers, Event-level Regulations, Shared Desk Login, Tournaments, and *(Deferred — Release 3+)* Event-wide Shifts.
-- **Tournament**: Belongs to one Event. Runs sequentially *(no overlapping tournaments within the same Event in v1)*. Owns SFV Category, Strength Level, optional Custom Name, Date & Start Time *(may be left open initially during Event creation and assigned later via the Event Day Planner)*, Capacity, Groups, Numbered Fields, Players on Pitch, Max Squad Size, Entry Fee (informational), Officiating mode (with/without referee), Playing Mode, Play Time & Pause, Tiebreaker Order, Visibility/Privacy Toggles, and Tournament-level Rules.
+- **Tournament**: Belongs to one Event. Runs sequentially *(no overlapping tournaments within the same Event in v1)*. Owns SFV Category, Strength Level, Date & Start Time *(may be left open initially during Event creation and assigned later via the Event Day Planner)*, Capacity, Groups, Numbered Fields, Players on Pitch, Max Squad Size, Entry Fee (informational), Officiating mode (with/without referee), Playing Mode, Play Time & Pause, Tiebreaker Order, Visibility/Privacy Toggles, and Tournament-level Rules. *(The backend model retains a `customName` field populated automatically from SFV Category and Strength Level(s); the UI does not expose or display custom tournament names.)*
 - **Shift *(Deferred — Release 3+)***: Scoped to the **Event** (not owned by a Tournament), with an optional reference to a Tournament *(e.g., assigning a pool of referees to a specific age-group tournament)*.
 
 ---
@@ -98,8 +98,7 @@ The generated **Turnierreglement** (publicly viewable and downloadable/printable
 | Property | Description / Example |
 |---|---|
 | SFV Category | Official SFV category *(e.g., `Junioren D7`, `Junioren E`, `Juniorinnen FF-14`)* |
-| Strength Level(s) (*Stärkeklassen*) | Multi-select from `Promotion`, `1. Stärkeklasse`, `2. Stärkeklasse`, `3. Stärkeklasse` *(e.g. `1. & 2. Stärkeklasse`, `2. & 3. Stärkeklasse`)*, or mutually exclusive `offen` |
-| Custom Tournament Name *(optional)* | Optional organizer-defined display name *(e.g., `D7 1./2. Stärkeklasse`, `Junioren E Vormittag`)*; if left blank, defaults automatically to `Category · Strength Level(s)` |
+| Strength Level(s) (*Stärkeklassen*) | Multi-select from `Promotion`, `1. Stärkeklasse`, `2. Stärkeklasse`, `3. Stärkeklasse` *(e.g. `1. & 2. Stärkeklasse`, `2. & 3. Stärkeklasse`)*, or mutually exclusive `offen`. Combined with SFV Category (`Category · Strength Level(s)`), this serves as the tournament's display label across the UI *(no custom tournament name input is exposed in the UI; the backend `customName` field is populated automatically from this label)* |
 | Date & Start Time | One of the parent Event's defined **Tournament Days** *(may initially be left open during Event creation and placed via the drag-and-drop Day Planner; total duration & End Time auto-calculated from schedule)* |
 | Number of Teams & Groups | e.g., 8 teams in 2 groups of 4 |
 | Number of Fields | Numbered sequentially: `Field 1`, `Field 2`, ... *(indoor/outdoor irrelevant)* |

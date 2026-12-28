@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronRight } from '@fortawesome/free-solid-svg-icons';
 import { useI18n } from '../../i18n/I18nContext';
+import { formatTournamentLabel } from '../../components/domain/formatHelpers';
 import {
   Badge,
   DateColumn,
@@ -34,6 +35,7 @@ export function LiveSection({
 
         <div className={styles.liveList}>
           {liveEntries.map(({ event, tournament }) => {
+            const title = formatTournamentLabel(tournament, t);
             return (
               <article
                 key={tournament.id}
@@ -43,7 +45,7 @@ export function LiveSection({
                 <Link
                   to={`/tournaments/${tournament.id}`}
                   className={styles.liveRowLink}
-                  aria-label={`${tournament.customName} · ${t.common.viewLive}`}
+                  aria-label={`${title} · ${t.common.viewLive}`}
                 >
                   <FontAwesomeIcon icon={faChevronRight} aria-hidden="true" />
                 </Link>
@@ -56,11 +58,8 @@ export function LiveSection({
                 <div className={styles.mainCol}>
                   <Inline gap={2} wrap align="center">
                     <Text as="h3" size="base" weight="bold">
-                      {tournament.customName}
+                      {title}
                     </Text>
-                    <Badge tone="category">
-                      {t.categories[tournament.sfvCategory]}
-                    </Badge>
                     <Badge tone="live">{t.common.live}</Badge>
                     <span className={styles.liveRegistrationSlot}>
                       <RegistrationBadge

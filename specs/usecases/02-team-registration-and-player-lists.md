@@ -133,7 +133,7 @@
 - **Main Flow**:
   1. After the tournament finishes, the trainer sees a **"Receipt (PDF)"** (*Quittung*) action on their Team Management view (`UI-07`) and Coach Workspace (`UI-07b`).
   2. Trainer clicks **"Download Receipt (PDF)"** to download a valid single-page PDF immediately, or opens the dedicated **Receipt View** to inspect, download as PDF, or print it cleanly.
-  3. The generated *Quittung* includes: Receipt Number, Issue Date, Organizing Club & Contact Email, Event Name & Venue, Tournament Name & SFV Category, Tournament Date, Team Name & Club, Responsible Coach, Entry Fee (`CHF`), and Paid Confirmation.
+  3. The generated *Quittung* includes: Receipt Number, Issue Date, Organizing Club & Contact Email, Event Name & Venue, SFV Category, Tournament Date, Team Name & Club, Responsible Coach, Entry Fee (`CHF`), and Paid Confirmation.
 - **Privacy Guarantee**:
   - Receipts **never** contain player names, jersey numbers, or dates of birth.
 - **Alternative Flow (Before Tournament Ends)**:

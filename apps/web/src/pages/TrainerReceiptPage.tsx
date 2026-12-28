@@ -77,7 +77,7 @@ export function TrainerReceiptPage() {
     organizerEmail: receipt.organizerEmail,
     eventName: receipt.eventName,
     venue: receipt.venue,
-    tournamentName: receipt.tournamentName,
+    tournamentName: '',
     sfvCategory: receipt.sfvCategory,
     tournamentDate: receipt.tournamentDate,
     teamName: receipt.teamName,

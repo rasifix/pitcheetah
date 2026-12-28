@@ -15,7 +15,10 @@ import { PublicTournamentSchedule } from '../features/public-tournament/PublicTo
 import { useRegistrationWindowClock } from '../features/team-registration';
 import { TournamentRules } from '../features/regulations/TournamentRules';
 import { useI18n } from '../i18n/I18nContext';
-import { formatSlotPlaceholder } from '../components/domain/formatHelpers';
+import {
+  formatSlotPlaceholder,
+  formatTournamentLabel,
+} from '../components/domain/formatHelpers';
 import {
   Badge,
   Container,
@@ -87,8 +90,7 @@ export function PublicTournamentPage() {
   }
 
   const { event, tournament } = snapshot;
-  const displayTitle =
-    tournament.customName?.trim() || t.categories[tournament.sfvCategory];
+  const displayTitle = formatTournamentLabel(tournament, t);
   const effectiveStatus = deriveEffectivePublicRegistrationStatus(
     event,
     tournament,
@@ -102,7 +104,6 @@ export function PublicTournamentPage() {
     effectiveStatus !== 'FINISHED';
   const tournamentForRules = {
     ...tournament,
-    customName: displayTitle,
     rules: snapshot.rules,
   };
 
@@ -131,9 +132,6 @@ export function PublicTournamentPage() {
           }
           meta={
             <>
-              {tournament.strengthLevels.map((level) => (
-                <Badge key={level} tone="category">{t.strengthLevels[level]}</Badge>
-              ))}
               <Badge tone="neutral">{tournament.playersOnPitch}</Badge>
               {effectiveStatus === 'LIVE' && (
                 <Badge tone="live">{t.common.live}</Badge>

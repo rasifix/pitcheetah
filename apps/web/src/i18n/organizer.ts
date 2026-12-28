@@ -31,7 +31,6 @@ export const organizerDe = {
     dayEndTime: 'Tagesende (bis)',
     createPrivateEvent: 'Privaten Anlass erstellen',
     addTournamentTitle: 'Turnier hinzufügen',
-    customName: 'Turniername (optional)',
     sfvCategoryLabel: 'Offizielle SFV-Kategorie',
     withRefereeLabel: 'Spiel mit Schiedsrichter',
     includeLowerPlacement:
@@ -304,9 +303,6 @@ export const organizerDe = {
       qStrengthTitle: 'Welche Stärkeklasse(n) spielen?',
       qStrengthSubtitle:
         'Mehrfachauswahl möglich (z. B. 1. & 2. Stärkeklasse) – oder «offen» für gemischte Niveaus.',
-      qNameTitle: 'Turniername bestätigen oder anpassen',
-      qNameSubtitle:
-        'Der Name wurde passend zu Kategorie & Stärkeklasse vorbelegt – bestätige ihn oder passe ihn an.',
       categoryGroupJunioren: 'Junioren (Knaben / gemischt)',
       categoryGroupJuniorinnen: 'Juniorinnen (FF)',
       allowedBirthYearsLabel: 'Erlaubte Jahrgänge',
@@ -372,9 +368,9 @@ export const organizerDe = {
       defaultsReviewHint:
         'Alle Eigenschaften (inkl. vordefinierter Defaults wie Felder, Pause 2 Min., Kader, Schiedsrichter & Resultate) lassen sich hier direkt anpassen.',
       templateConfirmStepLabel: 'Vorlage bestätigen',
-      templateConfirmTitle: 'Stärkeklasse & Turniername bestätigen',
+      templateConfirmTitle: 'Stärkeklasse bestätigen',
       templateConfirmSubtitle:
-        'Die übrigen Einstellungen wurden aus «{name}» übernommen. Prüfe Stärkeklasse und Name, bevor du zur Übersicht weitergehst.',
+        'Die übrigen Einstellungen wurden aus «{name}» übernommen. Prüfe die Stärkeklasse, bevor du zur Übersicht weitergehst.',
       confirmTemplateBtn: 'Bestätigen & zur Übersicht →',
     },
     planner: {

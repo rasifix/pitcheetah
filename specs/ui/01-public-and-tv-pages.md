@@ -19,7 +19,7 @@
    - **Public Footer**: Contains a subtle Matchday Desk entry link (`Turnierleitung →`), a **Privacy Notice** link (`Datenschutzerklärung`), and **Terms** link (`AGB`) visible across public routes. Both legal links open public, readable pages and clearly mark unresolved details with visible `Placeholder` text.
 2. **Page Header**: Title and subtitle on a light green banner spanning the full viewport width, with a dense, low contrast dotted pitch-energy motif on the right. Vary the dot columns' heights *(each dot is 2 × 2 px; decorative only and hidden from assistive technology)*. Keep the text aligned to the page content container and omit the black bottom rule. No duplicate "Organize Tournament" CTA button; organizers enter via the always-visible **"Organizer"** link in the header.
 3. **Search & Filter Bar** *(global — applies across all sections)*:
-   - Keep the search field visible at all times for Event name, Tournament name, organizing club, venue/city, or SFV Regional Association.
+   - Keep the search field visible at all times for Event name, SFV category, strength level, organizing club, venue/city, or SFV Regional Association.
    - Place a prominent **Filter** button with a Font Awesome sliders icon and a count of active selections beside search. It reveals a filter panel containing:
      - **SFV Regional Association (*Regionalverband*)** via an interactive **Map of Switzerland** displaying the geographic outlines of all **13 official SFV regional associations** (`ACGF`, `ACVF`, `AFF`, `AFV`, `ANF`, `AVF`, `FTC`, `FVBJ`, `FVNWS`, `FVRZ`, `IFV`, `OFV`, `SOFV`): clicking any region toggles it on or off *(multi-select; 0 selected = all associations)*, with hover tooltips showing the full association name & live tournament count.
      - **Multi-Select SFV Category Filter** *(Junioren G..A incl. D7/D9, Juniorinnen FF-7..FF-21; allows selecting one or multiple categories simultaneously; category names only—no birth years displayed)*.
@@ -30,7 +30,7 @@
      - **Logged-In Standard-Verein Default**: When the signed-in account's Standard-Verein matches a known Swiss club, the association filter automatically selects that club's SFV Regionalverband, with a subtle indicator and one-click **"Show all associations"** reset. If the Standard-Verein is empty or is not in the club directory, association filtering starts with all associations. Category and association defaults can both apply; manually changing either filter updates that filter independently.
 - **Tournament-First Chronological Directory** *(strictly Tournaments from **Published** Events only — Private Events are never listed or accessible; no Organizer email address or regulations footer on directory items)*:
   - **1. Prominent "Live Now" Spotlight** *(shown at the top whenever one or more published Tournaments are currently `LIVE`)*:
-    - Highlighted live cards with signal-red accent border and a live `DateColumn` showing Day / Month without a year, Tournament Name, SFV Category badge, `LIVE` badge, Event Name, Venue & Start Time, and primary **"Live Schedule"** CTA (`UI-03`).
+    - Highlighted live cards with signal-red accent border and a live `DateColumn` showing Day / Month without a year, SFV Category & Strength Level(s), `LIVE` badge, Event Name, Venue & Start Time, and primary **"Live Schedule"** CTA (`UI-03`).
   - **2. Upcoming Tournaments** *(non-live, non-finished published Tournaments no more than nine months in the future, sorted chronologically ascending by Date and Start Time; **`CANCELLED` tournaments are hidden by default**)*:
     - The global registration toggles apply only to this section and never hide Live Now or Past Tournaments. **"Show cancelled"** (*Abgesagte anzeigen*, Yes/No, default **off**) remains **Deferred — Release 2**, alongside formal Event/Tournament Cancellation.
     - Group matching tournaments by **Event and calendar day** into a chronological list of full-width event-day cards. Apply all filters before grouping; show only matching tournament rows and omit event-day cards with no matches. Each card shows one reusable **`DateColumn`** with Day / Month and no year, the Event Name and Organizing Club, and one Font Awesome location-pin icon before the Venue. Inside, show compact rows for matching Tournaments identified by a link on the short SFV Category (without the Junioren/Juniorinnen prefix) to the Tournament detail page. Show any assigned Strength Level and Playing Format as supporting details. Omit the custom Tournament Name in these public rows. Put Start Time first with a Font Awesome clock icon. For a logged-in Trainer, reserve a fixed inline slot next to the Category: show a compact, accessibly labelled checkmark there when at least one non-cancelled registration exists, linked to that registration. Keep the slot empty otherwise so tournament metadata stays aligned. Also show availability and a clear **Schedule / Standings** action to the Tournament detail page. Registration starts from the detail page and is offered there only when registration is open or the tournament is accepting waitlist entries. On wide screens, arrange rows in two columns inside each event-day card; use one column on smaller screens. Keep availability and its action visually grouped; show open places as a green dot and count, and **Waitlist** when full.
@@ -52,7 +52,7 @@
 ### Layout & Elements
 1. **Event Header & Description**: Event Name, Organizing Club, **SFV Regional Association (*Regionalverband*)**, Dates, Venue, Organizer Contact Email — followed by an optional **About this Event** card displaying the Organizer's multi-line Event Description *(venue notes, surface, catering, parking, highlights)* when provided.
 2. **Tournament List (by Date & Start Time)** *(only accessible when the Event is **Published**; Private Events return Not Found to non-organizers)*:
-   - For each Tournament: **Custom Tournament Name** + **SFV Category badge**, Date & Start Time, Format summary *(e.g., `5 vs. 5 · Max. 9 players · 12 min · CHF 120.–`)*, Registration badge *(Opens `<date> <time>` / Open Spots / Waitlist / Registration Closed)*, and—when signed in as a Trainer who already registered one or more active teams—a clear **"1 Team registered" / "N Teams registered"** badge listing the registered team(s) with a direct management link.
+   - For each Tournament: **SFV Category & Strength Level(s)**, Date & Start Time, Format summary *(e.g., `5 vs. 5 · Max. 9 players · 12 min · CHF 120.–`)*, Registration badge *(Opens `<date> <time>` / Open Spots / Waitlist / Registration Closed)*, and—when signed in as a Trainer who already registered one or more active teams—a clear **"1 Team registered" / "N Teams registered"** badge listing the registered team(s) with a direct management link.
    - Actions per Tournament:
      - **Register Team** → `UI-06` *(enabled once `now >= registrationOpensAt`, `now < registrationClosesAt`, and Tournament registration is open or waitlist active; shows the opening time beforehand and a closed state at/after the Event deadline)*
      - **Schedule, Rules & Standings** → `UI-03` *(available immediately for every Tournament in a published Event, displaying placeholder matches until all `maxTeams` places are assigned)*
@@ -71,7 +71,7 @@
 
 ### Layout & Elements
 1. **Tournament Header**:
-   - Event Name and Organizing Club, with a prominent short SFV Category, Strength Level(s), Playing Format, Tournament Date / Start Time, and Venue. Do not use the custom Tournament Name as the public title.
+   - Event Name and Organizing Club, with a prominent SFV Category & Strength Level(s) title, Playing Format, Tournament Date / Start Time, and Venue. Custom tournament names are never shown in the UI.
    - **Registration** action links to `UI-06` while the Event deadline has not passed and Tournament registration is open or on the waitlist; at/after the Event deadline, show that registration is closed even if the Tournament toggle remains open.
    - Back to Event (`UI-02`) *(German `DE` only in MVP; additional languages **Deferred — Release 2+**)*
 2. **Primary View Switcher (2 focused tabs)**:
@@ -108,7 +108,7 @@
 
 ### Layout & Elements
 1. **Header**: Event Name, Organizing Club, Dates + prominent **"Download PDF / Print"** button.
-2. **Section 1 — Tournament Overview (*Ablauf Turnier*)**: Auto-generated summary table per Tournament *(Custom Name, SFV Category + allowed birth years, Date & Start Time, Play Time & Pause, Number of Fields, Players on Pitch, Max Squad Size, Officiating, Entry Fee info)*.
+2. **Section 1 — Tournament Overview (*Ablauf Turnier*)**: Auto-generated summary table per Tournament *(SFV Category & Strength Level(s) + allowed birth years, Date & Start Time, Play Time & Pause, Number of Fields, Players on Pitch, Max Squad Size, Officiating, Entry Fee info)*.
 3. **Section 2 — Event Participation, Cancellation Fees & House Rules (*Allgemeine Turnierweisungen*)**: Renders the pinned standardized trainer self-cancellation fee schedule (`0%` ≥30 days, `50%` 7–29 days, `100%` 0–6 days for `CONFIRMED`/`PAID` teams; `0%` for `PENDING`/`WAITLISTED` or unscheduled tournaments, plus optional Organizer addendum) alongside all enabled Event-level rules in Organizer-defined order *(title + multi-line explanation)*.
 4. **Section 3 — Category Football Rules & Sanctions (*Spielregeln nach Kategorie*)**: Renders each Tournament's resolved active rules as a **clean, unified list** *(optional external SFV reference banner + `title`, optional `summary`, and full multi-line `explanation`, including forfeit score and any custom Tournament rules — without exposing template/override provenance badges publicly)*.
 
@@ -123,7 +123,7 @@
 
 ### Layout & Elements
 1. **Minimal Top Strip**:
-   - **Event Name** · **Custom Tournament Name** *(SFV Category)*
+   - **Event Name** above **SFV Category & Strength Level(s)**
    - Current local clock (`HH:MM`)
    - **No branding overlays, no sponsor banners, no announcement tickers** *(out of scope for v1)*.
 2. **Main Full-Screen Viewport** *(high contrast, oversized typography, zero scrollbars)*:

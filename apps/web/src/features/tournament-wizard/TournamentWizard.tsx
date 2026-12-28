@@ -15,7 +15,6 @@ import { useTournamentWizard } from './useTournamentWizard';
 import { CategoryStep } from './CategoryStep';
 import { TemplateConfirmStep } from './TemplateConfirmStep';
 import { StrengthStep } from './StrengthStep';
-import { NameStep } from './NameStep';
 import { TeamsStep } from './TeamsStep';
 import { GroupsStep } from './GroupsStep';
 import { FieldsStep } from './FieldsStep';
@@ -44,7 +43,6 @@ export function TournamentWizard(props: TournamentWizardProps) {
   const stepLabelById = {
     category: t.fields.sfvCategory,
     strengthLevel: t.fields.strengthLevel,
-    name: t.fields.tournamentName,
     teams: t.fields.maxTeams,
     groups: t.fields.groupCount,
     fields: t.fields.fieldCount,
@@ -142,9 +140,6 @@ export function TournamentWizard(props: TournamentWizardProps) {
         )}
         {currentStepId === 'strengthLevel' && (
           <StrengthStep model={model} footerNav={footerNav} />
-        )}
-        {currentStepId === 'name' && (
-          <NameStep model={model} footerNav={footerNav} />
         )}
         {currentStepId === 'teams' && (
           <TeamsStep model={model} footerNav={footerNav} />

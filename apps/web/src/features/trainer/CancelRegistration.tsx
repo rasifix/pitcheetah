@@ -42,7 +42,9 @@ export function CancelRegistration({ entry }: { entry: TrainerRegistrationEntryD
           </Button>
         }>
         <Stack gap={4}>
-          <Text weight="bold">{registration.teamName} · {tournament.customName}</Text>
+          <Text weight="bold">
+            {registration.teamName} · {t.categories[tournament.sfvCategory]}
+          </Text>
           <Text>{t.trainerPortal.cancelPolicy}</Text>
           <Text size="sm">
             <Link

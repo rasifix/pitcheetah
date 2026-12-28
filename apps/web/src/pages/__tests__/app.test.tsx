@@ -1034,8 +1034,11 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
 
     const liveSection = await screen.findByTestId('directory-live-section');
     expect(
-      within(liveSection).getByText('Junioren E Vormittag'),
+      within(liveSection).getByText('Junioren E · 1. Stärkeklasse'),
     ).toBeTruthy();
+    expect(
+      within(liveSection).queryByText('Junioren E Vormittag'),
+    ).toBeNull();
 
     const upcomingSection = screen.getByTestId('directory-upcoming-section');
     expect(
@@ -1055,8 +1058,11 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
 
     const pastSection = screen.getByTestId('directory-past-section');
     expect(
-      within(pastSection).getByRole('heading', { name: 'Junioren F Plausch' }),
+      within(pastSection).getByRole('heading', {
+        name: 'Junioren F · 2. Stärkeklasse',
+      }),
     ).toBeTruthy();
+    expect(within(pastSection).queryByText('Junioren F Plausch')).toBeNull();
 
     // Language switcher hidden in Pilot MVP (DE only)
     expect(screen.queryByRole('button', { name: /^DE$/ })).toBeNull();
@@ -1932,19 +1938,22 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
   it('keeps category and player list bound to each registration when one trainer submits two teams', async () => {
     signInTrainer();
     const first = state.trainerRegistrations[0];
-    first.tournament.customName = 'Junioren F · 2. Stärkeklasse';
+    first.tournament.sfvCategory = 'JUNIOREN_F';
     first.registration.tournamentId = first.tournament.id;
     const second = structuredClone(first);
     second.registration.id = 'reg-second';
     second.registration.teamName = 'SC Zweites Team';
     second.registration.tournamentId = second.tournament.id = 'tour-second';
-    second.tournament.customName = 'Junioren F · 3. Stärkeklasse';
+    second.tournament.sfvCategory = 'JUNIOREN_E';
     state.trainerRegistrations.push(second);
-    for (const entry of [first, second]) {
+    for (const [entry, expectedCategory] of [
+      [first, 'Junioren F'],
+      [second, 'Junioren E'],
+    ] as const) {
       renderApp('/trainer/registrations/' + entry.registration.id);
       await screen.findByTestId('tournament-player-list-table');
       expect(screen.getByRole('heading', { name: entry.registration.teamName })).toBeTruthy();
-      expect(screen.getByText(text => text.startsWith(entry.tournament.customName + ' ('))).toBeTruthy();
+      expect(screen.getByText(text => text.startsWith(expectedCategory + ' ·'))).toBeTruthy();
       cleanup();
     }
   });
@@ -2032,9 +2041,9 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     expect(screen.getByText(/Erlaubte Jahrgänge/)).toBeTruthy();
     fireEvent.change(within(list).getByRole('spinbutton'), { target: { value: '23' } });
     const queryKey = queryKeys.trainerRegistration(entry.registration.id);
-    entry.tournament.customName = 'Updated tournament';
+    entry.tournament.startTime = '11:30';
     await client.invalidateQueries({ queryKey });
-    expect(await screen.findByText(/Updated tournament/)).toBeTruthy();
+    expect(await screen.findByText(/11:30/)).toBeTruthy();
     expect(within(list).getByRole<HTMLInputElement>('spinbutton').value).toBe('23');
     entry.registration.status = 'CANCELLED';
     await client.invalidateQueries({ queryKey });
@@ -2130,7 +2139,10 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
 
     // 3. Public Live Tournament & TV Display load strictly from /snapshots/tournaments/*
     renderApp('/tournaments/tour-live/tv');
-    expect(await screen.findByRole('heading', { name: 'Junioren E Vormittag' })).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { name: 'Junioren E · 1. Stärkeklasse' }),
+    ).toBeTruthy();
+    expect(screen.queryByText('Junioren E Vormittag')).toBeNull();
     expect(screen.getByText(/^2\s*:\s*1$/)).toBeTruthy();
     expect(screen.queryByText('2014-05-12')).toBeNull();
 
@@ -2139,8 +2151,9 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     // 4. Public Tournament with showScoresPublicly: false hides standings tab & shows privacy notice
     renderApp('/tournaments/tour-finished');
     expect(
-      await screen.findByRole('heading', { name: 'Junioren F Plausch' }),
+      await screen.findByRole('heading', { name: 'Junioren F · 2. Stärkeklasse' }),
     ).toBeTruthy();
+    expect(screen.queryByText('Junioren F Plausch')).toBeNull();
     expect(screen.queryByRole('tab', { name: /Rangliste|Tabelle/i })).toBeNull();
   });
 
@@ -2277,7 +2290,7 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     });
   });
 
-  it('duplicates an existing tournament as a template (requiring confirmation of strength level + pre-filled name) and lets all properties be edited inline on overview', async () => {
+  it('duplicates an existing tournament as a template (requiring confirmation of strength level without name input) and lets all properties be edited inline on overview', async () => {
     state.currentUser = {
       id: 'u-org',
       firstName: 'Marc',
@@ -2309,14 +2322,11 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     });
     fireEvent.click(duplicateButtons[0]);
 
-    // Lands on Template Confirmation step requiring Strength Level & Name confirmation
+    // Lands on Template Confirmation step requiring Strength Level confirmation (no Turniername field)
     const confirmCard = await screen.findByTestId('template-confirm-card');
-    const nameInput = within(confirmCard).getByLabelText(
-      /Turniername/i,
-    ) as HTMLInputElement;
-    expect(nameInput.value).toBe('Junioren E · 1. Stärkeklasse');
+    expect(within(confirmCard).queryByLabelText(/Turniername/i)).toBeNull();
 
-    // Switch from 1. Stärkeklasse -> 2. Stärkeklasse -> name updates automatically!
+    // Switch from 1. Stärkeklasse -> 2. Stärkeklasse
     fireEvent.click(
       within(confirmCard).getByRole('button', {
         name: /2\. Stärkeklasse/i,
@@ -2329,9 +2339,8 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
         pressed: true,
       }),
     );
-    expect(nameInput.value).toBe('Junioren E · 2. Stärkeklasse');
 
-    // Confirm Strength Level & Name -> configure fields before the overview
+    // Confirm Strength Level -> configure fields before the overview
     fireEvent.click(
       within(confirmCard).getByRole('button', {
         name: /Bestätigen & zur Übersicht/i,
@@ -2347,20 +2356,20 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     expect(banner.textContent).toContain('Junioren E · 1. Stärkeklasse');
 
     const reviewCard = screen.getByTestId('tournament-review-editor');
-    expect(
-      (
-        within(reviewCard).getByLabelText(/Turniername/i) as HTMLInputElement
-      ).value,
-    ).toBe('Junioren E · 2. Stärkeklasse');
+    expect(within(reviewCard).queryByLabelText(/Turniername/i)).toBeNull();
 
     await rejectDelayedAction(
       screen.getByRole('button', { name: /Speichern & weiteres Turnier/i }),
       'POST', '/api/organizer/events/ev-1/tournaments',
     );
-    expect(within(reviewCard).getByLabelText<HTMLInputElement>(/Turniername/i).value)
-      .toBe('Junioren E · 2. Stärkeklasse');
+    expect(
+      within(reviewCard).getByRole('button', {
+        name: /2\. Stärkeklasse/i,
+        pressed: true,
+      }),
+    ).toBeTruthy();
 
-    // Save & open Day Planner -> POST receives copied settings + confirmed name & strength level
+    // Save & open Day Planner -> POST receives copied settings + derived backend customName & strength level
     fireEvent.click(
       screen.getByRole('button', { name: /Speichern & zum Tagesplaner/i }),
     );
@@ -2387,48 +2396,23 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
 
     cleanup();
 
-    // 2. Also works from Step 1 template selector -> opens Template Confirmation step
+    // 2. Also works from Step 1 template selector -> opens Template Confirmation step with derived label
     renderApp('/organizer/events/ev-1/tournaments/new');
     const picker = await screen.findByTestId('tournament-template-picker');
     const select = within(picker).getByLabelText(/Vorlage wählen/i);
+    expect(select.textContent).toContain('Juniorinnen FF-14 · 1. Stärkeklasse');
+    expect(select.textContent).not.toContain('Hallencup');
     fireEvent.change(select, { target: { value: 'tour-open' } });
     fireEvent.click(
       within(picker).getByRole('button', { name: /Vorlage übernehmen/i }),
     );
 
     const confirm2 = await screen.findByTestId('template-confirm-card');
-    expect(
-      (within(confirm2).getByLabelText(/Turniername/i) as HTMLInputElement)
-        .value,
-    ).toBe('Juniorinnen FF-14 Hallencup');
+    expect(confirm2.textContent).toContain('Juniorinnen FF-14 · 1. Stärkeklasse');
+    expect(confirm2.textContent).not.toContain('Hallencup');
   });
 
-  it('preserves a custom tournament name across strength changes and back navigation', async () => {
-    state.currentUser = {
-      id: 'u-org',
-      firstName: 'Marc',
-      lastName: 'Keller',
-      name: 'Marc Keller',
-      email: 'ok@scbuchsi.ch',
-      emailVerified: true,
-      platformAdmin: false,
-      canCreateEvents: true,
-    };
-    renderApp('/organizer/events/ev-1/tournaments/new');
-    const next = () => fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'D9' }));
-    next();
-    fireEvent.click(screen.getByRole('button', { name: /1\. Stärkeklasse/, pressed: false }));
-    next();
-    const name = () => screen.getByRole<HTMLInputElement>('textbox', { name: /Turniername/ });
-    fireEvent.change(name(), { target: { value: 'Wintercup' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Zurück' }));
-    fireEvent.click(screen.getByRole('button', { name: /2\. Stärkeklasse/, pressed: false }));
-    next();
-    expect(name().value).toBe('Wintercup');
-  });
-
-  it('streamlines TournamentWizard with category field defaults (1 field for D-A / FF-14+), pre-filled confirmed name, skipped Groups for <=5 teams, and direct inline editing on Overview', async () => {
+  it('streamlines TournamentWizard with category field defaults (1 field for D-A / FF-14+), no tournament name step, skipped Groups for <=5 teams, and direct inline editing on Overview', async () => {
     state.currentUser = {
       id: 'u-org',
       firstName: 'Marc',
@@ -2465,43 +2449,38 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     ).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: /^Weiter$/i }));
 
-    // Step 3: Name is pre-filled as suggested and must be confirmed
-    const stepNameInput = screen.getByRole('textbox', {
-      name: /Turniername/i,
-    }) as HTMLInputElement;
-    expect(stepNameInput.value).toBe('Junioren D9 · 1. Stärkeklasse');
-    fireEvent.click(screen.getByRole('button', { name: /^Weiter$/i }));
-
-    // Step 4: Pick 5 teams -> only 1 group is valid, so Groups is skipped.
+    // Step 3: Proceeds directly to Teams (no Turniername step). Pick 5 teams -> only 1 group is valid, so Groups is skipped.
+    expect(screen.queryByRole('textbox', { name: /Turniername/i })).toBeNull();
     fireEvent.click(
       screen.getByRole('button', { name: /^5$/, pressed: false }),
     );
-    expect(screen.getByText('Schritt 4 von 8')).toBeTruthy();
+    expect(screen.getByText('Schritt 3 von 7')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^Weiter$/i }));
 
-    // Step 5: Keep the category default of one field.
+    // Step 4: Keep the category default of one field.
     expect(
       screen.getByRole('heading', { name: /Auf wie vielen Feldern wird gespielt/i }),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: /^1 Feld$/i, pressed: true })).toBeTruthy();
-    expect(screen.getByText('Schritt 5 von 8')).toBeTruthy();
+    expect(screen.getByText('Schritt 4 von 7')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^Weiter$/i }));
 
     // Lands directly on Playing Mode (NOT Groups!)
     expect(
       screen.getByRole('heading', { name: /Nach welchem Modus wird gespielt/i }),
     ).toBeTruthy();
-    expect(screen.getByText('Schritt 6 von 8')).toBeTruthy();
+    expect(screen.getByText('Schritt 5 von 7')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^Weiter$/i }));
 
-    // Step 7: Play time -> pick 15 min
+    // Step 6: Play time -> pick 15 min
     fireEvent.click(
       screen.getByRole('button', { name: /^15 min$/i, pressed: false }),
     );
     fireEvent.click(screen.getByRole('button', { name: /^Weiter$/i }));
 
-    // Step 8: Overview -> verify defaults directly in inline controls & edit inline!
+    // Step 7: Overview -> verify defaults directly in inline controls & edit inline!
     const reviewCard = await screen.findByTestId('tournament-review-editor');
+    expect(within(reviewCard).queryByLabelText(/Turniername/i)).toBeNull();
     expect(
       (within(reviewCard).getByLabelText(/Anzahl Felder/i) as HTMLSelectElement)
         .value,

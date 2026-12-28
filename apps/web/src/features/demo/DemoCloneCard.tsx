@@ -20,10 +20,12 @@ import {
   Text,
 } from '../../components/ui';
 import { useI18n } from '../../i18n/I18nContext';
+import { formatTournamentLabel } from '../../components/domain/formatHelpers';
 import type { DemoSource } from './demoFixture';
 
 interface DemoCloneCardProps {
   activeSource: DemoSource;
+  activeTournamentLabel: string;
   initialEventId?: string;
   initialTournamentId?: string;
   onClone: (
@@ -34,6 +36,7 @@ interface DemoCloneCardProps {
 
 export function DemoCloneCard({
   activeSource,
+  activeTournamentLabel,
   initialEventId,
   initialTournamentId,
   onClone,
@@ -104,7 +107,7 @@ export function DemoCloneCard({
             <Alert tone="success">
               {t.demo.cloneAutoNotice.replace(
                 '{tournament}',
-                activeSource.sourceTournamentName,
+                activeTournamentLabel,
               )}
             </Alert>
           )}
@@ -151,7 +154,7 @@ export function DemoCloneCard({
                 >
                   {tournaments.map((tour) => (
                     <option key={tour.id} value={tour.id}>
-                      {tour.customName} ({t.categories[tour.sfvCategory]})
+                      {formatTournamentLabel(tour, t)}
                     </option>
                   ))}
                 </Select>

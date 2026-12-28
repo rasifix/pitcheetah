@@ -1,12 +1,11 @@
 import type { PublicEventSnapshotDto } from '../../api/types';
 import { useI18n } from '../../i18n/I18nContext';
+import { formatTournamentLabel } from '../../components/domain/formatHelpers';
 import {
   Alert,
-  Badge,
   Card,
   CardBody,
   CardHeader,
-  Inline,
   Stack,
   Table,
   Text,
@@ -85,12 +84,9 @@ export function TournamentRules({
         return (
           <Card key={tour.id}>
             <CardHeader>
-              <Inline gap={2} wrap>
-                <Text as="h3" size="base" weight="bold">
-                  {tour.customName}
-                </Text>
-                <Badge tone="category">{t.categories[tour.sfvCategory]}</Badge>
-              </Inline>
+              <Text as="h3" size="base" weight="bold">
+                {formatTournamentLabel(tour, t)}
+              </Text>
             </CardHeader>
             <CardBody compact>
               <Stack gap={3}>

@@ -150,17 +150,22 @@ describe('event day planner', () => {
     expect(update).toHaveBeenCalledTimes(2);
   });
 
-  it('commits a quick edit only on save, preserving the scheduled slot', () => {
+  it('commits a quick edit only on save, preserving the scheduled slot and deriving backend customName', () => {
     const { update } = setup();
     fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
     const dialog = within(screen.getByRole('dialog'));
-    fireEvent.change(dialog.getByDisplayValue(draft.customName), {
-      target: { value: 'Wintercup' },
+    expect(dialog.queryByLabelText(/Turniername/i)).toBeNull();
+    fireEvent.change(dialog.getByLabelText('Offizielle SFV-Kategorie'), {
+      target: { value: 'JUNIOREN_E' },
     });
     expect(update).not.toHaveBeenCalled();
     fireEvent.click(dialog.getByRole('button', { name: 'Änderungen übernehmen' }));
     expect(update).toHaveBeenCalledTimes(1);
-    expect(update).toHaveBeenCalledWith(item.id, { ...draft, customName: 'Wintercup' });
+    expect(update).toHaveBeenCalledWith(item.id, {
+      ...draft,
+      sfvCategory: 'JUNIOREN_E',
+      customName: 'Junioren E · 2. Stärkeklasse',
+    });
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 

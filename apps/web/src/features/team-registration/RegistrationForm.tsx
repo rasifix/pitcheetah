@@ -4,6 +4,7 @@ import { FIELD_MAX_LENGTH } from '@pitcheetah/shared/domain/validation';
 import { useTrainerRegistrations, useTrainerTeams } from '../../api/queries';
 import type { AuthUserDto, PublicEventSnapshotDto } from '../../api/types';
 import { useI18n } from '../../i18n/I18nContext';
+import { formatTournamentLabel } from '../../components/domain/formatHelpers';
 import {
   Alert,
   Button,
@@ -99,20 +100,25 @@ export function RegistrationForm({
                         String(existingEventRegs.length),
                       )}
                 </Text>
-                {existingEventRegs.map(({ tournament, registration }) => (
-                  <Inline key={registration.id} justify="between" wrap gap={2}>
-                    <Text size="xs">
-                      <strong>{registration.teamName}</strong> ·{' '}
-                      {tournament.customName} (
-                      {t.registrationStatuses[registration.status]})
-                    </Text>
-                    <Link to={`/trainer/registrations/${registration.id}`}>
-                      <Button variant="ghost" size="sm">
-                        {t.registration.manageExistingBtn}
-                      </Button>
-                    </Link>
-                  </Inline>
-                ))}
+                {existingEventRegs.map(({ tournament, registration }) => {
+                  const eventTour = event.tournaments.find(
+                    (item) => item.id === tournament.id,
+                  );
+                  return (
+                    <Inline key={registration.id} justify="between" wrap gap={2}>
+                      <Text size="xs">
+                        <strong>{registration.teamName}</strong> ·{' '}
+                        {formatTournamentLabel(eventTour ?? tournament, t)} (
+                        {t.registrationStatuses[registration.status]})
+                      </Text>
+                      <Link to={`/trainer/registrations/${registration.id}`}>
+                        <Button variant="ghost" size="sm">
+                          {t.registration.manageExistingBtn}
+                        </Button>
+                      </Link>
+                    </Inline>
+                  );
+                })}
               </Stack>
             </Alert>
           </div>

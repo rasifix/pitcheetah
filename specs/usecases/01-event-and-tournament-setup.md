@@ -68,7 +68,7 @@
 - **Trigger**: Organizer creates or edits a Tournament inside an Event.
 - **Main Success Scenario**:
   1. Organizer defines the Tournament's core format parameters:
-     - **Official SFV Category** *(e.g., Junioren G, F, E, D7, D9, C, B, A; Juniorinnen FF-7, FF-9, FF-11, FF-14, FF-17, FF-21)*, **Strength Level (*Stärkeklasse*)**, and optional **Custom Name**
+     - **Official SFV Category** *(e.g., Junioren G, F, E, D7, D9, C, B, A; Juniorinnen FF-7, FF-9, FF-11, FF-14, FF-17, FF-21)* and **Strength Level (*Stärkeklasse*)**
      - **Date & Start Time** *(optional at creation time — left open during multi-tournament Event setup and assigned on the Event Day Planner, or chosen from the parent Event's defined Tournament Days)*
      - **Number of teams** *(capacity)*
      - **Number of groups** *(e.g., 8 teams → 2 groups of 4, or 1 group for single round-robin)*
@@ -89,14 +89,14 @@
 - **Extensions / Alternative Flows**:
   - **1a. Overlapping tournament times**: System warns or prevents configuring overlapping tournaments within the same Event (parallel tournaments are out of scope for v1).
   - **1b. Invalid group/team combination**: System prompts Organizer to adjust team count or group count before saving.
-  - **1c. Duplicate / Create from Existing Tournament Template**: When an Event already contains one or more Tournaments, the Organizer can create a new Tournament using any existing Tournament in that Event as a template — either directly via a **"Duplicate"** action on a Tournament card (`UI-15`) or via the template selector on Step 1 of the Tournament Creation Wizard (`UI-14b`). All configuration parameters (SFV category, strength levels, team/group/field counts, playing mode, play time, pause, rule preset, playing format, max squad size, officiating, entry fee, public score visibility, and player list policy) are pre-filled while date/start time remain open for the Day Planner and registrations/teams/matches are never copied. Applying a template opens a confirmation step where the Organizer **must confirm (or adjust) the Strength Level(s) and pre-filled Tournament Name** before landing on the Overview where any remaining setting can be edited directly inline before saving.
+  - **1c. Duplicate / Create from Existing Tournament Template**: When an Event already contains one or more Tournaments, the Organizer can create a new Tournament using any existing Tournament in that Event as a template — either directly via a **"Duplicate"** action on a Tournament card (`UI-15`) or via the template selector on Step 1 of the Tournament Creation Wizard (`UI-14b`). All configuration parameters (SFV category, strength levels, team/group/field counts, playing mode, play time, pause, rule preset, playing format, max squad size, officiating, entry fee, public score visibility, and player list policy) are pre-filled while date/start time remain open for the Day Planner and registrations/teams/matches are never copied. Applying a template opens a confirmation step where the Organizer **must confirm (or adjust) the Strength Level(s)** before landing on the Overview where any remaining setting can be edited directly inline before saving.
 - **Postconditions**: Tournament is configured and ready for regulations (`UC-04`) and team registration (`UC-08`).
 - **Business Rules**:
   - Indoor vs. outdoor distinction is irrelevant to the configuration.
   - Fields are identified strictly by numbers (`Field 1`, `Field 2`, ...).
   - Default field count is `1` for `D7`–`A` and `FF-14`–`FF-21`, and `2` for `G`/`F`/`E` and `FF-7`–`FF-11`.
   - Secondary settings (pause `2 min`, mandatory player list, with referee, public scores enabled, rule preset, playing format & squad size) are pre-populated with smart defaults (skipped as Wizard steps) and edited directly inline on the Overview before saving.
-  - Tournament name is pre-filled with the suggested `Category · Strength Level(s)` label and must be explicitly confirmed (both in the normal Wizard and when creating from a template).
+  - Tournaments have no custom name input in the UI; the UI identifies every Tournament by its SFV Category and Strength Level(s) (`Category · Strength Level(s)`) alongside its date, start time, and format, and sends that derived label to the backend `customName` field automatically.
   - When the chosen team count leaves only one valid group count (`maxTeams <= 5` → `1` group), the group-selection step is skipped automatically.
 
 ---

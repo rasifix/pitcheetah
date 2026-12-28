@@ -225,7 +225,7 @@ describe('Client-side Live Demo Mode', () => {
 
     const scorekeeperRender = renderDemoApp('/demo/scorekeeper');
     expect(
-      await screen.findByText('Junioren E · 1./2. Stärkeklasse'),
+      await screen.findByText('Junioren E · 1. Stärkeklasse / 2. Stärkeklasse'),
     ).toBeTruthy();
 
     const plusButtons = screen.getAllByRole('button', { name: /\+1$/ });
@@ -343,8 +343,11 @@ describe('Client-side Live Demo Mode', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Junioren F Hallencup')).toBeTruthy();
+      expect(
+        screen.getAllByText('Junioren F · offen').length,
+      ).toBeGreaterThanOrEqual(1);
     });
+    expect(screen.queryByText('Junioren F Hallencup')).toBeNull();
     expect(screen.getByText('Kopie eigenes Turnier')).toBeTruthy();
 
     // Ensure zero write calls occurred
@@ -372,7 +375,9 @@ describe('Client-side Live Demo Mode', () => {
     );
 
     const view = renderDemoApp('/demo/speaker');
-    expect(await screen.findByText('Junioren E · 1./2. Stärkeklasse')).toBeTruthy();
+    expect(
+      await screen.findByText('Junioren E · 1. Stärkeklasse / 2. Stärkeklasse'),
+    ).toBeTruthy();
 
     const largeSwitchBtn = screen.getByRole('button', {
       name: '16 Teams · 4 Felder',
@@ -387,7 +392,7 @@ describe('Client-side Live Demo Mode', () => {
     // Switch to 16 teams / 4 fields
     fireEvent.click(largeSwitchBtn);
     expect(
-      await screen.findByText('Junioren D9 · Grossturnier (4 Felder)'),
+      await screen.findByText('Junioren D9 · Promotion / 1. Stärkeklasse'),
     ).toBeTruthy();
     expect(largeSwitchBtn.getAttribute('aria-pressed')).toBe('true');
     expect(screen.getAllByText('Feld 4').length).toBeGreaterThanOrEqual(1);
@@ -395,7 +400,9 @@ describe('Client-side Live Demo Mode', () => {
 
     // Switch right back to 8 teams / 2 fields
     fireEvent.click(standardSwitchBtn);
-    expect(await screen.findByText('Junioren E · 1./2. Stärkeklasse')).toBeTruthy();
+    expect(
+      await screen.findByText('Junioren E · 1. Stärkeklasse / 2. Stärkeklasse'),
+    ).toBeTruthy();
     expect(standardSwitchBtn.getAttribute('aria-pressed')).toBe('true');
     expect(screen.queryByRole('heading', { name: 'Gruppe D' })).toBeNull();
 

@@ -10,6 +10,7 @@ import {
   formatScoreDisplay,
   formatSlotPlaceholder,
   formatStageLabel,
+  formatTournamentLabel,
 } from '../../components/domain/formatHelpers';
 import { TvStandingsSlide } from './TvStandingsSlide';
 import styles from './TvDisplayView.module.css';
@@ -94,10 +95,10 @@ export function TvDisplayView({
     <div className={styles.screen}>
       <header className={styles.topBar}>
         <div className={styles.titleBlock}>
-          <span className={styles.eventName}>
-            {event.name} · {t.categories[tournament.sfvCategory]}
-          </span>
-          <h1 className={styles.tournamentTitle}>{tournament.customName}</h1>
+          <span className={styles.eventName}>{event.name}</span>
+          <h1 className={styles.tournamentTitle}>
+            {formatTournamentLabel(tournament, t)}
+          </h1>
         </div>
         <div className={styles.clockBlock}>
           {topBarExtra}

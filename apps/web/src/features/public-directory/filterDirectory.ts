@@ -5,11 +5,16 @@ import type {
   StrengthLevel,
 } from '@pitcheetah/shared/domain/types';
 import type { PublicDirectoryEventDto } from '../../api/types';
+import { formatTournamentLabel } from '../../components/domain/formatHelpers';
 import type { DirectoryTournamentEntry } from './types';
 
 function sortChronologically(
   a: DirectoryTournamentEntry,
   b: DirectoryTournamentEntry,
+  labels: {
+    categories: Record<SfvCategory, string>;
+    strengthLevels: Record<StrengthLevel, string>;
+  },
 ): number {
   const dateA = a.tournament.date || a.event.startDate || '9999-12-31';
   const dateB = b.tournament.date || b.event.startDate || '9999-12-31';
@@ -19,7 +24,9 @@ function sortChronologically(
   const timeB = b.tournament.startTime || '99:99';
   if (timeA !== timeB) return timeA.localeCompare(timeB);
 
-  return a.tournament.customName.localeCompare(b.tournament.customName);
+  return formatTournamentLabel(a.tournament, labels).localeCompare(
+    formatTournamentLabel(b.tournament, labels),
+  );
 }
 
 export function computeDirectoryGroups(params: {
@@ -34,6 +41,7 @@ export function computeDirectoryGroups(params: {
   pastFrom: string;
   upcomingThrough: string;
   categories: Record<SfvCategory, string>;
+  strengthLevels: Record<StrengthLevel, string>;
   regionalAssociations: Record<SfvRegionalAssociation, string>;
 }) {
   const q = params.query.trim().toLowerCase();
@@ -64,9 +72,10 @@ export function computeDirectoryGroups(params: {
         nowDate,
       );
       if (effectiveStatus === 'CANCELLED') continue;
+      const tourLabel = formatTournamentLabel(tour, params).toLowerCase();
       const textOk =
         eventMatchesText ||
-        tour.customName.toLowerCase().includes(q) ||
+        tourLabel.includes(q) ||
         params.categories[tour.sfvCategory].toLowerCase().includes(q);
       const catOk =
         params.selectedCategories.length === 0 ||
@@ -88,9 +97,14 @@ export function computeDirectoryGroups(params: {
     }
   }
 
+  const compare = (
+    a: DirectoryTournamentEntry,
+    b: DirectoryTournamentEntry,
+  ) => sortChronologically(a, b, params);
+
   const liveEntries = matched
     .filter((item) => item.tournament.registrationStatus === 'LIVE')
-    .sort(sortChronologically);
+    .sort(compare);
   const allUpcomingEntries = matched
     .filter(
       (item) =>
@@ -99,7 +113,7 @@ export function computeDirectoryGroups(params: {
         (item.tournament.date || item.event.startDate) <=
           params.upcomingThrough,
     )
-    .sort(sortChronologically);
+    .sort(compare);
   const filteredUpcomingEntries = allUpcomingEntries.filter(
     ({ tournament }) => {
       if (!params.includeWaitlist && tournament.registrationStatus === 'WAITLIST') {
@@ -121,7 +135,7 @@ export function computeDirectoryGroups(params: {
         item.tournament.registrationStatus === 'FINISHED' &&
         (item.tournament.date || item.event.startDate) >= params.pastFrom,
     )
-    .sort((a, b) => sortChronologically(b, a));
+    .sort((a, b) => compare(b, a));
 
   return {
     liveEntries,

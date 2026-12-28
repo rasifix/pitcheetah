@@ -64,7 +64,6 @@ describe('tournament wizard transitions', () => {
     const template = {
       ...state.draft,
       id: 'session-1',
-      customName: 'Wintercup',
     };
     const another = wizardReducer(state, {
       type: 'another',
@@ -74,11 +73,11 @@ describe('tournament wizard transitions', () => {
     const copy = wizardReducer(another, {
       type: 'apply',
       template,
-      autoName: () => 'Default',
+      autoName: () => 'Junioren D7 · offen',
     });
     expect(copy.currentStepId).toBe('templateConfirm');
     expect(copy.draft).toMatchObject({
-      customName: 'Wintercup',
+      customName: 'Junioren D7 · offen',
       date: '',
       startTime: '',
     });
@@ -90,7 +89,6 @@ describe('tournament wizard transitions', () => {
       currentStepId: 'category',
       selectedCategory: null,
       activeTemplateName: null,
-      nameManuallyEdited: false,
       sessionTemplates: [template],
       selectedTemplateId: template.id,
     });

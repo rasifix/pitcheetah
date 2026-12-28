@@ -39,8 +39,8 @@ export function RegistrationDetails({
             {registration.teamName}
           </Text>
           <Text size="xs" tone="muted">
-            {tournament.customName} ({t.categories[tournament.sfvCategory]}) ·{' '}
-            {tournament.date} · {tournament.startTime}
+            {t.categories[tournament.sfvCategory]} · {tournament.date} ·{' '}
+            {tournament.startTime}
           </Text>
         </Stack>
         <Inline gap={2} wrap>

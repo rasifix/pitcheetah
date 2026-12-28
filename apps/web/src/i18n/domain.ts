@@ -108,7 +108,6 @@ export const domainDe = {
     eventCode: 'Anlass-Code',
     tournament: 'Turnier',
     tournaments: 'Turniere',
-    tournamentName: 'Turniername',
     tournamentOrCategory: 'Turnier / Kategorie',
     sfvCategory: 'SFV-Kategorie',
     category: 'Kategorie',

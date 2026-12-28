@@ -1,6 +1,7 @@
 import { formatFullTeamName } from '@pitcheetah/shared/domain/sfv';
 import { FIELD_MAX_LENGTH } from '@pitcheetah/shared/domain/validation';
 import { useI18n } from '../../i18n/I18nContext';
+import { formatTournamentLabel } from '../../components/domain/formatHelpers';
 import {
   Alert,
   Badge,
@@ -103,7 +104,11 @@ export function TeamRow({
                 );
                 return (
                   <option key={tour.id} value={tour.id}>
-                    {tour.customName} ({t.categories[tour.sfvCategory]}) —{' '}
+                    {formatTournamentLabel(tour, t)}
+                    {tour.date && tour.startTime
+                      ? ` · ${tour.date} ${tour.startTime}`
+                      : ''}{' '}
+                    —{' '}
                     {free > 0
                       ? `${free} ${t.directory.spotsLeft}`
                       : t.common.waitlist}

@@ -9,7 +9,10 @@ import { canFinishMatch } from '@pitcheetah/shared/domain/standings';
 import type { ResolvedMatch, ScorePair } from '@pitcheetah/shared/domain/types';
 import { resolveDtoMatches } from '../../api/projections';
 import type { DeskTournamentViewDto } from '../../api/types';
-import { formatSlotPlaceholder } from '../../components/domain/formatHelpers';
+import {
+  formatSlotPlaceholder,
+  formatTournamentLabel,
+} from '../../components/domain/formatHelpers';
 import {
   Alert,
   Badge,
@@ -66,6 +69,7 @@ export function ScorekeeperView({
 }: ScorekeeperViewProps) {
   const { t } = useI18n();
   const activeTournament = deskData.tournament;
+  const tournamentLabel = formatTournamentLabel(activeTournament, t);
 
   const [standingsOpen, setStandingsOpen] = useState(false);
   const [editingFinishedId, setEditingFinishedId] = useState<string | null>(
@@ -156,15 +160,8 @@ export function ScorekeeperView({
           backTo={backTo}
           backLabel={backLabel}
           eyebrow={eventName}
-          title={activeTournament.customName}
-          meta={
-            <>
-              <Badge tone="primary">{t.desk.scorekeeperBadge}</Badge>
-              <Badge tone="category">
-                {t.categories[activeTournament.sfvCategory]}
-              </Badge>
-            </>
-          }
+          title={tournamentLabel}
+          meta={<Badge tone="primary">{t.desk.scorekeeperBadge}</Badge>}
           actions={
             <Inline gap={2} wrap>
               <Button
@@ -234,8 +231,7 @@ export function ScorekeeperView({
         <ScorekeeperStandingsDrawer
           open={standingsOpen}
           onClose={() => setStandingsOpen(false)}
-          tournamentName={activeTournament.customName}
-          category={t.categories[activeTournament.sfvCategory]}
+          tournamentLabel={tournamentLabel}
           groupStandings={standings}
           finalRankings={finalRankings}
         />

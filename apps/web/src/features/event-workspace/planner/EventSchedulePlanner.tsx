@@ -15,7 +15,7 @@ import type { CreateTournamentInput } from '../../../api/types';
 import { Stack } from '../../../components/ui';
 import { PlannerToolbar } from './PlannerToolbar';
 import { TimeRuler } from './TimeRuler';
-import { formatStrengthLevels } from '../../../components/domain/formatHelpers';
+import { formatTournamentLabel } from '../../../components/domain/formatHelpers';
 import type { PlannerDraftItem, EventSchedulePlannerProps } from './types';
 import { clampStart, trackLayout } from './timeline';
 import { tournamentFields } from './plannerItems';
@@ -68,8 +68,7 @@ export function EventSchedulePlanner({
 
   const anyDayHasIssues = dayEvaluations.some((d) => d.hasIssues);
   const getDisplayName = (item: CreateTournamentInput): string =>
-    item.customName.trim() ||
-    `${t.categories[item.sfvCategory]} · ${formatStrengthLevels(item.strengthLevels, t.strengthLevels)}`;
+    formatTournamentLabel(item, t);
 
   const openEditModal = (item: PlannerDraftItem) => {
     if (!item.locked) setEditingId(item.id);

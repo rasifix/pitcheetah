@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronRight } from '@fortawesome/free-solid-svg-icons';
 import { useI18n } from '../../i18n/I18nContext';
+import { formatTournamentLabel } from '../../components/domain/formatHelpers';
 import { Badge, DateColumn, Inline, Text } from '../../components/ui';
 import styles from './Directory.module.css';
 import { TournamentMeta } from './TournamentMeta';
@@ -19,12 +20,13 @@ export function TournamentRow({ event, tournament }: DirectoryTournamentEntry) {
     isFinished && tournament.showScoresPublicly
       ? t.fields.standings
       : t.fields.schedule;
+  const title = formatTournamentLabel(tournament, t);
 
   return (
     <Link
       to={`/tournaments/${tournament.id}`}
       className={`${styles.row} ${isFinished ? styles.rowMuted : ''}`}
-      aria-label={`${tournament.customName} · ${label}`}
+      aria-label={`${title} · ${label}`}
       data-testid={`directory-tournament-row-${tournament.id}`}
       data-tournament-date={tournament.date || event.startDate}
     >
@@ -50,9 +52,8 @@ export function TournamentRow({ event, tournament }: DirectoryTournamentEntry) {
         </Inline>
         <Inline gap={2} wrap align="center">
           <Text as="h3" size="base" weight="bold">
-            {tournament.customName}
+            {title}
           </Text>
-          <Badge tone="category">{t.categories[tournament.sfvCategory]}</Badge>
         </Inline>
         <TournamentMeta event={event} tournament={tournament} compact />
       </div>

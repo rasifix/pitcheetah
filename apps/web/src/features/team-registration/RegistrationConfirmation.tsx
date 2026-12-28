@@ -4,6 +4,7 @@ import type {
   PublicEventSnapshotDto,
 } from '../../api/types';
 import { useI18n } from '../../i18n/I18nContext';
+import { formatTournamentLabel } from '../../components/domain/formatHelpers';
 import {
   Alert,
   Badge,
@@ -56,7 +57,8 @@ export function RegistrationConfirmation({
                       <Stack gap={1}>
                         <Text weight="bold">{reg.teamName}</Text>
                         <Text size="xs" tone="muted">
-                          {tour?.customName} · {reg.clubName}
+                          {tour ? `${formatTournamentLabel(tour, t)} · ` : ''}
+                          {reg.clubName}
                         </Text>
                         <Text size="xs" tone="subtle" tabular>
                           {t.roles.teamResponsible}:{' '}

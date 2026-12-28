@@ -14,7 +14,10 @@ import {
 } from '../api/queries';
 import { useI18n } from '../i18n/I18nContext';
 import { EventTournamentActions } from '../features/public-event';
-import { formatEntryFeeChf } from '../components/domain/formatHelpers';
+import {
+  formatEntryFeeChf,
+  formatTournamentLabel,
+} from '../components/domain/formatHelpers';
 import {
   Badge,
   Button,
@@ -148,11 +151,8 @@ export function PublicEventPage() {
                       <Stack gap={1}>
                         <Inline gap={2} wrap>
                           <Text as="h3" size="lg" weight="bold">
-                            {tour.customName}
+                            {formatTournamentLabel(tour, t)}
                           </Text>
-                          <Badge tone="category">
-                            {t.categories[tour.sfvCategory]}
-                          </Badge>
                           {effectiveStatus === 'LIVE' && (
                             <Badge tone="live">{t.common.live}</Badge>
                           )}

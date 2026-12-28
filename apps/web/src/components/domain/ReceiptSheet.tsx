@@ -50,10 +50,6 @@ export function ReceiptSheet({ data }: { data: ReceiptData }) {
             <dd className={styles.detailValue}>{data.venue}</dd>
           </div>
           <div className={styles.detailRow}>
-            <dt className={styles.detailLabel}>{t.fields.tournament}</dt>
-            <dd className={styles.detailValue}>{data.tournamentName}</dd>
-          </div>
-          <div className={styles.detailRow}>
             <dt className={styles.detailLabel}>{t.fields.sfvCategory}</dt>
             <dd className={styles.detailValue}>
               {t.categories[data.sfvCategory]}

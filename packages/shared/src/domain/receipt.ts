@@ -235,7 +235,9 @@ export function generateReceiptPdfBytes(
     [labels.organizerLabel, `${data.organizerClub} (${data.organizerEmail})`],
     [labels.eventLabel, data.eventName],
     [labels.venueLabel, data.venue],
-    [labels.tournamentLabel, data.tournamentName],
+    ...(data.tournamentName.trim()
+      ? [[labels.tournamentLabel, data.tournamentName] as [string, string]]
+      : []),
     [labels.categoryLabel, labels.categoryDisplay],
     [labels.dateLabel, data.tournamentDate],
     [labels.teamLabel, data.teamName],

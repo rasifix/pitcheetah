@@ -161,6 +161,7 @@ export function useDirectory() {
         pastFrom,
         upcomingThrough,
         categories: t.categories,
+        strengthLevels: t.strengthLevels,
         regionalAssociations: t.regionalAssociations,
       }),
     [
@@ -175,6 +176,7 @@ export function useDirectory() {
       pastFrom,
       upcomingThrough,
       t.categories,
+      t.strengthLevels,
       t.regionalAssociations,
     ],
   );

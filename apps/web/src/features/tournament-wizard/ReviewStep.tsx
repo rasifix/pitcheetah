@@ -12,9 +12,7 @@ import {
   CardBody,
   CardFooter,
   CardHeader,
-  Grid,
   Inline,
-  Input,
   Select,
   Stack,
   Text,
@@ -39,8 +37,6 @@ export function ReviewStep({
     resetFromTemplate,
     handleCategoryChange,
     handleToggleStrength,
-    handleNameInputChange,
-    defaultDisplayName,
     goBack,
     preview,
     canSave,
@@ -79,41 +75,30 @@ export function ReviewStep({
               </Alert>
             )}
             <Alert tone="info">{t.organizer.wizard.startTimeOpenHint}</Alert>
-            {/* Category & Name */}
-            <Grid columns={2} gap={3}>
-              <Select
-                size="sm"
-                label={t.fields.sfvCategory}
-                value={draft.sfvCategory}
-                onChange={(e) =>
-                  handleCategoryChange(e.target.value as SfvCategory, false)
-                }
-              >
-                <optgroup label={t.organizer.wizard.categoryGroupJunioren}>
-                  {SFV_JUNIOREN_CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {t.categories[cat]}
-                    </option>
-                  ))}
-                </optgroup>
-                <optgroup label={t.organizer.wizard.categoryGroupJuniorinnen}>
-                  {SFV_JUNIORINNEN_CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {t.categories[cat]}
-                    </option>
-                  ))}
-                </optgroup>
-              </Select>
-
-              <Input
-                size="sm"
-                label={t.fields.tournamentName}
-                value={draft.customName}
-                onChange={(e) => handleNameInputChange(e.target.value)}
-                placeholder={defaultDisplayName}
-                required
-              />
-            </Grid>
+            {/* Category */}
+            <Select
+              size="sm"
+              label={t.fields.sfvCategory}
+              value={draft.sfvCategory}
+              onChange={(e) =>
+                handleCategoryChange(e.target.value as SfvCategory, false)
+              }
+            >
+              <optgroup label={t.organizer.wizard.categoryGroupJunioren}>
+                {SFV_JUNIOREN_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {t.categories[cat]}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label={t.organizer.wizard.categoryGroupJuniorinnen}>
+                {SFV_JUNIORINNEN_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {t.categories[cat]}
+                  </option>
+                ))}
+              </optgroup>
+            </Select>
             {/* Strength Levels (Inline Toggles) */}
             <Stack gap={2}>
               <Text size="xs" weight="semibold" tone="muted">

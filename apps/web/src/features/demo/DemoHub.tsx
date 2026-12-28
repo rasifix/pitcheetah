@@ -15,6 +15,7 @@ import {
   Text,
 } from '../../components/ui';
 import { useI18n } from '../../i18n/I18nContext';
+import { formatTournamentLabel } from '../../components/domain/formatHelpers';
 import { DemoCloneCard } from './DemoCloneCard';
 import { useDemoSession } from './useDemoSession';
 import styles from './DemoHub.module.css';
@@ -39,6 +40,7 @@ export function DemoHub({
   } = useDemoSession();
 
   const { event, tournament, source } = state;
+  const tournamentLabel = formatTournamentLabel(tournament, t);
   const liveCount = tournament.matches.filter((m) => m.status === 'LIVE').length;
   const doneCount = tournament.matches.filter(
     (m) => m.status === 'FINISHED' || m.status === 'FORFEITED',
@@ -104,11 +106,8 @@ export function DemoHub({
             <Stack gap={2}>
               <Inline gap={2} wrap>
                 <Text as="span" size="lg" weight="bold">
-                  {tournament.customName}
+                  {tournamentLabel}
                 </Text>
-                <Badge tone="category">
-                  {t.categories[tournament.sfvCategory]}
-                </Badge>
                 {liveCount > 0 && <Badge tone="live">{t.common.live}</Badge>}
               </Inline>
               <Text size="sm" tone="muted" tabular>
@@ -120,7 +119,7 @@ export function DemoHub({
                 <Text size="xs" tone="subtle">
                   {t.demo.sourceClonedFrom
                     .replace('{event}', source.sourceEventName)
-                    .replace('{tournament}', source.sourceTournamentName)}
+                    .replace('{tournament}', tournamentLabel)}
                 </Text>
               )}
             </Stack>
@@ -232,6 +231,7 @@ export function DemoHub({
 
             <DemoCloneCard
               activeSource={source}
+              activeTournamentLabel={tournamentLabel}
               initialEventId={initialEventId}
               initialTournamentId={initialTournamentId}
               onClone={loadCloned}

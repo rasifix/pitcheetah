@@ -124,7 +124,7 @@ export function TrainerRegistrations({
                   </Badge>
                 </Inline>
                 <Text size="xs" tone="muted" tabular>
-                  {event.name} · {tournament.customName}
+                  {event.name}
                   {tournament.startTime ? ` · ${tournament.startTime}` : ''}
                   {tournament.playerListRequired &&
                   kind !== 'past' &&

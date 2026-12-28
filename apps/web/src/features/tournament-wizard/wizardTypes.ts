@@ -4,7 +4,6 @@ import type { CreateTournamentInput } from '../../api/types';
 export type TournamentStepId =
   | 'category'
   | 'strengthLevel'
-  | 'name'
   | 'teams'
   | 'groups'
   | 'fields'
@@ -15,7 +14,6 @@ export type TournamentStepId =
 export type TournamentTemplateSource = Pick<
   Tournament,
   | 'id'
-  | 'customName'
   | 'sfvCategory'
   | 'strengthLevels'
   | 'maxTeams'

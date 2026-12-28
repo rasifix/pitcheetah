@@ -3,7 +3,6 @@ import {
   getValidGroupCounts,
   getValidPlayingModes,
 } from '@pitcheetah/shared/domain/sfv';
-import { isValidEventTitle } from '@pitcheetah/shared/domain/validation';
 import type {
   PlayingFormat,
   SfvCategory,
@@ -11,7 +10,7 @@ import type {
 } from '@pitcheetah/shared/domain/types';
 import { useI18n } from '../../i18n/I18nContext';
 import type { CreateTournamentInput } from '../../api/types';
-import { formatStrengthLevels } from '../../components/domain/formatHelpers';
+import { formatTournamentLabel } from '../../components/domain/formatHelpers';
 import type {
   TournamentTemplateSource,
   TournamentWizardProps,
@@ -33,7 +32,7 @@ export function useTournamentWizard({
   const { t } = useI18n();
 
   const getAutoNameFor = (cat: SfvCategory, levels: StrengthLevel[]) =>
-    `${t.categories[cat]} · ${formatStrengthLevels(levels, t.strengthLevels)}`;
+    formatTournamentLabel({ sfvCategory: cat, strengthLevels: levels }, t);
 
   const initialTemplate = initialTemplateId
     ? existingTournaments.find((tour) => tour.id === initialTemplateId)
@@ -70,9 +69,12 @@ export function useTournamentWizard({
     for (const sTpl of sessionTemplates) {
       const alreadySynced = existingTournaments.some(
         (ex) =>
-          ex.customName === sTpl.customName &&
           ex.sfvCategory === sTpl.sfvCategory &&
-          ex.strengthLevels.join(',') === sTpl.strengthLevels.join(','),
+          ex.strengthLevels.join(',') === sTpl.strengthLevels.join(',') &&
+          ex.maxTeams === sTpl.maxTeams &&
+          ex.groupCount === sTpl.groupCount &&
+          ex.fieldCount === sTpl.fieldCount &&
+          ex.playTimeMinutes === sTpl.playTimeMinutes,
       );
       if (!alreadySynced) {
         out.push(sTpl);
@@ -97,7 +99,6 @@ export function useTournamentWizard({
     return [
       'category',
       'strengthLevel',
-      'name',
       'teams',
       ...(validGroupCounts.length > 1 ? (['groups'] as const) : []),
       'fields',
@@ -113,7 +114,6 @@ export function useTournamentWizard({
     draft.sfvCategory,
     draft.strengthLevels,
   );
-  const resolvedDisplayName = draft.customName.trim() || defaultDisplayName;
 
   const preview = useWizardPreview(draft);
   const setFormat = (format: PlayingFormat) =>
@@ -130,8 +130,6 @@ export function useTournamentWizard({
     });
   const handleToggleStrength = (level: StrengthLevel) =>
     dispatch({ type: 'strength', level, autoName: getAutoNameFor });
-  const handleNameInputChange = (value: string) =>
-    dispatch({ type: 'name', value, autoName: getAutoNameFor });
   const applyTemplate = (template: TournamentTemplateSource) =>
     dispatch({ type: 'apply', template, autoName: getAutoNameFor });
   const resetFromTemplate = () =>
@@ -143,9 +141,6 @@ export function useTournamentWizard({
     if (currentStepId === 'category') return selectedCategory !== null;
     if (currentStepId === 'strengthLevel') {
       return draft.strengthLevels.length > 0;
-    }
-    if (currentStepId === 'name') {
-      return isValidEventTitle(draft.customName);
     }
     if (currentStepId === 'teams') {
       return draft.maxTeams >= 2 && draft.maxTeams <= 16;
@@ -160,16 +155,13 @@ export function useTournamentWizard({
       return draft.playTimeMinutes >= 5 && draft.playTimeMinutes <= 45;
     }
     if (currentStepId === 'templateConfirm') {
-      return (
-        draft.strengthLevels.length > 0 && isValidEventTitle(draft.customName)
-      );
+      return draft.strengthLevels.length > 0;
     }
     return true;
   })();
 
   const canSave =
     draft.strengthLevels.length > 0 &&
-    isValidEventTitle(draft.customName) &&
     draft.maxTeams >= 2 &&
     draft.maxTeams <= 16 &&
     validGroupCounts.includes(draft.groupCount) &&
@@ -194,7 +186,7 @@ export function useTournamentWizard({
 
   const buildFinalTournament = (): CreateTournamentInput => ({
     ...draft,
-    customName: resolvedDisplayName,
+    customName: defaultDisplayName,
     date: '',
     startTime: '',
   });
@@ -233,7 +225,6 @@ export function useTournamentWizard({
     resetFromTemplate,
     handleCategoryChange,
     handleToggleStrength,
-    handleNameInputChange,
     defaultDisplayName,
     canProceedCurrent,
     goNext,

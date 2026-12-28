@@ -266,7 +266,7 @@ describe('FormatTab', () => {
     expect(screen.getByText(/Gruppeneinteilung \(Drag & Drop\)/i)).toBeTruthy();
   });
 
-  it('allows clearing Turniername and falls back to category and strength level', () => {
+  it('omits Turniername input and derives backend customName from category and strength level', () => {
     const tournament = makeTournament({
       customName: 'Hallencup E',
       sfvCategory: 'JUNIOREN_E',
@@ -285,22 +285,8 @@ describe('FormatTab', () => {
       </I18nProvider>,
     );
 
-    const nameInput = screen.getByLabelText(
-      'Turniername (optional)',
-    ) as HTMLInputElement;
-    expect(nameInput.value).toBe('Hallencup E');
-
-    fireEvent.change(nameInput, { target: { value: '' } });
-    expect(nameInput.value).toBe('');
-    expect(updateMutate).toHaveBeenCalledWith(
-      {
-        tournamentId: tournament.id,
-        patch: expect.objectContaining({
-          customName: 'Junioren E · 2. Stärkeklasse',
-        }),
-      },
-      expect.any(Object),
-    );
+    expect(screen.queryByLabelText(/Turniername/i)).toBeNull();
+    expect(screen.queryByDisplayValue('Hallencup E')).toBeNull();
 
     fireEvent.change(screen.getByLabelText('Offizielle SFV-Kategorie'), {
       target: { value: 'JUNIOREN_D7' },
@@ -311,45 +297,6 @@ describe('FormatTab', () => {
         patch: expect.objectContaining({
           sfvCategory: 'JUNIOREN_D7',
           customName: 'Junioren D7 · 2. Stärkeklasse',
-        }),
-      },
-      expect.any(Object),
-    );
-  });
-
-  it('keeps Turniername empty without redundant save when clearing a default name', () => {
-    const tournament = makeTournament({
-      customName: 'Junioren E · 2. Stärkeklasse',
-      sfvCategory: 'JUNIOREN_E',
-      strengthLevels: ['LEVEL_2'],
-    });
-    const updateMutate = vi.fn();
-
-    render(
-      <I18nProvider>
-        <FormatTab
-          tournament={tournament}
-          hasStarted={false}
-          updateTournament={{ isPending: false, mutate: updateMutate } as never}
-          handleApiError={vi.fn()}
-        />
-      </I18nProvider>,
-    );
-
-    const nameInput = screen.getByLabelText(
-      'Turniername (optional)',
-    ) as HTMLInputElement;
-    fireEvent.change(nameInput, { target: { value: '' } });
-    expect(nameInput.value).toBe('');
-    expect(updateMutate).not.toHaveBeenCalled();
-
-    fireEvent.change(nameInput, { target: { value: 'Wintercup' } });
-    expect(nameInput.value).toBe('Wintercup');
-    expect(updateMutate).toHaveBeenCalledWith(
-      {
-        tournamentId: tournament.id,
-        patch: expect.objectContaining({
-          customName: 'Wintercup',
         }),
       },
       expect.any(Object),

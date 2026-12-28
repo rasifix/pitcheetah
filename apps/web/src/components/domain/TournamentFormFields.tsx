@@ -33,14 +33,13 @@ import {
   Stack,
   Text,
 } from '../ui';
-import { formatStrengthLevels } from './formatHelpers';
 
 export function createDefaultTournamentDraft(
   defaultDate: string,
   defaultEntryFeeChf: number | undefined = 120,
 ): CreateTournamentInput {
   return {
-    customName: 'D7 2. Stärkeklasse',
+    customName: 'Junioren D7 · 2. Stärkeklasse',
     sfvCategory: 'JUNIOREN_D7',
     strengthLevels: ['LEVEL_2'],
     date: defaultDate,
@@ -70,7 +69,6 @@ export interface TournamentFormFieldsProps {
     Pick<
       Tournament,
       | 'id'
-      | 'customName'
       | 'date'
       | 'startTime'
       | 'maxTeams'
@@ -136,35 +134,26 @@ export function TournamentFormFields({
 
   return (
     <Stack gap={4}>
-      <Grid columns={2} gap={3}>
-        <Select
-          label={t.organizer.sfvCategoryLabel}
-          value={value.sfvCategory}
-          onChange={(e) => setField('sfvCategory', e.target.value as SfvCategory)}
-        >
-          <optgroup label={t.organizer.wizard.categoryGroupJunioren}>
-            {SFV_JUNIOREN_CATEGORIES.map((cat) => (
-              <option key={cat} value={cat}>
-                {t.categories[cat]}
-              </option>
-            ))}
-          </optgroup>
-          <optgroup label={t.organizer.wizard.categoryGroupJuniorinnen}>
-            {SFV_JUNIORINNEN_CATEGORIES.map((cat) => (
-              <option key={cat} value={cat}>
-                {t.categories[cat]}
-              </option>
-            ))}
-          </optgroup>
-        </Select>
-
-        <Input
-          label={t.organizer.customName}
-          value={value.customName}
-          onChange={(e) => setField('customName', e.target.value)}
-          placeholder={`${t.categories[value.sfvCategory]} · ${formatStrengthLevels(value.strengthLevels, t.strengthLevels)}`}
-        />
-      </Grid>
+      <Select
+        label={t.organizer.sfvCategoryLabel}
+        value={value.sfvCategory}
+        onChange={(e) => setField('sfvCategory', e.target.value as SfvCategory)}
+      >
+        <optgroup label={t.organizer.wizard.categoryGroupJunioren}>
+          {SFV_JUNIOREN_CATEGORIES.map((cat) => (
+            <option key={cat} value={cat}>
+              {t.categories[cat]}
+            </option>
+          ))}
+        </optgroup>
+        <optgroup label={t.organizer.wizard.categoryGroupJuniorinnen}>
+          {SFV_JUNIORINNEN_CATEGORIES.map((cat) => (
+            <option key={cat} value={cat}>
+              {t.categories[cat]}
+            </option>
+          ))}
+        </optgroup>
+      </Select>
 
       <Stack gap={2}>
         <Text size="xs" weight="semibold" tone="muted">

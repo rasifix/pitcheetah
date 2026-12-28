@@ -3,7 +3,7 @@ import type {
   SfvRegionalAssociation,
 } from '@pitcheetah/shared/domain/types';
 import { useI18n } from '../../i18n/I18nContext';
-import { Button, Text } from '../../components/ui';
+import { Button } from '../../components/ui';
 import styles from './DirectoryDefaultNotice.module.css';
 
 type Props = {

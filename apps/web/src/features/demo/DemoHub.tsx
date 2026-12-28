@@ -71,6 +71,14 @@ export function DemoHub({
       desc: t.demo.tvDesc,
       to: '/demo/tv',
     },
+    {
+      key: 'visitor',
+      title: t.demo.navVisitor,
+      badge: t.common.live,
+      tone: 'field' as const,
+      desc: t.demo.visitorDesc,
+      to: '/demo/visitor',
+    },
   ];
 
   return (

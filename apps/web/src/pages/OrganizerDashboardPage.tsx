@@ -46,8 +46,11 @@ export function OrganizerDashboardPage() {
     <>
       <PageHeader
         variant="banner"
-        eyebrow={`${t.organizer.dashboardEyebrow} · ${user.email}`}
-        title={t.organizer.dashboardTitle}
+        eyebrow={t.organizer.dashboardEyebrow}
+        title={user.name}
+        subtitle={[user.defaultClubName, user.email, user.phone]
+          .filter(Boolean)
+          .join(' · ')}
         actions={user.canCreateEvents ? (
           <Link to="/organizer/events/new">
             <Button variant="primary" size="sm">

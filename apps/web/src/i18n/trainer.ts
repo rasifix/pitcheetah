@@ -91,7 +91,7 @@ export const trainerDe = {
       'Das Turnier hat bereits begonnen — Änderungen an der Spielerliste bitte direkt beim Organisator melden.',
   },
   trainerWorkspace: {
-    eyebrow: 'Mein Trainer-Bereich',
+    eyebrow: 'Trainer-Bereich',
     tabTeams: 'Meine Teams',
     tabRegistrations: 'Meine Anmeldungen',
     myTeamsHeading: 'Gespeicherte Teams',

@@ -37,6 +37,7 @@ import { DemoHubPage } from './pages/DemoHubPage';
 import { DemoScorekeeperPage } from './pages/DemoScorekeeperPage';
 import { DemoSpeakerPage } from './pages/DemoSpeakerPage';
 import { DemoTvPage } from './pages/DemoTvPage';
+import { DemoVisitorPage } from './pages/DemoVisitorPage';
 import { DemoShell } from './features/demo';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
@@ -87,6 +88,7 @@ export function AppRoutes() {
               <Route index element={<DemoHubPage />} />
               <Route path="scorekeeper" element={<DemoScorekeeperPage />} />
               <Route path="speaker" element={<DemoSpeakerPage />} />
+              <Route path="visitor" element={<DemoVisitorPage />} />
               <Route path="*" element={<Navigate to="/demo" replace />} />
             </Routes>
           </DemoShell>

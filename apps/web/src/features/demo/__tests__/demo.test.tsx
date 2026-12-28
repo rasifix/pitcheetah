@@ -271,6 +271,13 @@ describe('Client-side Live Demo Mode', () => {
     expect(await screen.findByText('5 : 0')).toBeTruthy();
     tvRender.unmount();
 
+    // Visitor view renders the same public schedule and live score from local state.
+    const visitorRender = renderDemoApp('/demo/visitor');
+    expect(await screen.findByText('5 : 0')).toBeTruthy();
+    expect(screen.getByLabelText('Mein Team filtern')).toBeTruthy();
+    expect(screen.getAllByText('FC Musterstadt a').length).toBeGreaterThan(0);
+    visitorRender.unmount();
+
     // Open Speaker screen and verify live score, standings table, and roster drawer
     const speakerRender = renderDemoApp('/demo/speaker');
     expect(await screen.findByText('5 : 0')).toBeTruthy();

@@ -31,6 +31,11 @@ export function DemoShell({ children }: { children: ReactNode }) {
       label: t.demo.navTv,
       active: location.pathname === '/demo/tv',
     },
+    {
+      to: '/demo/visitor',
+      label: t.demo.navVisitor,
+      active: location.pathname === '/demo/visitor',
+    },
   ];
 
   return (

@@ -163,6 +163,7 @@ export const publicDe = {
     navScorekeeper: 'Resultatdienst',
     navSpeaker: 'Speaker',
     navTv: 'Hallen-TV',
+    navVisitor: 'Besucheransicht',
     resetBtn: 'Demo zurücksetzen',
     exitDemo: 'Demo verlassen',
     backToHub: 'Zur Demo-Übersicht',
@@ -173,6 +174,7 @@ export const publicDe = {
     activeSourceHeading: 'Aktives Demo-Turnier',
     sourceSampleBadge: 'Beispielturnier',
     sourceClonedBadge: 'Kopie eigenes Turnier',
+    sampleActiveLabel: 'Aktiv',
     sourceClonedFrom: 'Geklont aus: {event} · {tournament}',
     modesHeading: 'Live-Modi starten',
     openHereBtn: 'Hier öffnen',
@@ -183,6 +185,9 @@ export const publicDe = {
       'Aktuelle und nächste Spiele pro Feld, Spielplan, Tabellen und Kader-Durchsage (ohne Geburtsdaten).',
     tvDesc:
       'Vollbild-Hallenanzeige mit Live-Spielen, Vorschau und automatischem Tabellen-Wechsel.',
+    visitorDesc:
+      'Öffentliche Turnierseite für Eltern und Fans mit Spielplan, Teamfilter und Rangliste.',
+    visitorEyebrow: 'Öffentliche Besucheransicht · lokal im Demo-Modus',
     sourceHeading: 'Datenquelle wählen',
     sampleCardTitle: 'Standard-Beispielturnier (8 Teams)',
     sampleCardDesc:

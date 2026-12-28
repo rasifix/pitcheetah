@@ -69,6 +69,11 @@
 - **Access**: Available for every Tournament in a published Event. Event publication is blocked until the Event contains at least one Tournament and every Tournament has generated matches. Registration can remain open while those matches are visible.
 - **Purpose**: Show a Tournament's *Turnierreglement*, format, registration action, published match schedule, and standings.
 
+### Live Demo Visitor Preview
+- The live demo includes a **Visitor view** alongside Resultatdienst, Speaker, and Hallen-TV. It renders the public match schedule, team filter, group/knockout sections, and standings using the demo's shared local state.
+- Match status and scores update across demo tabs as the scorekeeper edits them. When public scores are disabled, the visitor view follows the same public privacy behavior and omits scores and standings.
+- The preview uses fictional sample data or the locally cloned tournament, makes no backend requests or writes, and does not expose player rosters.
+
 ### Layout & Elements
 1. **Tournament Header**:
    - Event Name and Organizing Club, with a prominent SFV Category & Strength Level(s) title, Playing Format, Tournament Date / Start Time, and Venue. Custom tournament names are never shown in the UI.

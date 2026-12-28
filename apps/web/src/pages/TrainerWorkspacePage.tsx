@@ -97,12 +97,12 @@ export function TrainerWorkspacePage() {
                 }
                 items={[
                   {
-                    id: 'teams',
-                    label: `${t.trainerWorkspace.tabTeams} (${trainerTeams.length})`,
-                  },
-                  {
                     id: 'registrations',
                     label: `${t.trainerWorkspace.tabRegistrations} (${registrations.filter((entry) => entry.registration.status !== 'CANCELLED').length})`,
+                  },
+                  {
+                    id: 'teams',
+                    label: `${t.trainerWorkspace.tabTeams} (${trainerTeams.length})`,
                   },
                 ]}
               />

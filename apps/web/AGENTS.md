@@ -5,6 +5,7 @@ Apply the local workflows below when relevant.
 
 - For UI and CSS changes read ../../.agents/skills/swiss-design-system/SKILL.md.
 - For screens, hooks, feature boundaries and refactoring read ../../.agents/skills/react-feature-architecture/SKILL.md.
+- For component design, prop contracts, presentational purity and React state/effect hygiene read ../../.agents/skills/react-component-design/SKILL.md.
 
 ## Ownership
 
@@ -25,6 +26,6 @@ Apply the local workflows below when relevant.
 
 - Follow the size table in the architecture spec. Split by responsibility. Extract touched sections of oversized components when extending them.
 - The planned React decomposition sweep is complete for its agreed scope. Remaining oversized legacy files are listed as individual ceilings in `eslint.config.js`; treat that list as the source of truth for follow-up work.
-- Never increase a legacy ceiling to accommodate new work. When changing a listed file, reduce its ceiling after extraction and remove the exception once it meets the standard limit.
+- Never increase a legacy ceiling or add a new legacy exception in `eslint.config.js`, `scripts/check-architecture.mjs`, or `scripts/check-component-design.mjs` to accommodate new work. When changing a listed file, lower its ceiling after extraction and remove the exception once it meets the standard limit.
 - Cover critical behavior before decomposition. Include loading, empty, failure and success states as applicable.
 - Run the full root verification sequence in AGENTS.md.

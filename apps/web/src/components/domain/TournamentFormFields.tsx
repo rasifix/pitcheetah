@@ -1,7 +1,5 @@
 import {
   BUILTIN_TEMPLATE_IDS,
-  createDefaultTournamentRules,
-  createTournamentRulesFromTemplate,
   PLAYING_FORMATS,
   SFV_REGULATIONS_PDF_URL,
 } from '@pitcheetah/shared/domain/regulations';
@@ -19,12 +17,8 @@ import type {
   PlayingMode,
   SfvCategory,
   Tournament,
-  TournamentRuleTemplate,
 } from '@pitcheetah/shared/domain/types';
 import { useI18n } from '../../i18n/I18nContext';
-import type { CreateTournamentInput } from '../../api/types';
-import type { TournamentScheduleContext } from './tournamentFormTypes';
-export type { TournamentScheduleContext } from './tournamentFormTypes';
 import {
   Alert,
   Checkbox,
@@ -35,41 +29,23 @@ import {
   Stack,
   Text,
 } from '../ui';
+import {
+  applyPlayingFormatChange,
+  applyRuleTemplateChange,
+  applyTournamentFieldChange,
+} from './tournamentFormModel';
+import { TournamentTimingFields } from './TournamentTimingFields';
+import type {
+  TournamentDraft,
+  TournamentFormFieldsProps,
+} from './tournamentFormTypes';
 
-export function createDefaultTournamentDraft(
-  defaultDate: string,
-  defaultEntryFeeChf: number | undefined = 120,
-): CreateTournamentInput {
-  return {
-    customName: 'Junioren D7 · 2. Stärkeklasse',
-    sfvCategory: 'JUNIOREN_D7',
-    strengthLevels: ['LEVEL_2'],
-    date: defaultDate,
-    startTime: '09:00',
-    maxTeams: 8,
-    groupCount: 2,
-    fieldCount: 2,
-    playersOnPitch: '5v5',
-    maxSquadSize: 9,
-    withReferee: true,
-    entryFeeChf: defaultEntryFeeChf,
-    playingMode: 'GROUP_AND_KNOCKOUT_PLACEMENT',
-    includeLowerPlacementGames: true,
-    playTimeMinutes: 11,
-    pauseMinutes: 2,
-    tiebreakers: ['POINTS', 'GOAL_DIFFERENCE', 'GOALS_SCORED', 'HEAD_TO_HEAD'],
-    showScoresPublicly: true,
-    playerListRequired: true,
-    rules: createDefaultTournamentRules(BUILTIN_TEMPLATE_IDS.SFV_INDOOR_FUTSAL),
-  };
-}
-
-export interface TournamentFormFieldsProps {
-  value: CreateTournamentInput;
-  onChange: (next: CreateTournamentInput) => void;
-  ruleTemplates?: TournamentRuleTemplate[];
-  scheduleContext?: TournamentScheduleContext;
-}
+export { createDefaultTournamentDraft } from './tournamentFormModel';
+export type {
+  TournamentDraft,
+  TournamentFormFieldsProps,
+  TournamentScheduleContext,
+} from './tournamentFormTypes';
 
 export function TournamentFormFields({
   value,
@@ -80,14 +56,10 @@ export function TournamentFormFields({
   const {
     existingTournaments = [],
     excludeTournamentId,
-    eventDays,
-    minDate,
-    maxDate,
     hideScheduleTiming = false,
   } = scheduleContext ?? {};
   const { t } = useI18n();
   const re = t.organizer.rulesEditor;
-  const templates = ruleTemplates;
   const validGroupCounts = getValidGroupCounts(value.maxTeams);
   const validModes = getValidPlayingModes(value.groupCount);
   const overlaps =
@@ -98,25 +70,10 @@ export function TournamentFormFields({
       excludeTournamentId,
     );
 
-  const setField = <K extends keyof CreateTournamentInput>(
+  const setField = <K extends keyof TournamentDraft>(
     key: K,
-    val: CreateTournamentInput[K],
-  ) => {
-    const next = { ...value, [key]: val };
-    if (key === 'maxTeams') {
-      const allowedGroups = getValidGroupCounts(Number(val));
-      if (!allowedGroups.includes(next.groupCount)) {
-        next.groupCount = allowedGroups[allowedGroups.length - 1] ?? 1;
-      }
-    }
-    if (key === 'groupCount' || key === 'maxTeams') {
-      const modes = getValidPlayingModes(next.groupCount);
-      if (!modes.includes(next.playingMode)) {
-        next.playingMode = modes[0];
-      }
-    }
-    onChange(next);
-  };
+    val: TournamentDraft[K],
+  ) => onChange(applyTournamentFieldChange(value, key, val));
 
   return (
     <Stack gap={4}>
@@ -162,75 +119,12 @@ export function TournamentFormFields({
         </Inline>
       </Stack>
 
-      <Grid columns={3} gap={3}>
-        {!hideScheduleTiming &&
-          (eventDays && eventDays.length > 0 ? (
-            <Select
-              label={t.fields.date}
-              value={value.date}
-              onChange={(e) => setField('date', e.target.value)}
-            >
-              <option value="">{t.organizer.dateUnscheduledOption}</option>
-              {Array.from(
-                new Set(
-                  value.date && !eventDays.includes(value.date)
-                    ? [...eventDays, value.date].sort()
-                    : eventDays,
-                ),
-              ).map((d) => {
-                const dt = new Date(`${d}T12:00:00Z`);
-                const label = Number.isNaN(dt.getTime())
-                  ? d
-                  : new Intl.DateTimeFormat('de-CH', {
-                      weekday: 'short',
-                      day: '2-digit',
-                      month: '2-digit',
-                      year: 'numeric',
-                      timeZone: 'UTC',
-                    }).format(dt);
-                return (
-                  <option key={d} value={d}>
-                    {label}
-                  </option>
-                );
-              })}
-            </Select>
-          ) : (
-            <Input
-              label={t.fields.date}
-              type="date"
-              min={minDate}
-              max={maxDate}
-              value={value.date}
-              onChange={(e) => setField('date', e.target.value)}
-            />
-          ))}
-        {!hideScheduleTiming && (
-          <Input
-            label={t.fields.startTime}
-            type="time"
-            value={value.startTime}
-            onChange={(e) => setField('startTime', e.target.value)}
-          />
-        )}
-        <Input
-          label={t.fields.entryFee}
-          type="number"
-          min={0}
-          step={5}
-          value={value.entryFeeChf ?? ''}
-          onChange={(e) => {
-            const raw = e.target.value;
-            setField(
-              'entryFeeChf',
-              raw === '' ? undefined : Math.max(0, Number.parseInt(raw, 10) || 0),
-            );
-          }}
-          placeholder="120"
-        />
-      </Grid>
-
-      {overlaps && <Alert tone="warning">{t.organizer.overlapWarning}</Alert>}
+      <TournamentTimingFields
+        value={value}
+        scheduleContext={scheduleContext}
+        overlaps={overlaps}
+        onFieldChange={setField}
+      />
 
       <Grid columns={3} gap={3}>
         <Input
@@ -270,17 +164,20 @@ export function TournamentFormFields({
         <Select
           label={t.fields.playersOnPitch}
           value={value.playersOnPitch}
-          onChange={(e) => {
-            const fmt = e.target.value as PlayingFormat;
-            const outdoorTpl = templates.find((tpl) => tpl.id === BUILTIN_TEMPLATE_IDS.SFV_OUTDOOR);
-            const nextRules = fmt === 'SFV' && value.rules.templateId !== BUILTIN_TEMPLATE_IDS.SFV_OUTDOOR
-              ? (outdoorTpl ? createTournamentRulesFromTemplate(outdoorTpl, value.rules.customRules) : createDefaultTournamentRules(BUILTIN_TEMPLATE_IDS.SFV_OUTDOOR))
-              : value.rules;
-            onChange({ ...value, playersOnPitch: fmt, rules: nextRules });
-          }}
+          onChange={(e) =>
+            onChange(
+              applyPlayingFormatChange(
+                value,
+                e.target.value as PlayingFormat,
+                ruleTemplates,
+              ),
+            )
+          }
         >
           {PLAYING_FORMATS.map((fmt) => (
-            <option key={fmt} value={fmt}>{fmt === 'SFV' ? t.regulations.sfvFormatDesc : fmt}</option>
+            <option key={fmt} value={fmt}>
+              {fmt === 'SFV' ? t.regulations.sfvFormatDesc : fmt}
+            </option>
           ))}
         </Select>
         <Input
@@ -289,23 +186,33 @@ export function TournamentFormFields({
           min={4}
           max={25}
           value={value.maxSquadSize}
-          onChange={(e) => setField('maxSquadSize', Math.max(4, Number.parseInt(e.target.value, 10) || 7))}
+          onChange={(e) =>
+            setField('maxSquadSize', Math.max(4, Number.parseInt(e.target.value, 10) || 7))
+          }
         />
         <Select
           label={t.organizer.rulePreset}
           value={value.rules.templateId}
-          onChange={(e) => {
-            const tpl = templates.find((item) => item.id === e.target.value);
-            setField('rules', tpl ? createTournamentRulesFromTemplate(tpl, value.rules.customRules) : createDefaultTournamentRules(e.target.value));
-          }}
+          onChange={(e) =>
+            onChange(applyRuleTemplateChange(value, e.target.value, ruleTemplates))
+          }
         >
-          {templates.length > 0
-            ? templates.map((tpl) => <option key={tpl.id} value={tpl.id}>{tpl.name}</option>)
-            : Object.entries(re.fallbackTemplateNames).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          {ruleTemplates.length > 0
+            ? ruleTemplates.map((tpl) => (
+                <option key={tpl.id} value={tpl.id}>
+                  {tpl.name}
+                </option>
+              ))
+            : Object.entries(re.fallbackTemplateNames).map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
         </Select>
       </Grid>
 
-      {(value.rules.templateId === BUILTIN_TEMPLATE_IDS.SFV_OUTDOOR || value.playersOnPitch === 'SFV') && (
+      {(value.rules.templateId === BUILTIN_TEMPLATE_IDS.SFV_OUTDOOR ||
+        value.playersOnPitch === 'SFV') && (
         <Alert tone="info">
           {t.regulations.sfvOutdoorGeneralNotice}{' '}
           <a href={SFV_REGULATIONS_PDF_URL} target="_blank" rel="noreferrer">

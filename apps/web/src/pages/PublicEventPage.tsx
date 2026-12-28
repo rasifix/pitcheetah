@@ -2,10 +2,7 @@ import { failedRead, QueryFailure, QueryLoading } from '../features/query-feedba
 import { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { formatEventDaysSummary } from '@pitcheetah/shared/domain/planner';
-import {
-  deriveEffectivePublicRegistrationStatus,
-  isRegistrationWindowOpen,
-} from '@pitcheetah/shared/domain/sfv';
+import { isRegistrationWindowOpen } from '@pitcheetah/shared/domain/sfv';
 import { useRegistrationWindowClock } from '../features/team-registration';
 import {
   useCurrentUser,
@@ -13,20 +10,14 @@ import {
   useTrainerRegistrations,
 } from '../api/queries';
 import { useI18n } from '../i18n/I18nContext';
-import { EventTournamentActions } from '../features/public-event';
+import { PublicEventTournamentList } from '../features/public-event';
 import {
-  formatEntryFeeChf,
-  formatTournamentLabel,
-} from '../components/domain/formatHelpers';
-import {
-  Badge,
   Button,
   Card,
   CardBody,
   CardHeader,
   Container,
   EmptyState,
-  Inline,
   PageHeader,
   Stack,
   Text,
@@ -126,83 +117,17 @@ export function PublicEventPage() {
             {t.event.tournamentsHeading}
           </Text>
 
-          {event.tournaments.map((tour) => {
-            const effectiveStatus = deriveEffectivePublicRegistrationStatus(
-              event,
-              tour,
-              new Date(registrationNow),
-            );
-            const remaining = Math.max(0, tour.maxTeams - tour.confirmedTeamsCount);
-            const myRegs = myRegsByTournament.get(tour.id) ?? [];
-            const myRegsLabel =
-              myRegs.length === 1
-                ? t.registration.registeredOneTeamBadge
-                : t.registration.registeredMultiTeamsBadge.replace(
-                    '{count}',
-                    String(myRegs.length),
-                  );
-            return (
-              <Card key={tour.id} interactive>
-                <CardBody>
-                  <Stack gap={3}>
-                    <Inline justify="between" wrap gap={3}>
-                      <Stack gap={1}>
-                        <Inline gap={2} wrap>
-                          <Text as="h3" size="lg" weight="bold">
-                            {formatTournamentLabel(tour, t)}
-                          </Text>
-                          {effectiveStatus === 'LIVE' && (
-                            <Badge tone="live">{t.common.live}</Badge>
-                          )}
-                          {effectiveStatus === 'OPEN' && (
-                            <Badge tone="success">
-                              {remaining} {t.directory.spotsLeft}
-                            </Badge>
-                          )}
-                          {effectiveStatus === 'WAITLIST' && (
-                            <Badge tone="warning">{t.registrationStatuses.WAITLISTED}</Badge>
-                          )}
-                          {myRegs.length > 0 && (
-                            <Link
-                              to={`/trainer/registrations/${myRegs[0].registration.id}`}
-                              data-testid={`event-trainer-registered-badge-${tour.id}`}
-                            >
-                              <Badge tone="primary">✓ {myRegsLabel}</Badge>
-                            </Link>
-                          )}
-                        </Inline>
-                        <Text size="sm" tone="muted" tabular>
-                          {tour.date} · {tour.startTime} · {tour.playersOnPitch} ·{' '}
-                          {t.common.maxSquad}: {tour.maxSquadSize} ·{' '}
-                          {tour.playTimeMinutes} {t.common.minPlay} /{' '}
-                          {tour.pauseMinutes} {t.common.minPause}
-                        </Text>
-                        <Text size="xs" tone="subtle">
-                          {tour.withReferee
-                            ? t.fields.withReferee
-                            : t.fields.withoutReferee}
-                          {formatEntryFeeChf(tour.entryFeeChf)
-                            ? ` · ${formatEntryFeeChf(tour.entryFeeChf)}`
-                            : ''}
-                        </Text>
-                      </Stack>
-
-                      <EventTournamentActions
-                        eventId={event.id}
-                        tournament={tour}
-                        registrationWindow={{
-                          isOpen: regWindowOpen,
-                          deadlinePassed: registrationDeadlinePassed,
-                          opensAt: event.registrationOpensAt,
-                          closesAt: event.registrationClosesAt,
-                        }}
-                      />
-                    </Inline>
-                  </Stack>
-                </CardBody>
-              </Card>
-            );
-          })}
+          <PublicEventTournamentList
+            event={event}
+            registrationNow={registrationNow}
+            registrationWindow={{
+              isOpen: regWindowOpen,
+              deadlinePassed: registrationDeadlinePassed,
+              opensAt: event.registrationOpensAt,
+              closesAt: event.registrationClosesAt,
+            }}
+            myRegsByTournament={myRegsByTournament}
+          />
         </Stack>
 
         <Text size="xs" tone="subtle">

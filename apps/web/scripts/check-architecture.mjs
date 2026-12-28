@@ -76,10 +76,6 @@ function check(file, name, node) {
     }
   }
 
-  if (from === 'components/domain' && target === 'api/types.ts'
-      && /^components\/domain\/TournamentFormFields\.tsx$/.test(file)
-      && node.importClause?.isTypeOnly && node.importClause.namedBindings?.elements?.every(e =>
-        (e.propertyName ?? e.name).text === 'CreateTournamentInput')) return;
   if (from && from !== to && !layers[from].includes(to)) reject('Disallowed layer dependency');
 
   if (to === 'features' && !/^features\/[^/]+\/index\.ts$/.test(target)) {

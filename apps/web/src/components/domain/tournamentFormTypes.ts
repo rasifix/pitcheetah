@@ -1,4 +1,21 @@
-import type { Tournament } from '@pitcheetah/shared/domain/types';
+import type {
+  Tournament,
+  TournamentRuleTemplate,
+} from '@pitcheetah/shared/domain/types';
+
+export type TournamentDraft = Omit<
+  Tournament,
+  | 'id'
+  | 'eventId'
+  | 'confirmedTeamsCount'
+  | 'schedulePublished'
+  | 'registrationOpen'
+  | 'registrationStatus'
+  | 'registrations'
+  | 'teams'
+  | 'groups'
+  | 'matches'
+>;
 
 export interface TournamentScheduleContext {
   existingTournaments?: Array<
@@ -21,4 +38,11 @@ export interface TournamentScheduleContext {
   minDate?: string;
   maxDate?: string;
   hideScheduleTiming?: boolean;
+}
+
+export interface TournamentFormFieldsProps {
+  value: TournamentDraft;
+  onChange: (next: TournamentDraft) => void;
+  ruleTemplates?: TournamentRuleTemplate[];
+  scheduleContext?: TournamentScheduleContext;
 }

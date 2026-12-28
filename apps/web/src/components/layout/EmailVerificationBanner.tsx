@@ -30,13 +30,11 @@ export function EmailVerificationBanner() {
     <div className={styles.wrap} data-no-print="true">
       <Container>
         {resend.error && <Alert tone="danger">{t.common.actionFailed}</Alert>}
-        <Alert tone="warning" title="E-Mail-Adresse noch nicht bestätigt">
+        <Alert tone="warning" title={t.emailVerification.bannerTitle}>
           <Inline justify="between" align="center" wrap gap={3}>
             <span>
-              Bitte bestätige deine E-Mail-Adresse ({user.email}) über den Link
-              oder Code in deinem Postfach, bevor du Anlässe erstellst oder Teams
-              anmeldest.
-              {sent && ' Bestätigungs-E-Mail wurde erneut versendet.'}
+              {t.emailVerification.bannerBody.replace('{email}', user.email)}
+              {sent && t.emailVerification.bannerResentSuffix}
             </span>
             <Inline gap={2} wrap>
               <Button
@@ -44,7 +42,7 @@ export function EmailVerificationBanner() {
                 variant="primary"
                 onClick={() => setModalOpen(true)}
               >
-                Code eingeben
+                {t.emailVerification.enterCodeBtn}
               </Button>
               <Button
                 size="sm"
@@ -53,8 +51,8 @@ export function EmailVerificationBanner() {
                 onClick={handleResend}
               >
                 {resend.isPending
-                  ? 'Wird gesendet…'
-                  : 'Bestätigungs-E-Mail erneut senden'}
+                  ? t.common.sending
+                  : t.emailVerification.resendBtn}
               </Button>
             </Inline>
           </Inline>

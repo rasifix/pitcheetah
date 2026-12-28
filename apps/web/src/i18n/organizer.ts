@@ -96,6 +96,9 @@ export const organizerDe = {
     overlapWarning:
       'Achtung: Zeitliche Überschneidung mit einem anderen Turnier am gleichen Tag (parallele Turniere sind in v1 nicht vorgesehen).',
     addTournamentBtn: '+ Turnier hinzufügen',
+    loadingArea: 'Organisatorbereich wird geladen…',
+    loadingEvents: 'Anlässe werden geladen…',
+    loadingWizard: 'Turnier-Assistent wird geladen…',
     loadingEvent: 'Anlass wird geladen…',
     missingEvent: 'Anlass nicht gefunden',
     loadingActivities: 'Ereignisse werden geladen…',

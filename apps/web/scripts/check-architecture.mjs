@@ -13,17 +13,6 @@ const layers = {
   i18n: [],
 };
 
-// Ratcheted legacy import exceptions. Never add new entries; remove once compliant.
-const LEGACY_DEEP_FEATURE_IMPORTS = new Set([]);
-
-const LEGACY_UI_CROSS_CSS = new Set([]);
-
-const LEGACY_TYPE_ONLY_QUERY_HOOK_IMPORTS = new Set([]);
-
-const seenDeepFeatureImports = new Set();
-const seenUiCrossCss = new Set();
-const seenTypeOnlyQueryHooks = new Set();
-
 const layer = file => Object.keys(layers).find(key => file.startsWith(key + '/'));
 const graph = new Map();
 const root = path.resolve('src');
@@ -54,9 +43,7 @@ function check(file, name, node) {
   if (from === 'components/ui' && name.endsWith('.module.css')) {
     const expected = `./${path.basename(file, path.extname(file))}.module.css`;
     if (name !== expected) {
-      const key = `${file}->${name}`;
-      if (LEGACY_UI_CROSS_CSS.has(key)) seenUiCrossCss.add(key);
-      else reject(`UI primitive may only import its own CSS module (${expected})`);
+      reject(`UI primitive may only import its own CSS module (${expected})`);
     }
   }
   const resolved = ts.resolveModuleName(name, path.join(root, file), options, ts.sys, cache).resolvedModule;
@@ -71,8 +58,7 @@ function check(file, name, node) {
       el => (node.importClause.isTypeOnly || el.isTypeOnly) && /^use[A-Z]/.test((el.propertyName ?? el.name).text),
     );
     if (typeOnlyHook) {
-      if (LEGACY_TYPE_ONLY_QUERY_HOOK_IMPORTS.has(file)) seenTypeOnlyQueryHooks.add(file);
-      else reject('Do not import query/mutation hooks as types for component props; define an explicit DTO/input type');
+      reject('Do not import query/mutation hooks as types for component props; define an explicit DTO/input type');
     }
   }
 
@@ -81,9 +67,7 @@ function check(file, name, node) {
   if (to === 'features' && !/^features\/[^/]+\/index\.ts$/.test(target)) {
     const isSameFeature = from === 'features' && file.split('/')[1] === target.split('/')[1];
     if (!isSameFeature && (from === 'features' || from === 'components/layout' || from === 'pages')) {
-      const key = `${file}->${target}`;
-      if (LEGACY_DEEP_FEATURE_IMPORTS.has(key)) seenDeepFeatureImports.add(key);
-      else reject('Import the feature public index (features/<name>/index.ts)');
+      reject('Import the feature public index (features/<name>/index.ts)');
     }
   }
 }
@@ -115,15 +99,5 @@ function walk(file, stack = []) {
   done.add(file);
 }
 for (const file of graph.keys()) walk(file);
-
-for (const key of LEGACY_DEEP_FEATURE_IMPORTS) {
-  if (!seenDeepFeatureImports.has(key)) fail(`Stale legacy exception in LEGACY_DEEP_FEATURE_IMPORTS: "${key}" — remove it.`);
-}
-for (const key of LEGACY_UI_CROSS_CSS) {
-  if (!seenUiCrossCss.has(key)) fail(`Stale legacy exception in LEGACY_UI_CROSS_CSS: "${key}" — remove it.`);
-}
-for (const key of LEGACY_TYPE_ONLY_QUERY_HOOK_IMPORTS) {
-  if (!seenTypeOnlyQueryHooks.has(key)) fail(`Stale legacy exception in LEGACY_TYPE_ONLY_QUERY_HOOK_IMPORTS: "${key}" — remove it.`);
-}
 
 checkComponentDesign(root, fail);

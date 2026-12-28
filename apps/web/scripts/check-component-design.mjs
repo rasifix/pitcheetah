@@ -1,7 +1,5 @@
 // Deterministic React component-design & hygiene checks for apps/web/src.
 // Invoked by check-architecture.mjs during `npm run lint`.
-// Never add new entries or raise numbers in LEGACY_* tables for new code;
-// lower ceilings as you refactor and remove entries once compliant.
 import path from 'node:path';
 import ts from 'typescript';
 
@@ -12,25 +10,10 @@ const LIMITS = {
   maxPresentationalCalcOps: 4,
 };
 
-// Ratcheted legacy ceilings & allowlists (exact existing baselines; shrink to 0).
-const LEGACY_MAX_PROPS = {};
-
-const LEGACY_MAX_CALC_OPS = {};
-
-const LEGACY_PAGE_STATE = {};
-
-const LEGACY_PAGE_MUTATIONS = new Set([]);
-
-const LEGACY_HOOK_RETURN_PROPS = new Set([]);
-
-const LEGACY_UI_HARDCODED_ROUTES = new Set([]);
-
 // Intentional guarded prop-change latches (React-documented alternative to useEffect).
-const LEGACY_RENDER_SET_STATE = new Set([
+const ALLOWED_RENDER_SET_STATE = new Set([
   'features/event-workspace/planner/EventSchedulePlanner.tsx::EventSchedulePlanner',
 ]);
-
-const LEGACY_SYNC_EFFECT_SET_STATE = new Set([]);
 
 const CALC_METHODS = new Set([
   'filter',
@@ -152,7 +135,7 @@ function collectTopLevelComponents(sf) {
   return components;
 }
 
-export function checkComponentDesign(root, fail, { printBaselines = false } = {}) {
+export function checkComponentDesign(root, fail) {
   const options = { moduleResolution: ts.ModuleResolutionKind.Bundler };
   const cache = ts.createModuleResolutionCache(root, (x) => x, options);
   const { mutationHooks, allApiHooks } = discoverQueryHooks(root);
@@ -165,8 +148,8 @@ export function checkComponentDesign(root, fail, { printBaselines = false } = {}
 
   // Pass 1: parse files, collect local prop type declarations and hook-return type aliases.
   const parsed = new Map();
-  const typeCatalog = new Map(); // file -> Map<typeName, Set<propName>>
-  const hookReturnTypeAliases = new Map(); // file -> Set<typeName>
+  const typeCatalog = new Map();
+  const hookReturnTypeAliases = new Map();
 
   for (const rel of files) {
     const full = path.join(root, rel);
@@ -203,28 +186,7 @@ export function checkComponentDesign(root, fail, { printBaselines = false } = {}
     if (hookTypes.size > 0) hookReturnTypeAliases.set(rel, hookTypes);
   }
 
-  // Track baseline usage to detect stale legacy exemptions.
-  const seen = {
-    maxProps: new Set(),
-    maxCalc: new Set(),
-    pageState: new Set(),
-    pageMutations: new Set(),
-    hookReturnProps: new Set(),
-    uiHardcodedRoutes: new Set(),
-    renderSetState: new Set(),
-    syncEffectSetState: new Set(),
-  };
-
-  const discovered = {
-    maxProps: {},
-    maxCalc: {},
-    pageState: {},
-    pageMutations: [],
-    hookReturnProps: [],
-    uiHardcodedRoutes: [],
-    renderSetState: [],
-    syncEffectSetState: [],
-  };
+  const seenRenderSetState = new Set();
 
   for (const rel of files) {
     const entry = parsed.get(rel);
@@ -232,7 +194,6 @@ export function checkComponentDesign(root, fail, { printBaselines = false } = {}
     const { sf } = entry;
     const layer = getLayer(rel);
 
-    // Map imported symbol names -> resolved source file
     const importedFrom = new Map();
     sf.forEachChild((node) => {
       if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
@@ -287,14 +248,9 @@ export function checkComponentDesign(root, fail, { printBaselines = false } = {}
     }
     scanEffects(sf);
     if (syncEffectHits.length > 0) {
-      discovered.syncEffectSetState.push(rel);
-      if (LEGACY_SYNC_EFFECT_SET_STATE.has(rel)) {
-        seen.syncEffectSetState.add(rel);
-      } else if (!printBaselines) {
-        fail(
-          `${rel}: Synchronous setState in useEffect (${syncEffectHits.join(', ')}). Derive state during render or use an explicit override state instead.`,
-        );
-      }
+      fail(
+        `${rel}: Synchronous setState in useEffect (${syncEffectHits.join(', ')}). Derive state during render or use an explicit override state instead.`,
+      );
     }
 
     if (!rel.endsWith('.tsx')) continue;
@@ -316,14 +272,9 @@ export function checkComponentDesign(root, fail, { printBaselines = false } = {}
       }
       scanUiRoutes(sf);
       if (hardcodedRoutes.length > 0) {
-        discovered.uiHardcodedRoutes.push(rel);
-        if (LEGACY_UI_HARDCODED_ROUTES.has(rel)) {
-          seen.uiHardcodedRoutes.add(rel);
-        } else if (!printBaselines) {
-          fail(
-            `${rel}: UI primitive hardcodes app route (${hardcodedRoutes.join(', ')}). Accept the target path via a prop.`,
-          );
-        }
+        fail(
+          `${rel}: UI primitive hardcodes app route (${hardcodedRoutes.join(', ')}). Accept the target path via a prop.`,
+        );
       }
     }
 
@@ -342,31 +293,15 @@ export function checkComponentDesign(root, fail, { printBaselines = false } = {}
       scanPage(sf);
 
       if (stateCount > LIMITS.maxPageStateHooks) {
-        discovered.pageState[rel] = stateCount;
-        const ceiling = LEGACY_PAGE_STATE[rel];
-        if (ceiling !== undefined) {
-          seen.pageState.add(rel);
-          if (!printBaselines && stateCount > ceiling) {
-            fail(
-              `${rel}: Page has ${stateCount} state hooks (legacy ceiling ${ceiling}, target <= ${LIMITS.maxPageStateHooks}). Extract workflow state into features/.`,
-            );
-          }
-        } else if (!printBaselines) {
-          fail(
-            `${rel}: Page has ${stateCount} state hooks (limit ${LIMITS.maxPageStateHooks}). Keep routes thin and move workflow state into features/.`,
-          );
-        }
+        fail(
+          `${rel}: Page has ${stateCount} state hooks (limit ${LIMITS.maxPageStateHooks}). Keep routes thin and move workflow state into features/.`,
+        );
       }
 
       if (usedMutations.size > 0) {
-        discovered.pageMutations.push(rel);
-        if (LEGACY_PAGE_MUTATIONS.has(rel)) {
-          seen.pageMutations.add(rel);
-        } else if (!printBaselines) {
-          fail(
-            `${rel}: Page calls mutation hooks directly (${[...usedMutations].join(', ')}). Move mutations into features/.`,
-          );
-        }
+        fail(
+          `${rel}: Page calls mutation hooks directly (${[...usedMutations].join(', ')}). Move mutations into features/.`,
+        );
       }
     }
 
@@ -403,10 +338,8 @@ export function checkComponentDesign(root, fail, { printBaselines = false } = {}
       const compId = `${rel}::${name}`;
       const firstParam = fnNode.parameters?.[0];
 
-      // Check prop type for hook-return / mutation-bag coupling
       if (firstParam?.type) {
         checkTypeForHookBag(firstParam.type);
-        // Also inspect local interface/type definition referenced by firstParam
         if (ts.isTypeReferenceNode(firstParam.type)) {
           const refName = firstParam.type.typeName.getText(sf);
           sf.forEachChild((node) => {
@@ -436,20 +369,9 @@ export function checkComponentDesign(root, fail, { printBaselines = false } = {}
       const propCount = propNames ? propNames.size : 0;
       const maxProps = layer === 'ui' ? LIMITS.maxPropsUi : LIMITS.maxPropsDefault;
       if (propCount > maxProps) {
-        discovered.maxProps[compId] = propCount;
-        const ceiling = LEGACY_MAX_PROPS[compId];
-        if (ceiling !== undefined) {
-          seen.maxProps.add(compId);
-          if (!printBaselines && propCount > ceiling) {
-            fail(
-              `${compId}: ${propCount} props exceeds legacy ceiling ${ceiling} (target <= ${maxProps}). Group cohesive props or split the component.`,
-            );
-          }
-        } else if (!printBaselines) {
-          fail(
-            `${compId}: ${propCount} props exceeds limit of ${maxProps}. Group cohesive props into a typed object or split responsibilities.`,
-          );
-        }
+        fail(
+          `${compId}: ${propCount} props exceeds limit of ${maxProps}. Group cohesive props into a typed object or split responsibilities.`,
+        );
       }
 
       // Rule 5: Calculation density in presentational components (domain + non-API feature views)
@@ -475,20 +397,9 @@ export function checkComponentDesign(root, fail, { printBaselines = false } = {}
         scanCalc(fnNode);
 
         if (!callsApiHook && calcOps > LIMITS.maxPresentationalCalcOps) {
-          discovered.maxCalc[compId] = calcOps;
-          const ceiling = LEGACY_MAX_CALC_OPS[compId];
-          if (ceiling !== undefined) {
-            seen.maxCalc.add(compId);
-            if (!printBaselines && calcOps > ceiling) {
-              fail(
-                `${compId}: ${calcOps} collection/map ops exceeds legacy ceiling ${ceiling} (target <= ${LIMITS.maxPresentationalCalcOps}). Move projections to a pure selector or hook.`,
-              );
-            }
-          } else if (!printBaselines) {
-            fail(
-              `${compId}: ${calcOps} collection/map ops in presentational component (limit ${LIMITS.maxPresentationalCalcOps}). Extract data projection into a pure selector or hook.`,
-            );
-          }
+          fail(
+            `${compId}: ${calcOps} collection/map ops in presentational component (limit ${LIMITS.maxPresentationalCalcOps}). Extract data projection into a pure selector or hook.`,
+          );
         }
       }
 
@@ -508,10 +419,9 @@ export function checkComponentDesign(root, fail, { printBaselines = false } = {}
         }
         for (const stmt of fnNode.body.statements) scanRenderSync(stmt);
         if (renderSetStates.length > 0) {
-          discovered.renderSetState.push(compId);
-          if (LEGACY_RENDER_SET_STATE.has(compId)) {
-            seen.renderSetState.add(compId);
-          } else if (!printBaselines) {
+          if (ALLOWED_RENDER_SET_STATE.has(compId)) {
+            seenRenderSetState.add(compId);
+          } else {
             fail(
               `${compId}: Synchronous setState during render (${renderSetStates.join(', ')}). Derive state instead of mutating during render.`,
             );
@@ -521,48 +431,15 @@ export function checkComponentDesign(root, fail, { printBaselines = false } = {}
     }
 
     if (hookPropReasons.size > 0) {
-      discovered.hookReturnProps.push(rel);
-      if (LEGACY_HOOK_RETURN_PROPS.has(rel)) {
-        seen.hookReturnProps.add(rel);
-      } else if (!printBaselines) {
-        fail(
-          `${rel}: Component props couple to hook return/mutation type (${[...hookPropReasons].join(', ')}). Define an explicit narrow prop contract instead.`,
-        );
-      }
+      fail(
+        `${rel}: Component props couple to hook return/mutation type (${[...hookPropReasons].join(', ')}). Define an explicit narrow prop contract instead.`,
+      );
     }
   }
 
-  if (printBaselines) {
-    console.log(JSON.stringify(discovered, null, 2));
-    return;
+  for (const key of ALLOWED_RENDER_SET_STATE) {
+    if (!seenRenderSetState.has(key)) {
+      fail(`Stale entry in ALLOWED_RENDER_SET_STATE: "${key}" no longer calls setState during render — remove it.`);
+    }
   }
-
-  // Self-tightening ratchet: fail when a legacy exemption is no longer needed.
-  const checkStaleMap = (tableName, mapObj, seenSet) => {
-    for (const key of Object.keys(mapObj)) {
-      if (!seenSet.has(key)) {
-        fail(`Stale legacy ceiling in ${tableName}: "${key}" is now compliant — remove it.`);
-      }
-    }
-  };
-  const checkStaleSet = (tableName, setObj, seenSet) => {
-    for (const key of setObj) {
-      if (!seenSet.has(key)) {
-        fail(`Stale legacy allowlist entry in ${tableName}: "${key}" is now compliant — remove it.`);
-      }
-    }
-  };
-
-  checkStaleMap('LEGACY_MAX_PROPS', LEGACY_MAX_PROPS, seen.maxProps);
-  checkStaleMap('LEGACY_MAX_CALC_OPS', LEGACY_MAX_CALC_OPS, seen.maxCalc);
-  checkStaleMap('LEGACY_PAGE_STATE', LEGACY_PAGE_STATE, seen.pageState);
-  checkStaleSet('LEGACY_PAGE_MUTATIONS', LEGACY_PAGE_MUTATIONS, seen.pageMutations);
-  checkStaleSet('LEGACY_HOOK_RETURN_PROPS', LEGACY_HOOK_RETURN_PROPS, seen.hookReturnProps);
-  checkStaleSet('LEGACY_UI_HARDCODED_ROUTES', LEGACY_UI_HARDCODED_ROUTES, seen.uiHardcodedRoutes);
-  checkStaleSet('LEGACY_RENDER_SET_STATE', LEGACY_RENDER_SET_STATE, seen.renderSetState);
-  checkStaleSet('LEGACY_SYNC_EFFECT_SET_STATE', LEGACY_SYNC_EFFECT_SET_STATE, seen.syncEffectSetState);
-}
-
-if (process.argv.includes('--print-baselines')) {
-  checkComponentDesign(path.resolve('src'), () => {}, { printBaselines: true });
 }

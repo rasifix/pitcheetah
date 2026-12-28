@@ -79,6 +79,46 @@ export const accountDe = {
     organizerBenefit3Desc:
       'Verwalte Wartelisten, Zahlungen, private Spielerlisten mit Jahrgangsprüfung sowie Hallen-TV und Resultatdienst an einem Ort.',
   },
+  emailVerification: {
+    modalTitle: 'E-Mail-Adresse bestätigen',
+    modalIntroBefore: 'Wir haben eine Bestätigungs-E-Mail an ',
+    modalIntroAfter:
+      ' gesendet. Klicke auf den Link in der E-Mail oder füge den Bestätigungscode (oder Link) hier direkt ein:',
+    codeInputLabel: 'Bestätigungscode oder -link',
+    codeInputPlaceholder: 'Code oder Link aus der E-Mail einfügen…',
+    codeRequiredError: 'Bitte gib den Bestätigungscode oder -link ein.',
+    codeInvalidError: 'Der Bestätigungscode ist ungültig oder abgelaufen.',
+    linkInvalidError: 'Der Bestätigungslink ist ungültig oder abgelaufen.',
+    resentToEmail: 'Bestätigungs-E-Mail wurde erneut an {email} gesendet.',
+    resendBtn: 'Bestätigungs-E-Mail erneut senden',
+    enterCodeBtn: 'Code eingeben',
+    enterVerificationCodeBtn: 'Bestätigungscode eingeben',
+    bannerTitle: 'E-Mail-Adresse noch nicht bestätigt',
+    bannerBody:
+      'Bitte bestätige deine E-Mail-Adresse ({email}) über den Link oder Code in deinem Postfach, bevor du Anlässe erstellst oder Teams anmeldest.',
+    bannerResentSuffix: ' Bestätigungs-E-Mail wurde erneut versendet.',
+    eventWizardVerifyPrompt:
+      'Bitte bestätige zuerst deine E-Mail-Adresse ({email}), bevor du einen neuen Anlass anlegst.',
+    pageTitle: 'E-Mail-Bestätigung',
+    pageSubtitle: 'Bestätigung deiner E-Mail-Adresse für Pitcheetah.',
+    backToDirectory: 'Zur Turnierübersicht',
+    missingTokenTitle: 'Kein Bestätigungstoken gefunden',
+    missingTokenBody:
+      'Bitte öffne den vollständigen Link aus deiner Bestätigungs-E-Mail.',
+    verifying: 'E-Mail-Adresse wird überprüft…',
+    confirmedTitle: 'E-Mail-Adresse bestätigt',
+    confirmedBefore: 'Die E-Mail-Adresse ',
+    confirmedAfter: ' ({purpose}) wurde erfolgreich bestätigt.',
+    failedTitle: 'Bestätigung fehlgeschlagen',
+    goToOrganizer: 'Zum Organisatorbereich',
+    goToTrainer: 'Zum Trainerbereich',
+    signInNow: 'Jetzt anmelden',
+    purposes: {
+      EVENT_CONTACT: 'Kontakt-E-Mail des Anlasses',
+      TEAM_COACH: 'Trainer-E-Mail der Team-Anmeldung',
+      ACCOUNT: 'Pitcheetah-Konto',
+    },
+  },
   profile: {
     title: 'Profil',
     subtitle: 'Deine Kontaktdaten und Kontoeinstellungen.',

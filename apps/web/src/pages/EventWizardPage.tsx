@@ -21,7 +21,7 @@ export function EventWizardPage() {
   if (userLoading) {
     return (
       <Container size="sm">
-        <Text tone="muted">Organisatorbereich wird geladen…</Text>
+        <Text tone="muted">{t.organizer.loadingArea}</Text>
       </Container>
     );
   }
@@ -51,15 +51,17 @@ export function EventWizardPage() {
           <Alert tone="warning" title={t.trainerPortal.verificationRequired}>
             <Inline justify="between" align="center" wrap gap={3}>
               <span>
-                Bitte bestätige zuerst deine E-Mail-Adresse ({user.email}),
-                bevor du einen neuen Anlass anlegst.
+                {t.emailVerification.eventWizardVerifyPrompt.replace(
+                  '{email}',
+                  user.email,
+                )}
               </span>
               <Button
                 variant="primary"
                 size="sm"
                 onClick={() => wizard.setVerifyModalOpen(true)}
               >
-                Bestätigungscode eingeben
+                {t.emailVerification.enterVerificationCodeBtn}
               </Button>
             </Inline>
           </Alert>

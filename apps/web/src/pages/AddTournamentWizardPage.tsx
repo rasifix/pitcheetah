@@ -24,7 +24,7 @@ export function AddTournamentWizardPage() {
   if (userLoading || eventQuery.isLoading) {
     return (
       <Container size="md">
-        <Text tone="muted">Turnier-Assistent wird geladen…</Text>
+        <Text tone="muted">{t.organizer.loadingWizard}</Text>
       </Container>
     );
   }
@@ -47,9 +47,9 @@ export function AddTournamentWizardPage() {
       <Container size="md">
         <PageHeader
           back={{ to: "/organizer", label: t.organizer.dashboardTitle }}
-          title="Anlass nicht gefunden"
+          title={t.common.eventNotFound}
         />
-        <EmptyState title="Anlass nicht gefunden" />
+        <EmptyState title={t.common.eventNotFound} />
       </Container>
     );
   }

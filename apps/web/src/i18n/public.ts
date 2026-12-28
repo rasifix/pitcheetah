@@ -74,6 +74,7 @@ export const publicDe = {
   regulations: {
     eyebrow: 'Offizielles Dokument',
     title: 'Ablauf und Turnierreglement',
+    loading: 'Turnierreglement wird geladen…',
     sectionOverview: 'Ablauf Turnier (Übersicht)',
     sectionEventRules: 'Allgemeine Turnierweisungen',
     sectionCategoryRules: 'Spielregeln nach Kategorie',
@@ -102,6 +103,9 @@ export const publicDe = {
     noLiveMatches: 'Aktuell kein Spiel im Gange — nächste Spiele unten.',
   },
   desk: {
+    loadingDesk: 'Turniertisch wird geladen…',
+    loadingScorekeeper: 'Resultatdienst wird geladen…',
+    loadingTournament: 'Turnierdaten werden geladen…',
     loginTitle: 'Turnierleitung — Shared Desk Login',
     loginSubtitle:
       'Gemeinsamer Anlass-Zugang für den Club-Laptop (Resultatdienst & Speaker).',

@@ -24,7 +24,7 @@ export function DeskEventPage() {
   if (deskEventQuery.isLoading) {
     return (
       <Container size="md">
-        <Text tone="muted">Turniertisch wird geladen…</Text>
+        <Text tone="muted">{t.desk.loadingDesk}</Text>
       </Container>
     );
   }

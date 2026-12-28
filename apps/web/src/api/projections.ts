@@ -16,7 +16,11 @@ import type {
   SlotSource,
   Tournament,
 } from '@pitcheetah/shared/domain/types';
-import type { DeskTournamentViewDto, PublicTeamDto } from './types';
+import type {
+  DeskTournamentViewDto,
+  PublicTeamDto,
+  PublicTournamentSnapshotDto,
+} from './types';
 
 /**
  * Resolves match display names (team names + knockout slot placeholders) for
@@ -37,6 +41,27 @@ export function resolveDtoMatches(
     matches: input.matches,
   } as unknown as Tournament;
   return resolveTournamentMatches(shim, groupStandings, formatSlotPlaceholder);
+}
+
+/**
+ * Resolves public snapshot match labels and strips scores whenever public
+ * score display is disabled for the tournament.
+ */
+export function resolvePublicSnapshotMatches(
+  snapshot: PublicTournamentSnapshotDto,
+  formatSlotPlaceholder?: (slot: SlotSource, groups: Group[]) => string,
+): ResolvedMatch[] {
+  const resolved = resolveDtoMatches(
+    snapshot,
+    snapshot.groupStandings ?? [],
+    formatSlotPlaceholder,
+  );
+  if (snapshot.tournament.showScoresPublicly) return resolved;
+  return resolved.map((match) => ({
+    ...match,
+    regularScore: undefined,
+    penaltyScore: undefined,
+  }));
 }
 
 export interface DeskRoundsProjection {

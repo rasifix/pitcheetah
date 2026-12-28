@@ -52,6 +52,7 @@ export function VerifyEmailModal({
 }: VerifyEmailModalProps) {
   const { email, purpose = 'ACCOUNT', targetId } = target;
   const { t } = useI18n();
+  const ev = t.emailVerification;
   const confirm = useConfirmEmailVerification();
   const resend = useRequestEmailVerification();
 
@@ -65,7 +66,7 @@ export function VerifyEmailModal({
     setError(null);
     const token = extractVerificationToken(rawCode);
     if (!token) {
-      setError('Bitte gib den Bestätigungscode oder -link ein.');
+      setError(ev.codeRequiredError);
       return;
     }
 
@@ -79,7 +80,7 @@ export function VerifyEmailModal({
       setError(
         err instanceof HttpApiError
           ? err.message
-          : 'Der Bestätigungscode ist ungültig oder abgelaufen.',
+          : ev.codeInvalidError,
       );
     }
   };
@@ -99,13 +100,13 @@ export function VerifyEmailModal({
   return (
     <Modal busy={confirm.isPending || resend.isPending}
       open={open}
-      title="E-Mail-Adresse bestätigen"
-      closeLabel="Schliessen"
+      title={ev.modalTitle}
+      closeLabel={t.actions.close}
       onClose={onClose}
       footer={
         <>
           <Button variant="secondary" size="sm" disabled={confirm.isPending || resend.isPending} onClick={onClose}>
-            Abbrechen
+            {t.actions.cancel}
           </Button>
           <Button
             variant="primary"
@@ -113,7 +114,7 @@ export function VerifyEmailModal({
             loading={confirm.isPending} disabled={resend.isPending || extractVerificationToken(rawCode).length < 16}
             onClick={() => void handleSubmit()}
           >
-            {confirm.isPending ? 'Wird geprüft…' : 'Bestätigen'}
+            {confirm.isPending ? t.common.checking : t.actions.confirm}
           </Button>
         </>
       }
@@ -121,26 +122,24 @@ export function VerifyEmailModal({
       <form onSubmit={handleSubmit}>
         <Stack gap={4}>
           <Text size="sm" tone="muted">
-            Wir haben eine Bestätigungs-E-Mail an <strong>{email}</strong>{' '}
-            gesendet. Klicke auf den Link in der E-Mail oder füge den
-            Bestätigungscode (oder Link) hier direkt ein:
+            {ev.modalIntroBefore}<strong>{email}</strong>{ev.modalIntroAfter}
           </Text>
 
           {error && <Alert tone="danger">{error}</Alert>}
           {resent && (
             <Alert tone="success">
-              Bestätigungs-E-Mail wurde erneut an {email} gesendet.
+              {ev.resentToEmail.replace('{email}', email)}
             </Alert>
           )}
 
           <Input
-            label="Bestätigungscode oder -link"
+            label={ev.codeInputLabel}
             value={rawCode}
             onChange={(e) => {
               setRawCode(e.target.value);
               setError(null);
             }}
-            placeholder="Code oder Link aus der E-Mail einfügen…"
+            placeholder={ev.codeInputPlaceholder}
             autoFocus
             required
           />
@@ -154,9 +153,7 @@ export function VerifyEmailModal({
               disabled={confirm.isPending}
               onClick={handleResend}
             >
-              {resend.isPending
-                ? 'Wird gesendet…'
-                : 'Bestätigungs-E-Mail erneut senden'}
+              {resend.isPending ? t.common.sending : ev.resendBtn}
             </Button>
           </Inline>
         </Stack>

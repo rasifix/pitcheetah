@@ -28,7 +28,7 @@ export function OrganizerDashboardPage() {
   if (userLoading) {
     return (
       <Container size="lg">
-        <Text tone="muted">Organisatorbereich wird geladen…</Text>
+        <Text tone="muted">{t.organizer.loadingArea}</Text>
       </Container>
     );
   }
@@ -64,7 +64,7 @@ export function OrganizerDashboardPage() {
           {eventsQuery.isLoading ? (
             <Card>
               <CardBody>
-                <Text tone="muted">Anlässe werden geladen…</Text>
+                <Text tone="muted">{t.organizer.loadingEvents}</Text>
               </CardBody>
             </Card>
           ) : myEvents.length === 0 ? (

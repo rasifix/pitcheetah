@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faClock, faLocationDot } from '@fortawesome/free-solid-svg-icons';
-import { resolveDtoMatches } from '../api/projections';
+import { resolvePublicSnapshotMatches } from '../api/projections';
 import { useTournamentSnapshot } from '../api/queries';
 import type { PublicTournamentSnapshotDto } from '../api/types';
 import { deriveEffectivePublicRegistrationStatus } from '@pitcheetah/shared/domain/sfv';
@@ -98,19 +98,13 @@ function PublicTournamentContent({
     }
   };
 
-  const resolvedMatches = useMemo(() => {
-    const resolved = resolveDtoMatches(
-      snapshot,
-      snapshot.groupStandings ?? [],
-      (slot, groups) => formatSlotPlaceholder(slot, groups, t),
-    );
-    if (tournament.showScoresPublicly) return resolved;
-    return resolved.map((match) => ({
-      ...match,
-      regularScore: undefined,
-      penaltyScore: undefined,
-    }));
-  }, [snapshot, tournament.showScoresPublicly, t]);
+  const resolvedMatches = useMemo(
+    () =>
+      resolvePublicSnapshotMatches(snapshot, (slot, groups) =>
+        formatSlotPlaceholder(slot, groups, t),
+      ),
+    [snapshot, t],
+  );
 
   const displayTitle = formatTournamentLabel(tournament, t);
   const effectiveStatus = deriveEffectivePublicRegistrationStatus(

@@ -36,7 +36,7 @@ export function ScorekeeperWorkspace({ tournamentId }: { tournamentId?: string }
   if (deskEventQuery.isLoading) {
     return (
       <Container size="lg">
-        <Text tone="muted">Resultatdienst wird geladen…</Text>
+        <Text tone="muted">{t.desk.loadingScorekeeper}</Text>
       </Container>
     );
   }
@@ -59,7 +59,7 @@ export function ScorekeeperWorkspace({ tournamentId }: { tournamentId?: string }
   if (deskTourQuery.isLoading || !deskData) {
     return (
       <Container size="lg">
-        <Text tone="muted">Turnierdaten werden geladen…</Text>
+        <Text tone="muted">{t.desk.loadingTournament}</Text>
       </Container>
     );
   }
@@ -68,7 +68,7 @@ export function ScorekeeperWorkspace({ tournamentId }: { tournamentId?: string }
     setServerError(
       err instanceof HttpApiError
         ? err.message
-        : 'Änderung konnte nicht gespeichert werden.',
+        : t.common.saveChangeError,
     );
   };
 

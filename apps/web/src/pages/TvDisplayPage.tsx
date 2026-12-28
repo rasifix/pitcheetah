@@ -2,8 +2,10 @@ import { useParams } from 'react-router-dom';
 import { useTournamentSnapshot } from '../api/queries';
 import { failedRead, QueryFailure, QueryLoading } from '../features/query-feedback';
 import { TvDisplayView, tvDisplayStyles } from '../features/tv';
+import { useI18n } from '../i18n/I18nContext';
 
 export function TvDisplayPage() {
+  const { t } = useI18n();
   const { tournamentId } = useParams<{ tournamentId: string }>();
   const snapshotQuery = useTournamentSnapshot(tournamentId, { tvMode: true });
   const snapshot = snapshotQuery.data;
@@ -14,7 +16,7 @@ export function TvDisplayPage() {
   if (!snapshot) {
     return (
       <div className={tvDisplayStyles.screen}>
-        <div>Turnier nicht gefunden</div>
+        <div>{t.common.tournamentNotFound}</div>
       </div>
     );
   }

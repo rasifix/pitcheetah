@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { HttpApiError } from '../../api/client';
 import { useConfirmEmailVerification, useCurrentUser } from '../../api/queries';
+import { useI18n } from '../../i18n/I18nContext';
 import {
   Alert,
   Button,
@@ -15,6 +16,8 @@ import {
 } from '../../components/ui';
 
 export function EmailVerificationFlow({ token }: { token: string }) {
+  const { t } = useI18n();
+  const ev = t.emailVerification;
   const { data: user } = useCurrentUser();
   const confirm = useConfirmEmailVerification();
   const confirmToken = confirm.mutate;
@@ -31,61 +34,62 @@ export function EmailVerificationFlow({ token }: { token: string }) {
     confirm.error instanceof HttpApiError
       ? confirm.error.message
       : confirm.error
-        ? 'Der Bestätigungslink ist ungültig oder abgelaufen.'
+        ? ev.linkInvalidError
         : null;
 
   const purposeLabel =
     confirm.data?.purpose === 'EVENT_CONTACT'
-      ? 'Kontakt-E-Mail des Anlasses'
+      ? ev.purposes.EVENT_CONTACT
       : confirm.data?.purpose === 'TEAM_COACH'
-        ? 'Trainer-E-Mail der Team-Anmeldung'
-        : 'Pitcheetah-Konto';
+        ? ev.purposes.TEAM_COACH
+        : ev.purposes.ACCOUNT;
 
   return (
     <Container size="sm">
       <Stack gap={6}>
         <PageHeader
-          back={{ to: "/", label: "Zur Turnierübersicht" }}
-          title="E-Mail-Bestätigung"
-          subtitle="Bestätigung deiner E-Mail-Adresse für Pitcheetah."
+          back={{ to: '/', label: ev.backToDirectory }}
+          title={ev.pageTitle}
+          subtitle={ev.pageSubtitle}
         />
 
         <Card>
           <CardBody>
             <Stack gap={4}>
               {!token && (
-                <Alert tone="danger" title="Kein Bestätigungstoken gefunden">
-                  Bitte öffne den vollständigen Link aus deiner Bestätigungs-E-Mail.
+                <Alert tone="danger" title={ev.missingTokenTitle}>
+                  {ev.missingTokenBody}
                 </Alert>
               )}
 
               {token && confirm.isPending && (
-                <Text tone="muted">E-Mail-Adresse wird überprüft…</Text>
+                <Text tone="muted">{ev.verifying}</Text>
               )}
 
               {token && confirm.isSuccess && (
                 <>
-                  <Alert tone="success" title="E-Mail-Adresse bestätigt">
-                    Die E-Mail-Adresse <strong>{confirm.data.email}</strong> (
-                    {purposeLabel}) wurde erfolgreich bestätigt.
+                  <Alert tone="success" title={ev.confirmedTitle}>
+                    {ev.confirmedBefore}
+                    <strong>{confirm.data.email}</strong>
+                    {ev.confirmedAfter.replace('{purpose}', purposeLabel)}
                   </Alert>
                   <Inline gap={3} wrap>
                     {user ? (
                       <>
                         <Link to="/organizer">
-                          <Button variant="primary">Zum Organisatorbereich</Button>
+                          <Button variant="primary">{ev.goToOrganizer}</Button>
                         </Link>
                         <Link to="/trainer">
-                          <Button variant="secondary">Zum Trainerbereich</Button>
+                          <Button variant="secondary">{ev.goToTrainer}</Button>
                         </Link>
                       </>
                     ) : (
                       <Link to="/login">
-                        <Button variant="primary">Jetzt anmelden</Button>
+                        <Button variant="primary">{ev.signInNow}</Button>
                       </Link>
                     )}
                     <Link to="/">
-                      <Button variant="ghost">Zur Turnierübersicht</Button>
+                      <Button variant="ghost">{ev.backToDirectory}</Button>
                     </Link>
                   </Inline>
                 </>
@@ -93,15 +97,15 @@ export function EmailVerificationFlow({ token }: { token: string }) {
 
               {token && confirm.isError && (
                 <>
-                  <Alert tone="danger" title="Bestätigung fehlgeschlagen">
+                  <Alert tone="danger" title={ev.failedTitle}>
                     {errorMessage}
                   </Alert>
                   <Inline gap={3} wrap>
                     <Link to="/login">
-                      <Button variant="secondary">Zur Anmeldung</Button>
+                      <Button variant="secondary">{t.auth.goToLoginLink}</Button>
                     </Link>
                     <Link to="/">
-                      <Button variant="ghost">Zur Turnierübersicht</Button>
+                      <Button variant="ghost">{ev.backToDirectory}</Button>
                     </Link>
                   </Inline>
                 </>

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { getNextScheduledMatchesPerField } from '@pitcheetah/shared/domain/rounds';
-import { resolveDtoMatches } from '../../api/projections';
+import { resolvePublicSnapshotMatches } from '../../api/projections';
 import type { PublicTournamentSnapshotDto } from '../../api/types';
 import { useI18n } from '../../i18n/I18nContext';
 import {
@@ -51,18 +51,13 @@ export function TvDisplayView({
     return () => window.clearInterval(timer);
   }, []);
 
-  const resolvedMatches = useMemo(() => {
-    const standings = snapshot.groupStandings ?? [];
-    const resolved = resolveDtoMatches(snapshot, standings, (slot, groups) =>
-      formatSlotPlaceholder(slot, groups, t),
-    );
-    if (snapshot.tournament.showScoresPublicly) return resolved;
-    return resolved.map((m) => ({
-      ...m,
-      regularScore: undefined,
-      penaltyScore: undefined,
-    }));
-  }, [snapshot, t]);
+  const resolvedMatches = useMemo(
+    () =>
+      resolvePublicSnapshotMatches(snapshot, (slot, groups) =>
+        formatSlotPlaceholder(slot, groups, t),
+      ),
+    [snapshot, t],
+  );
 
   const groupStandings = snapshot.groupStandings ?? [];
   const canRotateStandings = Boolean(

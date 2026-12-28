@@ -21,7 +21,7 @@ export interface NavigationBarProps {
   links?: NavLinkItem[];
   rightSlot?: ReactNode;
   mobileMenuFooter?: (closeMenu: () => void) => ReactNode;
-  menuLabels?: {
+  menuLabels: {
     open: string;
     close: string;
   };
@@ -36,8 +36,8 @@ export function NavigationBar({
   menuLabels,
 }: NavigationBarProps) {
   const { to: brandTo, name: brandName, areaTag } = brand;
-  const menuOpenLabel = menuLabels?.open ?? 'Menü öffnen';
-  const menuCloseLabel = menuLabels?.close ?? 'Menü schliessen';
+  const menuOpenLabel = menuLabels.open;
+  const menuCloseLabel = menuLabels.close;
   const [menuOpen, setMenuOpen] = useState(false);
   const menuId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);

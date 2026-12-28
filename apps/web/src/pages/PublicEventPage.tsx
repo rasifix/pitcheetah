@@ -75,9 +75,9 @@ export function PublicEventPage() {
       <Container size="md">
         <PageHeader
           back={{ to: "/", label: t.common.backToDirectory }}
-          title="Anlass nicht gefunden"
+          title={t.common.eventNotFound}
         />
-        <EmptyState title="Anlass nicht gefunden" />
+        <EmptyState title={t.common.eventNotFound} />
       </Container>
     );
   }

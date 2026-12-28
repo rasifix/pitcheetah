@@ -196,7 +196,7 @@ export function EventDetailsStep({
             disabled={!canProceed}
             onClick={onSubmit}
           >
-            {busy ? 'Wird erstellt…' : t.organizer.createPrivateEvent}
+            {busy ? t.common.creating : t.organizer.createPrivateEvent}
           </Button>
         </Inline>
       </CardFooter>

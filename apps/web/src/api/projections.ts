@@ -1,7 +1,14 @@
 import {
+  buildTournamentRounds,
+  getActiveRoundIndex,
+  isMatchDone,
+  type TournamentRound,
+} from '@pitcheetah/shared/domain/rounds';
+import {
   resolveTournamentMatches,
 } from '@pitcheetah/shared/domain/standings';
 import type {
+  FinalRankingRow,
   Group,
   GroupStandingResult,
   Match,
@@ -9,7 +16,7 @@ import type {
   SlotSource,
   Tournament,
 } from '@pitcheetah/shared/domain/types';
-import type { PublicTeamDto } from './types';
+import type { DeskTournamentViewDto, PublicTeamDto } from './types';
 
 /**
  * Resolves match display names (team names + knockout slot placeholders) for
@@ -30,4 +37,52 @@ export function resolveDtoMatches(
     matches: input.matches,
   } as unknown as Tournament;
   return resolveTournamentMatches(shim, groupStandings, formatSlotPlaceholder);
+}
+
+export interface DeskRoundsProjection {
+  standings: GroupStandingResult[];
+  finalRankings: FinalRankingRow[];
+  resolvedMatches: ResolvedMatch[];
+  rounds: TournamentRound[];
+  activeRoundIndex: number;
+  currentRound: TournamentRound | undefined;
+  nextRound: TournamentRound | undefined;
+  currentRoundMatches: ResolvedMatch[];
+  finishedCount: number;
+  allRoundsFinished: boolean;
+}
+
+export function projectDeskRounds(
+  deskData: DeskTournamentViewDto,
+  formatSlotPlaceholder: (slot: SlotSource, groups: Group[]) => string,
+): DeskRoundsProjection {
+  const activeTournament = deskData.tournament;
+  const standings = deskData.groupStandings;
+  const resolvedMatches = resolveDtoMatches(
+    activeTournament,
+    standings,
+    formatSlotPlaceholder,
+  );
+  const rounds = buildTournamentRounds(resolvedMatches);
+  const activeRoundIndex = getActiveRoundIndex(activeTournament);
+  const currentRound = rounds[activeRoundIndex];
+  const nextRound = rounds[activeRoundIndex + 1];
+  const currentRoundMatches = currentRound?.matches ?? [];
+  const finishedCount = currentRoundMatches.filter((m) => isMatchDone(m)).length;
+  const allRoundsFinished =
+    rounds.length > 0 &&
+    rounds.every((r) => r.matches.every((m) => isMatchDone(m)));
+
+  return {
+    standings,
+    finalRankings: deskData.finalStandings,
+    resolvedMatches,
+    rounds,
+    activeRoundIndex,
+    currentRound,
+    nextRound,
+    currentRoundMatches,
+    finishedCount,
+    allRoundsFinished,
+  };
 }

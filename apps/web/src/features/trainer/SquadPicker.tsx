@@ -23,6 +23,11 @@ import {
 } from '../../components/ui';
 import type { TrainerTeam, TrainerRegistrationEntryDto } from '../../api/types';
 import { QuickPlayer } from './QuickPlayer';
+import {
+  isSquadPlayerSelected,
+  resolveActiveSquadTeam,
+  toggleSquadPlayerSelection,
+} from './squadSelection';
 
 export function SquadPicker({
   tournament,
@@ -43,35 +48,20 @@ export function SquadPicker({
 }) {
   const { t } = useI18n();
   const [selectedSquadTeamId, setSelectedSquadTeamId] = useState<string>('');
-  const activeSquadTeam =
-    savedTrainerTeams.find((tm) => tm.id === selectedSquadTeamId) ??
-    savedTrainerTeams.find((tm) => tm.sfvCategory === tournament.sfvCategory) ??
-    savedTrainerTeams[0] ??
-    null;
-
-  function matchesSquadPlayer(sp: TrainerTeam['players'][number]) {
-    return (p: PrivatePlayer) =>
-      p.firstName.trim().toLowerCase() === sp.firstName.trim().toLowerCase() &&
-      p.lastName.trim().toLowerCase() === sp.lastName.trim().toLowerCase() &&
-      p.dateOfBirth.trim() === sp.dateOfBirth.trim();
-  }
+  const activeSquadTeam = resolveActiveSquadTeam(
+    savedTrainerTeams,
+    selectedSquadTeamId,
+    tournament.sfvCategory,
+  );
 
   const handleToggleSquadPlayer = (sp: TrainerTeam['players'][number]) => {
-    const matches = matchesSquadPlayer(sp);
-    if (players.some(matches)) {
-      setPlayers((prev) => prev.filter((p) => !matches(p)));
-    } else {
-      if (players.length >= tournament.maxSquadSize) return;
-      const { firstName, lastName, dateOfBirth, jerseyNumber } = sp;
-      const player = {
-        id: crypto.randomUUID(),
-        firstName,
-        lastName,
-        dateOfBirth,
-        jerseyNumber,
-      };
-      setPlayers((prev) => [...prev, player]);
-    }
+    const next = toggleSquadPlayerSelection(
+      players,
+      sp,
+      tournament.maxSquadSize,
+    );
+    if (!next) return;
+    setPlayers(next);
     setSavedFlag(false);
   };
   return (
@@ -133,7 +123,7 @@ export function SquadPicker({
               ) : (
                 <Grid columns={2} gap={2}>
                   {activeSquadTeam.players.map((sp) => {
-                    const checked = players.some(matchesSquadPlayer(sp));
+                    const checked = isSquadPlayerSelected(players, sp);
                     const disabled =
                       !checked && players.length >= tournament.maxSquadSize;
                     const ageStatus = checkSfvPlayerAge(

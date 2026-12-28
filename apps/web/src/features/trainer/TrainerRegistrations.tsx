@@ -14,6 +14,7 @@ import {
   Text,
 } from '../../components/ui';
 import type { TrainerRegistrationEntryDto } from '../../api/types';
+import { groupTrainerRegistrations } from './groupTrainerRegistrations';
 import { regTone } from './regTone';
 
 export function TrainerRegistrations({
@@ -24,51 +25,13 @@ export function TrainerRegistrations({
   const { locale, t } = useI18n();
   const [filter, setFilter] = useState<'active' | 'cancelled'>('active');
 
-  const activeRegistrations = useMemo(
-    () =>
-      registrations.filter(
-        (entry) => entry.registration.status !== 'CANCELLED',
-      ),
-    [registrations],
-  );
-  const cancelledRegistrations = useMemo(
-    () =>
-      registrations.filter(
-        (entry) => entry.registration.status === 'CANCELLED',
-      ),
-    [registrations],
-  );
-
-  const { liveRegistrations, upcomingRegistrations, pastRegistrations } =
-    useMemo(() => {
-      const sortAsc = (
-        a: TrainerRegistrationEntryDto,
-        b: TrainerRegistrationEntryDto,
-      ) =>
-        `${a.tournament.date || a.event.startDate}-${a.tournament.startTime || '99:99'}`.localeCompare(
-          `${b.tournament.date || b.event.startDate}-${b.tournament.startTime || '99:99'}`,
-        );
-
-      const live = activeRegistrations
-        .filter((r) => r.tournament.registrationStatus === 'LIVE')
-        .sort(sortAsc);
-      const upcoming = activeRegistrations
-        .filter(
-          (r) =>
-            r.tournament.registrationStatus !== 'LIVE' &&
-            r.tournament.registrationStatus !== 'FINISHED',
-        )
-        .sort(sortAsc);
-      const past = activeRegistrations
-        .filter((r) => r.tournament.registrationStatus === 'FINISHED')
-        .sort((a, b) => sortAsc(b, a));
-
-      return {
-        liveRegistrations: live,
-        upcomingRegistrations: upcoming,
-        pastRegistrations: past,
-      };
-    }, [activeRegistrations]);
+  const {
+    activeRegistrations,
+    cancelledRegistrations,
+    liveRegistrations,
+    upcomingRegistrations,
+    pastRegistrations,
+  } = useMemo(() => groupTrainerRegistrations(registrations), [registrations]);
 
   const renderRegCard = (
     entry: TrainerRegistrationEntryDto,

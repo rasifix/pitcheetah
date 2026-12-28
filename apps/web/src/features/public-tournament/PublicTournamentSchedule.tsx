@@ -17,6 +17,7 @@ import {
   Text,
 } from '../../components/ui';
 import { useI18n } from '../../i18n/I18nContext';
+import { selectPublicSchedule } from './selectPublicSchedule';
 import styles from './PublicTournamentSchedule.module.css';
 
 export function PublicTournamentSchedule({
@@ -33,22 +34,13 @@ export function PublicTournamentSchedule({
   const { t } = useI18n();
   const { tournament } = snapshot;
   const [activeView, setActiveView] = useState<'results' | 'standings'>('results');
-  const filteredMatches =
-    selectedTeamId === 'ALL'
-      ? resolvedMatches
-      : resolvedMatches.filter(
-          (match) =>
-            match.homeTeamId === selectedTeamId ||
-            match.awayTeamId === selectedTeamId,
-        );
-  const nextMatch =
-    selectedTeamId === 'ALL'
-      ? undefined
-      : filteredMatches.find(
-          (match) => match.status === 'LIVE' || match.status === 'SCHEDULED',
-        );
-  const groupMatches = filteredMatches.filter((match) => match.stage === 'GROUP');
-  const knockoutMatches = filteredMatches.filter((match) => match.stage !== 'GROUP');
+  const {
+    filteredMatches,
+    nextMatch,
+    groupMatches,
+    knockoutMatches,
+    hasTeam,
+  } = selectPublicSchedule(snapshot, resolvedMatches, selectedTeamId);
   if (resolvedMatches.length === 0) {
     return <EmptyState title={t.publicTournament.scheduleNotPublished} />;
   }
@@ -58,7 +50,7 @@ export function PublicTournamentSchedule({
   const highlightedTeamId =
     selectedTeamId !== 'ALL' ? selectedTeamId : undefined;
   const handleSelectTeam = (teamId: string) => {
-    if (snapshot.teams.some((team) => team.id === teamId)) {
+    if (hasTeam(teamId)) {
       onSelectedTeamChange(selectedTeamId === teamId ? 'ALL' : teamId);
     }
   };

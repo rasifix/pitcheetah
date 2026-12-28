@@ -47,16 +47,7 @@ const LEGACY_MAX_PROPS = {
   'features/tv/TvDisplayView.tsx::TvDisplayView': 6,
 };
 
-const LEGACY_MAX_CALC_OPS = {
-  'components/domain/GroupAssignmentBoard.tsx::GroupAssignmentBoard': 5,
-  'components/domain/SwissAssociationMapFilter.tsx::SwissAssociationMapFilter': 5,
-  'features/public-tournament/PublicTournamentSchedule.tsx::PublicTournamentSchedule': 8,
-  'features/scorekeeper/ScorekeeperView.tsx::ScorekeeperView': 6,
-  'features/speaker/SpeakerView.tsx::SpeakerView': 11,
-  'features/tournament-manage/RegistrationsTab.tsx::RegistrationsTab': 8,
-  'features/trainer/SquadPicker.tsx::SquadPicker': 5,
-  'features/trainer/TrainerRegistrations.tsx::TrainerRegistrations': 8,
-};
+const LEGACY_MAX_CALC_OPS = {};
 
 const LEGACY_PAGE_STATE = {};
 

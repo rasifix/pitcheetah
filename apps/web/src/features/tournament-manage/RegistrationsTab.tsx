@@ -21,15 +21,10 @@ import type {
   RegistrationMutationActions,
   TournamentStatusFlags,
 } from './types';
-
-type RegFilter =
-  | 'ACTIVE'
-  | 'PENDING'
-  | 'CONFIRMED'
-  | 'PAID'
-  | 'WAITLISTED'
-  | 'NO_SHOW'
-  | 'CANCELLED';
+import {
+  summarizeRegistrations,
+  type RegistrationFilter,
+} from './registrationFilters';
 
 export function RegistrationsTab({
   tournament,
@@ -50,18 +45,20 @@ export function RegistrationsTab({
 }) {
   const { t } = useI18n();
   const { isFull, hasStarted, capacityFullMsg } = statusFlags;
-  const [regFilter, setRegFilter] = useState<RegFilter>('ACTIVE');
+  const [regFilter, setRegFilter] = useState<RegistrationFilter>('ACTIVE');
   const [manualOpen, setManualOpen] = useState(false);
   const [editing, setEditing] = useState<ApiRegistrationDto | null>(null);
 
-  const activeRegs = registrations.filter((r) => r.status !== 'CANCELLED');
-  const noShowCount = registrations.filter((r) => r.status === 'NO_SHOW').length;
-  const cancelledCount = registrations.filter(
-    (r) => r.status === 'CANCELLED',
-  ).length;
-  const filteredRegs = registrations.filter((r) =>
-    regFilter === 'ACTIVE' ? r.status !== 'CANCELLED' : r.status === regFilter,
-  );
+  const {
+    activeCount,
+    pendingCount,
+    confirmedCount,
+    paidCount,
+    waitlistedCount,
+    noShowCount,
+    cancelledCount,
+    filteredRegs,
+  } = summarizeRegistrations(registrations, regFilter);
 
   return (
     <>
@@ -75,31 +72,27 @@ export function RegistrationsTab({
                 {
                   id: 'ACTIVE',
                   label: t.common.allStatuses,
-                  count: activeRegs.length,
+                  count: activeCount,
                 },
                 {
                   id: 'PENDING',
                   label: t.registrationStatuses.PENDING,
-                  count: registrations.filter((r) => r.status === 'PENDING')
-                    .length,
+                  count: pendingCount,
                 },
                 {
                   id: 'CONFIRMED',
                   label: t.registrationStatuses.CONFIRMED,
-                  count: registrations.filter((r) => r.status === 'CONFIRMED')
-                    .length,
+                  count: confirmedCount,
                 },
                 {
                   id: 'PAID',
                   label: t.registrationStatuses.PAID,
-                  count: registrations.filter((r) => r.status === 'PAID')
-                    .length,
+                  count: paidCount,
                 },
                 {
                   id: 'WAITLISTED',
                   label: t.registrationStatuses.WAITLISTED,
-                  count: registrations.filter((r) => r.status === 'WAITLISTED')
-                    .length,
+                  count: waitlistedCount,
                 },
                 ...(noShowCount > 0
                   ? [

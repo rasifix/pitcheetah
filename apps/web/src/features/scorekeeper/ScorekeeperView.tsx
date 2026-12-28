@@ -1,13 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  buildTournamentRounds,
-  getActiveRoundIndex,
-  isMatchDone,
-} from '@pitcheetah/shared/domain/rounds';
 import { canFinishMatch } from '@pitcheetah/shared/domain/standings';
 import type { ResolvedMatch } from '@pitcheetah/shared/domain/types';
-import { resolveDtoMatches } from '../../api/projections';
 import type { DeskTournamentViewDto } from '../../api/types';
 import {
   formatSlotPlaceholder,
@@ -27,6 +21,7 @@ import { ScorekeeperCompletionNotice } from './ScorekeeperCompletionNotice';
 import { ScorekeeperMatchGrid } from './ScorekeeperMatchGrid';
 import { ScorekeeperRoundControls } from './ScorekeeperRoundControls';
 import { ScorekeeperStandingsDrawer } from './ScorekeeperStandingsDrawer';
+import { selectScorekeeperView } from './selectScorekeeperView';
 
 import type { ScorekeeperMatchUpdateInput } from './types';
 
@@ -74,39 +69,26 @@ export function ScorekeeperView({
     null,
   );
 
-  const { standings, finalRankings, rounds, activeRoundIndex, hasAnyUnresolvedTie } =
-    useMemo(() => {
-      const gs = deskData.groupStandings;
-      const resolved = resolveDtoMatches(
-        activeTournament,
-        gs,
-        (slot, groups) => formatSlotPlaceholder(slot, groups, t),
-      );
-      const builtRounds = buildTournamentRounds(resolved);
-      const idx = getActiveRoundIndex(activeTournament);
-      return {
-        standings: gs,
-        finalRankings: deskData.finalStandings,
-        rounds: builtRounds,
-        activeRoundIndex: idx,
-        hasAnyUnresolvedTie: gs.some((g) => g.hasUnresolvedTie),
-      };
-    }, [deskData, activeTournament, t]);
-
-  const currentRound = rounds[activeRoundIndex];
-  const hasNextRound = activeRoundIndex < rounds.length - 1;
-  const allRoundsFinished =
-    rounds.length > 0 &&
-    rounds.every((r) => r.matches.every((m) => isMatchDone(m)));
-
-  const currentRoundMatches = currentRound?.matches ?? [];
-  const hasStartableMatches = currentRoundMatches.some(
-    (m) => m.status === 'SCHEDULED' && Boolean(m.homeTeamId && m.awayTeamId),
+  const {
+    standings,
+    finalRankings,
+    rounds,
+    activeRoundIndex,
+    currentRound,
+    currentRoundMatches,
+    finishedCount,
+    allRoundsFinished,
+    hasAnyUnresolvedTie,
+    hasNextRound,
+    hasStartableMatches,
+    allCurrentRoundDone,
+  } = useMemo(
+    () =>
+      selectScorekeeperView(deskData, (slot, groups) =>
+        formatSlotPlaceholder(slot, groups, t),
+      ),
+    [deskData, t],
   );
-  const allCurrentRoundDone =
-    currentRoundMatches.length > 0 &&
-    currentRoundMatches.every((m) => isMatchDone(m));
-  const finishedCount = currentRoundMatches.filter((m) => isMatchDone(m)).length;
 
   const handleFinishMatch = (match: ResolvedMatch) => {
     if (!canFinishMatch(match)) {

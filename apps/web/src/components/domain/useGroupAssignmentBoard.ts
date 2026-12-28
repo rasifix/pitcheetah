@@ -1,7 +1,19 @@
 import { useMemo, useRef, useState } from 'react';
 import type { DragEvent } from 'react';
 import { createEmptyGroups } from '@pitcheetah/shared/domain/schedule';
+import type { Group, Team } from '@pitcheetah/shared/domain/types';
 import type { CardHoverState, GroupAssignmentBoardProps } from './groupAssignmentTypes';
+
+export interface GroupColumnEntry {
+  team: Pick<Team, 'id' | 'name' | 'clubName' | 'groupId'>;
+  isClubClash: boolean;
+}
+
+export interface GroupBoardColumn {
+  group: Group;
+  entries: GroupColumnEntry[];
+  hasSameClubClash: boolean;
+}
 
 export function useGroupAssignmentBoard({ tournamentId, groupCount, groups, teams, locked, onMoveTeam, onSwapTeams }: GroupAssignmentBoardProps) {
   const draggingRef = useRef<string | null>(null);
@@ -27,6 +39,32 @@ export function useGroupAssignmentBoard({ tournamentId, groupCount, groups, team
     () => teams.filter((tm) => !assignedIds.has(tm.id)),
     [teams, assignedIds],
   );
+
+  const groupColumns = useMemo<GroupBoardColumn[]>(() => {
+    const teamById = new Map(teams.map((tm) => [tm.id, tm]));
+    return effectiveGroups.map((group) => {
+      const groupTeams = group.teamIds
+        .map((id) => teamById.get(id))
+        .filter(
+          (x): x is Pick<Team, 'id' | 'name' | 'clubName' | 'groupId'> =>
+            Boolean(x),
+        );
+      const clubCounts = new Map<string, number>();
+      for (const tm of groupTeams) {
+        const norm = tm.clubName.trim().toLowerCase();
+        if (norm) clubCounts.set(norm, (clubCounts.get(norm) ?? 0) + 1);
+      }
+      const hasSameClubClash = [...clubCounts.values()].some((c) => c > 1);
+      const entries = groupTeams.map((team) => {
+        const norm = team.clubName.trim().toLowerCase();
+        return {
+          team,
+          isClubClash: Boolean(norm && (clubCounts.get(norm) ?? 0) > 1),
+        };
+      });
+      return { group, entries, hasSameClubClash };
+    });
+  }, [effectiveGroups, teams]);
 
   const findGroupIdOfTeam = (teamId: string): string => {
     const grp = effectiveGroups.find((g) => g.teamIds.includes(teamId));
@@ -172,5 +210,5 @@ export function useGroupAssignmentBoard({ tournamentId, groupCount, groups, team
     resetDragState();
   };
 
-  return { draggingTeamId, dragOverZone, cardHover, setCardHover, effectiveGroups, unassignedTeams, handleDragStart, handleDragEnd, handleDragOverZone, handleDragLeaveZone, handleDropOnZone, handleDragOverCard, handleDropOnCard };
+  return { draggingTeamId, dragOverZone, cardHover, setCardHover, effectiveGroups, groupColumns, unassignedTeams, handleDragStart, handleDragEnd, handleDragOverZone, handleDragLeaveZone, handleDropOnZone, handleDragOverCard, handleDropOnCard };
 }

@@ -19,7 +19,7 @@ export function GroupAssignmentBoard({
 }: GroupAssignmentBoardProps) {
   const { t } = useI18n();
   const {
-    draggingTeamId, dragOverZone, cardHover, setCardHover, effectiveGroups, unassignedTeams,
+    draggingTeamId, dragOverZone, cardHover, setCardHover, effectiveGroups, groupColumns, unassignedTeams,
     handleDragStart, handleDragEnd, handleDragOverZone, handleDragLeaveZone,
     handleDropOnZone, handleDragOverCard, handleDropOnCard,
   } = useGroupAssignmentBoard({ tournamentId, groupCount, groups, teams, locked, onMoveTeam, onSwapTeams });
@@ -160,22 +160,7 @@ export function GroupAssignmentBoard({
 
       {/* Group Drop Columns */}
       <Grid columns={gridCols} gap={4}>
-        {effectiveGroups.map((grp) => {
-          const groupTeams = grp.teamIds
-            .map((id) => teams.find((x) => x.id === id))
-            .filter(
-              (x): x is Pick<Team, 'id' | 'name' | 'clubName' | 'groupId'> =>
-                Boolean(x),
-            );
-
-          const clubCounts = new Map<string, number>();
-          for (const tm of groupTeams) {
-            const norm = tm.clubName.trim().toLowerCase();
-            if (norm) {
-              clubCounts.set(norm, (clubCounts.get(norm) ?? 0) + 1);
-            }
-          }
-          const hasSameClubClash = [...clubCounts.values()].some((c) => c > 1);
+        {groupColumns.map(({ group: grp, entries, hasSameClubClash }) => {
           const isOver = dragOverZone === grp.id;
 
           return (
@@ -206,14 +191,14 @@ export function GroupAssignmentBoard({
                 <Text as="h4" size="base" weight="bold">
                   {t.fields.group} {grp.name}
                 </Text>
-                <Badge tone="neutral">{groupTeams.length}</Badge>
+                <Badge tone="neutral">{entries.length}</Badge>
               </div>
               <div className={styles.dropZoneBody}>
                 {hasSameClubClash && (
                   <Alert tone="warning">{t.organizer.sameClubWarning}</Alert>
                 )}
 
-                {groupTeams.length === 0 ? (
+                {entries.length === 0 ? (
                   <div
                     className={`${styles.emptyDropHint} ${
                       isOver ? styles.emptyDropHintActive : ''
@@ -222,13 +207,9 @@ export function GroupAssignmentBoard({
                     {t.organizer.dropTeamHere}
                   </div>
                 ) : (
-                  groupTeams.map((tm, idx) => {
-                    const norm = tm.clubName.trim().toLowerCase();
-                    const clash = Boolean(
-                      norm && (clubCounts.get(norm) ?? 0) > 1,
-                    );
-                    return renderTeamCard(tm, grp.id, idx + 1, clash);
-                  })
+                  entries.map(({ team, isClubClash }, idx) =>
+                    renderTeamCard(team, grp.id, idx + 1, isClubClash),
+                  )
                 )}
               </div>
             </div>

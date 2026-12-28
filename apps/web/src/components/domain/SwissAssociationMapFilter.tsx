@@ -7,6 +7,11 @@ import {
 } from '@pitcheetah/shared/domain/swissMap';
 import type { SfvRegionalAssociation } from '@pitcheetah/shared/domain/types';
 import { useI18n } from '../../i18n/I18nContext';
+import {
+  joinClassNames,
+  orderAssociationShapes,
+  toggleAssociationSelection,
+} from './swissAssociationMapModel';
 import styles from './SwissAssociationMapFilter.module.css';
 
 export interface SwissAssociationMapFilterProps {
@@ -48,12 +53,7 @@ export function SwissAssociationMapFilter({
   }, [open]);
 
   const toggleAssociation = (assoc: SfvRegionalAssociation) => {
-    if (selected.includes(assoc)) {
-      onChange(selected.filter((a) => a !== assoc));
-    } else {
-      const next = [...selected, assoc];
-      onChange(SFV_REGIONAL_ASSOCIATIONS.filter((a) => next.includes(a)));
-    }
+    onChange(toggleAssociationSelection(selected, assoc));
   };
 
   const handleRegionKeyDown = (
@@ -83,13 +83,10 @@ export function SwissAssociationMapFilter({
   ]);
 
   // Draw selected and hovered regions last so their outer association border sits cleanly on top
-  const orderedShapes = useMemo(() => {
-    return [...SWISS_REGIONAL_MAP_SHAPES].sort((a, b) => {
-      const rank = (id: SfvRegionalAssociation) =>
-        id === hovered ? 2 : selected.includes(id) ? 1 : 0;
-      return rank(a.id) - rank(b.id);
-    });
-  }, [hovered, selected]);
+  const orderedShapes = useMemo(
+    () => orderAssociationShapes(selected, hovered),
+    [hovered, selected],
+  );
 
   const hoveredCount = hovered ? (counts[hovered] ?? 0) : 0;
 
@@ -177,14 +174,12 @@ export function SwissAssociationMapFilter({
                 const isEmpty = count === 0;
                 const fullName = t.regionalAssociations[region.id];
 
-                const groupClasses = [
+                const groupClasses = joinClassNames(
                   styles.regionGroup,
-                  isEmpty ? styles.regionEmpty : '',
-                  isHovered ? styles.regionHovered : '',
-                  isSelected ? styles.regionSelected : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ');
+                  isEmpty && styles.regionEmpty,
+                  isHovered && styles.regionHovered,
+                  isSelected && styles.regionSelected,
+                );
 
                 return (
                   <g
@@ -240,14 +235,12 @@ export function SwissAssociationMapFilter({
                   const hasLeader =
                     region.anchorX !== undefined &&
                     region.anchorY !== undefined;
-                  const labelClasses = [
+                  const labelClasses = joinClassNames(
                     styles.labelGroup,
-                    isEmpty ? styles.labelEmpty : '',
-                    isSelected && !hasLeader ? styles.labelSelected : '',
-                    isSelected && hasLeader ? styles.labelSelectedLeader : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ');
+                    isEmpty && styles.labelEmpty,
+                    isSelected && !hasLeader && styles.labelSelected,
+                    isSelected && hasLeader && styles.labelSelectedLeader,
+                  );
 
                   const leaderEndY =
                     hasLeader && region.anchorY !== undefined

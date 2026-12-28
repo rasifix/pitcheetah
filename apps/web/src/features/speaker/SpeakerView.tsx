@@ -1,14 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  buildTournamentRounds,
-  getActiveRoundIndex,
-  getFieldSnapshotsForSpeaker,
-  isMatchDone,
-} from '@pitcheetah/shared/domain/rounds';
-import type { SpeakerPlayer } from '@pitcheetah/shared/domain/types';
-import { resolveDtoMatches } from '../../api/projections';
 import type { DeskRostersDto, DeskTournamentViewDto } from '../../api/types';
 import { MatchRow } from '../../components/domain/MatchRow';
 import { StandingsTable } from '../../components/domain/StandingsTable';
@@ -34,6 +26,12 @@ import { SpeakerConsoleBar } from './SpeakerConsoleBar';
 import { SpeakerFieldGrid } from './SpeakerFieldGrid';
 import { SpeakerNextUpPanel } from './SpeakerNextUpPanel';
 import { SpeakerRosterDrawer } from './SpeakerRosterDrawer';
+import {
+  filterSpeakerMatches,
+  selectSpeakerRoster,
+  selectSpeakerView,
+  type SpeakerMatchFilter,
+} from './selectSpeakerView';
 import styles from './SpeakerView.module.css';
 
 export interface SpeakerViewProps {
@@ -64,9 +62,7 @@ export function SpeakerView({
   const [activeTab, setActiveTab] = useState<'standings' | 'matches'>(
     'standings',
   );
-  const [matchFilter, setMatchFilter] = useState<'all' | 'past' | 'upcoming'>(
-    'all',
-  );
+  const [matchFilter, setMatchFilter] = useState<SpeakerMatchFilter>('all');
 
   const fieldsSectionRef = useRef<HTMLElement>(null);
   const nextSectionRef = useRef<HTMLElement>(null);
@@ -78,35 +74,23 @@ export function SpeakerView({
     finalRankings,
     resolvedMatches,
     rounds,
-    activeRoundIndex,
-  } = useMemo(() => {
-    const gs = deskData.groupStandings;
-    const resolved = resolveDtoMatches(activeTournament, gs, (slot, groups) =>
-      formatSlotPlaceholder(slot, groups, t),
-    );
-    const builtRounds = buildTournamentRounds(resolved);
-    const idx = getActiveRoundIndex(activeTournament);
-    return {
-      fieldSnapshots: getFieldSnapshotsForSpeaker(activeTournament, resolved),
-      standings: gs,
-      finalRankings: deskData.finalStandings,
-      resolvedMatches: resolved,
-      rounds: builtRounds,
-      activeRoundIndex: idx,
-    };
-  }, [deskData, activeTournament, t]);
-
-  const currentRound = rounds[activeRoundIndex];
-  const nextRound = rounds[activeRoundIndex + 1];
-  const currentRoundMatches = currentRound?.matches ?? [];
-  const liveCount = currentRoundMatches.filter((m) => m.status === 'LIVE').length;
-  const hasLiveGroupMatch = resolvedMatches.some(
-    (m) => m.stage === 'GROUP' && m.status === 'LIVE',
+    currentRound,
+    nextRound,
+    currentRoundMatches,
+    liveCount,
+    hasLiveGroupMatch,
+    finishedCount,
+    allRoundsFinished,
+    earliestNextKickoff,
+    pastMatches,
+    upcomingMatches,
+  } = useMemo(
+    () =>
+      selectSpeakerView(deskData, (slot, groups) =>
+        formatSlotPlaceholder(slot, groups, t),
+      ),
+    [deskData, t],
   );
-  const finishedCount = currentRoundMatches.filter((m) => isMatchDone(m)).length;
-  const allRoundsFinished =
-    rounds.length > 0 &&
-    rounds.every((r) => r.matches.every((m) => isMatchDone(m)));
 
   const roundLabel = currentRound
     ? t.desk.roundLabel
@@ -120,36 +104,22 @@ export function SpeakerView({
         .replace('{total}', String(rounds.length))
     : undefined;
 
-  const earliestNextKickoff = useMemo(() => {
-    const times = fieldSnapshots
-      .map((f) => f.nextMatch?.kickoffTime)
-      .filter((time): time is string => Boolean(time))
-      .sort((a, b) => a.localeCompare(b));
-    return times[0];
-  }, [fieldSnapshots]);
-
-  const selectedTeam = rosterTeamId
-    ? activeTournament.teams.find((team) => team.id === rosterTeamId)
-    : undefined;
-
-  const speakerRoster: SpeakerPlayer[] = rosterTeamId
-    ? (rosters?.items.find((r) => r.teamId === rosterTeamId)?.players ?? [])
-    : [];
+  const { selectedTeamName, players: speakerRoster } = selectSpeakerRoster(
+    deskData,
+    rosters,
+    rosterTeamId,
+  );
 
   const handleSelectTeam = activeTournament.playerListRequired
     ? (teamId: string) => setRosterTeamId(teamId)
     : undefined;
 
-  const pastMatches = resolvedMatches.filter((m) => isMatchDone(m));
-  const upcomingMatches = resolvedMatches.filter(
-    (m) => m.status === 'SCHEDULED' || m.status === 'LIVE',
+  const filteredMatches = filterSpeakerMatches(
+    matchFilter,
+    resolvedMatches,
+    pastMatches,
+    upcomingMatches,
   );
-  const filteredMatches =
-    matchFilter === 'past'
-      ? [...pastMatches].reverse()
-      : matchFilter === 'upcoming'
-        ? upcomingMatches
-        : resolvedMatches;
 
   const scrollToRef = (ref: React.RefObject<HTMLElement | null>) => {
     ref.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
@@ -308,8 +278,8 @@ export function SpeakerView({
         </Text>
 
         <SpeakerRosterDrawer
-          open={Boolean(selectedTeam && activeTournament.playerListRequired)}
-          teamName={selectedTeam?.name}
+          open={Boolean(selectedTeamName && activeTournament.playerListRequired)}
+          teamName={selectedTeamName}
           players={speakerRoster}
           rosterStatusNode={rosterStatusNode}
           onClose={() => setRosterTeamId(null)}

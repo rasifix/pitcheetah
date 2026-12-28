@@ -162,7 +162,7 @@ export function PublicEventPage() {
                             </Badge>
                           )}
                           {effectiveStatus === 'WAITLIST' && (
-                            <Badge tone="warning">{t.common.waitlist}</Badge>
+                            <Badge tone="warning">{t.registrationStatuses.WAITLISTED}</Badge>
                           )}
                           {myRegs.length > 0 && (
                             <Link

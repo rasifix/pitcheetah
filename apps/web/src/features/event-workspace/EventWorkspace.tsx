@@ -45,7 +45,7 @@ export function EventWorkspace({
           items={[
             {
               id: 'overview',
-              label: t.organizer.wsTabOverview,
+              label: t.fields.tournaments,
               count: event.tournaments.length,
             },
             {

@@ -223,7 +223,7 @@ export function RegulationsTab({
                             size="sm"
                             onClick={() => deleteEntry(idx)}
                           >
-                            {re.deleteRuleBtn}
+                            {t.actions.remove}
                           </Button>
                         </Inline>
                       </div>

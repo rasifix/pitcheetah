@@ -87,7 +87,6 @@ export const accountDe = {
     saveProfileBtn: 'Profil speichern',
     profileSaved: 'Profil gespeichert.',
     profileSaveFailed: 'Profil konnte nicht gespeichert werden.',
-    clubSuggestionDetails: 'SFV-Nr. {number} · {association}',
   },
   accountDeletion: {
     subtitle: 'Aktive Trainer- und Organisatorrollen zuerst übergeben.',

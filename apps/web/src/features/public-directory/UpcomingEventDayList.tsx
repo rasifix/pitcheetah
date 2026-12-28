@@ -167,7 +167,7 @@ export function UpcomingEventDayList({
                         {isOpen
                           ? `${remaining} ${t.directory.spotsLeft}`
                           : isWaitlist
-                            ? t.common.waitlist
+                            ? t.registrationStatuses.WAITLISTED
                             : t.common.closed}
                       </Text>
                     </div>

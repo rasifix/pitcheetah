@@ -139,7 +139,7 @@ export function CustomTournamentRulesSection({
             {re.saveRuleBtn}
           </Button>
           <Button variant="ghost" size="sm" onClick={cancelForm}>
-            {re.cancelEditBtn}
+            {t.actions.cancel}
           </Button>
         </Inline>
       </Stack>
@@ -221,7 +221,7 @@ export function CustomTournamentRulesSection({
                           disabled={disabled}
                           onClick={() => deleteRule(item.id)}
                         >
-                          {re.deleteRuleBtn}
+                          {t.actions.remove}
                         </Button>
                       </Inline>
                     </div>

@@ -143,7 +143,7 @@ export function RegistrationCard({
                   disabled={updateReg.isPending}
                   onClick={() => setStatus('WAITLISTED')}
                 >
-                  {t.common.waitlist}
+                  {t.registrationStatuses.WAITLISTED}
                 </Button>
                 <Button
                   variant="ghost"
@@ -200,7 +200,7 @@ export function RegistrationCard({
                       disabled={updateReg.isPending}
                       onClick={() => setStatus('WAITLISTED')}
                     >
-                      {t.common.waitlist}
+                      {t.registrationStatuses.WAITLISTED}
                     </Button>
                     <Button
                       variant="ghost"

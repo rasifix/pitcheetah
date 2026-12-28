@@ -111,7 +111,7 @@ export function TeamRow({
                     —{' '}
                     {free > 0
                       ? `${free} ${t.directory.spotsLeft}`
-                      : t.common.waitlist}
+                      : t.registrationStatuses.WAITLISTED}
                   </option>
                 );
               })}

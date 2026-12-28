@@ -30,7 +30,7 @@ export function RegisterClubContactFields({
         onChange={onClubNameChange}
         onSelect={onClubSelected}
         optionLabel={(club) =>
-          t.profile.clubSuggestionDetails
+          t.club.suggestionDetails
             .replace('{number}', club.sfvClubNumber)
             .replace(
               '{association}',

@@ -67,7 +67,7 @@ export function SpeakerConsoleBar({
           onClick={onJumpFields}
         >
           <FontAwesomeIcon icon={faFutbol} aria-hidden="true" />
-          <span>{t.desk.speakerJumpNow}</span>
+          <span>{t.fields.fields}</span>
         </button>
 
         <button
@@ -97,7 +97,7 @@ export function SpeakerConsoleBar({
           onClick={onJumpMatches}
         >
           <FontAwesomeIcon icon={faCalendarDays} aria-hidden="true" />
-          <span>{t.desk.speakerJumpMatches}</span>
+          <span>{t.fields.schedule}</span>
         </button>
       </div>
     </nav>

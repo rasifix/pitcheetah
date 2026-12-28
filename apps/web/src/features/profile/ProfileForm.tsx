@@ -154,7 +154,7 @@ export function ProfileForm({ initial }: { initial: ProfileFormInitial }) {
                   markDirty();
                 }}
                 optionLabel={(club) =>
-                  t.profile.clubSuggestionDetails
+                  t.club.suggestionDetails
                     .replace('{number}', club.sfvClubNumber)
                     .replace(
                       '{association}',

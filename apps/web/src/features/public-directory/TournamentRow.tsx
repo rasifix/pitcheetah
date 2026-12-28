@@ -47,7 +47,7 @@ export function TournamentRow({ event, tournament }: DirectoryTournamentEntry) {
             </Badge>
           )}
           {tournament.registrationStatus === 'WAITLIST' && (
-            <Badge tone="warning">{t.common.waitlist}</Badge>
+            <Badge tone="warning">{t.registrationStatuses.WAITLISTED}</Badge>
           )}
         </Inline>
         <Inline gap={2} wrap align="center">

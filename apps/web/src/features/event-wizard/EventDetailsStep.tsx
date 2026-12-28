@@ -83,7 +83,7 @@ export function EventDetailsStep({
                 })
               }
               optionLabel={(club) =>
-                t.organizer.clubSuggestionDetails
+                t.club.suggestionDetails
                   .replace('{number}', club.sfvClubNumber)
                   .replace(
                     '{association}',

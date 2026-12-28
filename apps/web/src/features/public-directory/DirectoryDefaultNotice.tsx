@@ -28,12 +28,6 @@ export function DirectoryDefaultNotice({
     <div className={styles.notices}>
       {association && (
         <div className={styles.notice}>
-          <Text size="xs" tone="muted" weight="medium">
-            {t.directory.standardClubAssociationNotice.replace(
-              '{association}',
-              t.regionalAssociations[association],
-            )}
-          </Text>
           {showResetActions && onClearAssociation && (
             <Button variant="ghost" size="sm" onClick={onClearAssociation}>
               {t.directory.showAllAssociations}
@@ -43,12 +37,6 @@ export function DirectoryDefaultNotice({
       )}
       {categories.length > 0 && (
         <div className={styles.notice}>
-          <Text size="xs" tone="muted" weight="medium">
-            {t.directory.trainerAutoFilterNotice.replace(
-              '{categories}',
-              categories.map((category) => t.categories[category]).join(', '),
-            )}
-          </Text>
           {showResetActions && onClearCategories && (
             <Button variant="ghost" size="sm" onClick={onClearCategories}>
               {t.directory.showAllCategories}

@@ -246,7 +246,7 @@ export function TemplateRuleRow({
                 size="sm"
                 onClick={() => setEditing(false)}
               >
-                {re.cancelEditBtn}
+                {t.actions.cancel}
               </Button>
             </Inline>
           </Stack>

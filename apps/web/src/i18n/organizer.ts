@@ -8,7 +8,6 @@ export const organizerDe = {
     wizardTitle: 'Neuen Anlass erstellen',
     eventName: 'Anlass-Name (z.B. 30. Buchsicup 2027)',
     clubName: 'Veranstaltender Verein',
-    clubSuggestionDetails: 'SFV-Nr. {number} · {association}',
     regionalAssociation: 'SFV-Regionalverband',
     regionalAssociationPlaceholder: '— Regionalverband wählen —',
     venue: 'Ort / Halle / Sportplatz',
@@ -57,7 +56,6 @@ export const organizerDe = {
       ruleEnabledLabel: 'Im öffentlichen Reglement anzeigen',
       moveUpAria: 'Nach oben verschieben',
       moveDownAria: 'Nach unten verschieben',
-      deleteRuleBtn: 'Entfernen',
       templateLabel: 'Regel-Vorlage',
       templateManagedInFormatHint:
         'Die Regel-Vorlage wird im Tab «Turnierformat» gewählt.',
@@ -82,7 +80,6 @@ export const organizerDe = {
       optionSelectLabel: 'Vordefinierte Auswahl',
       customOptionHint: 'Passe Titel, Kurzfassung oder Erklärung bei Bedarf frei an.',
       saveRuleBtn: 'Übernehmen',
-      cancelEditBtn: 'Abbrechen',
       switchTemplateConfirmTitle: 'Regel-Vorlage wechseln?',
       switchTemplateConfirmBody:
         'Beim Wechsel auf «{name}» werden bisherige Abweichungen der bisherigen Vorlage zurückgesetzt. Eigene Zusatzregeln bleiben erhalten.',
@@ -116,7 +113,6 @@ export const organizerDe = {
     contactSent: 'Bestätigungs-E-Mail wurde gesendet.',
     enterContactCode: 'Code eingeben',
     resendContactCode: 'Bestätigungs-E-Mail erneut senden',
-    wsTabOverview: 'Turniere',
     eventRegistrationsSubtitle:
       'Anmeldungen aus allen Turnieren prüfen und ausstehende Teams gesammelt bestätigen.',
     eventRegistrationsEmpty: 'Für diesen Anlass gibt es noch keine Anmeldungen.',

@@ -99,7 +99,7 @@ export const domainDe = {
     phone: 'Telefonnummer',
     password: 'Passwort',
     club: 'Verein',
-    defaultClub: 'Standardverein',
+    defaultClub: 'Standard-Verein',
     team: 'Team',
     teams: 'Teams',
     teamSuffix: 'Team-Zusatz (optional)',
@@ -150,6 +150,9 @@ export const domainDe = {
     registrationOpensAt: 'Anmeldung ab',
     registrationClosesAt: 'Anmeldung bis',
     penaltyShootout: 'Penaltyschiessen',
+  },
+  club: {
+    suggestionDetails: 'SFV-Nr. {number} · {association}',
   },
   actions: {
     signIn: 'Anmelden',

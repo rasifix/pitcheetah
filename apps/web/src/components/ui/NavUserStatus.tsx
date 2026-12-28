@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
-import buttonStyles from './Button.module.css';
+import { Spinner } from './Spinner';
 import styles from './NavUserStatus.module.css';
 
 export interface NavUserStatusProps {
   name: string;
+  profileTo: string;
   logoutLabel: string;
   profileLabel: string;
   loading?: boolean;
@@ -13,6 +14,7 @@ export interface NavUserStatusProps {
 
 export function NavUserStatus({
   name,
+  profileTo,
   logoutLabel,
   profileLabel,
   loading = false,
@@ -24,7 +26,7 @@ export function NavUserStatus({
       className={`${styles.wrapper} ${tone === 'dark' ? styles.toneDark : ''}`}
       data-testid="nav-user-status"
     >
-      <Link className={styles.name} to="/profile" aria-label={`${profileLabel}: ${name}`} title={profileLabel}>{name}</Link>
+      <Link className={styles.name} to={profileTo} aria-label={`${profileLabel}: ${name}`} title={profileLabel}>{name}</Link>
       <button
         type="button"
         className={styles.logoutBtn}
@@ -34,7 +36,7 @@ export function NavUserStatus({
         aria-busy={loading || undefined}
         onClick={onLogout}
       >
-        {loading ? <span className={buttonStyles.spinner} aria-hidden="true" /> : <svg
+        {loading ? <Spinner /> : <svg
           width="16"
           height="16"
           viewBox="0 0 24 24"

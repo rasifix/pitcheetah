@@ -81,21 +81,3 @@
   background-color: var(--color-danger-hover);
   border-color: var(--color-danger-hover);
 }
-
-.spinner {
-  width: 1em;
-  height: 1em;
-  flex: none;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: spin 800ms linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .spinner { animation: none; }
-}

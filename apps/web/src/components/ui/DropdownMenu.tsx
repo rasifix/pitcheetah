@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import buttonStyles from './Button.module.css';
+import { Spinner } from './Spinner';
 import styles from './DropdownMenu.module.css';
 
 export interface DropdownMenuItem {
@@ -86,7 +86,7 @@ export function DropdownMenu({
                   if (item.closeOnSelect !== false) setOpen(false);
                 }}
               >
-                {item.loading && <span aria-hidden="true" className={buttonStyles.spinner} />}
+                {item.loading && <Spinner />}
                 <span>{item.label}</span>
                 {item.active && <span aria-hidden="true">✓</span>}
               </button>

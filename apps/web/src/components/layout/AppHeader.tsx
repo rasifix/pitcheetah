@@ -60,6 +60,7 @@ export function AppHeader() {
           <NavUserStatus
             tone="light"
             name={user.name || user.email}
+            profileTo="/profile"
             logoutLabel={t.actions.signOut}
             profileLabel={t.profile.title}
             loading={logout.isPending}

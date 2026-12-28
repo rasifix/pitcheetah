@@ -119,9 +119,7 @@ const LEGACY_HOOK_RETURN_PROPS = new Set([
   'features/trainer/PlayerFields.tsx',
 ]);
 
-const LEGACY_UI_HARDCODED_ROUTES = new Set([
-  'components/ui/NavUserStatus.tsx',
-]);
+const LEGACY_UI_HARDCODED_ROUTES = new Set([]);
 
 // Intentional guarded prop-change latches (React-documented alternative to useEffect).
 const LEGACY_RENDER_SET_STATE = new Set([

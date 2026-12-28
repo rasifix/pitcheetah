@@ -1,4 +1,4 @@
-import buttonStyles from './Button.module.css';
+import { Spinner } from './Spinner';
 import styles from './ScoreStepper.module.css';
 
 export interface ScoreStepperProps {
@@ -30,7 +30,7 @@ export function ScoreStepper({
         disabled={disabled || value <= min}
         onClick={() => onChange(Math.max(min, value - 1))}
       >
-        {decreasing ? <span aria-hidden="true" className={buttonStyles.spinner} /> : '−'}
+        {decreasing ? <Spinner /> : '−'}
       </button>
       <input
         type="number"
@@ -58,7 +58,7 @@ export function ScoreStepper({
         disabled={disabled || value >= 99}
         onClick={() => onChange(Math.min(99, value + 1))}
       >
-        {increasing ? <span aria-hidden="true" className={buttonStyles.spinner} /> : '+'}
+        {increasing ? <Spinner /> : '+'}
       </button>
     </div>
   );

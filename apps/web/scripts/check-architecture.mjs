@@ -16,11 +16,7 @@ const layers = {
 // Ratcheted legacy import exceptions. Never add new entries; remove once compliant.
 const LEGACY_DEEP_FEATURE_IMPORTS = new Set([]);
 
-const LEGACY_UI_CROSS_CSS = new Set([
-  'components/ui/DropdownMenu.tsx->./Button.module.css',
-  'components/ui/NavUserStatus.tsx->./Button.module.css',
-  'components/ui/ScoreStepper.tsx->./Button.module.css',
-]);
+const LEGACY_UI_CROSS_CSS = new Set([]);
 
 const LEGACY_TYPE_ONLY_QUERY_HOOK_IMPORTS = new Set([
   'features/scorekeeper/ScorekeeperMatchGrid.tsx',

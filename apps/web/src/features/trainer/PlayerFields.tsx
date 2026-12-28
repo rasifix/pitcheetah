@@ -3,7 +3,19 @@ import { FIELD_MAX_LENGTH } from '@pitcheetah/shared/domain/validation';
 import { useI18n } from '../../i18n/I18nContext';
 import { Grid, Input } from '../../components/ui';
 
-export function usePlayerFields() {
+export interface PlayerDraftFields {
+  playerFirstName: string;
+  setPlayerFirstName: (value: string) => void;
+  playerLastName: string;
+  setPlayerLastName: (value: string) => void;
+  playerDob: string;
+  setPlayerDob: (value: string) => void;
+  playerJersey: string;
+  setPlayerJersey: (value: string) => void;
+  clear: () => void;
+}
+
+export function usePlayerFields(): PlayerDraftFields {
   const [playerFirstName, setPlayerFirstName] = useState('');
   const [playerLastName, setPlayerLastName] = useState('');
   const [playerDob, setPlayerDob] = useState('');
@@ -31,7 +43,7 @@ export function PlayerFields({
   count,
   required = false,
 }: {
-  fields: ReturnType<typeof usePlayerFields>;
+  fields: PlayerDraftFields;
   count: number;
   required?: boolean;
 }) {

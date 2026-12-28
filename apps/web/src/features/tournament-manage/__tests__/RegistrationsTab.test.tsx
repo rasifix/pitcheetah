@@ -57,7 +57,7 @@ function makeTournament(): OrganizerTournamentDto {
 
 describe('RegistrationsTab', () => {
   it('filters out CANCELLED by default, exposes Annulliert tab, supports PAID -> CONFIRMED undo and cancel confirmation', () => {
-    const updateMutate = vi.fn();
+    const onChangeStatus = vi.fn();
     const regs: ApiRegistrationDto[] = [
       {
         id: 'reg-paid',
@@ -93,21 +93,19 @@ describe('RegistrationsTab', () => {
       <I18nProvider>
         <RegistrationsTab
           active
-          isFull={false}
-          hasStarted={false}
           tournament={makeTournament()}
           registrations={regs}
           registrationsLoading={false}
-          capacityFullMsg=""
-          handleApiError={vi.fn()}
-          addManualReg={{ isPending: false, mutate: vi.fn() } as never}
-          updateReg={{
+          statusFlags={{ isFull: false, hasStarted: false, capacityFullMsg: '' }}
+          manualAdd={{ isPending: false, error: null, onAdd: vi.fn() }}
+          registrationActions={{
             isPending: false,
             error: null,
-            variables: undefined,
-            reset: vi.fn(),
-            mutate: updateMutate,
-          } as never}
+            onResetError: vi.fn(),
+            onChangeStatus,
+            onUpdateCoach: vi.fn(),
+            onError: vi.fn(),
+          }}
         />
       </I18nProvider>,
     );
@@ -116,19 +114,17 @@ describe('RegistrationsTab', () => {
     expect(screen.queryByText('FC Cancelled')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: /Als unbezahlt markieren/i }));
-    expect(updateMutate).toHaveBeenCalledWith(
-      { registrationId: 'reg-paid', patch: { status: 'CONFIRMED' } },
-      expect.any(Object),
-    );
+    expect(onChangeStatus).toHaveBeenCalledWith('reg-paid', 'CONFIRMED');
 
-    updateMutate.mockClear();
+    onChangeStatus.mockClear();
     fireEvent.click(screen.getByRole('button', { name: /^Annullieren$/i }));
-    expect(updateMutate).not.toHaveBeenCalled();
+    expect(onChangeStatus).not.toHaveBeenCalled();
     const dialog = within(screen.getByRole('dialog'));
     fireEvent.click(dialog.getByRole('button', { name: /^Annullieren$/i }));
-    expect(updateMutate).toHaveBeenCalledWith(
-      { registrationId: 'reg-paid', patch: { status: 'CANCELLED' } },
-      expect.any(Object),
+    expect(onChangeStatus).toHaveBeenCalledWith(
+      'reg-paid',
+      'CANCELLED',
+      expect.any(Function),
     );
 
     fireEvent.click(screen.getByRole('tab', { name: /Annulliert/i }));

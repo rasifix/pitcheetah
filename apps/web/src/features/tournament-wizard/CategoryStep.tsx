@@ -17,33 +17,28 @@ import {
   Stack,
   Text,
 } from '../../components/ui';
-import type { WizardModel } from './useTournamentWizard';
 import type { ReactNode } from 'react';
+import type { WizardTemplatePickerState } from './wizardTypes';
 
 export function CategoryStep({
-  model,
+  selectedCategory,
+  templatePicker,
+  onSelectCategory,
   footerNav,
 }: {
-  model: Pick<
-    WizardModel,
-    | 'selectedCategory'
-    | 'availableTemplates'
-    | 'effectiveTemplateId'
-    | 'setSelectedTemplateId'
-    | 'applyTemplate'
-    | 'handleCategoryChange'
-  >;
+  selectedCategory: SfvCategory | null;
+  templatePicker: WizardTemplatePickerState;
+  onSelectCategory: (cat: SfvCategory, applyFullDefaults: boolean) => void;
   footerNav: ReactNode;
 }) {
   const { t } = useI18n();
   const {
-    selectedCategory,
     availableTemplates,
     effectiveTemplateId,
-    setSelectedTemplateId,
-    applyTemplate,
-    handleCategoryChange,
-  } = model;
+    onSelectTemplateId: setSelectedTemplateId,
+    onApplyTemplate: applyTemplate,
+  } = templatePicker;
+  const handleCategoryChange = onSelectCategory;
   const SFV_CATEGORY_SHORT_LABEL: Record<SfvCategory, string> = {
     JUNIOREN_G: 'G',
     JUNIOREN_F: 'F',

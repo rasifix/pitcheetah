@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   Accordion,
@@ -10,18 +11,15 @@ import {
 } from '../../components/ui';
 import { formatDurationHoursMinutes } from '../../components/domain/formatHelpers';
 import { MatchRow } from '../../components/domain/MatchRow';
-import type { WizardModel } from './useTournamentWizard';
+import type { WizardSchedulePreview } from './wizardTypes';
 
 export function SchedulePreview({
-  model,
+  preview,
 }: {
-  model: Pick<
-    WizardModel,
-    'preview' | 'schedulePreviewOpen' | 'setSchedulePreviewOpen'
-  >;
+  preview: WizardSchedulePreview;
 }) {
   const { t } = useI18n();
-  const { preview, schedulePreviewOpen, setSchedulePreviewOpen } = model;
+  const [schedulePreviewOpen, setSchedulePreviewOpen] = useState(false);
   return (
     <Accordion>
       <AccordionItem

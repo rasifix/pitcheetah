@@ -130,8 +130,8 @@ describe('TournamentRulesCard', () => {
       <I18nProvider>
         <TournamentRulesCard
           tournament={tournament}
-          updateTournament={{ isPending: false, mutate } as never}
-          handleApiError={vi.fn()}
+          isUpdating={false}
+          onUpdateTournament={mutate}
         />
       </I18nProvider>,
     );
@@ -153,17 +153,11 @@ describe('TournamentRulesCard', () => {
     fireEvent.click(
       screen.getByRole('button', { name: /Auf Vorlage zurücksetzen/i }),
     );
-    expect(mutate).toHaveBeenCalledWith(
-      {
-        tournamentId: 'tour-1',
-        patch: {
-          rules: expect.objectContaining({
-            overrides: [],
-          }),
-        },
-      },
-      expect.any(Object),
-    );
+    expect(mutate).toHaveBeenCalledWith({
+      rules: expect.objectContaining({
+        overrides: [],
+      }),
+    });
   });
 
   it('allows overriding goal_scoring_zone via option selector and adding a custom rule', () => {
@@ -172,8 +166,8 @@ describe('TournamentRulesCard', () => {
       <I18nProvider>
         <TournamentRulesCard
           tournament={makeTournament()}
-          updateTournament={{ isPending: false, mutate } as never}
-          handleApiError={vi.fn()}
+          isUpdating={false}
+          onUpdateTournament={mutate}
         />
       </I18nProvider>,
     );
@@ -185,17 +179,11 @@ describe('TournamentRulesCard', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /Übernehmen/i }));
 
-    expect(mutate).toHaveBeenCalledWith(
-      {
-        tournamentId: 'tour-1',
-        patch: {
-          rules: expect.objectContaining({
-            overrides: [{ ruleKey: 'goal_scoring_zone', optionId: 'anywhere' }],
-          }),
-        },
-      },
-      expect.any(Object),
-    );
+    expect(mutate).toHaveBeenCalledWith({
+      rules: expect.objectContaining({
+        overrides: [{ ruleKey: 'goal_scoring_zone', optionId: 'anywhere' }],
+      }),
+    });
 
     mutate.mockClear();
 
@@ -210,21 +198,15 @@ describe('TournamentRulesCard', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /Übernehmen/i }));
 
-    expect(mutate).toHaveBeenCalledWith(
-      {
-        tournamentId: 'tour-1',
-        patch: {
-          rules: expect.objectContaining({
-            customRules: [
-              expect.objectContaining({
-                title: 'Strafraum',
-                explanation: 'Es gilt der 6-m-Raum des Handballfelds.',
-              }),
-            ],
+    expect(mutate).toHaveBeenCalledWith({
+      rules: expect.objectContaining({
+        customRules: [
+          expect.objectContaining({
+            title: 'Strafraum',
+            explanation: 'Es gilt der 6-m-Raum des Handballfelds.',
           }),
-        },
-      },
-      expect.any(Object),
-    );
+        ],
+      }),
+    });
   });
 });

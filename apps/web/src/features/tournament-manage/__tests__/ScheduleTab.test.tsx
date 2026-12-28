@@ -49,19 +49,30 @@ function makeTournament(
   };
 }
 
+function makeScheduleActions(onGenerate = vi.fn()) {
+  return {
+    isGenerating: false,
+    isPublishing: false,
+    publishError: null,
+    isReplacingGroups: false,
+    onGenerate,
+    onResetPublishError: vi.fn(),
+    onPublish: vi.fn(),
+    onReplaceGroups: vi.fn(),
+  };
+}
+
 describe('ScheduleTab', () => {
   it('enables schedule generation with 0 registered teams so private Events can be published', () => {
     const tournament = makeTournament({ teams: [], matches: [], maxTeams: 6 });
-    const mutate = vi.fn();
+    const onGenerate = vi.fn();
 
     render(
       <I18nProvider>
         <ScheduleTab
           tournament={tournament}
           hasStarted={false}
-          generateSchedule={{ isPending: false, mutate } as never}
-          publishSchedule={{ isPending: false, mutate: vi.fn() } as never}
-          replaceGroups={{ isPending: false, mutate: vi.fn() } as never}
+          actions={makeScheduleActions(onGenerate)}
           previewSchedule={{
             teams: [],
             groups: [],
@@ -69,7 +80,6 @@ describe('ScheduleTab', () => {
             estimatedEndTime: '11:00',
           }}
           resolvedMatches={[]}
-          handleApiError={vi.fn()}
         />
       </I18nProvider>,
     );
@@ -79,7 +89,7 @@ describe('ScheduleTab', () => {
     }) as HTMLButtonElement;
     expect(generateBtn.disabled).toBe(false);
     fireEvent.click(generateBtn);
-    expect(mutate).toHaveBeenCalledTimes(1);
+    expect(onGenerate).toHaveBeenCalledTimes(1);
   });
 
   it('disables schedule generation once schedule is published or tournament has started', () => {
@@ -90,9 +100,7 @@ describe('ScheduleTab', () => {
         <ScheduleTab
           tournament={tournament}
           hasStarted={false}
-          generateSchedule={{ isPending: false, mutate: vi.fn() } as never}
-          publishSchedule={{ isPending: false, mutate: vi.fn() } as never}
-          replaceGroups={{ isPending: false, mutate: vi.fn() } as never}
+          actions={makeScheduleActions()}
           previewSchedule={{
             teams: [],
             groups: [],
@@ -100,7 +108,6 @@ describe('ScheduleTab', () => {
             estimatedEndTime: '11:00',
           }}
           resolvedMatches={[]}
-          handleApiError={vi.fn()}
         />
       </I18nProvider>,
     );
@@ -126,9 +133,7 @@ describe('ScheduleTab', () => {
         <ScheduleTab
           tournament={tournament}
           hasStarted={false}
-          generateSchedule={{ isPending: false, mutate: vi.fn() } as never}
-          publishSchedule={{ isPending: false, mutate: vi.fn() } as never}
-          replaceGroups={{ isPending: false, mutate: vi.fn() } as never}
+          actions={makeScheduleActions()}
           previewSchedule={{
             teams: [
               { id: 't1', name: 'FC Test 1', clubName: 'FC Test', groupId: 'g1', players: [] },
@@ -153,7 +158,6 @@ describe('ScheduleTab', () => {
             estimatedEndTime: '10:30',
           }}
           resolvedMatches={[]}
-          handleApiError={vi.fn()}
         />
       </I18nProvider>,
     );

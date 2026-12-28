@@ -78,9 +78,11 @@ function makeEvent(tournament: OrganizerTournamentDto): OrganizerEventDetailDto 
 }
 
 describe('PlayerListsTab', () => {
+  const idlePurge = { isPending: false, error: null, onPurge: vi.fn() };
+
   it('renders Spielerliste as a checkbox and toggles playerListRequired', () => {
     const tournament = makeTournament({ playerListRequired: true });
-    const updateMutate = vi.fn();
+    const onUpdateTournament = vi.fn();
 
     render(
       <I18nProvider>
@@ -89,9 +91,9 @@ describe('PlayerListsTab', () => {
           tournament={tournament}
           registrations={[]}
           hasStarted={false}
-          updateTournament={{ isPending: false, mutate: updateMutate } as never}
-          purgePlayerLists={{ isPending: false, mutate: vi.fn() } as never}
-          handleApiError={vi.fn()}
+          isUpdating={false}
+          onUpdateTournament={onUpdateTournament}
+          purge={idlePurge}
         />
       </I18nProvider>,
     );
@@ -103,13 +105,9 @@ describe('PlayerListsTab', () => {
     expect(checkbox.disabled).toBe(false);
 
     fireEvent.click(checkbox);
-    expect(updateMutate).toHaveBeenCalledWith(
-      {
-        tournamentId: tournament.id,
-        patch: { playerListRequired: false },
-      },
-      expect.any(Object),
-    );
+    expect(onUpdateTournament).toHaveBeenCalledWith({
+      playerListRequired: false,
+    });
   });
 
   it('disables the Spielerliste checkbox after kickoff', () => {
@@ -122,9 +120,9 @@ describe('PlayerListsTab', () => {
           tournament={tournament}
           registrations={[]}
           hasStarted
-          updateTournament={{ isPending: false, mutate: vi.fn() } as never}
-          purgePlayerLists={{ isPending: false, mutate: vi.fn() } as never}
-          handleApiError={vi.fn()}
+          isUpdating={false}
+          onUpdateTournament={vi.fn()}
+          purge={idlePurge}
         />
       </I18nProvider>,
     );

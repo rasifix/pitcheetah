@@ -1,4 +1,4 @@
-import { useMemo, useReducer, useState } from 'react';
+import { useMemo, useReducer } from 'react';
 import {
   getValidGroupCounts,
   getValidPlayingModes,
@@ -63,7 +63,6 @@ export function useTournamentWizard({
     dispatch({ type: 'step', step });
   const setSelectedTemplateId = (id: string) =>
     dispatch({ type: 'selectTemplate', id });
-  const [schedulePreviewOpen, setSchedulePreviewOpen] = useState(false);
   const availableTemplates = useMemo<TournamentTemplateSource[]>(() => {
     const out: TournamentTemplateSource[] = [...existingTournaments];
     for (const sTpl of sessionTemplates) {
@@ -240,12 +239,9 @@ export function useTournamentWizard({
     handleSaveAndAnother,
     handleSaveAndPlanner,
     setFormat,
-    schedulePreviewOpen,
-    setSchedulePreviewOpen,
     currentFlowIndex,
     flowSteps,
     setCurrentStepId,
     addedInSessionCount,
   };
 }
-export type WizardModel = ReturnType<typeof useTournamentWizard>;

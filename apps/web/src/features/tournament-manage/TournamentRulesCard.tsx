@@ -4,6 +4,7 @@ import type {
   TournamentRuleOverride,
   TournamentRules,
 } from '@pitcheetah/shared/domain/types';
+import type { OrganizerTournamentDto } from '../../api/types';
 import { useRuleTemplates } from '../../api/queries';
 import { useI18n } from '../../i18n/I18nContext';
 import {
@@ -19,16 +20,20 @@ import {
   Stack,
   Text,
 } from '../../components/ui';
-import type { Management } from './useTournamentManagement';
+import type { TournamentPatch } from './types';
 import { CustomTournamentRulesSection } from './CustomTournamentRulesSection';
 import { TemplateRuleRow } from './TemplateRuleRow';
 import styles from './TournamentRulesCard.module.css';
 
 export function TournamentRulesCard({
   tournament,
-  updateTournament,
-  handleApiError,
-}: Pick<Management, 'tournament' | 'updateTournament' | 'handleApiError'>) {
+  isUpdating,
+  onUpdateTournament,
+}: {
+  tournament: OrganizerTournamentDto;
+  isUpdating: boolean;
+  onUpdateTournament: (patch: TournamentPatch) => void;
+}) {
   const { t } = useI18n();
   const re = t.organizer.rulesEditor;
   const templatesQuery = useRuleTemplates('de');
@@ -48,10 +53,7 @@ export function TournamentRulesCard({
   );
 
   const saveRules = (nextRules: TournamentRules) => {
-    updateTournament.mutate(
-      { tournamentId: tournament.id, patch: { rules: nextRules } },
-      { onError: handleApiError },
-    );
+    onUpdateTournament({ rules: nextRules });
   };
 
   const upsertOverride = (override: TournamentRuleOverride) => {
@@ -123,7 +125,7 @@ export function TournamentRulesCard({
                 type="number"
                 min={1}
                 max={20}
-                disabled={updateTournament.isPending}
+                disabled={isUpdating}
                 value={tournament.rules.forfeitScore.winner}
                 onChange={(e) =>
                   saveRules({
@@ -150,7 +152,7 @@ export function TournamentRulesCard({
                   <Button
                     variant="ghost"
                     size="sm"
-                    disabled={updateTournament.isPending}
+                    disabled={isUpdating}
                     onClick={() =>
                       saveRules({
                         ...tournament.rules,
@@ -212,7 +214,7 @@ export function TournamentRulesCard({
                   <TemplateRuleRow
                     key={rule.id}
                     rule={rule}
-                    disabled={updateTournament.isPending}
+                    disabled={isUpdating}
                     onSaveOverride={upsertOverride}
                     onResetOverride={resetOverride}
                   />
@@ -223,7 +225,7 @@ export function TournamentRulesCard({
 
           <CustomTournamentRulesSection
             customRules={tournament.rules.customRules}
-            disabled={updateTournament.isPending}
+            disabled={isUpdating}
             onChange={updateCustomRules}
           />
         </Stack>

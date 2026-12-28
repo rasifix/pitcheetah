@@ -12,30 +12,27 @@ import {
   Stack,
   Text,
 } from '../../components/ui';
-import type { WizardModel } from './useTournamentWizard';
+import type { StrengthLevel } from '@pitcheetah/shared/domain/types';
+import type { CreateTournamentInput } from '../../api/types';
 
 export function TemplateConfirmStep({
-  model,
+  draft,
+  activeTemplateName,
+  onResetTemplate,
+  onToggleStrength,
+  onContinue,
 }: {
-  model: Pick<
-    WizardModel,
-    | 'draft'
-    | 'activeTemplateName'
-    | 'resetFromTemplate'
-    | 'handleToggleStrength'
-    | 'canProceedCurrent'
-    | 'goNext'
-  >;
+  draft: CreateTournamentInput;
+  activeTemplateName: string | null;
+  onResetTemplate: () => void;
+  onToggleStrength: (level: StrengthLevel) => void;
+  onContinue: () => void;
 }) {
   const { t } = useI18n();
-  const {
-    draft,
-    activeTemplateName,
-    resetFromTemplate,
-    handleToggleStrength,
-    canProceedCurrent,
-    goNext,
-  } = model;
+  const resetFromTemplate = onResetTemplate;
+  const handleToggleStrength = onToggleStrength;
+  const canProceedCurrent = draft.strengthLevels.length > 0;
+  const goNext = onContinue;
   return (
     <Card data-testid="template-confirm-card">
       <CardHeader>

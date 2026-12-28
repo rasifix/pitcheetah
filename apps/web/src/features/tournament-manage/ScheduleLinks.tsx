@@ -10,9 +10,13 @@ import {
   Stack,
   Text,
 } from '../../components/ui';
-import type { Management } from './useTournamentManagement';
+import type { OrganizerTournamentDto } from '../../api/types';
 
-export function ScheduleLinks({ tournament }: Pick<Management, 'tournament'>) {
+export function ScheduleLinks({
+  tournament,
+}: {
+  tournament: Pick<OrganizerTournamentDto, 'id'>;
+}) {
   const { t } = useI18n();
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const publicUrl = `${window.location.origin}/tournaments/${tournament.id}`;

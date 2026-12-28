@@ -9,14 +9,18 @@ import {
   Tabs,
   Text,
 } from '../../components/ui';
-import type { Management } from './useTournamentManagement';
+import type {
+  ApiRegistrationDto,
+  OrganizerTournamentDto,
+} from '../../api/types';
 import { RegistrationCard } from './RegistrationCard';
 import { CoachModal } from './CoachModal';
-import {
-  ManualRegistrationModal,
-  type ManualStatus,
-} from './ManualRegistrationModal';
-import type { ApiRegistrationDto } from '../../api/types';
+import { ManualRegistrationModal } from './ManualRegistrationModal';
+import type {
+  ManualRegistrationActions,
+  RegistrationMutationActions,
+  TournamentStatusFlags,
+} from './types';
 
 type RegFilter =
   | 'ACTIVE'
@@ -28,33 +32,26 @@ type RegFilter =
   | 'CANCELLED';
 
 export function RegistrationsTab({
-  isFull,
-  updateReg,
-  handleApiError,
   tournament,
-  hasStarted,
   registrations,
   registrationsLoading,
-  capacityFullMsg,
-  addManualReg,
+  statusFlags,
+  registrationActions,
+  manualAdd,
   active,
-}: Pick<
-  Management,
-  | 'isFull'
-  | 'updateReg'
-  | 'handleApiError'
-  | 'tournament'
-  | 'hasStarted'
-  | 'registrations'
-  | 'registrationsLoading'
-  | 'capacityFullMsg'
-  | 'addManualReg'
-> & { active: boolean }) {
+}: {
+  tournament: OrganizerTournamentDto;
+  registrations: ApiRegistrationDto[];
+  registrationsLoading: boolean;
+  statusFlags: TournamentStatusFlags;
+  registrationActions: RegistrationMutationActions;
+  manualAdd: ManualRegistrationActions;
+  active: boolean;
+}) {
   const { t } = useI18n();
+  const { isFull, hasStarted, capacityFullMsg } = statusFlags;
   const [regFilter, setRegFilter] = useState<RegFilter>('ACTIVE');
-
   const [manualOpen, setManualOpen] = useState(false);
-  const [mStatus, setMStatus] = useState<ManualStatus>('PENDING');
   const [editing, setEditing] = useState<ApiRegistrationDto | null>(null);
 
   const activeRegs = registrations.filter((r) => r.status !== 'CANCELLED');
@@ -123,10 +120,7 @@ export function RegistrationsTab({
             <Button
               variant="primary"
               size="sm"
-              onClick={() => {
-                setMStatus(isFull ? 'WAITLISTED' : 'PENDING');
-                setManualOpen(true);
-              }}
+              onClick={() => setManualOpen(true)}
             >
               {t.organizer.addTeamManualBtn}
             </Button>
@@ -142,13 +136,12 @@ export function RegistrationsTab({
             <Stack gap={3}>
               {filteredRegs.map((reg) => (
                 <RegistrationCard
-                  isFull={isFull}
-                  updateReg={updateReg}
-                  handleApiError={handleApiError}
-                  tournament={tournament}
-                  hasStarted={hasStarted}
                   key={reg.id}
+                  isFull={isFull}
+                  hasStarted={hasStarted}
+                  tournament={tournament}
                   reg={reg}
+                  actions={registrationActions}
                   onEdit={setEditing}
                 />
               ))}
@@ -156,21 +149,24 @@ export function RegistrationsTab({
           )}
         </Stack>
       )}
-      <ManualRegistrationModal
-        addManualReg={addManualReg}
-        isFull={isFull}
-        capacityFullMsg={capacityFullMsg}
-        handleApiError={handleApiError}
-        manualOpen={manualOpen}
-        setManualOpen={setManualOpen}
-        mStatus={mStatus}
-        setMStatus={setMStatus}
-      />
+      {manualOpen && (
+        <ManualRegistrationModal
+          isFull={isFull}
+          capacityFullMsg={capacityFullMsg}
+          manualAdd={manualAdd}
+          onClose={() => setManualOpen(false)}
+        />
+      )}
       {editing && (
         <CoachModal
-          updateReg={updateReg}
-          handleApiError={handleApiError}
           reg={editing}
+          busy={registrationActions.isPending}
+          error={registrationActions.error}
+          onSave={(patch) =>
+            registrationActions.onUpdateCoach(editing.id, patch, () =>
+              setEditing(null),
+            )
+          }
           onClose={() => setEditing(null)}
         />
       )}

@@ -3,9 +3,12 @@ import { evaluateTournamentTimeGuidelines } from '@pitcheetah/shared/domain/sche
 import { useI18n } from '../../../i18n/I18nContext';
 import { Badge, Inline, Text } from '../../../components/ui';
 import { formatDurationHoursMinutes } from '../../../components/domain/formatHelpers';
-import type { PlannerDraftItem, PlannerActions } from './types';
+import type {
+  PlannerDraftItem,
+  PlannerActions,
+  PlannerDragController,
+} from './types';
 import { formatDayShortLabel } from './plannerItems';
-import type { PlannerDrag } from './usePlannerDrag';
 import styles from './EventSchedulePlanner.module.css';
 
 // Compact native controls provide a keyboard alternative to dragging.
@@ -19,7 +22,7 @@ export function UnscheduledTray({
   days: string[];
   unscheduledItems: PlannerDraftItem[];
   baseAvailableMin: number;
-  drag: PlannerDrag;
+  drag: PlannerDragController;
   actions: PlannerActions;
 }) {
   const {

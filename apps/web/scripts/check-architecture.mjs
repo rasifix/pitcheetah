@@ -18,9 +18,7 @@ const LEGACY_DEEP_FEATURE_IMPORTS = new Set([]);
 
 const LEGACY_UI_CROSS_CSS = new Set([]);
 
-const LEGACY_TYPE_ONLY_QUERY_HOOK_IMPORTS = new Set([
-  'features/scorekeeper/ScorekeeperMatchGrid.tsx',
-]);
+const LEGACY_TYPE_ONLY_QUERY_HOOK_IMPORTS = new Set([]);
 
 const seenDeepFeatureImports = new Set();
 const seenUiCrossCss = new Set();

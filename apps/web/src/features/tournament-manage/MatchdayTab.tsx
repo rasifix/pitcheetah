@@ -4,7 +4,14 @@ import {
   canOrganizerModifyMatchResults,
 } from '@pitcheetah/shared/domain/rounds';
 import { isActiveConfirmedRegistration } from '@pitcheetah/shared/domain/sfv';
-import type { ApiRegistrationDto } from '../../api/types';
+import type {
+  GroupStandingResult,
+  ResolvedMatch,
+} from '@pitcheetah/shared/domain/types';
+import type {
+  ApiRegistrationDto,
+  OrganizerTournamentDto,
+} from '../../api/types';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   Alert,
@@ -18,29 +25,24 @@ import {
   Stack,
   Text,
 } from '../../components/ui';
-import type { Management } from './useTournamentManagement';
+import type { MatchdayTabActions } from './types';
 import { MatchOverrideCard } from './MatchOverrideCard';
 
 export function MatchdayTab({
   tournament,
   registrations,
-  updateReg,
-  overrideMatch,
-  handleApiError,
   resolvedMatches,
-  updateGroupOrder,
   standings,
+  actions,
   active,
-}: Pick<
-  Management,
-  | 'tournament'
-  | 'updateReg'
-  | 'overrideMatch'
-  | 'handleApiError'
-  | 'resolvedMatches'
-  | 'updateGroupOrder'
-  | 'standings'
-> & { registrations: ApiRegistrationDto[]; active: boolean }) {
+}: {
+  tournament: OrganizerTournamentDto;
+  registrations: ApiRegistrationDto[];
+  resolvedMatches: ResolvedMatch[];
+  standings: GroupStandingResult[];
+  actions: MatchdayTabActions;
+  active: boolean;
+}) {
   const { t } = useI18n();
   // No-Show selector (holds real registrationId, never slot ID)
   const [noShowRegistrationId, setNoShowRegistrationId] = useState('');
@@ -123,19 +125,13 @@ export function MatchdayTab({
                   <Button
                     variant="primary"
                     size="sm"
-                    disabled={updateGroupOrder.isPending}
+                    disabled={actions.isUpdatingGroupOrder}
                     loading={
-                      updateGroupOrder.isPending &&
-                      updateGroupOrder.variables.groupId === gs.groupId
+                      actions.isUpdatingGroupOrder &&
+                      actions.pendingGroupOrderId === gs.groupId
                     }
                     onClick={() =>
-                      updateGroupOrder.mutate(
-                        {
-                          groupId: gs.groupId,
-                          manualRankOrder: currentOrder,
-                        },
-                        { onError: handleApiError },
-                      )
+                      actions.onUpdateGroupOrder(gs.groupId, currentOrder)
                     }
                   >
                     {t.organizer.confirmOrderBtn}
@@ -183,22 +179,12 @@ export function MatchdayTab({
                 <Button
                   variant="danger"
                   size="md"
-                  loading={
-                    updateReg.isPending &&
-                    updateReg.variables.patch.status === 'NO_SHOW'
-                  }
-                  disabled={!noShowRegistrationId || updateReg.isPending}
+                  loading={actions.isMarkingNoShow}
+                  disabled={!noShowRegistrationId || actions.isMarkingNoShow}
                   onClick={() => {
                     if (!noShowRegistrationId) return;
-                    updateReg.mutate(
-                      {
-                        registrationId: noShowRegistrationId,
-                        patch: { status: 'NO_SHOW' },
-                      },
-                      {
-                        onSuccess: () => setNoShowRegistrationId(''),
-                        onError: handleApiError,
-                      },
+                    actions.onMarkNoShow(noShowRegistrationId, () =>
+                      setNoShowRegistrationId(''),
                     );
                   }}
                 >
@@ -212,8 +198,7 @@ export function MatchdayTab({
 
       <MatchOverrideCard
         resolvedMatches={resolvedMatches}
-        overrideMatch={overrideMatch}
-        handleApiError={handleApiError}
+        override={actions.override}
         canEditResults={canEditResults}
       />
     </Stack>

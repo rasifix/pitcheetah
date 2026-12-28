@@ -18,27 +18,20 @@ import {
   Stack,
   Text,
 } from '../../components/ui';
-import type { Management } from './useTournamentManagement';
+import type { ManualRegistrationActions } from './types';
 
 export type ManualStatus = 'CONFIRMED' | 'PAID' | 'PENDING' | 'WAITLISTED';
 
 export function ManualRegistrationModal({
-  addManualReg,
   isFull,
   capacityFullMsg,
-  handleApiError,
-  manualOpen,
-  setManualOpen,
-  mStatus,
-  setMStatus,
-}: Pick<
-  Management,
-  'addManualReg' | 'isFull' | 'capacityFullMsg' | 'handleApiError'
-> & {
-  manualOpen: boolean;
-  setManualOpen: (open: boolean) => void;
-  mStatus: ManualStatus;
-  setMStatus: (status: ManualStatus) => void;
+  manualAdd,
+  onClose,
+}: {
+  isFull: boolean;
+  capacityFullMsg: string;
+  manualAdd: ManualRegistrationActions;
+  onClose: () => void;
 }) {
   const { t } = useI18n();
   const [mTeamName, setMTeamName] = useState('');
@@ -46,26 +39,31 @@ export function ManualRegistrationModal({
   const [mTrainerName, setMTrainerName] = useState('');
   const [mTrainerEmail, setMTrainerEmail] = useState('');
   const [mTrainerPhone, setMTrainerPhone] = useState('');
+  const [mStatus, setMStatus] = useState<ManualStatus>(
+    isFull ? 'WAITLISTED' : 'PENDING',
+  );
+
   return (
-    <Modal busy={addManualReg.isPending}
-      open={manualOpen}
+    <Modal
+      busy={manualAdd.isPending}
+      open
       title={t.organizer.addTeamManualBtn}
       closeLabel={t.actions.close}
-      onClose={() => setManualOpen(false)}
+      onClose={onClose}
       footer={
         <>
           <Button
             variant="secondary"
             size="sm"
-            disabled={addManualReg.isPending}
-            onClick={() => setManualOpen(false)}
+            disabled={manualAdd.isPending}
+            onClick={onClose}
           >
             {t.actions.close}
           </Button>
           <Button
             variant="primary"
             size="sm"
-            loading={addManualReg.isPending}
+            loading={manualAdd.isPending}
             disabled={
               !isValidClubOrTeamName(mClubName, FIELD_MAX_LENGTH.clubName) ||
               (mTeamName.trim() !== '' &&
@@ -77,7 +75,7 @@ export function ManualRegistrationModal({
               !isValidPhoneNumber(mTrainerPhone, FIELD_MAX_LENGTH.phone)
             }
             onClick={() => {
-              addManualReg.mutate(
+              manualAdd.onAdd(
                 {
                   clubName: mClubName.trim(),
                   teamSuffix: mTeamName.trim() || undefined,
@@ -86,17 +84,7 @@ export function ManualRegistrationModal({
                   trainerPhone: mTrainerPhone.trim(),
                   status: mStatus,
                 },
-                {
-                  onSuccess: () => {
-                    setMTeamName('');
-                    setMClubName('');
-                    setMTrainerName('');
-                    setMTrainerEmail('');
-                    setMTrainerPhone('');
-                    setManualOpen(false);
-                  },
-                  onError: handleApiError,
-                },
+                onClose,
               );
             }}
           >
@@ -105,7 +93,7 @@ export function ManualRegistrationModal({
         </>
       }
     >
-      {addManualReg.error && <Alert tone="danger">{addManualReg.error.message}</Alert>}
+      {manualAdd.error && <Alert tone="danger">{manualAdd.error}</Alert>}
       <Stack gap={3}>
         <Grid columns={2} gap={3}>
           <Input
@@ -164,11 +152,7 @@ export function ManualRegistrationModal({
               ? 'WAITLISTED'
               : mStatus
           }
-          onChange={(e) =>
-            setMStatus(
-              e.target.value as 'CONFIRMED' | 'PAID' | 'PENDING' | 'WAITLISTED',
-            )
-          }
+          onChange={(e) => setMStatus(e.target.value as ManualStatus)}
         >
           <option value="PENDING">{t.registrationStatuses.PENDING}</option>
           <option value="WAITLISTED">{t.registrationStatuses.WAITLISTED}</option>

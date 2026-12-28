@@ -9,16 +9,22 @@ import type { PlayingFormat } from '@pitcheetah/shared/domain/types';
 import { useRuleTemplates } from '../../api/queries';
 import { useI18n } from '../../i18n/I18nContext';
 import { Alert, Checkbox, Grid, Input, Select } from '../../components/ui';
-import type { WizardModel } from './useTournamentWizard';
+import type { CreateTournamentInput } from '../../api/types';
+import type { DraftUpdater } from './wizardTypes';
 
 export function ReviewRulesFields({
-  model,
+  draft,
+  onUpdateDraft,
+  onSetFormat,
 }: {
-  model: Pick<WizardModel, 'draft' | 'updateDraft' | 'setFormat'>;
+  draft: CreateTournamentInput;
+  onUpdateDraft: DraftUpdater;
+  onSetFormat: (format: PlayingFormat) => void;
 }) {
   const { t } = useI18n();
   const re = t.organizer.rulesEditor;
-  const { draft, updateDraft, setFormat } = model;
+  const updateDraft = onUpdateDraft;
+  const setFormat = onSetFormat;
   const templatesQuery = useRuleTemplates('de');
   const templates = templatesQuery.data?.tournamentTemplates ?? [];
   const activeTemplate = templates.find(

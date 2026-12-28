@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { getEventTournamentDays } from '@pitcheetah/shared/domain/planner';
 import { useUpdateEvent } from '../../api/queries';
 import { useI18n } from '../../i18n/I18nContext';
@@ -13,9 +14,13 @@ import {
   Text,
 } from '../../components/ui';
 import type { OrganizerEventDetailDto } from '../../api/types';
-import { EventBasicsCard, useEventBasicsDraft } from './EventBasicsCard';
-import { OrganizerAccess, useOrganizerAccess } from './OrganizerAccess';
-import { DeskAccess, useDeskAccess } from './DeskAccess';
+import {
+  createEventBasicsDraft,
+  EventBasicsCard,
+  type EventBasicsDraft,
+} from './EventBasicsCard';
+import { OrganizerAccess } from './OrganizerAccess';
+import { DeskAccess, type RotatedDeskCredentials } from './DeskAccess';
 
 export function SettingsTab({
   event,
@@ -28,9 +33,13 @@ export function SettingsTab({
 }) {
   const { t } = useI18n();
   const updateEvent = useUpdateEvent(event.id);
-  const basicsDraft = useEventBasicsDraft(event);
-  const organizerAccess = useOrganizerAccess(event.id);
-  const deskAccess = useDeskAccess(event.id);
+  const [basicsDraft, setBasicsDraft] = useState<EventBasicsDraft>(() =>
+    createEventBasicsDraft(event),
+  );
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [rotatedDeskCreds, setRotatedDeskCreds] =
+    useState<RotatedDeskCredentials | null>(null);
+
   const eventDays = getEventTournamentDays(event);
   const lockedEventDates = Array.from(
     new Set(
@@ -43,7 +52,13 @@ export function SettingsTab({
   return (
     <Stack gap={5}>
       {updateEvent.error && <Alert tone="danger">{t.common.actionFailed}</Alert>}
-      <EventBasicsCard event={event} draft={basicsDraft} />
+      <EventBasicsCard
+        event={event}
+        draft={basicsDraft}
+        onChange={(patch) =>
+          setBasicsDraft((current) => ({ ...current, ...patch }))
+        }
+      />
 
       <Card>
         <CardHeader>
@@ -67,11 +82,16 @@ export function SettingsTab({
 
       <Grid columns={2} gap={5}>
         <OrganizerAccess
-          access={organizerAccess}
           event={event}
+          inviteEmail={inviteEmail}
+          onInviteEmailChange={setInviteEmail}
           setActionError={setActionError}
         />
-        <DeskAccess access={deskAccess} event={event} />
+        <DeskAccess
+          event={event}
+          rotatedDeskCreds={rotatedDeskCreds}
+          onRotatedDeskCreds={setRotatedDeskCreds}
+        />
       </Grid>
     </Stack>
   );

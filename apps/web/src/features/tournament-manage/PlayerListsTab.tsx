@@ -7,7 +7,11 @@ import {
 } from '@pitcheetah/shared/domain/sfv';
 import { getEventDataPurgeDate } from '@pitcheetah/shared/domain/retention';
 import type { PrivatePlayer } from '@pitcheetah/shared/domain/types';
-import type { ApiRegistrationDto } from '../../api/types';
+import type {
+  ApiRegistrationDto,
+  OrganizerEventDetailDto,
+  OrganizerTournamentDto,
+} from '../../api/types';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   Alert,
@@ -24,7 +28,7 @@ import {
   Text,
 } from '../../components/ui';
 import type { TableColumn } from '../../components/ui';
-import type { Management } from './useTournamentManagement';
+import type { PurgePlayerListsActions, TournamentPatch } from './types';
 import { OrganizerPlayerListModal } from './OrganizerPlayerListModal';
 import { PurgePlayerListsModal } from './PurgePlayerListsModal';
 
@@ -33,19 +37,18 @@ export function PlayerListsTab({
   tournament,
   registrations,
   hasStarted,
-  updateTournament,
-  purgePlayerLists,
-  handleApiError,
-}: Pick<
-  Management,
-  | 'event'
-  | 'tournament'
-  | 'registrations'
-  | 'hasStarted'
-  | 'updateTournament'
-  | 'purgePlayerLists'
-  | 'handleApiError'
->) {
+  isUpdating,
+  onUpdateTournament,
+  purge,
+}: {
+  event: OrganizerEventDetailDto;
+  tournament: OrganizerTournamentDto;
+  registrations: ApiRegistrationDto[];
+  hasStarted: boolean;
+  isUpdating: boolean;
+  onUpdateTournament: (patch: TournamentPatch) => void;
+  purge: PurgePlayerListsActions;
+}) {
   const { t } = useI18n();
   const [purgeOpen, setPurgeOpen] = useState(false);
   const [editingReg, setEditingReg] = useState<ApiRegistrationDto | null>(null);
@@ -121,17 +124,11 @@ export function PlayerListsTab({
               <Checkbox
                 label={t.fields.playerList}
                 checked={tournament.playerListRequired}
-                disabled={hasStarted || updateTournament.isPending}
+                disabled={hasStarted || isUpdating}
                 onChange={(e) =>
-                  updateTournament.mutate(
-                    {
-                      tournamentId: tournament.id,
-                      patch: {
-                        playerListRequired: e.target.checked,
-                      },
-                    },
-                    { onError: handleApiError },
-                  )
+                  onUpdateTournament({
+                    playerListRequired: e.target.checked,
+                  })
                 }
               />
 
@@ -237,10 +234,11 @@ export function PlayerListsTab({
       )}
 
       <PurgePlayerListsModal
-        purgePlayerLists={purgePlayerLists}
-        handleApiError={handleApiError}
-        purgeOpen={purgeOpen}
-        setPurgeOpen={setPurgeOpen}
+        open={purgeOpen}
+        busy={purge.isPending}
+        error={purge.error}
+        onClose={() => setPurgeOpen(false)}
+        onConfirm={() => purge.onPurge(() => setPurgeOpen(false))}
       />
     </>
   );

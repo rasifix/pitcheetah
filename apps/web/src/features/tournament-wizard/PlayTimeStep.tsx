@@ -10,21 +10,26 @@ import {
   Stack,
   Text,
 } from '../../components/ui';
-import type { WizardModel } from './useTournamentWizard';
+import type { CreateTournamentInput } from '../../api/types';
+import type { DraftUpdater, WizardSchedulePreview } from './wizardTypes';
 import type { ReactNode } from 'react';
 import { PLAYTIME_PRESETS } from './presets';
 
 export function PlayTimeStep({
-  model,
+  draft,
+  onUpdateDraft,
+  preview,
   footerNav,
   durationSummaryLine,
 }: {
-  model: Pick<WizardModel, 'draft' | 'updateDraft' | 'preview'>;
+  draft: CreateTournamentInput;
+  onUpdateDraft: DraftUpdater;
+  preview: WizardSchedulePreview;
   footerNav: ReactNode;
   durationSummaryLine: ReactNode;
 }) {
   const { t } = useI18n();
-  const { draft, updateDraft, preview } = model;
+  const updateDraft = onUpdateDraft;
   return (
     <Card>
       <CardHeader>

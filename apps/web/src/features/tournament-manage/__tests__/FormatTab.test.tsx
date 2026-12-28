@@ -90,8 +90,8 @@ describe('FormatTab', () => {
         <FormatTab
           tournament={tournament}
           hasStarted={false}
-          updateTournament={{ isPending: false, mutate: updateMutate } as never}
-          handleApiError={vi.fn()}
+          isUpdating={false}
+          onUpdateTournament={updateMutate}
         />
       </I18nProvider>,
     );
@@ -103,11 +103,7 @@ describe('FormatTab', () => {
 
     fireEvent.click(checkbox);
     expect(updateMutate).toHaveBeenCalledWith(
-      {
-        tournamentId: tournament.id,
-        patch: expect.objectContaining({ playerListRequired: false }),
-      },
-      expect.any(Object),
+      expect.objectContaining({ playerListRequired: false }),
     );
   });
 
@@ -120,8 +116,8 @@ describe('FormatTab', () => {
         <FormatTab
           tournament={tournament}
           hasStarted={false}
-          updateTournament={{ isPending: false, mutate: updateMutate } as never}
-          handleApiError={vi.fn()}
+          isUpdating={false}
+          onUpdateTournament={updateMutate}
         />
       </I18nProvider>,
     );
@@ -133,7 +129,7 @@ describe('FormatTab', () => {
     fireEvent.change(screen.getByLabelText('Anzahl Teams'), {
       target: { value: '5' },
     });
-    const submittedPatch = updateMutate.mock.calls[0][0].patch;
+    const submittedPatch = updateMutate.mock.calls[0][0];
     expect(submittedPatch).not.toHaveProperty('date');
     expect(submittedPatch).not.toHaveProperty('startTime');
   });
@@ -165,8 +161,8 @@ describe('FormatTab', () => {
         <FormatTab
           tournament={tournament}
           hasStarted={false}
-          updateTournament={{ isPending: false, mutate: updateMutate } as never}
-          handleApiError={vi.fn()}
+          isUpdating={false}
+          onUpdateTournament={updateMutate}
         />
       </I18nProvider>,
     );
@@ -176,14 +172,10 @@ describe('FormatTab', () => {
     ) as HTMLInputElement;
     fireEvent.change(maxTeamsInput, { target: { value: '5' } });
     expect(updateMutate).toHaveBeenCalledWith(
-      {
-        tournamentId: tournament.id,
-        patch: expect.objectContaining({
-          maxTeams: 5,
-          groupCount: 1,
-        }),
-      },
-      expect.any(Object),
+      expect.objectContaining({
+        maxTeams: 5,
+        groupCount: 1,
+      }),
     );
   });
 
@@ -199,8 +191,8 @@ describe('FormatTab', () => {
         <FormatTab
           tournament={tournament}
           hasStarted={false}
-          updateTournament={{ isPending: false, mutate: updateMutate } as never}
-          handleApiError={vi.fn()}
+          isUpdating={false}
+          onUpdateTournament={updateMutate}
         />
       </I18nProvider>,
     );
@@ -215,13 +207,7 @@ describe('FormatTab', () => {
       'Resultate & Rangliste öffentlich anzeigen',
     );
     fireEvent.click(checkbox);
-    expect(updateMutate).toHaveBeenCalledWith(
-      {
-        tournamentId: tournament.id,
-        patch: { showScoresPublicly: false },
-      },
-      expect.any(Object),
-    );
+    expect(updateMutate).toHaveBeenCalledWith({ showScoresPublicly: false });
   });
 
   it('orders Turnierformat before Gruppen & Spielplan in TournamentManage and keeps their concerns separated', () => {
@@ -279,8 +265,8 @@ describe('FormatTab', () => {
         <FormatTab
           tournament={tournament}
           hasStarted={false}
-          updateTournament={{ isPending: false, mutate: updateMutate } as never}
-          handleApiError={vi.fn()}
+          isUpdating={false}
+          onUpdateTournament={updateMutate}
         />
       </I18nProvider>,
     );
@@ -292,14 +278,10 @@ describe('FormatTab', () => {
       target: { value: 'JUNIOREN_D7' },
     });
     expect(updateMutate).toHaveBeenLastCalledWith(
-      {
-        tournamentId: tournament.id,
-        patch: expect.objectContaining({
-          sfvCategory: 'JUNIOREN_D7',
-          customName: 'Junioren D7 · 2. Stärkeklasse',
-        }),
-      },
-      expect.any(Object),
+      expect.objectContaining({
+        sfvCategory: 'JUNIOREN_D7',
+        customName: 'Junioren D7 · 2. Stärkeklasse',
+      }),
     );
   });
 
@@ -317,8 +299,8 @@ describe('FormatTab', () => {
         <FormatTab
           tournament={tournament}
           hasStarted={false}
-          updateTournament={{ isPending: false, mutate: updateMutate } as never}
-          handleApiError={vi.fn()}
+          isUpdating={false}
+          onUpdateTournament={updateMutate}
         />
       </I18nProvider>,
     );
@@ -332,16 +314,12 @@ describe('FormatTab', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Bestätigen' }));
     expect(updateMutate).toHaveBeenCalledWith(
-      {
-        tournamentId: tournament.id,
-        patch: expect.objectContaining({
-          rules: expect.objectContaining({
-            templateId: BUILTIN_TEMPLATE_IDS.SFV_INDOOR_HALL,
-            overrides: [],
-          }),
+      expect.objectContaining({
+        rules: expect.objectContaining({
+          templateId: BUILTIN_TEMPLATE_IDS.SFV_INDOOR_HALL,
+          overrides: [],
         }),
-      },
-      expect.any(Object),
+      }),
     );
   });
 });

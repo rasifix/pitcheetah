@@ -7,38 +7,43 @@ import {
 } from '@pitcheetah/shared/domain/validation';
 import { useI18n } from '../../i18n/I18nContext';
 import { Alert, Button, Input, Modal, Stack } from '../../components/ui';
-import type { Management } from './useTournamentManagement';
 import type { ApiRegistrationDto } from '../../api/types';
+import type { CoachUpdatePatch } from './types';
 
 export function CoachModal({
-  updateReg,
-  handleApiError,
   reg,
+  busy,
+  error,
+  onSave,
   onClose,
-}: Pick<Management, 'updateReg' | 'handleApiError'> & {
+}: {
   reg: ApiRegistrationDto;
+  busy: boolean;
+  error: string | null;
+  onSave: (patch: CoachUpdatePatch) => void;
   onClose: () => void;
 }) {
   const { t } = useI18n();
   const [eCoachName, setECoachName] = useState(reg.trainerName);
   const [eCoachEmail, setECoachEmail] = useState(reg.trainerEmail);
   const [eCoachPhone, setECoachPhone] = useState(reg.trainerPhone);
-  const editCoachRegId = reg.id;
+
   return (
-    <Modal busy={updateReg.isPending}
+    <Modal
+      busy={busy}
       open
       title={t.roles.teamResponsible}
       closeLabel={t.actions.close}
       onClose={onClose}
       footer={
         <>
-          <Button variant="secondary" size="sm" disabled={updateReg.isPending} onClick={onClose}>
+          <Button variant="secondary" size="sm" disabled={busy} onClick={onClose}>
             {t.actions.close}
           </Button>
           <Button
             variant="primary"
             size="sm"
-            loading={updateReg.isPending}
+            loading={busy}
             disabled={
               eCoachName.trim().length < 2 ||
               !isValidPersonName(eCoachName, FIELD_MAX_LENGTH.fullName) ||
@@ -46,30 +51,20 @@ export function CoachModal({
               eCoachPhone.trim().length < 5 ||
               !isValidPhoneNumber(eCoachPhone, FIELD_MAX_LENGTH.phone)
             }
-            onClick={() => {
-              if (!editCoachRegId) return;
-              updateReg.mutate(
-                {
-                  registrationId: editCoachRegId,
-                  patch: {
-                    trainerName: eCoachName.trim(),
-                    trainerEmail: eCoachEmail.trim(),
-                    trainerPhone: eCoachPhone.trim(),
-                  },
-                },
-                {
-                  onSuccess: onClose,
-                  onError: handleApiError,
-                },
-              );
-            }}
+            onClick={() =>
+              onSave({
+                trainerName: eCoachName.trim(),
+                trainerEmail: eCoachEmail.trim(),
+                trainerPhone: eCoachPhone.trim(),
+              })
+            }
           >
             {t.trainerPortal.saveResponsibleBtn}
           </Button>
         </>
       }
     >
-      {updateReg.error && <Alert tone="danger">{updateReg.error.message}</Alert>}
+      {error && <Alert tone="danger">{error}</Alert>}
       <Stack gap={3}>
         <Input
           label={t.registration.teamResponsibleNameLabel}

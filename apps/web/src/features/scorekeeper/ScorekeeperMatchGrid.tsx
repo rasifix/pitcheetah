@@ -5,10 +5,9 @@ import { formatStageLabel } from '../../components/domain/formatHelpers';
 import { useI18n } from '../../i18n/I18nContext';
 import { Alert, Badge, Button, Card, CardBody, CardFooter, CardHeader, Grid, Inline, ScoreStepper, Stack, Text } from '../../components/ui';
 import styles from './ScorekeeperPage.module.css';
-import type { useUpdateDeskMatch } from '../../api/queries';
+import type { ScorekeeperMatchUpdateInput } from './types';
 
-type UpdateInput = Parameters<ReturnType<typeof useUpdateDeskMatch>['mutate']>[0];
-type Props = { fields: number[]; columns: 1 | 2 | 3; matches: ResolvedMatch[]; groups: Group[]; editingFinishedId: string | null; validationErrorId: string | null; pendingUpdate?: UpdateInput; onScoreChange: (input: UpdateInput) => void; onFinishMatch: (match: ResolvedMatch) => void; onEditFinished: (id: string) => void };
+type Props = { fields: number[]; columns: 1 | 2 | 3; matches: ResolvedMatch[]; groups: Group[]; editingFinishedId: string | null; validationErrorId: string | null; pendingUpdate?: ScorekeeperMatchUpdateInput; onScoreChange: (input: ScorekeeperMatchUpdateInput) => void; onFinishMatch: (match: ResolvedMatch) => void; onEditFinished: (id: string) => void };
 
 export function ScorekeeperMatchGrid({ fields, columns, matches, groups, editingFinishedId, validationErrorId, pendingUpdate, onScoreChange, onFinishMatch, onEditFinished }: Props) {
   const { t } = useI18n();

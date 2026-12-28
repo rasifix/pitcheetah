@@ -23,7 +23,7 @@ import type { MultiSelectOption } from '../../components/ui';
 import styles from './Directory.module.css';
 import { DirectoryStrengthLevelFilter } from './DirectoryStrengthLevelFilter';
 import { DirectoryDefaultNotice } from './DirectoryDefaultNotice';
-import type { DirectoryModel } from './useDirectory';
+import type { DirectoryFiltersProps } from './types';
 
 export function DirectoryFilters({
   query,
@@ -43,7 +43,7 @@ export function DirectoryFilters({
   setOnlyOpenRegistration,
   includeWaitlist,
   setIncludeWaitlist,
-}: DirectoryModel['filters']) {
+}: DirectoryFiltersProps) {
   const { t } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
   const panelId = useId();

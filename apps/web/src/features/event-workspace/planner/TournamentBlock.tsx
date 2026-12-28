@@ -7,9 +7,12 @@ import { evaluateTournamentTimeGuidelines } from '@pitcheetah/shared/domain/sche
 import { useI18n } from '../../../i18n/I18nContext';
 import { Badge, Inline } from '../../../components/ui';
 import { formatDurationHoursMinutes } from '../../../components/domain/formatHelpers';
-import type { PlannerDraftItem, PlannerActions } from './types';
+import type {
+  PlannerDraftItem,
+  PlannerActions,
+  PlannerDragController,
+} from './types';
 import { PX_PER_MINUTE } from './timeline';
-import type { PlannerDrag } from './usePlannerDrag';
 import styles from './EventSchedulePlanner.module.css';
 
 // Keep the compact action buttons inside the draggable timeline block.
@@ -23,7 +26,7 @@ export function TournamentBlock({
   item: PlannerDraftItem;
   pl: EvaluatedPlacedTournament;
   dayStartMin: number;
-  drag: PlannerDrag;
+  drag: PlannerDragController;
   actions: PlannerActions;
 }) {
   const { dragging, handleDragStartItem, handleDragEnd } = drag;

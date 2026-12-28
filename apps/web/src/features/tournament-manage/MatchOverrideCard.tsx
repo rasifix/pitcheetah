@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import type { MatchStatus, ResolvedMatch } from '@pitcheetah/shared/domain/types';
-import { HttpApiError } from '../../api/client';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   Alert,
@@ -16,14 +15,15 @@ import {
   Stack,
   Text,
 } from '../../components/ui';
-import type { Management } from './useTournamentManagement';
+import type { MatchOverrideActions } from './types';
 
 export function MatchOverrideCard({
   resolvedMatches,
-  overrideMatch,
-  handleApiError,
+  override,
   canEditResults = true,
-}: Pick<Management, 'resolvedMatches' | 'overrideMatch' | 'handleApiError'> & {
+}: {
+  resolvedMatches: ResolvedMatch[];
+  override: MatchOverrideActions;
   canEditResults?: boolean;
 }) {
   const { t } = useI18n();
@@ -59,59 +59,38 @@ export function MatchOverrideCard({
                 (m.regularScore !== undefined && isDraw));
             const penScore = m.penaltyScore ?? { home: 0, away: 0 };
             const isThisPending =
-              overrideMatch.isPending &&
-              overrideMatch.variables.matchId === m.id;
+              override.isPending && override.pendingMatchId === m.id;
 
             const saveScore = (home: number, away: number) => {
               const nextStatus: MatchStatus =
                 m.status === 'SCHEDULED' ? 'FINISHED' : m.status;
-              overrideMatch.mutate(
-                {
-                  matchId: m.id,
-                  body: {
-                    status: nextStatus,
-                    regularScore: { home, away },
-                    ...(isKnockout && home !== away
-                      ? { penaltyScore: null }
-                      : {}),
-                  },
-                },
-                { onError: handleApiError },
-              );
+              override.onOverride(m.id, {
+                status: nextStatus,
+                regularScore: { home, away },
+                ...(isKnockout && home !== away ? { penaltyScore: null } : {}),
+              });
             };
 
             const savePenalty = (home: number, away: number) => {
-              overrideMatch.mutate(
-                {
-                  matchId: m.id,
-                  body: {
-                    status: 'FINISHED',
-                    regularScore: score,
-                    penaltyScore: { home, away },
-                  },
-                },
-                { onError: handleApiError },
-              );
+              override.onOverride(m.id, {
+                status: 'FINISHED',
+                regularScore: score,
+                penaltyScore: { home, away },
+              });
             };
 
             const saveStatus = (status: MatchStatus) => {
-              overrideMatch.mutate(
-                {
-                  matchId: m.id,
-                  body: {
-                    status,
-                    ...(status === 'FINISHED'
-                      ? {
-                          regularScore: score,
-                          ...(m.penaltyScore
-                            ? { penaltyScore: m.penaltyScore }
-                            : {}),
-                        }
-                      : {}),
-                  },
-                },
-                { onError: handleApiError },
-              );
+              override.onOverride(m.id, {
+                status,
+                ...(status === 'FINISHED'
+                  ? {
+                      regularScore: score,
+                      ...(m.penaltyScore
+                        ? { penaltyScore: m.penaltyScore }
+                        : {}),
+                    }
+                  : {}),
+              });
             };
 
             return (
@@ -134,7 +113,7 @@ export function MatchOverrideCard({
                       size="sm"
                       aria-label={`${t.fields.status} ${m.homeDisplayName} — ${m.awayDisplayName}`}
                       value={m.status}
-                      disabled={!canEditResults || overrideMatch.isPending}
+                      disabled={!canEditResults || override.isPending}
                       onChange={(e) =>
                         saveStatus(e.target.value as MatchStatus)
                       }
@@ -147,12 +126,12 @@ export function MatchOverrideCard({
                       )}
                     </Select>
                     <ScoreStepper
-                      disabled={!canEditResults || overrideMatch.isPending}
+                      disabled={!canEditResults || override.isPending}
                       ariaLabel={`${m.homeDisplayName} override`}
                       value={score.home}
                       pendingValue={
                         isThisPending
-                          ? overrideMatch.variables.body.regularScore?.home
+                          ? override.pendingRegularScore?.home
                           : undefined
                       }
                       onChange={(home) => saveScore(home, score.away)}
@@ -161,12 +140,12 @@ export function MatchOverrideCard({
                       :
                     </Text>
                     <ScoreStepper
-                      disabled={!canEditResults || overrideMatch.isPending}
+                      disabled={!canEditResults || override.isPending}
                       ariaLabel={`${m.awayDisplayName} override`}
                       value={score.away}
                       pendingValue={
                         isThisPending
-                          ? overrideMatch.variables.body.regularScore?.away
+                          ? override.pendingRegularScore?.away
                           : undefined
                       }
                       onChange={(away) => saveScore(score.home, away)}
@@ -174,9 +153,9 @@ export function MatchOverrideCard({
                     <Button
                       variant="ghost"
                       size="sm"
-                      disabled={overrideMatch.isPending}
+                      disabled={override.isPending}
                       onClick={() => {
-                        overrideMatch.reset();
+                        override.onResetError();
                         setForfeitTarget({ match: m, side: 'HOME' });
                       }}
                     >
@@ -185,9 +164,9 @@ export function MatchOverrideCard({
                     <Button
                       variant="ghost"
                       size="sm"
-                      disabled={overrideMatch.isPending}
+                      disabled={override.isPending}
                       onClick={() => {
-                        overrideMatch.reset();
+                        override.onResetError();
                         setForfeitTarget({ match: m, side: 'AWAY' });
                       }}
                     >
@@ -202,12 +181,12 @@ export function MatchOverrideCard({
                       {t.fields.penaltyShootout}:
                     </Text>
                     <ScoreStepper
-                      disabled={!canEditResults || overrideMatch.isPending}
+                      disabled={!canEditResults || override.isPending}
                       ariaLabel={`${m.homeDisplayName} penalty`}
                       value={penScore.home}
                       pendingValue={
                         isThisPending
-                          ? overrideMatch.variables.body.penaltyScore?.home
+                          ? override.pendingPenaltyScore?.home
                           : undefined
                       }
                       onChange={(home) => savePenalty(home, penScore.away)}
@@ -216,12 +195,12 @@ export function MatchOverrideCard({
                       :
                     </Text>
                     <ScoreStepper
-                      disabled={!canEditResults || overrideMatch.isPending}
+                      disabled={!canEditResults || override.isPending}
                       ariaLabel={`${m.awayDisplayName} penalty`}
                       value={penScore.away}
                       pendingValue={
                         isThisPending
-                          ? overrideMatch.variables.body.penaltyScore?.away
+                          ? override.pendingPenaltyScore?.away
                           : undefined
                       }
                       onChange={(away) => savePenalty(penScore.home, away)}
@@ -236,7 +215,7 @@ export function MatchOverrideCard({
 
       <ConfirmDialog
         open={Boolean(forfeitTarget)}
-        busy={overrideMatch.isPending}
+        busy={override.isPending}
         title={t.organizer.forfeitMatchConfirmTitle}
         confirmLabel={
           forfeitTarget?.side === 'HOME'
@@ -244,25 +223,14 @@ export function MatchOverrideCard({
             : t.organizer.forfeitAway
         }
         cancelLabel={t.actions.cancel}
-        error={
-          overrideMatch.error
-            ? overrideMatch.error instanceof HttpApiError
-              ? overrideMatch.error.message
-              : t.common.actionFailed
-            : null
-        }
+        error={override.error}
         onClose={() => setForfeitTarget(null)}
         onConfirm={() => {
           if (!forfeitTarget) return;
-          overrideMatch.mutate(
-            {
-              matchId: forfeitTarget.match.id,
-              body: { forfeitedSide: forfeitTarget.side },
-            },
-            {
-              onSuccess: () => setForfeitTarget(null),
-              onError: handleApiError,
-            },
+          override.onOverride(
+            forfeitTarget.match.id,
+            { forfeitedSide: forfeitTarget.side },
+            () => setForfeitTarget(null),
           );
         }}
       >

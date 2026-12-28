@@ -6,7 +6,7 @@ import {
   isMatchDone,
 } from '@pitcheetah/shared/domain/rounds';
 import { canFinishMatch } from '@pitcheetah/shared/domain/standings';
-import type { ResolvedMatch, ScorePair } from '@pitcheetah/shared/domain/types';
+import type { ResolvedMatch } from '@pitcheetah/shared/domain/types';
 import { resolveDtoMatches } from '../../api/projections';
 import type { DeskTournamentViewDto } from '../../api/types';
 import {
@@ -28,14 +28,9 @@ import { ScorekeeperMatchGrid } from './ScorekeeperMatchGrid';
 import { ScorekeeperRoundControls } from './ScorekeeperRoundControls';
 import { ScorekeeperStandingsDrawer } from './ScorekeeperStandingsDrawer';
 
-export interface ScorekeeperMatchUpdateInput {
-  matchId: string;
-  body: {
-    status?: 'LIVE' | 'FINISHED';
-    regularScore?: ScorePair;
-    penaltyScore?: ScorePair | null;
-  };
-}
+import type { ScorekeeperMatchUpdateInput } from './types';
+
+export type { ScorekeeperMatchUpdateInput };
 
 export interface ScorekeeperViewProps {
   eventName: string;

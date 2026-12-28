@@ -8,19 +8,22 @@ import {
   Stack,
   Text,
 } from '../../components/ui';
-import type { WizardModel } from './useTournamentWizard';
+import type { CreateTournamentInput } from '../../api/types';
+import type { DraftUpdater } from './wizardTypes';
 import type { ReactNode } from 'react';
 import { FIELD_PRESETS } from './presets';
 
 export function FieldsStep({
-  model,
+  draft,
+  onUpdateDraft,
   footerNav,
 }: {
-  model: Pick<WizardModel, 'draft' | 'updateDraft'>;
+  draft: CreateTournamentInput;
+  onUpdateDraft: DraftUpdater;
   footerNav: ReactNode;
 }) {
   const { t } = useI18n();
-  const { draft, updateDraft } = model;
+  const updateDraft = onUpdateDraft;
   return (
     <Card>
       <CardHeader>

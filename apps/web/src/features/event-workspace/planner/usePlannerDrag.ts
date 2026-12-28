@@ -8,6 +8,7 @@ import type {
   PlannerDraftItem,
   EventSchedulePlannerProps,
   PlannerActions,
+  PlannerDragController,
   DragPreviewState,
 } from './types';
 import { PX_PER_MINUTE, pointerStart } from './timeline';
@@ -23,7 +24,7 @@ export function usePlannerDrag(
   dayStartMin: number,
   onUpdateItem: EventSchedulePlannerProps['onUpdateItem'],
   handleUnschedule: PlannerActions['handleUnschedule'],
-) {
+): PlannerDragController {
   const [dragging, setDragging] = useState<DragPayload | null>(null);
   const [dragPreview, setDragPreview] = useState<DragPreviewState | null>(null);
   const [trayDragOver, setTrayDragOver] = useState(false);
@@ -127,4 +128,3 @@ export function usePlannerDrag(
     handleTrayDrop,
   };
 }
-export type PlannerDrag = ReturnType<typeof usePlannerDrag>;

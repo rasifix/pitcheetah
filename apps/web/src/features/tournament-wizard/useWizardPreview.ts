@@ -8,8 +8,11 @@ import type { Tournament } from '@pitcheetah/shared/domain/types';
 import { useI18n } from '../../i18n/I18nContext';
 import type { CreateTournamentInput } from '../../api/types';
 import { formatSlotPlaceholder } from '../../components/domain/formatHelpers';
+import type { WizardSchedulePreview } from './wizardTypes';
 
-export function useWizardPreview(draft: CreateTournamentInput) {
+export function useWizardPreview(
+  draft: CreateTournamentInput,
+): WizardSchedulePreview {
   const { t } = useI18n();
   return useMemo(() => {
     const raw = generatePreviewSchedule({

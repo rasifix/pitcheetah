@@ -1,30 +1,26 @@
 import type { PlayingMode } from '@pitcheetah/shared/domain/types';
 import { useI18n } from '../../i18n/I18nContext';
 import { Checkbox, Grid, Input, Select } from '../../components/ui';
-import type { WizardModel } from './useTournamentWizard';
+import type { CreateTournamentInput } from '../../api/types';
+import type { DraftUpdater } from './wizardTypes';
 import { TEAM_PRESETS } from './presets';
 import { FIELD_PRESETS } from './presets';
 
 export function ReviewScheduleFields({
-  model,
+  draft,
+  onUpdateDraft,
+  validGroupCounts,
+  validModes,
+  formatDistribution,
 }: {
-  model: Pick<
-    WizardModel,
-    | 'draft'
-    | 'updateDraft'
-    | 'validGroupCounts'
-    | 'validModes'
-    | 'formatDistribution'
-  >;
+  draft: CreateTournamentInput;
+  onUpdateDraft: DraftUpdater;
+  validGroupCounts: number[];
+  validModes: PlayingMode[];
+  formatDistribution: (teams: number, groups: number) => string;
 }) {
   const { t } = useI18n();
-  const {
-    draft,
-    updateDraft,
-    validGroupCounts,
-    validModes,
-    formatDistribution,
-  } = model;
+  const updateDraft = onUpdateDraft;
   return (
     <>
       {' '}

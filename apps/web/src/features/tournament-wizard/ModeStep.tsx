@@ -11,18 +11,25 @@ import {
   Text,
 } from '../../components/ui';
 import { formatDurationHoursMinutes } from '../../components/domain/formatHelpers';
-import type { WizardModel } from './useTournamentWizard';
+import type { CreateTournamentInput } from '../../api/types';
+import type { DraftUpdater, WizardSchedulePreview } from './wizardTypes';
 import type { ReactNode } from 'react';
 
 export function ModeStep({
-  model,
+  draft,
+  onUpdateDraft,
+  validModes,
+  preview,
   footerNav,
 }: {
-  model: Pick<WizardModel, 'draft' | 'updateDraft' | 'validModes' | 'preview'>;
+  draft: CreateTournamentInput;
+  onUpdateDraft: DraftUpdater;
+  validModes: PlayingMode[];
+  preview: WizardSchedulePreview;
   footerNav: ReactNode;
 }) {
   const { t } = useI18n();
-  const { draft, updateDraft, validModes, preview } = model;
+  const updateDraft = onUpdateDraft;
   return (
     <Card>
       <CardHeader>

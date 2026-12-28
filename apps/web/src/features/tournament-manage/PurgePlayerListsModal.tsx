@@ -1,50 +1,49 @@
 import { useI18n } from '../../i18n/I18nContext';
 import { Alert, Button, Modal } from '../../components/ui';
-import type { Management } from './useTournamentManagement';
 
 export function PurgePlayerListsModal({
-  purgePlayerLists,
-  handleApiError,
-  purgeOpen,
-  setPurgeOpen,
-}: Pick<Management, 'purgePlayerLists' | 'handleApiError'> & {
-  purgeOpen: boolean;
-  setPurgeOpen: (open: boolean) => void;
+  open,
+  busy,
+  error,
+  onConfirm,
+  onClose,
+}: {
+  open: boolean;
+  busy: boolean;
+  error: string | null;
+  onConfirm: () => void;
+  onClose: () => void;
 }) {
   const { t } = useI18n();
   return (
-    <Modal busy={purgePlayerLists.isPending}
-      open={purgeOpen}
+    <Modal
+      busy={busy}
+      open={open}
       title={t.organizer.purgeNowBtn}
       closeLabel={t.actions.close}
-      onClose={() => setPurgeOpen(false)}
+      onClose={onClose}
       footer={
         <>
           <Button
             variant="secondary"
             size="sm"
-            disabled={purgePlayerLists.isPending}
-            onClick={() => setPurgeOpen(false)}
+            disabled={busy}
+            onClick={onClose}
           >
             {t.actions.close}
           </Button>
           <Button
             variant="danger"
             size="sm"
-            loading={purgePlayerLists.isPending}
-            onClick={() => {
-              purgePlayerLists.mutate(undefined, {
-                onSuccess: () => setPurgeOpen(false),
-                onError: handleApiError,
-              });
-            }}
+            loading={busy}
+            onClick={onConfirm}
           >
             {t.organizer.purgeNowBtn}
           </Button>
         </>
       }
     >
-      {purgePlayerLists.error && <Alert tone="danger">{purgePlayerLists.error.message}</Alert>}
+      {error && <Alert tone="danger">{error}</Alert>}
       <Alert tone="danger">{t.organizer.purgeConfirmPrompt}</Alert>
     </Modal>
   );

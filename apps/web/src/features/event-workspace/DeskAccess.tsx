@@ -16,25 +16,23 @@ import {
 } from '../../components/ui';
 import type { OrganizerEventDetailDto } from '../../api/types';
 
-export function useDeskAccess(eventId: string) {
-  const rotateDeskCredentials = useRotateDeskCredentials(eventId);
-  const [rotatedDeskCreds, setRotatedDeskCreds] = useState<{
-    eventCode: string;
-    password: string;
-  } | null>(null);
-  return { rotateDeskCredentials, rotatedDeskCreds, setRotatedDeskCreds };
+export interface RotatedDeskCredentials {
+  eventCode: string;
+  password: string;
 }
 
 export function DeskAccess({
-  access,
   event,
+  rotatedDeskCreds,
+  onRotatedDeskCreds,
 }: {
-  access: ReturnType<typeof useDeskAccess>;
   event: OrganizerEventDetailDto;
+  rotatedDeskCreds: RotatedDeskCredentials | null;
+  onRotatedDeskCreds: (creds: RotatedDeskCredentials) => void;
 }) {
   const { t } = useI18n();
-  const { rotateDeskCredentials, rotatedDeskCreds, setRotatedDeskCreds } =
-    access;
+  const rotateDeskCredentials = useRotateDeskCredentials(event.id);
+  const setRotatedDeskCreds = onRotatedDeskCreds;
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   return (

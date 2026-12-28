@@ -8,21 +8,25 @@ import {
   Stack,
   Text,
 } from '../../components/ui';
-import type { WizardModel } from './useTournamentWizard';
+import type { CreateTournamentInput } from '../../api/types';
+import type { DraftUpdater } from './wizardTypes';
 import type { ReactNode } from 'react';
 
 export function GroupsStep({
-  model,
+  draft,
+  onUpdateDraft,
+  validGroupCounts,
+  formatDistribution,
   footerNav,
 }: {
-  model: Pick<
-    WizardModel,
-    'draft' | 'updateDraft' | 'validGroupCounts' | 'formatDistribution'
-  >;
+  draft: CreateTournamentInput;
+  onUpdateDraft: DraftUpdater;
+  validGroupCounts: number[];
+  formatDistribution: (teams: number, groups: number) => string;
   footerNav: ReactNode;
 }) {
   const { t } = useI18n();
-  const { draft, updateDraft, validGroupCounts, formatDistribution } = model;
+  const updateDraft = onUpdateDraft;
   return (
     <Card>
       <CardHeader>

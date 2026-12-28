@@ -13,7 +13,11 @@ import {
   useTrainerTeams,
 } from '../../api/queries';
 import { useI18n } from '../../i18n/I18nContext';
-import type { RegistrationIndex } from './types';
+import type {
+  DirectoryFiltersProps,
+  DirectoryResultsProps,
+  RegistrationIndex,
+} from './types';
 import { getDirectoryDateWindow } from './directoryDateWindow';
 import { computeDirectoryGroups } from './filterDirectory';
 import { inferRegionalAssociation } from '@pitcheetah/shared/domain/swissClubs';
@@ -225,42 +229,42 @@ export function useDirectory() {
     setIncludeWaitlist(true);
   };
 
+  const filters: DirectoryFiltersProps = {
+    query,
+    setQuery,
+    selectedAssociations,
+    setSelectedAssociations,
+    isStandardClubAssociationDefaultActive,
+    standardClubAssociation,
+    selectedCategories,
+    setSelectedCategories,
+    selectedStrengthLevels,
+    setSelectedStrengthLevels,
+    associationCounts,
+    isTrainerDefaultFilterActive,
+    trainerCategories,
+    onlyOpenRegistration,
+    setOnlyOpenRegistration,
+    includeWaitlist,
+    setIncludeWaitlist,
+  };
+
+  const results: DirectoryResultsProps = {
+    liveEntries,
+    allUpcomingEntries,
+    filteredUpcomingEntries,
+    pastEntries,
+    myRegsByTournament,
+    setOnlyOpenRegistration,
+    setIncludeWaitlist,
+  };
+
   return {
     isLoading: directoryQuery.isLoading,
     failedQuery: directoryQuery.isError ? directoryQuery : undefined,
     hasAnyResults,
     resetFilters,
-    filters: {
-      query,
-      setQuery,
-      selectedAssociations,
-      setSelectedAssociations,
-      isStandardClubAssociationDefaultActive,
-      standardClubAssociation,
-      selectedCategories,
-      setSelectedCategories,
-      selectedStrengthLevels,
-      setSelectedStrengthLevels,
-      associationCounts,
-      isTrainerDefaultFilterActive,
-      trainerCategories,
-      onlyOpenRegistration,
-      setOnlyOpenRegistration,
-      includeWaitlist,
-      setIncludeWaitlist,
-    },
-    results: {
-      liveEntries,
-      allUpcomingEntries,
-      filteredUpcomingEntries,
-      pastEntries,
-      myRegsByTournament,
-      onlyOpenRegistration,
-      setOnlyOpenRegistration,
-      includeWaitlist,
-      setIncludeWaitlist,
-    },
+    filters,
+    results,
   };
 }
-
-export type DirectoryModel = ReturnType<typeof useDirectory>;

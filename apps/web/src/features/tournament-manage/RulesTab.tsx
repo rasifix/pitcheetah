@@ -1,18 +1,23 @@
+import type { OrganizerTournamentDto } from '../../api/types';
 import { Stack } from '../../components/ui';
-import type { Management } from './useTournamentManagement';
+import type { TournamentPatch } from './types';
 import { TournamentRulesCard } from './TournamentRulesCard';
 
 export function RulesTab({
   tournament,
-  updateTournament,
-  handleApiError,
-}: Pick<Management, 'tournament' | 'updateTournament' | 'handleApiError'>) {
+  isUpdating,
+  onUpdateTournament,
+}: {
+  tournament: OrganizerTournamentDto;
+  isUpdating: boolean;
+  onUpdateTournament: (patch: TournamentPatch) => void;
+}) {
   return (
     <Stack gap={5}>
       <TournamentRulesCard
         tournament={tournament}
-        updateTournament={updateTournament}
-        handleApiError={handleApiError}
+        isUpdating={isUpdating}
+        onUpdateTournament={onUpdateTournament}
       />
     </Stack>
   );

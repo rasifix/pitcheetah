@@ -117,9 +117,29 @@ function makeReg(overrides: Partial<ApiRegistrationDto>): ApiRegistrationDto {
   };
 }
 
+function makeMatchdayActions(
+  overrides: {
+    onMarkNoShow?: ReturnType<typeof vi.fn>;
+    onOverride?: ReturnType<typeof vi.fn>;
+  } = {},
+) {
+  return {
+    isMarkingNoShow: false,
+    isUpdatingGroupOrder: false,
+    onMarkNoShow: overrides.onMarkNoShow ?? vi.fn(),
+    onUpdateGroupOrder: vi.fn(),
+    override: {
+      isPending: false,
+      error: null,
+      onResetError: vi.fn(),
+      onOverride: overrides.onOverride ?? vi.fn(),
+    },
+  };
+}
+
 describe('MatchdayTab', () => {
   it('submits the real registrationId rather than the slot ID and filters out non-active registrations', () => {
-    const updateRegMutate = vi.fn();
+    const onMarkNoShow = vi.fn();
     const registrations: ApiRegistrationDto[] = [
       makeReg({ id: 'reg-real-1', teamName: 'FC Belp a', status: 'CONFIRMED' }),
       makeReg({ id: 'reg-real-2', teamName: 'SC Bern a', status: 'PAID' }),
@@ -132,12 +152,9 @@ describe('MatchdayTab', () => {
         <MatchdayTab
           tournament={makeTournament()}
           registrations={registrations}
-          updateReg={{ isPending: false, mutate: updateRegMutate } as never}
-          overrideMatch={{ isPending: false, mutate: vi.fn(), reset: vi.fn() } as never}
-          handleApiError={vi.fn()}
           resolvedMatches={[]}
-          updateGroupOrder={{ isPending: false, mutate: vi.fn() } as never}
           standings={[]}
+          actions={makeMatchdayActions({ onMarkNoShow })}
           active
         />
       </I18nProvider>,
@@ -151,10 +168,7 @@ describe('MatchdayTab', () => {
     const markBtn = screen.getByRole('button', { name: /Nicht-Erscheinen/i });
     fireEvent.click(markBtn);
 
-    expect(updateRegMutate).toHaveBeenCalledWith(
-      { registrationId: 'reg-real-1', patch: { status: 'NO_SHOW' } },
-      expect.any(Object),
-    );
+    expect(onMarkNoShow).toHaveBeenCalledWith('reg-real-1', expect.any(Function));
   });
 
   it('hides matchday controls with a notice when the schedule is not published', () => {
@@ -181,9 +195,6 @@ describe('MatchdayTab', () => {
         <MatchdayTab
           tournament={tournament}
           registrations={[makeReg({ id: 'reg-real-1', status: 'CONFIRMED' })]}
-          updateReg={{ isPending: false, mutate: vi.fn() } as never}
-          overrideMatch={{ isPending: false, mutate: vi.fn(), reset: vi.fn() } as never}
-          handleApiError={vi.fn()}
           resolvedMatches={[
             {
               ...tournament.matches[0],
@@ -191,8 +202,8 @@ describe('MatchdayTab', () => {
               awayDisplayName: 'SC Bern a',
             },
           ]}
-          updateGroupOrder={{ isPending: false, mutate: vi.fn() } as never}
           standings={[]}
+          actions={makeMatchdayActions()}
           active
         />
       </I18nProvider>,
@@ -225,9 +236,6 @@ describe('MatchdayTab', () => {
         <MatchdayTab
           tournament={tournament}
           registrations={[]}
-          updateReg={{ isPending: false, mutate: vi.fn() } as never}
-          overrideMatch={{ isPending: false, mutate: vi.fn(), reset: vi.fn() } as never}
-          handleApiError={vi.fn()}
           resolvedMatches={[
             {
               ...scheduledMatch,
@@ -235,8 +243,8 @@ describe('MatchdayTab', () => {
               awayDisplayName: 'SC Bern a',
             },
           ]}
-          updateGroupOrder={{ isPending: false, mutate: vi.fn() } as never}
           standings={[]}
+          actions={makeMatchdayActions()}
           active
         />
       </I18nProvider>,
@@ -256,7 +264,7 @@ describe('MatchdayTab', () => {
   });
 
   it('renders penalty steppers on tied knockout matches and confirms forfeit in MatchOverrideCard', () => {
-    const overrideMutate = vi.fn();
+    const onOverride = vi.fn();
     render(
       <I18nProvider>
         <MatchOverrideCard
@@ -276,14 +284,12 @@ describe('MatchdayTab', () => {
               penaltyScore: { home: 3, away: 2 },
             },
           ]}
-          overrideMatch={{
+          override={{
             isPending: false,
             error: null,
-            variables: undefined,
-            reset: vi.fn(),
-            mutate: overrideMutate,
-          } as never}
-          handleApiError={vi.fn()}
+            onResetError: vi.fn(),
+            onOverride,
+          }}
           canEditResults
         />
       </I18nProvider>,
@@ -291,12 +297,13 @@ describe('MatchdayTab', () => {
 
     expect(screen.getByText(/Penaltyschiessen/i)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Forfait Heim/i }));
-    expect(overrideMutate).not.toHaveBeenCalled();
+    expect(onOverride).not.toHaveBeenCalled();
     const dialog = within(screen.getByRole('dialog'));
     fireEvent.click(dialog.getByRole('button', { name: /Forfait Heim/i }));
-    expect(overrideMutate).toHaveBeenCalledWith(
-      { matchId: 'm-final', body: { forfeitedSide: 'HOME' } },
-      expect.any(Object),
+    expect(onOverride).toHaveBeenCalledWith(
+      'm-final',
+      { forfeitedSide: 'HOME' },
+      expect.any(Function),
     );
   });
 

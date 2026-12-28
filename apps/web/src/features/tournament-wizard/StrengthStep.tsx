@@ -8,18 +8,21 @@ import {
   Stack,
   Text,
 } from '../../components/ui';
-import type { WizardModel } from './useTournamentWizard';
+import type { StrengthLevel } from '@pitcheetah/shared/domain/types';
+import type { CreateTournamentInput } from '../../api/types';
 import type { ReactNode } from 'react';
 
 export function StrengthStep({
-  model,
+  draft,
+  onToggleStrength,
   footerNav,
 }: {
-  model: Pick<WizardModel, 'draft' | 'handleToggleStrength'>;
+  draft: CreateTournamentInput;
+  onToggleStrength: (level: StrengthLevel) => void;
   footerNav: ReactNode;
 }) {
   const { t } = useI18n();
-  const { draft, handleToggleStrength } = model;
+  const handleToggleStrength = onToggleStrength;
   return (
     <Card>
       <CardHeader>

@@ -1,5 +1,4 @@
 import { evaluateTournamentTimeGuidelines } from '@pitcheetah/shared/domain/schedule';
-import type { TournamentRuleTemplate } from '@pitcheetah/shared/domain/types';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   formatDurationHoursMinutes,
@@ -16,19 +15,16 @@ import {
   Stack,
   Text,
 } from '../../components/ui';
-import type { Management } from './useTournamentManagement';
+import type { TournamentFormatProps } from './types';
 import { ScheduleFormatCard } from './ScheduleFormatCard';
 
 export function FormatTab({
   tournament,
   hasStarted,
-  updateTournament,
-  handleApiError,
+  isUpdating,
+  onUpdateTournament,
   ruleTemplates,
-}: Pick<
-  Management,
-  'tournament' | 'hasStarted' | 'updateTournament' | 'handleApiError'
-> & { ruleTemplates?: TournamentRuleTemplate[] }) {
+}: TournamentFormatProps) {
   const { t } = useI18n();
   const canEditFormat = !tournament.schedulePublished && !hasStarted;
   const guidelines = evaluateTournamentTimeGuidelines(tournament);
@@ -104,8 +100,7 @@ export function FormatTab({
       {canEditFormat ? (
         <ScheduleFormatCard
           tournament={tournament}
-          updateTournament={updateTournament}
-          handleApiError={handleApiError}
+          onUpdateTournament={onUpdateTournament}
           ruleTemplates={ruleTemplates}
         />
       ) : (
@@ -138,15 +133,9 @@ export function FormatTab({
               <Checkbox
                 label={t.fields.showScoresPublicly}
                 checked={tournament.showScoresPublicly}
-                disabled={updateTournament.isPending}
+                disabled={isUpdating}
                 onChange={(e) =>
-                  updateTournament.mutate(
-                    {
-                      tournamentId: tournament.id,
-                      patch: { showScoresPublicly: e.target.checked },
-                    },
-                    { onError: handleApiError },
-                  )
+                  onUpdateTournament({ showScoresPublicly: e.target.checked })
                 }
               />
             </Stack>

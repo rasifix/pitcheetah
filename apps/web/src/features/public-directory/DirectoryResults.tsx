@@ -12,8 +12,10 @@ import styles from './Directory.module.css';
 import { TournamentRow } from './TournamentRow';
 import { LiveSection } from './LiveSection';
 import { UpcomingEventDayList } from './UpcomingEventDayList';
-import type { DirectoryModel } from './useDirectory';
-import type { DirectoryTournamentEntry } from './types';
+import type {
+  DirectoryResultsProps,
+  DirectoryTournamentEntry,
+} from './types';
 
 export function DirectoryResults({
   liveEntries,
@@ -23,7 +25,7 @@ export function DirectoryResults({
   myRegsByTournament,
   setOnlyOpenRegistration,
   setIncludeWaitlist,
-}: DirectoryModel['results']) {
+}: DirectoryResultsProps) {
   const { t } = useI18n();
   const renderTournamentRow = (entry: DirectoryTournamentEntry) => (
     <TournamentRow key={entry.tournament.id} {...entry} />

@@ -22,38 +22,23 @@ import {
 } from '../../components/ui';
 import type { OrganizerEventDetailDto } from '../../api/types';
 
-export function useOrganizerAccess(eventId: string) {
-  const inviteCoOrganizer = useInviteCoOrganizer(eventId);
-  const revokeInvitation = useRevokeOrganizerInvitation(eventId);
-  const removeOrganizer = useRemoveOrganizer(eventId);
-  const [inviteEmail, setInviteEmail] = useState('');
-  return {
-    inviteCoOrganizer,
-    revokeInvitation,
-    removeOrganizer,
-    inviteEmail,
-    setInviteEmail,
-  };
-}
-
 export function OrganizerAccess({
-  access,
   event,
+  inviteEmail,
+  onInviteEmailChange,
   setActionError,
 }: {
-  access: ReturnType<typeof useOrganizerAccess>;
   event: OrganizerEventDetailDto;
+  inviteEmail: string;
+  onInviteEmailChange: (value: string) => void;
   setActionError: (message: string | null) => void;
 }) {
   const { t } = useI18n();
   const me = useCurrentUser();
-  const {
-    inviteCoOrganizer,
-    revokeInvitation,
-    removeOrganizer,
-    inviteEmail,
-    setInviteEmail,
-  } = access;
+  const inviteCoOrganizer = useInviteCoOrganizer(event.id);
+  const revokeInvitation = useRevokeOrganizerInvitation(event.id);
+  const removeOrganizer = useRemoveOrganizer(event.id);
+  const setInviteEmail = onInviteEmailChange;
   const [removeTarget, setRemoveTarget] = useState<{
     userId: string;
     name: string;

@@ -17,17 +17,17 @@ import {
   Stack,
   Text,
 } from '../../components/ui';
-import type { WizardModel } from './useTournamentWizard';
+import type { WizardReviewController } from './wizardTypes';
 import { ReviewScheduleFields } from './ReviewScheduleFields';
 import { ReviewRulesFields } from './ReviewRulesFields';
 import { SchedulePreview } from './SchedulePreview';
 import type { ReactNode } from 'react';
 
 export function ReviewStep({
-  model,
+  controller,
   durationSummaryLine,
 }: {
-  model: WizardModel;
+  controller: WizardReviewController;
   durationSummaryLine: ReactNode;
 }) {
   const { t } = useI18n();
@@ -37,15 +37,22 @@ export function ReviewStep({
     resetFromTemplate,
     handleCategoryChange,
     handleToggleStrength,
+    updateDraft,
+    setFormat,
+    validGroupCounts,
+    validModes,
+    formatDistribution,
     goBack,
     preview,
+    pendingAction,
+    saveError,
     canSave,
     handleSaveAndAnother,
     handleSaveAndPlanner,
-  } = model;
+  } = controller;
   return (
     <Stack gap={5}>
-      {model.saveError && <Alert tone="danger">{model.saveError}</Alert>}
+      {saveError && <Alert tone="danger">{saveError}</Alert>}
       <Card data-testid="tournament-review-editor">
         <CardHeader>
           <Stack gap={1}>
@@ -121,8 +128,18 @@ export function ReviewStep({
                 })}
               </Inline>
             </Stack>
-            <ReviewScheduleFields model={model} />
-            <ReviewRulesFields model={model} />{' '}
+            <ReviewScheduleFields
+              draft={draft}
+              onUpdateDraft={updateDraft}
+              validGroupCounts={validGroupCounts}
+              validModes={validModes}
+              formatDistribution={formatDistribution}
+            />
+            <ReviewRulesFields
+              draft={draft}
+              onUpdateDraft={updateDraft}
+              onSetFormat={setFormat}
+            />{' '}
             <Alert tone={preview.guidelines.hasWarning ? 'warning' : 'success'}>
               {durationSummaryLine}
             </Alert>
@@ -136,16 +153,16 @@ export function ReviewStep({
             <Inline gap={2} wrap>
               <Button
                 variant="secondary"
-                loading={model.pendingAction === 'another'}
-                disabled={!canSave || Boolean(model.pendingAction)}
+                loading={pendingAction === 'another'}
+                disabled={!canSave || Boolean(pendingAction)}
                 onClick={handleSaveAndAnother}
               >
                 {t.organizer.wizard.saveAndAddAnotherBtn}
               </Button>
               <Button
                 variant="primary"
-                loading={model.pendingAction === 'finish'}
-                disabled={!canSave || Boolean(model.pendingAction)}
+                loading={pendingAction === 'finish'}
+                disabled={!canSave || Boolean(pendingAction)}
                 onClick={handleSaveAndPlanner}
               >
                 {t.organizer.wizard.saveAndOpenPlannerBtn}
@@ -154,7 +171,7 @@ export function ReviewStep({
           </Inline>
         </CardFooter>
       </Card>
-      <SchedulePreview model={model} />{' '}
+      <SchedulePreview preview={preview} />{' '}
     </Stack>
   );
 }

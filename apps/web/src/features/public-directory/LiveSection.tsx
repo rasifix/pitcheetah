@@ -13,12 +13,15 @@ import {
 import styles from './Directory.module.css';
 import { RegistrationBadge } from './RegistrationBadge';
 import { TournamentMeta } from './TournamentMeta';
-import type { DirectoryModel } from './useDirectory';
+import type { DirectoryTournamentEntry, RegistrationIndex } from './types';
 
 export function LiveSection({
   liveEntries,
   myRegsByTournament,
-}: Pick<DirectoryModel['results'], 'liveEntries' | 'myRegsByTournament'>) {
+}: {
+  liveEntries: DirectoryTournamentEntry[];
+  myRegsByTournament: RegistrationIndex;
+}) {
   const { locale, t } = useI18n();
   return (
     <section data-testid="directory-live-section">

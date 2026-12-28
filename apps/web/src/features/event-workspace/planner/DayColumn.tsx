@@ -5,10 +5,13 @@ import {
 import { useI18n } from '../../../i18n/I18nContext';
 import { Badge, Inline, Text } from '../../../components/ui';
 import { formatDurationHoursMinutes } from '../../../components/domain/formatHelpers';
-import type { PlannerDraftItem, PlannerActions } from './types';
+import type {
+  PlannerDraftItem,
+  PlannerActions,
+  PlannerDragController,
+} from './types';
 import { PX_PER_MINUTE, trackLayout } from './timeline';
 import { formatDayShortLabel } from './plannerItems';
-import type { PlannerDrag } from './usePlannerDrag';
 import styles from './EventSchedulePlanner.module.css';
 import { TournamentBlock } from './TournamentBlock';
 
@@ -26,7 +29,7 @@ export function DayColumn({
   dayStartMin: number;
   dayEndMin: number;
   layout: ReturnType<typeof trackLayout>;
-  drag: PlannerDrag;
+  drag: PlannerDragController;
   actions: PlannerActions;
 }) {
   const { locale, t } = useI18n();

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { createEmptyGroups } from '@pitcheetah/shared/domain/schedule';
-import type { Group } from '@pitcheetah/shared/domain/types';
-import { HttpApiError } from '../../api/client';
+import type { Group, ResolvedMatch } from '@pitcheetah/shared/domain/types';
+import type { OrganizerTournamentDto } from '../../api/types';
 import { useI18n } from '../../i18n/I18nContext';
 import { GroupAssignmentBoard } from '../../components/domain/GroupAssignmentBoard';
 import { GroupPreviewGrid } from '../../components/domain/GroupPreviewGrid';
@@ -18,29 +18,22 @@ import {
   Stack,
   Text,
 } from '../../components/ui';
-import type { Management } from './useTournamentManagement';
+import type { SchedulePreviewData, ScheduleTabActions } from './types';
 import { ScheduleLinks } from './ScheduleLinks';
 
 export function ScheduleTab({
   tournament,
   hasStarted,
-  generateSchedule,
-  publishSchedule,
-  replaceGroups,
   previewSchedule,
   resolvedMatches,
-  handleApiError,
-}: Pick<
-  Management,
-  | 'tournament'
-  | 'hasStarted'
-  | 'generateSchedule'
-  | 'publishSchedule'
-  | 'replaceGroups'
-  | 'previewSchedule'
-  | 'resolvedMatches'
-  | 'handleApiError'
->) {
+  actions,
+}: {
+  tournament: OrganizerTournamentDto;
+  hasStarted: boolean;
+  previewSchedule: SchedulePreviewData | null;
+  resolvedMatches: ResolvedMatch[];
+  actions: ScheduleTabActions;
+}) {
   const { t } = useI18n();
   const [confirmPublish, setConfirmPublish] = useState(false);
 
@@ -66,7 +59,7 @@ export function ScheduleTab({
       inserted.splice(insertAt, 0, teamId);
       return { id: g.id, name: g.name, teamIds: inserted };
     });
-    replaceGroups.mutate(nextGroups, { onError: handleApiError });
+    actions.onReplaceGroups(nextGroups);
   };
 
   const handleSwapTeams = (teamIdA: string, teamIdB: string) => {
@@ -81,7 +74,7 @@ export function ScheduleTab({
         id === teamIdA ? teamIdB : id === teamIdB ? teamIdA : id,
       ),
     }));
-    replaceGroups.mutate(nextGroups, { onError: handleApiError });
+    actions.onReplaceGroups(nextGroups);
   };
 
   return (
@@ -93,18 +86,14 @@ export function ScheduleTab({
               <Button
                 variant="primary"
                 size="sm"
-                loading={generateSchedule.isPending}
+                loading={actions.isGenerating}
                 disabled={
                   tournament.maxTeams < 2 ||
                   hasStarted ||
                   tournament.schedulePublished ||
-                  publishSchedule.isPending
+                  actions.isPublishing
                 }
-                onClick={() =>
-                  generateSchedule.mutate(undefined, {
-                    onError: handleApiError,
-                  })
-                }
+                onClick={actions.onGenerate}
               >
                 {t.organizer.autoGenerateBtn}
               </Button>
@@ -113,10 +102,10 @@ export function ScheduleTab({
                   <Button
                     variant="secondary"
                     size="sm"
-                    loading={publishSchedule.isPending}
-                    disabled={generateSchedule.isPending || hasStarted}
+                    loading={actions.isPublishing}
+                    disabled={actions.isGenerating || hasStarted}
                     onClick={() => {
-                      publishSchedule.reset?.();
+                      actions.onResetPublishError();
                       setConfirmPublish(true);
                     }}
                   >
@@ -139,7 +128,7 @@ export function ScheduleTab({
           groupCount={tournament.groupCount}
           groups={tournament.groups}
           teams={tournament.teams}
-          locked={hasStarted || replaceGroups.isPending}
+          locked={hasStarted || actions.isReplacingGroups}
           onMoveTeam={handleMoveTeamToGroup}
           onSwapTeams={handleSwapTeams}
         />
@@ -208,24 +197,15 @@ export function ScheduleTab({
 
       <ConfirmDialog
         open={confirmPublish}
-        busy={publishSchedule.isPending}
+        busy={actions.isPublishing}
         title={t.organizer.publishScheduleConfirmTitle}
         confirmLabel={t.organizer.publishScheduleBtn}
         cancelLabel={t.actions.cancel}
         confirmVariant="primary"
-        error={
-          publishSchedule.error
-            ? publishSchedule.error instanceof HttpApiError
-              ? publishSchedule.error.message
-              : t.common.actionFailed
-            : null
-        }
+        error={actions.publishError}
         onClose={() => setConfirmPublish(false)}
         onConfirm={() => {
-          publishSchedule.mutate(undefined, {
-            onSuccess: () => setConfirmPublish(false),
-            onError: handleApiError,
-          });
+          actions.onPublish(() => setConfirmPublish(false));
         }}
       >
         <Text size="sm">{t.organizer.publishScheduleConfirmBody}</Text>

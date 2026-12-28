@@ -123,15 +123,16 @@ export function TournamentManage({
         />
 
         <RegistrationsTab
-          isFull={model.isFull}
-          updateReg={model.updateReg}
-          handleApiError={model.handleApiError}
           tournament={tournament}
-          hasStarted={model.hasStarted}
           registrations={registrations}
           registrationsLoading={registrationsLoading}
-          capacityFullMsg={model.capacityFullMsg}
-          addManualReg={model.addManualReg}
+          statusFlags={{
+            isFull: model.isFull,
+            hasStarted: model.hasStarted,
+            capacityFullMsg: model.capacityFullMsg,
+          }}
+          registrationActions={model.registrationActions}
+          manualAdd={model.manualAdd}
           active={activeTab === 'registrations'}
         />
         {showPlayersTab && activeTab === 'players' && (
@@ -140,17 +141,17 @@ export function TournamentManage({
             tournament={tournament}
             registrations={registrations}
             hasStarted={model.hasStarted}
-            updateTournament={model.updateTournament}
-            purgePlayerLists={model.purgePlayerLists}
-            handleApiError={model.handleApiError}
+            isUpdating={model.isUpdatingTournament}
+            onUpdateTournament={model.onUpdateTournament}
+            purge={model.purge}
           />
         )}
         {activeTab === 'format' && (
           <FormatTab
             tournament={tournament}
             hasStarted={model.hasStarted}
-            updateTournament={model.updateTournament}
-            handleApiError={model.handleApiError}
+            isUpdating={model.isUpdatingTournament}
+            onUpdateTournament={model.onUpdateTournament}
             ruleTemplates={model.ruleTemplates}
           />
         )}
@@ -158,31 +159,25 @@ export function TournamentManage({
           <ScheduleTab
             tournament={tournament}
             hasStarted={model.hasStarted}
-            generateSchedule={model.generateSchedule}
-            publishSchedule={model.publishSchedule}
-            replaceGroups={model.replaceGroups}
             previewSchedule={model.previewSchedule}
             resolvedMatches={model.resolvedMatches}
-            handleApiError={model.handleApiError}
+            actions={model.scheduleActions}
           />
         )}
         {activeTab === 'rules' && (
           <RulesTab
             tournament={tournament}
-            updateTournament={model.updateTournament}
-            handleApiError={model.handleApiError}
+            isUpdating={model.isUpdatingTournament}
+            onUpdateTournament={model.onUpdateTournament}
           />
         )}
         {showMatchdayTab && (
           <MatchdayTab
             tournament={tournament}
             registrations={registrations}
-            updateReg={model.updateReg}
-            overrideMatch={model.overrideMatch}
-            handleApiError={model.handleApiError}
             resolvedMatches={model.resolvedMatches}
-            updateGroupOrder={model.updateGroupOrder}
             standings={model.standings}
+            actions={model.matchdayActions}
             active={activeTab === 'matchday'}
           />
         )}

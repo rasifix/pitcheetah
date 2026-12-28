@@ -133,35 +133,80 @@ export function TournamentWizard(props: TournamentWizardProps) {
         />
 
         {currentStepId === 'category' && (
-          <CategoryStep model={model} footerNav={footerNav} />
+          <CategoryStep
+            selectedCategory={selectedCategory}
+            templatePicker={{
+              availableTemplates,
+              effectiveTemplateId: model.effectiveTemplateId,
+              onSelectTemplateId: model.setSelectedTemplateId,
+              onApplyTemplate: model.applyTemplate,
+            }}
+            onSelectCategory={model.handleCategoryChange}
+            footerNav={footerNav}
+          />
         )}
         {currentStepId === 'templateConfirm' && (
-          <TemplateConfirmStep model={model} />
+          <TemplateConfirmStep
+            draft={model.draft}
+            activeTemplateName={activeTemplateName}
+            onResetTemplate={model.resetFromTemplate}
+            onToggleStrength={model.handleToggleStrength}
+            onContinue={goNext}
+          />
         )}
         {currentStepId === 'strengthLevel' && (
-          <StrengthStep model={model} footerNav={footerNav} />
+          <StrengthStep
+            draft={model.draft}
+            onToggleStrength={model.handleToggleStrength}
+            footerNav={footerNav}
+          />
         )}
         {currentStepId === 'teams' && (
-          <TeamsStep model={model} footerNav={footerNav} />
+          <TeamsStep
+            draft={model.draft}
+            onUpdateDraft={model.updateDraft}
+            footerNav={footerNav}
+          />
         )}
         {currentStepId === 'groups' && (
-          <GroupsStep model={model} footerNav={footerNav} />
+          <GroupsStep
+            draft={model.draft}
+            onUpdateDraft={model.updateDraft}
+            validGroupCounts={model.validGroupCounts}
+            formatDistribution={model.formatDistribution}
+            footerNav={footerNav}
+          />
         )}
         {currentStepId === 'fields' && (
-          <FieldsStep model={model} footerNav={footerNav} />
+          <FieldsStep
+            draft={model.draft}
+            onUpdateDraft={model.updateDraft}
+            footerNav={footerNav}
+          />
         )}
         {currentStepId === 'mode' && (
-          <ModeStep model={model} footerNav={footerNav} />
+          <ModeStep
+            draft={model.draft}
+            onUpdateDraft={model.updateDraft}
+            validModes={model.validModes}
+            preview={preview}
+            footerNav={footerNav}
+          />
         )}
         {currentStepId === 'playTime' && (
           <PlayTimeStep
-            model={model}
+            draft={model.draft}
+            onUpdateDraft={model.updateDraft}
+            preview={preview}
             footerNav={footerNav}
             durationSummaryLine={durationSummaryLine}
           />
         )}
         {currentStepId === 'review' && (
-          <ReviewStep model={model} durationSummaryLine={durationSummaryLine} />
+          <ReviewStep
+            controller={model}
+            durationSummaryLine={durationSummaryLine}
+          />
         )}
       </Stack>
     </Container>

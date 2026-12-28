@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { resolveTournamentRules } from '@pitcheetah/shared/domain/regulations';
 import type { TournamentRuleTemplate } from '@pitcheetah/shared/domain/types';
-import type { CreateTournamentInput } from '../../api/types';
+import type {
+  CreateTournamentInput,
+  OrganizerTournamentDto,
+} from '../../api/types';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatTournamentLabel } from '../../components/domain/formatHelpers';
 import { TournamentFormFields } from '../../components/domain/TournamentFormFields';
@@ -12,19 +15,19 @@ import {
   ConfirmDialog,
   Text,
 } from '../../components/ui';
-import type { Management } from './useTournamentManagement';
+import type { TournamentPatch } from './types';
 
 type FormatPatch = Omit<CreateTournamentInput, 'date' | 'startTime'>;
 
 export function ScheduleFormatCard({
   tournament,
-  updateTournament,
-  handleApiError,
+  onUpdateTournament,
   ruleTemplates = [],
-}: Pick<
-  Management,
-  'tournament' | 'updateTournament' | 'handleApiError'
-> & { ruleTemplates?: TournamentRuleTemplate[] }) {
+}: {
+  tournament: OrganizerTournamentDto;
+  onUpdateTournament: (patch: TournamentPatch) => void;
+  ruleTemplates?: TournamentRuleTemplate[];
+}) {
   const { t } = useI18n();
   const re = t.organizer.rulesEditor;
   const [pendingTemplateSwitch, setPendingTemplateSwitch] = useState<{
@@ -96,10 +99,7 @@ export function ScheduleFormatCard({
                 setPendingTemplateSwitch({ templateName, patch });
                 return;
               }
-              updateTournament.mutate(
-                { tournamentId: tournament.id, patch },
-                { onError: handleApiError },
-              );
+              onUpdateTournament(patch);
             }}
           />
         </CardBody>
@@ -114,10 +114,7 @@ export function ScheduleFormatCard({
         onClose={() => setPendingTemplateSwitch(null)}
         onConfirm={() => {
           if (!pendingTemplateSwitch) return;
-          updateTournament.mutate(
-            { tournamentId: tournament.id, patch: pendingTemplateSwitch.patch },
-            { onError: handleApiError },
-          );
+          onUpdateTournament(pendingTemplateSwitch.patch);
           setPendingTemplateSwitch(null);
         }}
       >

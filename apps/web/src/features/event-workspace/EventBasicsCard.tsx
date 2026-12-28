@@ -33,83 +33,59 @@ import {
 } from '../../components/ui';
 import type { OrganizerEventDetailDto } from '../../api/types';
 
-export function useEventBasicsDraft(event: OrganizerEventDetailDto) {
-  const updateEvent = useUpdateEvent(event.id);
-  const [name, setName] = useState(event.name);
-  const [clubName, setClubName] = useState(event.clubName);
-  const [regionalAssociation, setRegionalAssociation] =
-    useState<SfvRegionalAssociation>(event.regionalAssociation);
-  const [venue, setVenue] = useState(event.venue);
-  const [contactEmail, setContactEmail] = useState(event.contactEmail);
-  const [dayStartTime, setDayStartTime] = useState(
-    event.dayStartTime ?? DEFAULT_DAY_START_TIME,
-  );
-  const [dayEndTime, setDayEndTime] = useState(
-    event.dayEndTime ?? DEFAULT_DAY_END_TIME,
-  );
-  const [defaultEntryFee, setDefaultEntryFee] = useState(
-    event.defaultEntryFeeChf !== undefined
-      ? String(event.defaultEntryFeeChf)
-      : '',
-  );
-  const [description, setDescription] = useState(event.description ?? '');
-  const [saved, setSaved] = useState(false);
+export interface EventBasicsDraft {
+  name: string;
+  clubName: string;
+  regionalAssociation: SfvRegionalAssociation;
+  venue: string;
+  contactEmail: string;
+  dayStartTime: string;
+  dayEndTime: string;
+  defaultEntryFee: string;
+  description: string;
+}
 
+export function createEventBasicsDraft(
+  event: OrganizerEventDetailDto,
+): EventBasicsDraft {
   return {
-    updateEvent,
-    name,
-    setName,
-    clubName,
-    setClubName,
-    regionalAssociation,
-    setRegionalAssociation,
-    venue,
-    setVenue,
-    contactEmail,
-    setContactEmail,
-    dayStartTime,
-    setDayStartTime,
-    dayEndTime,
-    setDayEndTime,
-    defaultEntryFee,
-    setDefaultEntryFee,
-    description,
-    setDescription,
-    saved,
-    setSaved,
+    name: event.name,
+    clubName: event.clubName,
+    regionalAssociation: event.regionalAssociation,
+    venue: event.venue,
+    contactEmail: event.contactEmail,
+    dayStartTime: event.dayStartTime ?? DEFAULT_DAY_START_TIME,
+    dayEndTime: event.dayEndTime ?? DEFAULT_DAY_END_TIME,
+    defaultEntryFee:
+      event.defaultEntryFeeChf !== undefined
+        ? String(event.defaultEntryFeeChf)
+        : '',
+    description: event.description ?? '',
   };
 }
 
 export function EventBasicsCard({
   event,
   draft,
+  onChange,
 }: {
   event: OrganizerEventDetailDto;
-  draft: ReturnType<typeof useEventBasicsDraft>;
+  draft: EventBasicsDraft;
+  onChange: (patch: Partial<EventBasicsDraft>) => void;
 }) {
   const { t } = useI18n();
+  const updateEvent = useUpdateEvent(event.id);
+  const [saved, setSaved] = useState(false);
   const {
-    updateEvent,
     name,
-    setName,
     clubName,
-    setClubName,
     regionalAssociation,
-    setRegionalAssociation,
     venue,
-    setVenue,
     contactEmail,
-    setContactEmail,
     dayStartTime,
-    setDayStartTime,
     dayEndTime,
-    setDayEndTime,
     defaultEntryFee,
-    setDefaultEntryFee,
     description,
-    setDescription,
-    saved,
-    setSaved,
   } = draft;
 
   const parsedFee =
@@ -140,7 +116,11 @@ export function EventBasicsCard({
     parsedFee !== event.defaultEntryFeeChf ||
     description !== (event.description ?? '');
 
-  const markDirty = () => {
+  const updateField = <K extends keyof EventBasicsDraft>(
+    key: K,
+    value: EventBasicsDraft[K],
+  ) => {
+    onChange({ [key]: value });
     if (saved) setSaved(false);
   };
 
@@ -186,41 +166,32 @@ export function EventBasicsCard({
                 label={t.organizer.eventName}
                 maxLength={FIELD_MAX_LENGTH.eventName}
                 value={name}
-                onChange={(e) => {
-                  setName(e.target.value);
-                  markDirty();
-                }}
+                onChange={(e) => updateField('name', e.target.value)}
                 required
               />
               <Input
                 label={t.organizer.clubName}
                 maxLength={FIELD_MAX_LENGTH.clubName}
                 value={clubName}
-                onChange={(e) => {
-                  setClubName(e.target.value);
-                  markDirty();
-                }}
+                onChange={(e) => updateField('clubName', e.target.value)}
                 required
               />
               <Input
                 label={t.organizer.venue}
                 maxLength={FIELD_MAX_LENGTH.venue}
                 value={venue}
-                onChange={(e) => {
-                  setVenue(e.target.value);
-                  markDirty();
-                }}
+                onChange={(e) => updateField('venue', e.target.value)}
                 required
               />
               <Select
                 label={t.organizer.regionalAssociation}
                 value={regionalAssociation}
-                onChange={(e) => {
-                  setRegionalAssociation(
+                onChange={(e) =>
+                  updateField(
+                    'regionalAssociation',
                     e.target.value as SfvRegionalAssociation,
-                  );
-                  markDirty();
-                }}
+                  )
+                }
               >
                 {SFV_REGIONAL_ASSOCIATIONS.map((assoc) => (
                   <option key={assoc} value={assoc}>
@@ -233,10 +204,7 @@ export function EventBasicsCard({
                 type="email"
                 maxLength={FIELD_MAX_LENGTH.email}
                 value={contactEmail}
-                onChange={(e) => {
-                  setContactEmail(e.target.value);
-                  markDirty();
-                }}
+                onChange={(e) => updateField('contactEmail', e.target.value)}
                 required
               />
               <Input
@@ -245,29 +213,20 @@ export function EventBasicsCard({
                 min={0}
                 max={1000}
                 value={defaultEntryFee}
-                onChange={(e) => {
-                  setDefaultEntryFee(e.target.value);
-                  markDirty();
-                }}
+                onChange={(e) => updateField('defaultEntryFee', e.target.value)}
               />
               <Input
                 label={t.organizer.dayStartTime}
                 type="time"
                 value={dayStartTime}
-                onChange={(e) => {
-                  setDayStartTime(e.target.value);
-                  markDirty();
-                }}
+                onChange={(e) => updateField('dayStartTime', e.target.value)}
                 required
               />
               <Input
                 label={t.organizer.dayEndTime}
                 type="time"
                 value={dayEndTime}
-                onChange={(e) => {
-                  setDayEndTime(e.target.value);
-                  markDirty();
-                }}
+                onChange={(e) => updateField('dayEndTime', e.target.value)}
                 required
               />
             </Grid>
@@ -275,10 +234,7 @@ export function EventBasicsCard({
               label={t.organizer.eventDescription}
               maxLength={FIELD_MAX_LENGTH.description}
               value={description}
-              onChange={(e) => {
-                setDescription(e.target.value);
-                markDirty();
-              }}
+              onChange={(e) => updateField('description', e.target.value)}
               placeholder={t.organizer.eventDescriptionPlaceholder}
               rows={4}
             />

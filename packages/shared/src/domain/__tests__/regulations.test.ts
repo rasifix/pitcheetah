@@ -61,9 +61,12 @@ describe('externalized rule templates & resolution engine', () => {
       (t) => t.id === BUILTIN_TEMPLATE_IDS.SFV_INDOOR_FUTSAL,
     )!;
     const goalZone = futsal.rules.find((r) => r.key === 'goal_scoring_zone')!;
-    expect(goalZone.defaultOptionId).toBe('opponent_half_only');
-    expect(goalZone.explanation).toContain('Eigentore');
-    expect(goalZone.explanation).toContain('gegnerischen Platzhälfte');
+    expect(goalZone.defaultOptionId).toBe('anywhere');
+    const opponentHalfOpt = goalZone.options?.find(
+      (o) => o.id === 'opponent_half_only',
+    )!;
+    expect(opponentHalfOpt.explanation).toContain('Eigentore');
+    expect(opponentHalfOpt.explanation).toContain('gegnerischen Platzhälfte');
     expect(goalZone.options?.map((o) => o.id)).toEqual([
       'opponent_half_only',
       'anywhere',
@@ -100,7 +103,7 @@ describe('externalized rule templates & resolution engine', () => {
       ...baseRules,
       forfeitScore: { winner: 3, loser: 0 },
       overrides: [
-        { ruleKey: 'goal_scoring_zone', optionId: 'anywhere' },
+        { ruleKey: 'goal_scoring_zone', optionId: 'opponent_half_only' },
         {
           ruleKey: 'goalkeeper_distribution',
           explanation: 'Eigene Erklärung zum Abstoss.',
@@ -123,8 +126,8 @@ describe('externalized rule templates & resolution engine', () => {
       resolvedCustom.rules.find((r) => r.ruleKey === 'goal_scoring_zone'),
     ).toMatchObject({
       provenance: 'OVERRIDDEN',
-      selectedOptionId: 'anywhere',
-      summary: 'Vom ganzen Spielfeld erlaubt',
+      selectedOptionId: 'opponent_half_only',
+      summary: 'Nur aus gegnerischer Platzhälfte',
     });
     expect(
       resolvedCustom.rules.find((r) => r.ruleKey === 'goalkeeper_distribution'),
@@ -207,7 +210,7 @@ describe('externalized rule templates & resolution engine', () => {
         offside: false,
         backPassRule: true,
         backPassMode: 'STANDARD',
-        goalScoringZone: 'ANYWHERE',
+        goalScoringZone: 'OPPONENT_HALF_ONLY',
         ceilingHit: 'INDIRECT_FREE_KICK_HALFWAY',
         forfeitScore: { winner: 2, loser: 0 },
         customNotes: 'Sonderregel lokal.',
@@ -219,7 +222,7 @@ describe('externalized rule templates & resolution engine', () => {
     expect(normalizedTour.forfeitScore).toEqual({ winner: 2, loser: 0 });
     expect(normalizedTour.overrides).toContainEqual({
       ruleKey: 'goal_scoring_zone',
-      optionId: 'anywhere',
+      optionId: 'opponent_half_only',
     });
     expect(normalizedTour.overrides).toContainEqual({
       ruleKey: 'ceiling_hit',

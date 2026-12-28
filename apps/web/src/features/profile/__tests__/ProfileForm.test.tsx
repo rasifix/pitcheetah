@@ -42,7 +42,7 @@ describe('ProfileForm', () => {
     }) as HTMLButtonElement;
     expect(saveBtn.disabled).toBe(true);
 
-    fireEvent.change(screen.getByLabelText(/Standardverein/i), {
+    fireEvent.change(screen.getByLabelText(/Standard-Verein/i), {
       target: { value: '  FC Bern  ' },
     });
     expect(saveBtn.disabled).toBe(false);

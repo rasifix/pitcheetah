@@ -276,6 +276,10 @@ describe('Client-side Live Demo Mode', () => {
     expect(await screen.findByText('5 : 0')).toBeTruthy();
     expect(screen.getByLabelText('Mein Team filtern')).toBeTruthy();
     expect(screen.getAllByText('FC Musterstadt a').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('heading', { name: 'Gruppe A' })).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Ranglisten' }));
+    expect(screen.getByRole('heading', { name: 'Gruppe A' })).toBeTruthy();
+    expect(screen.queryByText('Gruppenphase')).toBeNull();
     visitorRender.unmount();
 
     // Open Speaker screen and verify live score, standings table, and roster drawer

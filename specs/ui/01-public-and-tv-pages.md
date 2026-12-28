@@ -70,7 +70,7 @@
 - **Purpose**: Show a Tournament's *Turnierreglement*, format, registration action, published match schedule, and standings.
 
 ### Live Demo Visitor Preview
-- The live demo includes a **Visitor view** alongside Resultatdienst, Speaker, and Hallen-TV. It renders the public match schedule, team filter, group/knockout sections, and standings using the demo's shared local state.
+- The live demo includes a **Visitor view** alongside Resultatdienst, Speaker, and Hallen-TV. It renders the public match schedule and standings using the demo's shared local state.
 - Match status and scores update across demo tabs as the scorekeeper edits them. When public scores are disabled, the visitor view follows the same public privacy behavior and omits scores and standings.
 - The preview uses fictional sample data or the locally cloned tournament, makes no backend requests or writes, and does not expose player rosters.
 
@@ -80,24 +80,28 @@
    - **Registration** action links to `UI-06` while the Event deadline has not passed and Tournament registration is open or on the waitlist; at/after the Event deadline, show that registration is closed even if the Tournament toggle remains open.
    - Back to Event (`UI-02`) *(German `DE` only in MVP; additional languages **Deferred — Release 2+**)*
 2. **Primary View Switcher (2 focused tabs)**:
-   - **Tab 1 — Matches / Schedule** is selected by default and shows the planned matches and groups. Until places are assigned, show stable placeholders such as `Team 1 — Team 2`.
-   - **Tab 2 — Tournament Regulations (*Turnierreglement*)** shows the selected Tournament's category rules and Organizer custom notes using the same public rules projection as `UI-04`.
-   - When public scores are enabled, show group and final standings beneath the match schedule on Tab 1. Hide scores and standings when the Organizer disabled public scores.
+   - **Matches / Schedule** is selected by default. Within it, a compact **Results / Standings** switcher shows one view at a time. Results is selected by default and shows planned matches. Until places are assigned, show stable placeholders such as `Team 1 — Team 2`.
+   - Show the separate Standings view when public scores are enabled. Results and standings never appear together; selecting one replaces the other.
+   - Hide the Standings option when the Organizer disabled public scores. In that case show the schedule normally, without scores, and a short notice that standings are hidden.
+   - Do not show a separate group membership listing above the results or standings.
+   - **Tournament Regulations (*Turnierreglement*)** shows the selected Tournament's category rules and Organizer custom notes using the same public rules projection as `UI-04`.
    - Keep the Event-wide house rules accessible through the `UI-04` regulations link.
 3. **Sticky Team Filter Bar**:
    - Dropdown / quick picker: **"All Teams"** or select a specific team *(e.g., `FC Muster a`)*
    - When a team is selected, a compact **Next Match Highlight Card** pins directly below the filter: *"Next Match: 10:24 · Field 2 · vs. SC Beispiel"* (persists across reload in browser session).
    - Show the team filter only when the schedule contains matches; omit it when there is no planned schedule.
-4. **Tab 1 — Matches / Schedule**:
+4. **Results view**:
    - Chronological list grouped by stage (*Group Stage*, *Semifinals*, *Placement Games*, *Final*)
    - Each match row clearly shows: **Kickoff Time**, **Field badge** (`Field 1`, `Field 2`), **Home vs. Away Team**, **Status badge** (`LIVE` pulsing indicator, `FORFEIT`, or upcoming), and **Score** *(including penalty shootout e.g. `1–1 (4–3 p.)`)*.
    - Until every `maxTeams` place is assigned, suppress all real Team and Club names for the entire schedule and display stable generic names (`Team 1`, `Team 2`, …) instead. Reveal real names only once every place is assigned.
    - Live matches highlighted clearly; auto-updates without manual refresh *(via **10–15 s HTTP auto-polling** in MVP; WebSocket/SSE real-time push **Deferred — Release 2**)*.
-   - Show group membership by group with the same placeholder names until places are assigned.
-   - When public scores are enabled, show final and group standings beneath the schedule; otherwise omit scores and standings.
-5. **Tab 2 — Tournament Regulations (*Turnierreglement*)**:
+   - Do not repeat group membership here; match rows remain grouped by stage.
+   - On phone widths, use two compact rows: the top row keeps the small stage label on the left and right-aligns the small field badge and live indicator when applicable; the second row aligns kickoff time, two-team matchup, and score. Match team names are plain text without a surrounding box and stay on one line with clean truncation.
+5. **Standings view**:
+   - Show group and final standings only in this view when public scores are enabled. On phone widths, each standings row stays on one line and shows rank, team name, goals for and against as a score pair (e.g. `5:2`), goal difference, points, and games played. Keep mobile column headings minimal and fit the table without horizontal scrolling; other group statistics may be omitted on phone widths.
+6. **Tournament Regulations (*Turnierreglement*)**:
    - Render the Tournament rules and custom notes.
-6. **Subtle Footer / Secondary Link**:
+7. **Subtle Footer / Secondary Link**:
    - Quiet secondary link: **View *Turnierreglement* / Download PDF** → `UI-04` *(deliberately not competing with Matches & Standings)*.
 
 ### Key States

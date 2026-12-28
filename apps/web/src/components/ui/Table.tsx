@@ -5,6 +5,7 @@ import styles from './Table.module.css';
 export interface TableColumn<T> {
   key: string;
   header: string;
+  mobileHeader?: string;
   numeric?: boolean;
   render: (row: T, index: number) => ReactNode;
 }
@@ -14,6 +15,7 @@ export interface TableProps<T> {
   rows: T[];
   rowKey: (row: T) => string;
   compact?: boolean;
+  mobileCompact?: boolean;
   isRowHighlighted?: (row: T) => boolean;
   /** Spotlights the matching row above a full-page dimmed backdrop (e.g. inline edit focus) */
   isRowFocused?: (row: T) => boolean;
@@ -26,6 +28,7 @@ export function Table<T>({
   rows,
   rowKey,
   compact = false,
+  mobileCompact = false,
   isRowHighlighted,
   isRowFocused,
   onCancelFocus,
@@ -45,7 +48,7 @@ export function Table<T>({
 
   return (
     <div
-      className={`${styles.wrapper} ${hasFocusedRow ? styles.wrapperFocused : ''}`}
+      className={`${styles.wrapper} ${mobileCompact ? styles.mobileCompactWrapper : ''} ${hasFocusedRow ? styles.wrapperFocused : ''}`}
     >
       {hasFocusedRow && (
         <div
@@ -55,12 +58,19 @@ export function Table<T>({
           onClick={onCancelFocus}
         />
       )}
-      <table className={`${styles.table} ${compact ? styles.compact : ''}`}>
+      <table className={`${styles.table} ${compact ? styles.compact : ''} ${mobileCompact ? styles.mobileCompact : ''}`}>
         <thead>
           <tr>
             {columns.map((col) => (
-              <th key={col.key} className={col.numeric ? styles.numeric : undefined}>
-                {col.header}
+              <th
+                key={col.key}
+                className={col.numeric ? styles.numeric : undefined}
+                data-column-key={mobileCompact ? col.key : undefined}
+              >
+                <span className={styles.headerDefault}>{col.header}</span>
+                <span className={styles.headerMobile}>
+                  {col.mobileHeader ?? col.header}
+                </span>
               </th>
             ))}
           </tr>
@@ -86,7 +96,11 @@ export function Table<T>({
                     .filter(Boolean)
                     .join(' ');
                   return (
-                    <td key={col.key} className={classes || undefined}>
+                    <td
+                      key={col.key}
+                      className={classes || undefined}
+                      data-column-key={mobileCompact ? col.key : undefined}
+                    >
                       {col.render(row, index)}
                     </td>
                   );

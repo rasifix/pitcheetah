@@ -5,9 +5,3 @@
   background-color: var(--color-bg);
   padding-block: var(--space-2);
 }
-
-.groupGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: var(--space-3);
-}

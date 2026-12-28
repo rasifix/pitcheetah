@@ -40,6 +40,8 @@ export const publicDe = {
   publicTournament: {
     filterByTeam: 'Mein Team filtern',
     registrationWaitlist: 'Für Warteliste anmelden',
+    resultsTab: 'Resultate',
+    standingsTab: 'Ranglisten',
     nextMatchEyebrow: 'Nächstes Spiel',
     nextMatchVs: 'gegen',
     tabRules: 'Turnierreglement',
@@ -57,6 +59,7 @@ export const publicDe = {
       drawn: 'U',
       lost: 'N',
       goals: 'Tore',
+      goalsMobile: 'T',
       gd: 'Diff',
       pts: 'Pkt',
     },

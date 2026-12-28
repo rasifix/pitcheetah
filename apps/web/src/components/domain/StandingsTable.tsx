@@ -80,19 +80,21 @@ export function StandingsTable({
       header: t.fields.team,
       render: (r) => renderTeamCell(r.teamId, r.teamName),
     },
-    { key: 'played', header: t.publicTournament.tableHeaders.played, numeric: true, render: (r) => r.played },
+    { key: 'played', header: t.publicTournament.tableHeaders.played, mobileHeader: t.publicTournament.tableHeaders.played, numeric: true, render: (r) => r.played },
     { key: 'won', header: t.publicTournament.tableHeaders.won, numeric: true, render: (r) => r.won },
     { key: 'drawn', header: t.publicTournament.tableHeaders.drawn, numeric: true, render: (r) => r.drawn },
     { key: 'lost', header: t.publicTournament.tableHeaders.lost, numeric: true, render: (r) => r.lost },
     {
       key: 'goals',
       header: t.publicTournament.tableHeaders.goals,
+      mobileHeader: t.publicTournament.tableHeaders.goalsMobile,
       numeric: true,
       render: (r) => `${r.goalsFor}:${r.goalsAgainst}`,
     },
     {
       key: 'gd',
       header: t.publicTournament.tableHeaders.gd,
+      mobileHeader: t.publicTournament.tableHeaders.gd,
       numeric: true,
       render: (r) =>
         r.goalDifference > 0 ? `+${r.goalDifference}` : r.goalDifference,
@@ -100,6 +102,7 @@ export function StandingsTable({
     {
       key: 'pts',
       header: t.publicTournament.tableHeaders.pts,
+      mobileHeader: t.publicTournament.tableHeaders.pts,
       numeric: true,
       render: (r) => (
         <Text as="span" weight="bold" tabular>
@@ -131,6 +134,7 @@ export function StandingsTable({
             rows={gs.rows}
             rowKey={(r) => r.teamId}
             compact={compact}
+            mobileCompact
             isRowHighlighted={(r) => r.teamId === highlightedTeamId}
           />
         </Stack>

@@ -39,15 +39,24 @@ export function MatchRow({
     <div className={`${styles.row} ${match.status === 'LIVE' ? styles.rowLive : ''}`}>
       <div className={styles.metaCol}>
         <span className={styles.kickoff}>{match.kickoffTime}</span>
-        <Badge tone="field">
-          {t.fields.field} {match.fieldNumber}
-        </Badge>
       </div>
 
       <div className={styles.teamsCol}>
-        <span className={styles.stageLine}>
-          {formatStageLabel(match, groups, t)}
-        </span>
+        <div className={styles.stageMeta}>
+          <span className={styles.stageLine}>
+            {formatStageLabel(match, groups, t)}
+          </span>
+          <span className={styles.stageMetaRight}>
+            <Badge tone="field">
+              {t.fields.field} {match.fieldNumber}
+            </Badge>
+            {match.status === 'LIVE' && (
+              <span className={styles.mobileLiveStatus}>
+                <Badge tone="live">{t.common.live}</Badge>
+              </span>
+            )}
+          </span>
+        </div>
         <div className={styles.matchup}>
           {renderTeam(match.homeDisplayName, match.homeTeamId)}
           <span className={styles.vs}>—</span>
@@ -57,7 +66,11 @@ export function MatchRow({
 
       <div className={styles.scoreCol}>
         {scoreText && <span className={styles.score}>{scoreText}</span>}
-        {match.status === 'LIVE' && <Badge tone="live">{t.common.live}</Badge>}
+        {match.status === 'LIVE' && (
+          <span className={styles.desktopLiveStatus}>
+            <Badge tone="live">{t.common.live}</Badge>
+          </span>
+        )}
         {match.status === 'FORFEITED' && (
           <Badge tone="warning">{t.common.forfeit}</Badge>
         )}

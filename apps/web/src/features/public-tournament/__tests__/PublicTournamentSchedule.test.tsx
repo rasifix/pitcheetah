@@ -51,7 +51,31 @@ function makeSnapshot(
     ],
     groups: [{ id: 'g1', name: 'A', teamIds: ['t1', 't2'] }],
     matches: [],
-    groupStandings: [],
+    groupStandings: [
+      {
+        groupId: 'g1',
+        groupName: 'A',
+        allMatchesFinished: true,
+        hasUnresolvedTie: false,
+        rows: [
+          {
+            rank: 1,
+            teamId: 't1',
+            teamName: 'FC Belp',
+            clubName: 'FC Belp',
+            played: 2,
+            won: 1,
+            drawn: 0,
+            lost: 1,
+            goalsFor: 3,
+            goalsAgainst: 2,
+            goalDifference: 1,
+            points: 3,
+            isTiedUnresolved: false,
+          },
+        ],
+      },
+    ],
     finalStandings: [
       { rank: 1, teamId: 't1', teamName: 'FC Belp', clubName: 'FC Belp' },
       { rank: 2, teamId: 't2', teamName: 'SC Bern', clubName: 'SC Bern' },
@@ -99,23 +123,35 @@ describe('PublicTournamentSchedule', () => {
     expect(onChange).toHaveBeenCalledWith('ALL');
   });
 
-  it('promotes Final Standings above matches for finished tournaments', () => {
-    render(
+  it('switches between results and standings without rendering both together', () => {
+    const { container } = render(
       <I18nProvider>
         <PublicTournamentSchedule
           snapshot={makeSnapshot({ registrationStatus: 'FINISHED' })}
-          resolvedMatches={[sampleMatch]}
+          resolvedMatches={[{ ...sampleMatch, status: 'LIVE' }]}
           selectedTeamId="ALL"
           onSelectedTeamChange={vi.fn()}
         />
       </I18nProvider>,
     );
 
-    const standingsHeading = screen.getByText('Schlussrangliste');
-    const matchesHeading = screen.getByText('Gruppenphase');
+    expect(screen.getByText('Gruppenphase')).toBeTruthy();
+    expect(screen.getByText('Gruppe A').parentElement?.textContent).toContain(
+      'Feld 1',
+    );
     expect(
-      standingsHeading.compareDocumentPosition(matchesHeading) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+      container.querySelector('[class*="mobileLiveStatus"]')?.textContent,
+    ).toBe('Live');
+    expect(screen.getByText('09:00').parentElement?.textContent).toBe('09:00');
+    expect(screen.queryByText('Schlussrangliste')).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Ranglisten' }));
+    expect(screen.getByText('Schlussrangliste')).toBeTruthy();
+    expect(screen.queryByText('Gruppenphase')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Gruppen' })).toBeNull();
+    expect(
+      screen
+        .getAllByRole('table')
+        .some((table) => table.className.includes('mobileCompact')),
+    ).toBe(true);
   });
 });

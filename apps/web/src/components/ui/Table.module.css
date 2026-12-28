@@ -3,6 +3,10 @@
   overflow-x: auto;
 }
 
+.mobileCompactWrapper {
+  overflow: visible;
+}
+
 .table {
   width: 100%;
   border-collapse: collapse;
@@ -63,6 +67,10 @@
   overflow: visible;
 }
 
+.headerMobile {
+  display: none;
+}
+
 .focusedCell {
   position: relative;
   z-index: 46;
@@ -84,4 +92,122 @@
     inset -2px 0 0 var(--color-primary),
     inset 0 2px 0 var(--color-primary),
     inset 0 -2px 0 var(--color-primary);
+}
+
+@media (max-width: 42rem) {
+  .mobileCompact {
+    display: block;
+    width: 100%;
+  }
+
+  .mobileCompact thead,
+  .mobileCompact tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .mobileCompact tr {
+    display: grid;
+    grid-template-columns: 1.5rem minmax(0, 1fr) repeat(4, 1.75rem);
+    align-items: center;
+    width: 100%;
+  }
+
+  .mobileCompact tbody tr {
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .mobileCompact tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .mobileCompact th,
+  .mobileCompact td {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    padding: var(--space-1) 2px;
+    font-size: 0.625rem;
+    line-height: var(--leading-tight);
+  }
+
+  .mobileCompact th {
+    border-bottom: 2px solid var(--color-ink);
+    letter-spacing: 0;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .mobileCompact .headerDefault {
+    display: none;
+  }
+
+  .mobileCompact .headerMobile {
+    display: inline;
+  }
+
+  .mobileCompact th[data-column-key='team'],
+  .mobileCompact td[data-column-key='team'] {
+    text-align: left;
+  }
+
+  .mobileCompact th[data-column-key='goals'],
+  .mobileCompact td[data-column-key='goals'] {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .mobileCompact th[data-column-key='gd'],
+  .mobileCompact td[data-column-key='gd'] {
+    grid-column: 4;
+    grid-row: 1;
+  }
+
+  .mobileCompact th[data-column-key='pts'],
+  .mobileCompact td[data-column-key='pts'] {
+    grid-column: 5;
+    grid-row: 1;
+  }
+
+  .mobileCompact th[data-column-key='played'],
+  .mobileCompact td[data-column-key='played'] {
+    grid-column: 6;
+    grid-row: 1;
+  }
+
+  .mobileCompact td {
+    border-bottom: 0;
+    white-space: nowrap;
+  }
+
+  .mobileCompact td[data-column-key='team'] > * {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: inherit;
+    white-space: nowrap;
+  }
+
+  .mobileCompact th[data-column-key='rank'],
+  .mobileCompact td[data-column-key='rank'] {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .mobileCompact th[data-column-key='team'],
+  .mobileCompact td[data-column-key='team'] {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .mobileCompact th[data-column-key='won'],
+  .mobileCompact td[data-column-key='won'],
+  .mobileCompact th[data-column-key='drawn'],
+  .mobileCompact td[data-column-key='drawn'],
+  .mobileCompact th[data-column-key='lost'],
+  .mobileCompact td[data-column-key='lost'] {
+    display: none;
+  }
+
 }

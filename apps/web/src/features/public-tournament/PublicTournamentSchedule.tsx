@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { ResolvedMatch } from '@pitcheetah/shared';
 import type { PublicTournamentSnapshotDto } from '../../api/types';
 import { MatchRow } from '../../components/domain/MatchRow';
@@ -12,6 +13,7 @@ import {
   Inline,
   Select,
   Stack,
+  Tabs,
   Text,
 } from '../../components/ui';
 import { useI18n } from '../../i18n/I18nContext';
@@ -30,6 +32,7 @@ export function PublicTournamentSchedule({
 }) {
   const { t } = useI18n();
   const { tournament } = snapshot;
+  const [activeView, setActiveView] = useState<'results' | 'standings'>('results');
   const filteredMatches =
     selectedTeamId === 'ALL'
       ? resolvedMatches
@@ -46,24 +49,12 @@ export function PublicTournamentSchedule({
         );
   const groupMatches = filteredMatches.filter((match) => match.stage === 'GROUP');
   const knockoutMatches = filteredMatches.filter((match) => match.stage !== 'GROUP');
-  const teamNames = new Map(snapshot.teams.map((team) => [team.id, team.name]));
-  const groupsWithTeams = snapshot.groups
-    .map((group) => ({
-      ...group,
-      teamNames: group.teamIds
-        .map((teamId) => teamNames.get(teamId))
-        .filter((name): name is string => Boolean(name)),
-    }))
-    .filter((group) => group.teamNames.length > 0);
-
   if (resolvedMatches.length === 0) {
     return <EmptyState title={t.publicTournament.scheduleNotPublished} />;
   }
 
   const isFinished = tournament.registrationStatus === 'FINISHED';
   const finalStandings = snapshot.finalStandings ?? [];
-  const promoteFinalStandings =
-    isFinished && tournament.showScoresPublicly && finalStandings.length > 0;
   const highlightedTeamId =
     selectedTeamId !== 'ALL' ? selectedTeamId : undefined;
   const handleSelectTeam = (teamId: string) => {
@@ -74,6 +65,18 @@ export function PublicTournamentSchedule({
 
   return (
     <Stack gap={4}>
+      {tournament.showScoresPublicly && (
+        <Tabs
+          fullWidth
+          activeId={activeView}
+          onChange={setActiveView}
+          items={[
+            { id: 'results', label: t.publicTournament.resultsTab },
+            { id: 'standings', label: t.publicTournament.standingsTab },
+          ]}
+        />
+      )}
+
       <div className={styles.stickyFilter}>
         <Select
           label={t.publicTournament.filterByTeam}
@@ -89,15 +92,13 @@ export function PublicTournamentSchedule({
         </Select>
       </div>
 
-      {promoteFinalStandings && (
+      {activeView === 'standings' && tournament.showScoresPublicly ? (
         <StandingsTable
-          groupStandings={[]}
-          finalRankings={finalStandings}
+          groupStandings={snapshot.groupStandings ?? []}
+          finalRankings={isFinished ? finalStandings : []}
           highlightedTeamId={highlightedTeamId}
         />
-      )}
-
-      {filteredMatches.length === 0 ? (
+      ) : filteredMatches.length === 0 ? (
         <EmptyState title={t.publicTournament.noMatchesForTeam} />
       ) : (
         <>
@@ -127,34 +128,6 @@ export function PublicTournamentSchedule({
                 </Inline>
               </CardBody>
             </Card>
-          )}
-
-          {groupsWithTeams.length > 0 && (
-            <section aria-label={t.fields.groups}>
-              <Text as="h2" size="lg" weight="bold">
-                {t.fields.groups}
-              </Text>
-              <div className={styles.groupGrid}>
-                {groupsWithTeams.map((group) => (
-                  <Card key={group.id}>
-                    <CardHeader>
-                      <Text as="h3" size="base" weight="bold">
-                        {t.fields.group} {group.name}
-                      </Text>
-                    </CardHeader>
-                    <CardBody compact>
-                      <Inline gap={2} wrap>
-                        {group.teamNames.map((teamName) => (
-                          <Badge key={`${group.id}:${teamName}`} tone="category">
-                            {teamName}
-                          </Badge>
-                        ))}
-                      </Inline>
-                    </CardBody>
-                  </Card>
-                ))}
-              </div>
-            </section>
           )}
 
           {groupMatches.length > 0 && (
@@ -193,13 +166,7 @@ export function PublicTournamentSchedule({
               ))}
             </Card>
           )}
-          {tournament.showScoresPublicly ? (
-            <StandingsTable
-              groupStandings={snapshot.groupStandings ?? []}
-              finalRankings={promoteFinalStandings ? [] : finalStandings}
-              highlightedTeamId={highlightedTeamId}
-            />
-          ) : (
+          {!tournament.showScoresPublicly && (
             <Alert tone="info">{t.publicTournament.standingsHiddenNotice}</Alert>
           )}
         </>

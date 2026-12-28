@@ -123,15 +123,12 @@ const LEGACY_UI_HARDCODED_ROUTES = new Set([
   'components/ui/NavUserStatus.tsx',
 ]);
 
+// Intentional guarded prop-change latches (React-documented alternative to useEffect).
 const LEGACY_RENDER_SET_STATE = new Set([
   'features/event-workspace/planner/EventSchedulePlanner.tsx::EventSchedulePlanner',
 ]);
 
-const LEGACY_SYNC_EFFECT_SET_STATE = new Set([
-  'components/domain/SwissClubAutocomplete.tsx',
-  'features/event-wizard/useEventWizard.ts',
-  'features/public-directory/useDirectory.ts',
-]);
+const LEGACY_SYNC_EFFECT_SET_STATE = new Set([]);
 
 const CALC_METHODS = new Set([
   'filter',

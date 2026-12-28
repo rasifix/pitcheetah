@@ -1808,7 +1808,7 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     expect(
       within(row).getByRole('link', { name: 'FF-14' }).getAttribute('href'),
     ).toBe('/tournaments/tour-open');
-    const registeredBadge = within(row).getByTestId(
+    const registeredBadge = await within(row).findByTestId(
       'trainer-registered-badge-tour-open',
     );
     expect(registeredBadge.getAttribute('aria-label')).toBe('1 Team angemeldet');
@@ -2826,6 +2826,74 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     };
     renderApp('/tournaments/tour-open');
     expect(await screen.findByRole('link', { name: /Team anmelden/i })).toBeTruthy();
+  });
+
+  it('isolates PublicTournamentPage team filter state and sessionStorage across tournament route transitions', async () => {
+    window.sessionStorage.clear();
+    const baseTour = state.publicTournaments['tour-live'];
+    const otherTeamId = 'team-other-1';
+    state.publicTournaments['tour-other'] = {
+      ...baseTour,
+      tournament: {
+        ...baseTour.tournament,
+        id: 'tour-other',
+        customName: 'Junioren E · 2. Stärkeklasse',
+      },
+      teams: [{ id: otherTeamId, name: 'FC Other', clubName: 'FC Other', groupId: 'g-other' }],
+      groups: [{ id: 'g-other', name: 'A', teamIds: [otherTeamId] }],
+      matches: baseTour.matches.map((m, idx) => ({
+        ...m,
+        id: `m-other-${idx}`,
+        homeSlot: { type: 'TEAM', teamId: otherTeamId },
+      })),
+    };
+    window.sessionStorage.setItem('pitcheetah_team_filter_tour-other', otherTeamId);
+
+    const firstTeamId = baseTour.teams[0].id;
+    const { useNavigate } = await import('react-router-dom');
+    function NavHarness() {
+      const navigate = useNavigate();
+      return (
+        <button
+          type="button"
+          data-testid="test-jump-other-tournament"
+          onClick={() => navigate('/tournaments/tour-other')}
+        >
+          Jump
+        </button>
+      );
+    }
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: 0 } },
+    });
+    render(
+      <StrictMode>
+        <QueryClientProvider client={queryClient}>
+          <I18nProvider>
+            <MemoryRouter initialEntries={['/tournaments/tour-live']}>
+              <NavHarness />
+              <AppRoutes />
+            </MemoryRouter>
+          </I18nProvider>
+        </QueryClientProvider>
+      </StrictMode>,
+    );
+
+    const select1 = (await screen.findByLabelText(/Team filtern/i)) as HTMLSelectElement;
+    expect(select1.value).toBe('ALL');
+    fireEvent.change(select1, { target: { value: firstTeamId } });
+    expect(window.sessionStorage.getItem('pitcheetah_team_filter_tour-live')).toBe(firstTeamId);
+
+    // Navigate directly between two /tournaments/:tournamentId routes while PublicTournamentPage stays mounted
+    fireEvent.click(screen.getByTestId('test-jump-other-tournament'));
+
+    await waitFor(() => {
+      const select2 = screen.getByLabelText(/Team filtern/i) as HTMLSelectElement;
+      expect(select2.value).toBe(otherTeamId);
+    });
+    expect(window.sessionStorage.getItem('pitcheetah_team_filter_tour-other')).toBe(otherTeamId);
+    expect(window.sessionStorage.getItem('pitcheetah_team_filter_tour-live')).toBe(firstTeamId);
   });
 
 });

@@ -29,21 +29,24 @@ export function SwissClubAutocomplete({
   const listId = useId();
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
-  const [options, setOptions] = useState<SwissClub[]>([]);
+  const [result, setResult] = useState<{ query: string; items: SwissClub[] }>({
+    query: '',
+    items: [],
+  });
 
   useEffect(() => {
+    if (!isOpen || !value.trim()) return;
     let active = true;
-    if (!isOpen || !value.trim()) {
-      setOptions([]);
-      return;
-    }
-    void findSwissClubs(value).then((nextOptions) => {
-      if (active) setOptions(nextOptions);
+    void findSwissClubs(value).then((items) => {
+      if (active) setResult({ query: value, items });
     });
     return () => {
       active = false;
     };
   }, [isOpen, value]);
+
+  const options =
+    isOpen && value.trim() && result.query === value ? result.items : [];
 
   const choose = (club: SwissClub) => {
     onChange(club.name);

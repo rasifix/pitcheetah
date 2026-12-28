@@ -68,9 +68,7 @@ export function EventWizardPage() {
         ) : (
           <EventDetailsStep
             draft={wizard.draft}
-            onChange={(patch) =>
-              wizard.setDraft((current) => ({ ...current, ...patch }))
-            }
+            onChange={wizard.patchDraft}
             error={wizard.eventError}
             busy={wizard.busy}
             canProceed={wizard.canProceedEvent}

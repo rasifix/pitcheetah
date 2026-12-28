@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { SetStateAction } from 'react';
 import { useRegistrationWindowClock } from '../team-registration';
 import type {
   SfvCategory,
@@ -47,17 +48,24 @@ export function useDirectory() {
     return Array.from(new Set(trainerTeams.map((tm) => tm.sfvCategory)));
   }, [verifiedUser, trainerTeams]);
 
-  const trainerCategoryKey = trainerCategories.join(',');
+  const accountKey = user?.email ?? '';
+  const clubKey = user?.defaultClubName
+    ? `${user.id}|${user.defaultClubName}|${user.defaultClubSfvClubNumber ?? ''}`
+    : '';
 
   const [query, setQuery] = useState('');
-  const [standardClubAssociation, setStandardClubAssociation] =
-    useState<SfvRegionalAssociation>();
-  const [selectedAssociations, setSelectedAssociations] = useState<
-    SfvRegionalAssociation[]
-  >([]);
-  const [selectedCategories, setSelectedCategories] = useState<SfvCategory[]>(
-    () => trainerCategories,
-  );
+  const [inferredClub, setInferredClub] = useState<{
+    key: string;
+    association?: SfvRegionalAssociation;
+  } | null>(null);
+  const [associationOverride, setAssociationOverride] = useState<{
+    key: string;
+    value: SfvRegionalAssociation[];
+  } | null>(null);
+  const [categoryOverride, setCategoryOverride] = useState<{
+    key: string;
+    value: SfvCategory[];
+  } | null>(null);
   const [selectedStrengthLevels, setSelectedStrengthLevels] = useState<
     StrengthLevel[]
   >([]);
@@ -65,38 +73,60 @@ export function useDirectory() {
   const [includeWaitlist, setIncludeWaitlist] = useState(true);
 
   useEffect(() => {
-    setSelectedCategories(
-      trainerCategoryKey
-        ? (trainerCategoryKey.split(',') as SfvCategory[])
-        : [],
-    );
-  }, [user?.email, trainerCategoryKey]);
-
-  useEffect(() => {
+    if (!clubKey || !user?.defaultClubName) return;
     let active = true;
-    setStandardClubAssociation(undefined);
-    if (!user?.defaultClubName) {
-      setSelectedAssociations([]);
-      return () => {
-        active = false;
-      };
-    }
     void inferRegionalAssociation(
       user.defaultClubName,
       user.defaultClubSfvClubNumber,
     ).then((association) => {
-      if (!active) return;
-      setStandardClubAssociation(association);
-      setSelectedAssociations(association ? [association] : []);
+      if (active) setInferredClub({ key: clubKey, association });
     });
     return () => {
       active = false;
     };
-  }, [
-    user?.id,
-    user?.defaultClubName,
-    user?.defaultClubSfvClubNumber,
-  ]);
+  }, [clubKey, user?.defaultClubName, user?.defaultClubSfvClubNumber]);
+
+  const standardClubAssociation =
+    clubKey && inferredClub?.key === clubKey
+      ? inferredClub.association
+      : undefined;
+
+  const defaultAssociations = useMemo<SfvRegionalAssociation[]>(
+    () => (standardClubAssociation ? [standardClubAssociation] : []),
+    [standardClubAssociation],
+  );
+
+  const selectedAssociations =
+    associationOverride?.key === clubKey
+      ? associationOverride.value
+      : defaultAssociations;
+
+  const selectedCategories =
+    categoryOverride?.key === accountKey
+      ? categoryOverride.value
+      : trainerCategories;
+
+  const setSelectedAssociations = (
+    next: SetStateAction<SfvRegionalAssociation[]>,
+  ) => {
+    setAssociationOverride((prev) => {
+      const current = prev?.key === clubKey ? prev.value : defaultAssociations;
+      return {
+        key: clubKey,
+        value: typeof next === 'function' ? next(current) : next,
+      };
+    });
+  };
+
+  const setSelectedCategories = (next: SetStateAction<SfvCategory[]>) => {
+    setCategoryOverride((prev) => {
+      const current = prev?.key === accountKey ? prev.value : trainerCategories;
+      return {
+        key: accountKey,
+        value: typeof next === 'function' ? next(current) : next,
+      };
+    });
+  };
 
   const isStandardClubAssociationDefaultActive = Boolean(
     standardClubAssociation &&

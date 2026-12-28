@@ -4,12 +4,14 @@ import {
   QueryLoading,
   QueryRefreshNotice,
 } from '../features/query-feedback';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faClock, faLocationDot } from '@fortawesome/free-solid-svg-icons';
 import { resolveDtoMatches } from '../api/projections';
 import { useTournamentSnapshot } from '../api/queries';
+import type { PublicTournamentSnapshotDto } from '../api/types';
 import { deriveEffectivePublicRegistrationStatus } from '@pitcheetah/shared/domain/sfv';
 import { PublicTournamentSchedule } from '../features/public-tournament/PublicTournamentSchedule';
 import { useRegistrationWindowClock } from '../features/team-registration';
@@ -30,48 +32,19 @@ import {
 } from '../components/ui';
 import styles from './PublicTournamentPage.module.css';
 
+function readSavedTeamFilter(sessionKey: string): string {
+  try {
+    return window.sessionStorage.getItem(sessionKey) ?? 'ALL';
+  } catch {
+    return 'ALL';
+  }
+}
+
 export function PublicTournamentPage() {
   const { tournamentId } = useParams<{ tournamentId: string }>();
   const { t } = useI18n();
   const snapshotQuery = useTournamentSnapshot(tournamentId);
   const snapshot = snapshotQuery.data;
-  const registrationNow = useRegistrationWindowClock(
-    snapshot?.event.registrationOpensAt,
-    snapshot?.event.registrationClosesAt,
-  );
-  const sessionKey = `pitcheetah_team_filter_${tournamentId ?? ''}`;
-
-  const [selectedTeamId, setSelectedTeamId] = useState<string>(() => {
-    try {
-      return window.sessionStorage.getItem(sessionKey) ?? 'ALL';
-    } catch {
-      return 'ALL';
-    }
-  });
-  const [activeTab, setActiveTab] = useState<'matches' | 'rules'>('matches');
-
-  const resolvedMatches = useMemo(() => {
-    if (!snapshot) return [];
-    const resolved = resolveDtoMatches(
-      snapshot,
-      snapshot.groupStandings ?? [],
-      (slot, groups) => formatSlotPlaceholder(slot, groups, t),
-    );
-    if (snapshot.tournament.showScoresPublicly) return resolved;
-    return resolved.map((match) => ({
-      ...match,
-      regularScore: undefined,
-      penaltyScore: undefined,
-    }));
-  }, [snapshot, t]);
-
-  useEffect(() => {
-    try {
-      window.sessionStorage.setItem(sessionKey, selectedTeamId);
-    } catch {
-      // ignore unavailable storage
-    }
-  }, [sessionKey, selectedTeamId]);
 
   if (failedRead(snapshotQuery, [404])) return <QueryFailure query={snapshotQuery} />;
   if (snapshotQuery.isLoading) return <QueryLoading />;
@@ -89,7 +62,57 @@ export function PublicTournamentPage() {
     );
   }
 
+  return (
+    <PublicTournamentContent
+      key={snapshot.tournament.id}
+      snapshot={snapshot}
+      refreshNotice={<QueryRefreshNotice query={snapshotQuery} />}
+    />
+  );
+}
+
+function PublicTournamentContent({
+  snapshot,
+  refreshNotice,
+}: {
+  snapshot: PublicTournamentSnapshotDto;
+  refreshNotice: ReactNode;
+}) {
+  const { t } = useI18n();
   const { event, tournament } = snapshot;
+  const registrationNow = useRegistrationWindowClock(
+    event.registrationOpensAt,
+    event.registrationClosesAt,
+  );
+  const sessionKey = `pitcheetah_team_filter_${tournament.id}`;
+  const [selectedTeamId, setSelectedTeamId] = useState<string>(() =>
+    readSavedTeamFilter(sessionKey),
+  );
+  const [activeTab, setActiveTab] = useState<'matches' | 'rules'>('matches');
+
+  const handleSelectedTeamChange = (nextTeamId: string) => {
+    setSelectedTeamId(nextTeamId);
+    try {
+      window.sessionStorage.setItem(sessionKey, nextTeamId);
+    } catch {
+      // ignore unavailable storage
+    }
+  };
+
+  const resolvedMatches = useMemo(() => {
+    const resolved = resolveDtoMatches(
+      snapshot,
+      snapshot.groupStandings ?? [],
+      (slot, groups) => formatSlotPlaceholder(slot, groups, t),
+    );
+    if (tournament.showScoresPublicly) return resolved;
+    return resolved.map((match) => ({
+      ...match,
+      regularScore: undefined,
+      penaltyScore: undefined,
+    }));
+  }, [snapshot, tournament.showScoresPublicly, t]);
+
   const displayTitle = formatTournamentLabel(tournament, t);
   const effectiveStatus = deriveEffectivePublicRegistrationStatus(
     event,
@@ -151,7 +174,7 @@ export function PublicTournamentPage() {
           }
         />
 
-        <QueryRefreshNotice query={snapshotQuery} />
+        {refreshNotice}
 
         <Tabs
           fullWidth
@@ -167,7 +190,7 @@ export function PublicTournamentPage() {
             snapshot={snapshot}
             resolvedMatches={resolvedMatches}
             selectedTeamId={selectedTeamId}
-            onSelectedTeamChange={setSelectedTeamId}
+            onSelectedTeamChange={handleSelectedTeamChange}
           />
         ) : (
           <TournamentRules tournaments={[tournamentForRules]} />

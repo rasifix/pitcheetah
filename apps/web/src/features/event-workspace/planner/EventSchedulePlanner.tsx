@@ -76,6 +76,8 @@ export function EventSchedulePlanner({
   const editingItem = items.find(
     (item) => item.id === editingId && !item.locked,
   );
+  // Latch lock/removal during render (React prop-reset pattern) so a later unlock does not reopen a discarded editor.
+  if (editingId !== null && !editingItem) setEditingId(null);
   const handlePlaceOnDay = (item: PlannerDraftItem, date: string) => {
     if (item.locked) return;
     const dur = calculateTournamentDurationMinutes(item);
@@ -128,7 +130,6 @@ export function EventSchedulePlanner({
     drag.dragPreview,
   );
 
-  if (editingId !== null && !editingItem) setEditingId(null);
   return (
     <Stack gap={4}>
       <PlannerToolbar

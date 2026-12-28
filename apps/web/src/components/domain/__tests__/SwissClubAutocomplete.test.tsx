@@ -31,4 +31,24 @@ describe('SwissClubAutocomplete', () => {
       expect.objectContaining({ sfvClubNumber: '11076', regionalAssociation: 'FVRZ' }),
     );
   });
+
+  it('hides suggestions immediately when cleared without leaving stale options', async () => {
+    const view = (value: string) => (
+      <I18nProvider>
+        <SwissClubAutocomplete
+          label="Verein"
+          value={value}
+          onChange={vi.fn()}
+          onSelect={vi.fn()}
+          optionLabel={(club) => `${club.regionalAssociation} · ${club.sfvClubNumber}`}
+        />
+      </I18nProvider>
+    );
+    const { rerender } = render(view('FC Gossau'));
+    fireEvent.focus(screen.getByRole('combobox'));
+    expect(await screen.findByRole('listbox')).toBeTruthy();
+
+    rerender(view(''));
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
 });

@@ -13,10 +13,24 @@ import {
   isValidIsoDate,
   isValidTime24,
 } from '@pitcheetah/shared/domain/validation';
+import type { SfvRegionalAssociation } from '@pitcheetah/shared/domain/types';
 import { HttpApiError } from '../../api/client';
 import { useCreateEvent, useCurrentUser } from '../../api/queries';
 import type { EventWizardDraft } from './types';
 import { inferRegionalAssociation } from '@pitcheetah/shared/domain/swissClubs';
+
+const BASE_DRAFT: EventWizardDraft = {
+  eventName: '',
+  clubName: '',
+  regionalAssociation: '',
+  venue: '',
+  description: '',
+  contactEmail: '',
+  tournamentDays: [],
+  dayStartTime: DEFAULT_DAY_START_TIME,
+  dayEndTime: DEFAULT_DAY_END_TIME,
+  entryFeeChf: 120,
+};
 
 export function useEventWizard() {
   const session = useCurrentUser();
@@ -24,48 +38,49 @@ export function useEventWizard() {
   const createEvent = useCreateEvent();
   const navigate = useNavigate();
 
-  const [draft, setDraft] = useState<EventWizardDraft>({
-    eventName: '',
-    clubName: '',
-    regionalAssociation: '',
-    venue: '',
-    description: '',
-    contactEmail: '',
-    tournamentDays: [],
-    dayStartTime: DEFAULT_DAY_START_TIME,
-    dayEndTime: DEFAULT_DAY_END_TIME,
-    entryFeeChf: 120,
-  });
+  const [overrides, setOverrides] = useState<Partial<EventWizardDraft>>({});
+  const [inferredClub, setInferredClub] = useState<{
+    key: string;
+    association?: SfvRegionalAssociation;
+  } | null>(null);
   const [eventError, setEventError] = useState<string | null>(null);
   const [verifyModalOpen, setVerifyModalOpen] = useState(false);
 
+  const clubKey = user?.defaultClubName
+    ? `${user.id}|${user.defaultClubName}|${user.defaultClubSfvClubNumber ?? ''}`
+    : '';
+
   useEffect(() => {
-    if (user?.email) {
-      setDraft((current) => ({
-        ...current,
-        contactEmail: current.contactEmail || user.email,
-      }));
-    }
-    if (user?.defaultClubName) {
-      let active = true;
-      void inferRegionalAssociation(
-        user.defaultClubName,
-        user.defaultClubSfvClubNumber,
-      ).then((inferredAssociation) => {
-        if (!active) return;
-        setDraft((current) => ({
-          ...current,
-          clubName: current.clubName || user.defaultClubName || '',
-          regionalAssociation:
-            current.regionalAssociation ||
-            (current.clubName ? '' : inferredAssociation || ''),
-        }));
-      });
-      return () => {
-        active = false;
-      };
-    }
-  }, [user]);
+    if (!clubKey || !user?.defaultClubName) return;
+    let active = true;
+    void inferRegionalAssociation(
+      user.defaultClubName,
+      user.defaultClubSfvClubNumber,
+    ).then((association) => {
+      if (active) setInferredClub({ key: clubKey, association });
+    });
+    return () => {
+      active = false;
+    };
+  }, [clubKey, user?.defaultClubName, user?.defaultClubSfvClubNumber]);
+
+  const inferredAssociation =
+    clubKey && inferredClub?.key === clubKey
+      ? inferredClub.association
+      : undefined;
+
+  const draft: EventWizardDraft = {
+    ...BASE_DRAFT,
+    contactEmail: user?.email ?? '',
+    clubName: user?.defaultClubName ?? '',
+    regionalAssociation:
+      overrides.clubName !== undefined ? '' : (inferredAssociation ?? ''),
+    ...overrides,
+  };
+
+  const patchDraft = (patch: Partial<EventWizardDraft>) => {
+    setOverrides((current) => ({ ...current, ...patch }));
+  };
 
   const canProceedEvent = Boolean(
     draft.eventName.trim().length >= 2 &&
@@ -115,7 +130,7 @@ export function useEventWizard() {
     session,
     userLoading,
     draft,
-    setDraft,
+    patchDraft,
     eventError,
     verifyModalOpen,
     setVerifyModalOpen,

@@ -23,8 +23,7 @@ import {
   Text,
 } from '../components/ui';
 import { buildAuthPath } from '../features/auth';
-import { SavedTeams } from '../features/trainer/SavedTeams';
-import { TrainerRegistrations } from '../features/trainer/TrainerRegistrations';
+import { SavedTeams, TrainerRegistrations } from '../features/trainer';
 
 export function TrainerWorkspacePage() {
   const { t } = useI18n();

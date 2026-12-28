@@ -7,7 +7,7 @@ import {
 } from '../api/queries';
 import { useI18n } from '../i18n/I18nContext';
 import { Container, EmptyState, PageHeader, Text } from '../components/ui';
-import { RegistrationPortal } from '../features/trainer/RegistrationPortal';
+import { RegistrationPortal } from '../features/trainer';
 
 export function TrainerPortalPage() {
   const { registrationId } = useParams<{ registrationId: string }>();

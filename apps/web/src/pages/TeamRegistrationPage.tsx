@@ -6,7 +6,10 @@ import {
   useSearchParams,
 } from 'react-router-dom';
 import { isRegistrationWindowOpen } from '@pitcheetah/shared/domain/sfv';
-import { useRegistrationWindowClock } from '../features/team-registration';
+import {
+  RegistrationForm,
+  useRegistrationWindowClock,
+} from '../features/team-registration';
 import { useCurrentUser, useEventSnapshot } from '../api/queries';
 import { useI18n } from '../i18n/I18nContext';
 import {
@@ -21,7 +24,6 @@ import {
   Stack,
   Text,
 } from '../components/ui';
-import { RegistrationForm } from '../features/team-registration/RegistrationForm';
 
 function formatDateTimeDisplay(iso?: string): string {
   if (!iso) return '';

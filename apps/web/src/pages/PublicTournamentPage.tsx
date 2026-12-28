@@ -13,9 +13,9 @@ import { resolveDtoMatches } from '../api/projections';
 import { useTournamentSnapshot } from '../api/queries';
 import type { PublicTournamentSnapshotDto } from '../api/types';
 import { deriveEffectivePublicRegistrationStatus } from '@pitcheetah/shared/domain/sfv';
-import { PublicTournamentSchedule } from '../features/public-tournament/PublicTournamentSchedule';
+import { PublicTournamentSchedule } from '../features/public-tournament';
 import { useRegistrationWindowClock } from '../features/team-registration';
-import { TournamentRules } from '../features/regulations/TournamentRules';
+import { TournamentRules } from '../features/regulations';
 import { useI18n } from '../i18n/I18nContext';
 import {
   formatSlotPlaceholder,

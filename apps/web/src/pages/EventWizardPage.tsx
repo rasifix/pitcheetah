@@ -1,9 +1,8 @@
 import { failedRead, QueryFailure } from '../features/query-feedback';
 import { Navigate } from 'react-router-dom';
 import { useI18n } from '../i18n/I18nContext';
-import { VerifyEmailModal } from '../features/auth/VerifyEmailModal';
-import { EventDetailsStep } from '../features/event-wizard/EventDetailsStep';
-import { useEventWizard } from '../features/event-wizard/useEventWizard';
+import { VerifyEmailModal } from '../features/auth';
+import { EventDetailsStep, useEventWizard } from '../features/event-wizard';
 import {
   Alert,
   Button,

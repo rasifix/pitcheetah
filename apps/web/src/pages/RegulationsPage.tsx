@@ -2,8 +2,7 @@ import { failedRead, QueryFailure } from '../features/query-feedback';
 import { useParams } from 'react-router-dom';
 import { formatEventDaysSummary } from '@pitcheetah/shared/domain/planner';
 import { useEventSnapshot } from '../api/queries';
-import { RegulationsOverview } from '../features/regulations/RegulationsOverview';
-import { TournamentRules } from '../features/regulations/TournamentRules';
+import { RegulationsOverview, TournamentRules } from '../features/regulations';
 import { useI18n } from '../i18n/I18nContext';
 import { Button, Container, EmptyState, PageHeader, Stack, Text } from '../components/ui';
 

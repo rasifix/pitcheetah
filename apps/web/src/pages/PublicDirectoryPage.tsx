@@ -10,9 +10,11 @@ import {
   Stack,
   Text,
 } from '../components/ui';
-import { DirectoryFilters } from '../features/public-directory/DirectoryFilters';
-import { DirectoryResults } from '../features/public-directory/DirectoryResults';
-import { useDirectory } from '../features/public-directory/useDirectory';
+import {
+  DirectoryFilters,
+  DirectoryResults,
+  useDirectory,
+} from '../features/public-directory';
 
 export function PublicDirectoryPage() {
   const { t } = useI18n();

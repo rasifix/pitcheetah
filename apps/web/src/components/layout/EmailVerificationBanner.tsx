@@ -2,7 +2,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import { useState } from 'react';
 import { useCurrentUser, useRequestEmailVerification } from '../../api/queries';
 import { Alert, Button, Container, Inline } from '../ui';
-import { VerifyEmailModal } from '../../features/auth/VerifyEmailModal';
+import { VerifyEmailModal } from '../../features/auth';
 import styles from './EmailVerificationBanner.module.css';
 
 export function EmailVerificationBanner() {

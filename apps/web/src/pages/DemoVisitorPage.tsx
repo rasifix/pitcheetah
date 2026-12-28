@@ -7,7 +7,7 @@ import {
 } from '../components/ui';
 import { formatTournamentLabel } from '../components/domain/formatHelpers';
 import { resolveDtoMatches } from '../api/projections';
-import { PublicTournamentSchedule } from '../features/public-tournament/PublicTournamentSchedule';
+import { PublicTournamentSchedule } from '../features/public-tournament';
 import { computeDemoTvSnapshot, useDemoSession } from '../features/demo';
 import { useI18n } from '../i18n/I18nContext';
 

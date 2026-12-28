@@ -12,7 +12,7 @@ import { Container, EmptyState, PageHeader, Text } from '../components/ui';
 import {
   EventWorkspace,
   type WorkspaceTab,
-} from '../features/event-workspace/EventWorkspace';
+} from '../features/event-workspace';
 
 export function EventWorkspacePage() {
   const { eventId } = useParams<{ eventId: string }>();

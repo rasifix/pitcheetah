@@ -14,7 +14,7 @@ import {
 } from '../api/queries';
 import { buildAuthPath } from '../features/auth';
 import { useI18n } from '../i18n/I18nContext';
-import { TournamentWizard } from '../features/tournament-wizard/TournamentWizard';
+import { TournamentWizard } from '../features/tournament-wizard';
 import { Container, EmptyState, PageHeader, Text } from '../components/ui';
 
 export function AddTournamentWizardPage() {

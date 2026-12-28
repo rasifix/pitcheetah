@@ -14,28 +14,7 @@ const layers = {
 };
 
 // Ratcheted legacy import exceptions. Never add new entries; remove once compliant.
-const LEGACY_DEEP_FEATURE_IMPORTS = new Set([
-  'components/layout/EmailVerificationBanner.tsx->features/auth/VerifyEmailModal.tsx',
-  'pages/AddTournamentWizardPage.tsx->features/tournament-wizard/TournamentWizard.tsx',
-  'pages/DemoVisitorPage.tsx->features/public-tournament/PublicTournamentSchedule.tsx',
-  'pages/EventWizardPage.tsx->features/auth/VerifyEmailModal.tsx',
-  'pages/EventWizardPage.tsx->features/event-wizard/EventDetailsStep.tsx',
-  'pages/EventWizardPage.tsx->features/event-wizard/useEventWizard.ts',
-  'pages/EventWorkspacePage.tsx->features/event-workspace/EventWorkspace.tsx',
-  'pages/PublicDirectoryPage.tsx->features/public-directory/DirectoryFilters.tsx',
-  'pages/PublicDirectoryPage.tsx->features/public-directory/DirectoryResults.tsx',
-  'pages/PublicDirectoryPage.tsx->features/public-directory/useDirectory.ts',
-  'pages/PublicTournamentPage.tsx->features/public-tournament/PublicTournamentSchedule.tsx',
-  'pages/PublicTournamentPage.tsx->features/regulations/TournamentRules.tsx',
-  'pages/RegulationsPage.tsx->features/regulations/RegulationsOverview.tsx',
-  'pages/RegulationsPage.tsx->features/regulations/TournamentRules.tsx',
-  'pages/ScorekeeperPage.tsx->features/scorekeeper/ScorekeeperWorkspace.tsx',
-  'pages/TeamRegistrationPage.tsx->features/team-registration/RegistrationForm.tsx',
-  'pages/TournamentManagePage.tsx->features/tournament-manage/TournamentManage.tsx',
-  'pages/TrainerPortalPage.tsx->features/trainer/RegistrationPortal.tsx',
-  'pages/TrainerWorkspacePage.tsx->features/trainer/SavedTeams.tsx',
-  'pages/TrainerWorkspacePage.tsx->features/trainer/TrainerRegistrations.tsx',
-]);
+const LEGACY_DEEP_FEATURE_IMPORTS = new Set([]);
 
 const LEGACY_UI_CROSS_CSS = new Set([
   'components/ui/DropdownMenu.tsx->./Button.module.css',

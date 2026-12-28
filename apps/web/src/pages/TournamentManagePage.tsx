@@ -8,7 +8,7 @@ import {
 import { buildAuthPath } from '../features/auth';
 import { useI18n } from '../i18n/I18nContext';
 import { Container, EmptyState, PageHeader, Text } from '../components/ui';
-import { TournamentManage } from '../features/tournament-manage/TournamentManage';
+import { TournamentManage } from '../features/tournament-manage';
 
 export function TournamentManagePage() {
   const { eventId, tournamentId } = useParams<{

@@ -43,30 +43,34 @@ export function ProfilePage() {
 
   const user = currentUser.data;
   return (
-    <Container size="md">
-      <Stack gap={5}>
-        <PageHeader
-          eyebrow={t.appName}
-          title={t.profile.title}
-          subtitle={t.profile.subtitle}
-        />
-        <ProfileForm
-          key={`${user.id}-${user.firstName}-${user.lastName}-${user.phone ?? ''}-${user.defaultClubName ?? ''}-${user.defaultClubSfvClubNumber ?? ''}`}
-          initial={{
-            firstName: user.firstName,
-            lastName: user.lastName,
-            email: user.email,
-            phone: user.phone ?? '',
-            defaultClubName: user.defaultClubName ?? '',
-            defaultClubSfvClubNumber: user.defaultClubSfvClubNumber ?? '',
-          }}
-        />
-        <div className={styles.deleteAction}>
-          <Link to="/account/deletion">
-            <Button variant="danger">{t.actions.deleteAccount}</Button>
-          </Link>
-        </div>
-      </Stack>
-    </Container>
+    <>
+      <PageHeader
+        variant="banner"
+        containerSize="md"
+        eyebrow={t.appName}
+        title={t.profile.title}
+        subtitle={t.profile.subtitle}
+      />
+      <Container size="md">
+        <Stack gap={5}>
+          <ProfileForm
+            key={`${user.id}-${user.firstName}-${user.lastName}-${user.phone ?? ''}-${user.defaultClubName ?? ''}-${user.defaultClubSfvClubNumber ?? ''}`}
+            initial={{
+              firstName: user.firstName,
+              lastName: user.lastName,
+              email: user.email,
+              phone: user.phone ?? '',
+              defaultClubName: user.defaultClubName ?? '',
+              defaultClubSfvClubNumber: user.defaultClubSfvClubNumber ?? '',
+            }}
+          />
+          <div className={styles.deleteAction}>
+            <Link to="/account/deletion">
+              <Button variant="danger">{t.actions.deleteAccount}</Button>
+            </Link>
+          </div>
+        </Stack>
+      </Container>
+    </>
   );
 }

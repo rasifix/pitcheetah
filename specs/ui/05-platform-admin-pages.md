@@ -77,6 +77,10 @@
 - **Access**: Authenticated account owner, via Profile / Account Settings (`/profile` → `/account/deletion`); nominated successors accept via `/account-deletion-handovers` (requires signed-in, email-verified account matching the nominated email).
 - **Purpose**: Let a user request account deletion while preserving responsibility for active Event roles through explicit successor acceptance.
 
+### Profile & Account Settings (`/profile`)
+- Use the shared full-width light green start-page banner for the page title, aligned to the profile content container.
+- Keep profile editing and the account deletion action in the narrow content area below the banner.
+
 ### Layout & Elements
 1. **Deletion Impact Summary**:
    - Explain that the account stays active until every required successor has accepted.

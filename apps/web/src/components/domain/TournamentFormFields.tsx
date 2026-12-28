@@ -87,6 +87,7 @@ export interface TournamentFormFieldsProps {
   minDate?: string;
   maxDate?: string;
   ruleTemplates?: TournamentRuleTemplate[];
+  hideScheduleTiming?: boolean;
 }
 
 export function TournamentFormFields({
@@ -98,17 +99,20 @@ export function TournamentFormFields({
   minDate,
   maxDate,
   ruleTemplates = [],
+  hideScheduleTiming = false,
 }: TournamentFormFieldsProps) {
   const { t } = useI18n();
   const re = t.organizer.rulesEditor;
   const templates = ruleTemplates;
   const validGroupCounts = getValidGroupCounts(value.maxTeams);
   const validModes = getValidPlayingModes(value.groupCount);
-  const overlaps = hasTournamentTimeOverlap(
-    existingTournaments as Tournament[],
-    value,
-    excludeTournamentId,
-  );
+  const overlaps =
+    !hideScheduleTiming &&
+    hasTournamentTimeOverlap(
+      existingTournaments as Tournament[],
+      value,
+      excludeTournamentId,
+    );
 
   const setField = <K extends keyof CreateTournamentInput>(
     key: K,
@@ -184,53 +188,56 @@ export function TournamentFormFields({
       </Stack>
 
       <Grid columns={3} gap={3}>
-        {eventDays && eventDays.length > 0 ? (
-          <Select
-            label={t.fields.date}
-            value={value.date}
-            onChange={(e) => setField('date', e.target.value)}
-          >
-            <option value="">{t.organizer.dateUnscheduledOption}</option>
-            {Array.from(
-              new Set(
-                value.date && !eventDays.includes(value.date)
-                  ? [...eventDays, value.date].sort()
-                  : eventDays,
-              ),
-            ).map((d) => {
-              const dt = new Date(`${d}T12:00:00Z`);
-              const label = Number.isNaN(dt.getTime())
-                ? d
-                : new Intl.DateTimeFormat('de-CH', {
-                    weekday: 'short',
-                    day: '2-digit',
-                    month: '2-digit',
-                    year: 'numeric',
-                    timeZone: 'UTC',
-                  }).format(dt);
-              return (
-                <option key={d} value={d}>
-                  {label}
-                </option>
-              );
-            })}
-          </Select>
-        ) : (
+        {!hideScheduleTiming &&
+          (eventDays && eventDays.length > 0 ? (
+            <Select
+              label={t.fields.date}
+              value={value.date}
+              onChange={(e) => setField('date', e.target.value)}
+            >
+              <option value="">{t.organizer.dateUnscheduledOption}</option>
+              {Array.from(
+                new Set(
+                  value.date && !eventDays.includes(value.date)
+                    ? [...eventDays, value.date].sort()
+                    : eventDays,
+                ),
+              ).map((d) => {
+                const dt = new Date(`${d}T12:00:00Z`);
+                const label = Number.isNaN(dt.getTime())
+                  ? d
+                  : new Intl.DateTimeFormat('de-CH', {
+                      weekday: 'short',
+                      day: '2-digit',
+                      month: '2-digit',
+                      year: 'numeric',
+                      timeZone: 'UTC',
+                    }).format(dt);
+                return (
+                  <option key={d} value={d}>
+                    {label}
+                  </option>
+                );
+              })}
+            </Select>
+          ) : (
+            <Input
+              label={t.fields.date}
+              type="date"
+              min={minDate}
+              max={maxDate}
+              value={value.date}
+              onChange={(e) => setField('date', e.target.value)}
+            />
+          ))}
+        {!hideScheduleTiming && (
           <Input
-            label={t.fields.date}
-            type="date"
-            min={minDate}
-            max={maxDate}
-            value={value.date}
-            onChange={(e) => setField('date', e.target.value)}
+            label={t.fields.startTime}
+            type="time"
+            value={value.startTime}
+            onChange={(e) => setField('startTime', e.target.value)}
           />
         )}
-        <Input
-          label={t.fields.startTime}
-          type="time"
-          value={value.startTime}
-          onChange={(e) => setField('startTime', e.target.value)}
-        />
         <Input
           label={t.fields.entryFee}
           type="number"

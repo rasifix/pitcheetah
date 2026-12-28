@@ -21,6 +21,7 @@ import type {
 import { useTournamentManagement } from './useTournamentManagement';
 import { RegistrationsTab } from './RegistrationsTab';
 import { PlayerListsTab } from './PlayerListsTab';
+import { FormatTab } from './FormatTab';
 import { ScheduleTab } from './ScheduleTab';
 import { RulesTab } from './RulesTab';
 import { MatchdayTab } from './MatchdayTab';
@@ -40,7 +41,7 @@ export function TournamentManage({
   const model = useTournamentManagement(event, tournament);
   const { actionError } = model;
   const [tab, setTab] = useState<
-    'registrations' | 'players' | 'schedule' | 'rules' | 'matchday'
+    'registrations' | 'players' | 'format' | 'schedule' | 'rules' | 'matchday'
   >('registrations');
   const showPlayersTab = tournament.playerListRequired;
   const showMatchdayTab = isTournamentMatchdayVisible(tournament);
@@ -111,6 +112,7 @@ export function TournamentManage({
             ...(showPlayersTab
               ? [{ id: 'players' as const, label: t.fields.playerLists }]
               : []),
+            { id: 'format', label: t.organizer.tTabFormat },
             { id: 'schedule', label: t.organizer.tTabSchedule },
             { id: 'rules', label: t.organizer.tTabRules },
             ...(showMatchdayTab
@@ -142,16 +144,22 @@ export function TournamentManage({
             handleApiError={model.handleApiError}
           />
         )}
+        {activeTab === 'format' && (
+          <FormatTab
+            tournament={tournament}
+            hasStarted={model.hasStarted}
+            updateTournament={model.updateTournament}
+            handleApiError={model.handleApiError}
+            ruleTemplates={model.ruleTemplates}
+          />
+        )}
         {activeTab === 'schedule' && (
           <ScheduleTab
-            event={event}
             tournament={tournament}
             hasStarted={model.hasStarted}
             generateSchedule={model.generateSchedule}
             publishSchedule={model.publishSchedule}
-            ruleTemplates={model.ruleTemplates}
             replaceGroups={model.replaceGroups}
-            updateTournament={model.updateTournament}
             previewSchedule={model.previewSchedule}
             resolvedMatches={model.resolvedMatches}
             handleApiError={model.handleApiError}

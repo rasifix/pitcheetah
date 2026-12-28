@@ -69,7 +69,7 @@ flowchart TD
     EV_WS -.->|"Release 3+"| EV_SHIFTS["UI-16: Event Shift Plan Manager (Release 3+)"]
     EV_WS --> T_REG["UI-17: Registrations & Waitlist (MVP)"]
     EV_WS --> T_PL["UI-18: Private Player Lists (MVP)"]
-    EV_WS --> T_SCH["UI-19: Groups & Schedule Builder (MVP)"]
+    EV_WS --> T_SCH["UI-19: Format, Groups & Schedule Builder (MVP)"]
     EV_WS --> T_CTL["UI-20: Tournament Rules & Matchday Control (MVP)"]
 
     ADMIN["UI-21: Platform Admin Pilot Access & Accounts (MVP)"] --> ADMIN_DET["UI-22: User & Event Role Detail (MVP)"]
@@ -104,7 +104,7 @@ flowchart TD
 | `UI-16` | Event-Wide Shift Plan Manager | Event Organizer | `UC-22`, `UC-23`, `UC-25` | **Deferred — Release 3+** |
 | `UI-17` | Tournament — Registrations, Waitlist & Entry Fee | Event Organizer | `UC-09`, `UC-10` | **MVP** *(Tournament cancel & refund flags → Release 2)* |
 | `UI-18` | Tournament — Private Player Lists & Age Check | Event Organizer | `UC-12` | **MVP** |
-| `UI-19` | Tournament — Groups & Schedule Builder | Event Organizer | `UC-13`, `UC-14`, `UC-15` | **MVP** |
+| `UI-19` | Tournament — Format, Groups & Schedule Builder | Event Organizer | `UC-03`, `UC-13`, `UC-14`, `UC-15` | **MVP** |
 | `UI-20` | Tournament — Rules & Matchday Control | Event Organizer | `UC-03`, `UC-04`, `UC-17` – `UC-20` | **MVP** |
 | `UI-21` | Platform Admin — Pilot Access & Accounts | Platform Admin | `UC-32` | **MVP (Pilot Access)** |
 | `UI-22` | Platform Admin — User & Event Role Detail | Platform Admin | `UC-32` | **MVP (Pilot Access)** |

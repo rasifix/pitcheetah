@@ -816,7 +816,7 @@ function installFetchMock(state: MockBackendState) {
             {
               id: 'sfv-outdoor',
               version: '2026-27.1',
-              name: 'SFV Feldfussball (Outdoor)',
+              name: 'SFV Ausführungsbestimmungen (Outdoor)',
               defaultForfeitScore: { winner: 3, loser: 0 },
               rules: [],
             },
@@ -2594,6 +2594,9 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     expect(screen.getByRole('dialog')).toBeTruthy();
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(tab(/^Turnierformat$/));
+    expect(tab(/^Turnierformat$/).getAttribute('aria-selected')).toBe('true');
+    expect(screen.queryByText('2014-05-12')).toBeNull();
     fireEvent.click(tab(/Gruppen & Spielplan/));
     expect(screen.queryByText('2014-05-12')).toBeNull();
     fireEvent.click(tab(/^Regeln$/));

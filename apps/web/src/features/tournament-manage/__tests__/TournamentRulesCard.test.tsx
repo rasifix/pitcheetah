@@ -140,6 +140,11 @@ describe('TournamentRulesCard', () => {
     expect(screen.getAllByText('Aus Vorlage').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Eigene Regel')).toBeTruthy();
     expect(screen.getByText(/Vorlage: Nur aus gegnerischer Platzhälfte/i)).toBeTruthy();
+    expect(screen.getByText('Futsal (Indoor)')).toBeTruthy();
+    expect(
+      screen.getByText(/Die Regel-Vorlage wird im Tab «Turnierformat» gewählt/i),
+    ).toBeTruthy();
+    expect(screen.queryByRole('combobox', { name: /Regel-Vorlage/i })).toBeNull();
     expect(
       screen.queryByLabelText('Resultate & Rangliste öffentlich anzeigen'),
     ).toBeNull();

@@ -60,6 +60,8 @@ export const organizerDe = {
       moveDownAria: 'Nach unten verschieben',
       deleteRuleBtn: 'Entfernen',
       templateLabel: 'Regel-Vorlage',
+      templateManagedInFormatHint:
+        'Die Regel-Vorlage wird im Tab «Turnierformat» gewählt.',
       loadingTemplates: 'Regel-Vorlagen werden geladen…',
       templateLoadError: 'Regel-Vorlagen konnten nicht geladen werden.',
       forfeitScoreLabel: 'Forfait-Wertung (Tore Sieger)',
@@ -89,7 +91,7 @@ export const organizerDe = {
       fallbackTemplateNames: {
         'sfv-indoor-futsal': 'Futsal (Indoor)',
         'sfv-indoor-hall': 'Hallenfussball (Indoor)',
-        'sfv-outdoor': 'SFV Feldfussball (Outdoor)',
+        'sfv-outdoor': 'SFV Ausführungsbestimmungen (Outdoor)',
         kinderfussball: 'Kinderfussball (G/F)',
       } as Record<string, string>,
     },
@@ -223,6 +225,7 @@ export const organizerDe = {
     manageTournament: 'Turnier verwalten',
     duplicateTournamentBtn: 'Duplizieren',
     loadingTournament: 'Turnier wird geladen…',
+    tTabFormat: 'Turnierformat',
     tTabSchedule: 'Gruppen & Spielplan',
     tTabRules: 'Regeln',
     tTabMatchday: 'Matchday',
@@ -275,6 +278,8 @@ export const organizerDe = {
     forfeitHome: 'Forfait Heim',
     forfeitAway: 'Forfait Gast',
     editFormatHeading: 'Turnierformat anpassen',
+    formatLockedNotice:
+      'Das Turnierformat ist fixiert, da der Spielplan bereits veröffentlicht wurde oder das Turnier gestartet ist.',
     schedulePreviewBadge: 'VORSCHAU (PLATZHALTER)',
     schedulePreviewNote:
       'Vorschau-Spielplan mit Platzhaltern (Team 1 – Team N) bis alle Teams bestätigt und zugeteilt sind.',

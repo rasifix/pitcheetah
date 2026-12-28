@@ -174,29 +174,29 @@
 
 ---
 
-## `UI-19`: Tournament — Groups, Format & Schedule Builder
+## `UI-19`: Tournament — Format, Groups & Schedule Builder
 
 - **Linked Use Cases**: `UC-03`, `UC-13`, `UC-14`, `UC-15`
 - **Primary Device**: Desktop / Laptop
-- **Purpose**: Edit tournament format while unpublished, immediately preview the full match schedule with placeholder teams (`Team 1` .. `Team N`) even with 0 registrations, assign/move confirmed teams between groups, and publish live links + QR codes.
+- **Purpose**: Separate Tournament Format configuration from Group Assignment & Schedule Preview so Organizers edit format settings in one focused tab and manage group composition, schedule preview, and publication in the next.
 
 ### Layout & Elements
-1. **Unpublished Schedule Format Editor & Public Scores Toggle**:
-   - While the Tournament schedule is not yet published and has not started *(including after the parent Event is published)*, lets the Organizer change **Playing Mode** *(incl. Knockout with Placement Matches)*, **Number of Teams** *(`>= confirmed/paid`)*, **Groups**, **Fields**, **Play Time**, **Pause**, **Date/Start Time**, etc. — regenerating the draft schedule & live Schedule Preview instantaneously *(and refreshing public snapshots when the Event is published)*.
-   - **Show/Hide Public Scores & Standings** toggle *(lives exclusively on this tab — never duplicated on `UI-20` Rules — and remains accessible here even after the schedule is published or matches start, taking effect immediately on `UI-03` & `UI-05`)*.
-2. **Drag-and-Drop Group Assignment Board** *(visible whenever confirmed teams exist)*:
-   - **"Auto-Generate Groups & Schedule"** button (`UC-13`).
-   - **Unassigned Teams Tray** *(shown when confirmed teams are not yet assigned to a group, and acts as a drop zone to unassign a team)*.
-   - **Group Drop Columns** (`Group A`, `Group B`, ...) highlighting duplicate Club Names in the same group, allowing the Organizer to **drag and drop teams** before kickoff (`UC-14`):
-     - Assign unassigned teams into any group
-     - **Reorder teams up/down within the same group** (visual insertion indicator above/below target card)
-     - **Swap two teams directly** by dropping one team onto another team in a different group (`⇄ Swap` visual cue)
-     - Move a team to another group's open drop area or unassign it via a fixed bottom drop strip *(no layout shift on drag start)*.
-3. **Live Schedule Preview** *(always visible — fills missing spots with `Team 1` .. `Team N` placeholders)*:
-   - Shows **Group Preview Cards** (`Group A`, `Group B`, …), total match count, calculated Tournament End Time, and chronological fixtures across numbered fields (`Field 1`, `Field 2`, ...), including Quarterfinals, Consolation Semifinals (*Verlierer-Halbfinal*), 7th/8th, 5th/6th, 3rd/4th, and Final.
-4. **Publish & Share Bar**:
-   - **"Publish Schedule"** button (`UC-15`).
-   - Once published: displays copyable **Public Live Link (`UI-03`)**, **Fixed TV Display URL (`UI-05`)**, and **Printable QR Code**.
+1. **Tournament Format Tab (*Turnierformat*)** *(placed directly before the Groups & Schedule tab)*:
+   - **Time-Guideline Warning Banner**: Surfaces non-blocking advisory warnings whenever the Tournament fails the minimum playing time (`< 50 min`) or maximum presence time (`> 3h`) guidelines.
+   - **Unpublished Format Editor**: While the Tournament schedule is not yet published and has not started *(including after the parent Event is published)*, lets the Organizer change **SFV Category**, **Tournament Name** *(optional — clearing it leaves the input empty with the default placeholder and falls back to `SFV Category · Strength Level(s)`, matching the Day Planner edit modal)*, **Strength Level(s)**, **Entry Fee**, **Number of Teams** *(`>= confirmed/paid`)*, **Groups**, **Fields**, **Playing Format**, **Max. Squad Size**, **Rule Template** *(loaded from `GET /api/organizer/rule-templates`; switching templates resets template overrides with confirmation while preserving custom rules)*, **Playing Mode** *(incl. Knockout with Placement Matches)*, **Play Time**, **Pause**, **Referee**, **Player List Required**, and **Show/Hide Public Scores & Standings** — regenerating the draft schedule instantaneously *(and refreshing public snapshots when the Event is published)*. Date and start time are managed in the Event's Day Planner (`UI-15`), not on the Format tab, and the Format tab omits the estimated Tournament End Time.
+   - **Locked Format Summary & Persistent Public Scores Toggle**: Once the schedule is published or matches have started, displays a locked notice and read-only summary of the fixed Tournament format while keeping the **Show/Hide Public Scores & Standings** toggle accessible *(lives exclusively on the Format tab — never duplicated on `UI-20` Rules — and takes effect immediately on `UI-03` & `UI-05`)*.
+2. **Groups & Schedule Tab (*Gruppen & Spielplan*)**:
+   - **Action Bar**: **"Auto-Generate Groups & Schedule"** button (`UC-13`) and **"Publish Schedule"** button (`UC-15`, with confirmation dialog).
+   - **Drag-and-Drop Group Assignment Board** *(visible whenever confirmed teams exist)*:
+     - **Unassigned Teams Tray** *(shown when confirmed teams are not yet assigned to a group, and acts as a drop zone to unassign a team)*.
+     - **Group Drop Columns** (`Group A`, `Group B`, ...) highlighting duplicate Club Names in the same group, allowing the Organizer to **drag and drop teams** before kickoff (`UC-14`):
+       - Assign unassigned teams into any group
+       - **Reorder teams up/down within the same group** (visual insertion indicator above/below target card)
+       - **Swap two teams directly** by dropping one team onto another team in a different group (`⇄ Swap` visual cue)
+       - Move a team to another group's open drop area or unassign it via a fixed bottom drop strip *(no layout shift on drag start)*.
+   - **Publish & Share Bar** *(once published)*: Displays copyable **Public Live Link (`UI-03`)**, **Fixed TV Display URL (`UI-05`)**, and **Printable QR Code**.
+   - **Resulting Schedule / Live Schedule Preview** *(always visible — fills missing spots with `Team 1` .. `Team N` placeholders before generation)*:
+     - Shows chronological fixtures across numbered fields (`Field 1`, `Field 2`, ...), including Quarterfinals, Consolation Semifinals (*Verlierer-Halbfinal*), 7th/8th, 5th/6th, 3rd/4th, and Final, plus **Group Preview Cards** (`Group A`, `Group B`, …), total match count, and calculated Tournament End Time while in preview mode.
 
 ---
 
@@ -208,7 +208,7 @@
 
 ### Layout & Elements
 1. **Rules Tab (*Regeln*)** *(always visible)*:
-   - **Rule Template Selector & Forfeit Score**: Pick any externalized Tournament Rule Template loaded from `GET /api/organizer/rule-templates` *(switching templates resets template overrides with confirmation while preserving custom rules)* and configure the machine-readable **Default Forfeit Score** *(badges clearly indicate whether it matches the template or is overridden, with 1-click reset)*.
+   - **Active Rule Template (Read-Only) & Forfeit Score**: Displays the active Tournament Rule Template as read-only *(configured exclusively on the `UI-19` Tournament Format tab)* alongside the editable machine-readable **Default Forfeit Score** *(badges clearly indicate whether it matches the template or is overridden, with 1-click reset)*.
    - **Template Rules List with Explicit Provenance & Hybrid Overrides**: Displays every rule defined by the active template (with category-conditional defaults already applied) together with a clear **provenance badge**:
      - **`Aus Vorlage` (`TEMPLATE`)**: inherited unchanged from the template; click **"Anpassen"** to override.
      - **`Angepasst` (`OVERRIDDEN`)**: visually highlighted when modified via a predefined option dropdown *(e.g. `Torschuss-Zone`: opponent half vs. anywhere; `Rückpassregel`: none / standard / Futsal)* and/or custom title/summary/explanation text; includes a 1-click **"Auf Vorlage zurücksetzen"** (reset) button.

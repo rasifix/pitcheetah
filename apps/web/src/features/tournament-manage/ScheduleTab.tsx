@@ -1,15 +1,11 @@
 import { useState } from 'react';
-import {
-  createEmptyGroups,
-  evaluateTournamentTimeGuidelines,
-} from '@pitcheetah/shared/domain/schedule';
-import type { Group, TournamentRuleTemplate } from '@pitcheetah/shared/domain/types';
+import { createEmptyGroups } from '@pitcheetah/shared/domain/schedule';
+import type { Group } from '@pitcheetah/shared/domain/types';
 import { HttpApiError } from '../../api/client';
 import { useI18n } from '../../i18n/I18nContext';
 import { GroupAssignmentBoard } from '../../components/domain/GroupAssignmentBoard';
 import { GroupPreviewGrid } from '../../components/domain/GroupPreviewGrid';
 import { MatchRow } from '../../components/domain/MatchRow';
-import { formatDurationHoursMinutes } from '../../components/domain/formatHelpers';
 import {
   Alert,
   Badge,
@@ -17,41 +13,34 @@ import {
   Card,
   CardBody,
   CardHeader,
-  Checkbox,
   ConfirmDialog,
   Inline,
   Stack,
   Text,
 } from '../../components/ui';
 import type { Management } from './useTournamentManagement';
-import { ScheduleFormatCard } from './ScheduleFormatCard';
 import { ScheduleLinks } from './ScheduleLinks';
 
 export function ScheduleTab({
-  event,
   tournament,
   hasStarted,
   generateSchedule,
   publishSchedule,
   replaceGroups,
-  updateTournament,
   previewSchedule,
   resolvedMatches,
   handleApiError,
-  ruleTemplates,
 }: Pick<
   Management,
-  | 'event'
   | 'tournament'
   | 'hasStarted'
   | 'generateSchedule'
   | 'publishSchedule'
   | 'replaceGroups'
-  | 'updateTournament'
   | 'previewSchedule'
   | 'resolvedMatches'
   | 'handleApiError'
-> & { ruleTemplates?: TournamentRuleTemplate[] }) {
+>) {
   const { t } = useI18n();
   const [confirmPublish, setConfirmPublish] = useState(false);
 
@@ -95,43 +84,8 @@ export function ScheduleTab({
     replaceGroups.mutate(nextGroups, { onError: handleApiError });
   };
 
-  const canEditFormat = !tournament.schedulePublished && !hasStarted;
-
   return (
     <Stack gap={5}>
-      {(() => {
-        const guidelines = evaluateTournamentTimeGuidelines(tournament);
-        if (!guidelines.hasWarning) return null;
-        const presenceText = formatDurationHoursMinutes(
-          guidelines.maxPresenceMinutes,
-        );
-        return (
-          <Alert tone="warning">
-            {guidelines.isPlayTimeTooShort &&
-              t.organizer.timeGuidelines.minPlayTimeShortBadge.replace(
-                '{min}',
-                String(guidelines.minPlayTimeMinutes),
-              )}
-            {guidelines.isPlayTimeTooShort &&
-              guidelines.isPresenceTimeTooLong &&
-              ' · '}
-            {guidelines.isPresenceTimeTooLong &&
-              t.organizer.timeGuidelines.maxPresenceLongBadge.replace('{presence}', presenceText)}
-          </Alert>
-        );
-      })()}
-
-      {canEditFormat && (
-        <ScheduleFormatCard
-          event={event}
-          tournament={tournament}
-          previewSchedule={previewSchedule}
-          updateTournament={updateTournament}
-          handleApiError={handleApiError}
-          ruleTemplates={ruleTemplates}
-        />
-      )}
-
       <Card>
         <CardBody compact>
           <Inline justify="between" wrap gap={3}>
@@ -170,22 +124,6 @@ export function ScheduleTab({
                   </Button>
                 )}
             </Inline>
-            {!canEditFormat && (
-              <Checkbox
-                label={t.fields.showScoresPublicly}
-                checked={tournament.showScoresPublicly}
-                disabled={updateTournament.isPending}
-                onChange={(e) =>
-                  updateTournament.mutate(
-                    {
-                      tournamentId: tournament.id,
-                      patch: { showScoresPublicly: e.target.checked },
-                    },
-                    { onError: handleApiError },
-                  )
-                }
-              />
-            )}
             {tournament.maxTeams < 2 && (
               <Text size="xs" tone="muted">
                 {t.organizer.needAtLeastTwoTeams}

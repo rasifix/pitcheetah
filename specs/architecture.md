@@ -303,7 +303,7 @@ Count nonblank, noncomment lines with ESLint. Exclude tests and data files. Exis
 
 ### Organizer tournament management
 
-TournamentManagePage owns route parameters, authentication and event lookup. The tournament-manage feature owns the header, selected tab, shared mutation feedback and four sections for registrations, private player lists, scheduling and matchday rules. Keep drafts across tab changes within a tournament and reset them when the tournament changes. Keep manual registration, coach editing and irreversible player-list purge in separate dialogs. Share the schedule projection between scheduling and matchday control. Preserve the existing API calls, query invalidation, capacity restrictions and confirmation steps.
+TournamentManagePage owns route parameters, authentication and event lookup. The tournament-manage feature owns the header, selected tab, shared mutation feedback and six tab sections for registrations, private player lists, tournament format, group assignment & schedule preview, rules, and matchday control. Keep drafts across tab changes within a tournament and reset them when the tournament changes. Keep manual registration, coach editing and irreversible player-list purge in separate dialogs. Share the schedule projection between group assignment & schedule preview and matchday control. Preserve the existing API calls, query invalidation, capacity restrictions and confirmation steps.
 
 ### Tournament creation wizard
 

@@ -113,6 +113,10 @@
     width: 100%;
   }
 
+  .mobileCompact thead tr {
+    border-bottom: 2px solid var(--color-ink);
+  }
+
   .mobileCompact tbody tr {
     border-bottom: 1px solid var(--color-border);
   }
@@ -132,7 +136,7 @@
   }
 
   .mobileCompact th {
-    border-bottom: 2px solid var(--color-ink);
+    border-bottom: 0;
     letter-spacing: 0;
     text-align: center;
     white-space: normal;

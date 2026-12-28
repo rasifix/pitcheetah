@@ -126,12 +126,14 @@ export function StandingsTable({
         )}
       </CardHeader>
       <CardBody compact>
-        <Stack gap={3}>
-          {gs.hasUnresolvedTie && (
+        {gs.hasUnresolvedTie && (
+          <div className={styles.tieNotice}>
             <Alert tone="warning">
               {t.publicTournament.unresolvedTieNotice}
             </Alert>
-          )}
+          </div>
+        )}
+        <div className={`${styles.tableBleed} ${styles.tableBleedMobileCompact}`}>
           <Table
             columns={groupColumns}
             rows={gs.rows}
@@ -140,7 +142,7 @@ export function StandingsTable({
             mobileCompact
             isRowHighlighted={(r) => r.teamId === highlightedTeamId}
           />
-        </Stack>
+        </div>
       </CardBody>
     </Card>
   ));
@@ -156,13 +158,15 @@ export function StandingsTable({
             <Badge tone="primary">{finalRankings.length}</Badge>
           </CardHeader>
           <CardBody compact>
-            <Table
-              columns={finalColumns}
-              rows={finalRankings}
-              rowKey={(r) => r.teamId}
-              compact={compact}
-              isRowHighlighted={(r) => r.teamId === highlightedTeamId}
-            />
+            <div className={styles.tableBleed}>
+              <Table
+                columns={finalColumns}
+                rows={finalRankings}
+                rowKey={(r) => r.teamId}
+                compact={compact}
+                isRowHighlighted={(r) => r.teamId === highlightedTeamId}
+              />
+            </div>
           </CardBody>
         </Card>
       )}

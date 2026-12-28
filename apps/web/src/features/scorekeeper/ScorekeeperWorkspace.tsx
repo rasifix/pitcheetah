@@ -74,38 +74,44 @@ export function ScorekeeperWorkspace({ tournamentId }: { tournamentId?: string }
 
   return (
     <ScorekeeperView
-      eventName={event.name}
-      backTo="/desk"
-      backLabel={event.name}
-      speakerTo={`/desk/${deskData.tournament.id}/speaker`}
+      navigation={{
+        eventName: event.name,
+        backTo: '/desk',
+        backLabel: event.name,
+        speakerTo: `/desk/${deskData.tournament.id}/speaker`,
+      }}
       deskData={deskData}
-      serverError={serverError}
-      pendingRoundStatus={
-        transitionRound.isPending ? transitionRound.variables.status : undefined
-      }
-      pendingMatchUpdate={
-        updateMatch.isPending ? updateMatch.variables : undefined
-      }
-      onStartRound={(roundIndex) => {
-        setServerError(null);
-        transitionRound.mutate(
-          { roundIndex, status: 'LIVE' },
-          { onError: handleMutationError },
-        );
+      mutationState={{
+        serverError,
+        pendingRoundStatus: transitionRound.isPending
+          ? transitionRound.variables.status
+          : undefined,
+        pendingMatchUpdate: updateMatch.isPending
+          ? updateMatch.variables
+          : undefined,
       }}
-      onCompleteRound={(roundIndex) => {
-        setServerError(null);
-        transitionRound.mutate(
-          { roundIndex, status: 'COMPLETED' },
-          { onError: handleMutationError },
-        );
-      }}
-      onUpdateMatch={(input, callbacks) => {
-        setServerError(null);
-        updateMatch.mutate(input, {
-          onSuccess: () => callbacks?.onSuccess?.(),
-          onError: handleMutationError,
-        });
+      actions={{
+        onStartRound: (roundIndex) => {
+          setServerError(null);
+          transitionRound.mutate(
+            { roundIndex, status: 'LIVE' },
+            { onError: handleMutationError },
+          );
+        },
+        onCompleteRound: (roundIndex) => {
+          setServerError(null);
+          transitionRound.mutate(
+            { roundIndex, status: 'COMPLETED' },
+            { onError: handleMutationError },
+          );
+        },
+        onUpdateMatch: (input, callbacks) => {
+          setServerError(null);
+          updateMatch.mutate(input, {
+            onSuccess: () => callbacks?.onSuccess?.(),
+            onError: handleMutationError,
+          });
+        },
       }}
     />
   );

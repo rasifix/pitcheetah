@@ -154,7 +154,13 @@ export function OrganizerAccess({
         open={Boolean(removeTarget)}
         busy={removeOrganizer.isPending}
         title={t.organizer.removeOrganizerConfirmTitle}
-        confirmLabel={t.actions.remove}
+        confirm={{ label: t.actions.remove, onConfirm: () => {
+          if (!removeTarget) return;
+          setActionError(null);
+          removeOrganizer.mutate(removeTarget.userId, {
+            onSuccess: () => setRemoveTarget(null),
+          });
+        } }}
         cancelLabel={t.actions.cancel}
         error={
           removeOrganizer.error
@@ -164,13 +170,6 @@ export function OrganizerAccess({
             : null
         }
         onClose={() => setRemoveTarget(null)}
-        onConfirm={() => {
-          if (!removeTarget) return;
-          setActionError(null);
-          removeOrganizer.mutate(removeTarget.userId, {
-            onSuccess: () => setRemoveTarget(null),
-          });
-        }}
       >
         <Text size="sm">
           {isRemovingSelf

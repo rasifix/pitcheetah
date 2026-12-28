@@ -53,8 +53,7 @@ export function TrainerPortalPage() {
     return (
       <Container size="md">
         <PageHeader
-          backTo="/trainer/registrations"
-          backLabel={t.trainerWorkspace.tabRegistrations}
+          back={{ to: "/trainer/registrations", label: t.trainerWorkspace.tabRegistrations }}
           title={t.trainerPortal.title}
         />
         <EmptyState title={t.trainerPortal.missingRegistration} />

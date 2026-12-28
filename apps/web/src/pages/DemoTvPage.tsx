@@ -10,19 +10,20 @@ export function DemoTvPage() {
   return (
     <TvDisplayView
       snapshot={tvSnapshot}
-      exitTo="/demo"
-      exitLabel={t.demo.backToHub}
+      exit={{ to: '/demo', label: t.demo.backToHub }}
       qrUrl={`${window.location.origin}/demo`}
-      topBarExtra={<Badge tone="warning">{t.demo.tvDemoBadge}</Badge>}
-      bottomBarExtra={
-        <button
-          type="button"
-          className={tvDisplayStyles.tvButton}
-          onClick={resetDemo}
-        >
-          {t.demo.resetBtn}
-        </button>
-      }
+      extras={{
+        topBar: <Badge tone="warning">{t.demo.tvDemoBadge}</Badge>,
+        bottomBar: (
+          <button
+            type="button"
+            className={tvDisplayStyles.tvButton}
+            onClick={resetDemo}
+          >
+            {t.demo.resetBtn}
+          </button>
+        ),
+      }}
     />
   );
 }

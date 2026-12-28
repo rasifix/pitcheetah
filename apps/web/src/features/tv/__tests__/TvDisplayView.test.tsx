@@ -160,7 +160,10 @@ describe('TvDisplayView', () => {
     render(
       <MemoryRouter>
         <I18nProvider>
-          <TvDisplayView snapshot={buildTvSnapshot()} exitTo="/tournaments/t-1" />
+          <TvDisplayView
+            snapshot={buildTvSnapshot()}
+            exit={{ to: '/tournaments/t-1' }}
+          />
         </I18nProvider>
       </MemoryRouter>,
     );

@@ -21,14 +21,17 @@ import { makeFreshDraft } from './draftDefaults';
 import { useWizardPreview } from './useWizardPreview';
 
 export function useTournamentWizard({
-  defaultEntryFeeChf,
-  existingTournaments = [],
-  initialTemplateId,
-  pendingAction,
-  saveError,
+  context,
+  saveState,
   onSaveAndFinish,
   onSaveAndAddAnother,
 }: TournamentWizardProps) {
+  const {
+    defaultEntryFeeChf,
+    existingTournaments = [],
+    initialTemplateId,
+  } = context ?? {};
+  const { pendingAction, saveError } = saveState ?? {};
   const { t } = useI18n();
 
   const getAutoNameFor = (cat: SfvCategory, levels: StrengthLevel[]) =>

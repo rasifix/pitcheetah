@@ -27,15 +27,20 @@ import type { ScorekeeperMatchUpdateInput } from './types';
 
 export type { ScorekeeperMatchUpdateInput };
 
-export interface ScorekeeperViewProps {
+export interface ScorekeeperNavigation {
   eventName: string;
   backTo: string;
   backLabel: string;
   speakerTo: string;
-  deskData: DeskTournamentViewDto;
+}
+
+export interface ScorekeeperMutationState {
   serverError: string | null;
   pendingRoundStatus?: 'LIVE' | 'COMPLETED';
   pendingMatchUpdate?: ScorekeeperMatchUpdateInput;
+}
+
+export interface ScorekeeperActions {
   onStartRound: (roundIndex: number) => void;
   onCompleteRound: (roundIndex: number) => void;
   onUpdateMatch: (
@@ -44,19 +49,22 @@ export interface ScorekeeperViewProps {
   ) => void;
 }
 
+export interface ScorekeeperViewProps {
+  navigation: ScorekeeperNavigation;
+  deskData: DeskTournamentViewDto;
+  mutationState: ScorekeeperMutationState;
+  actions: ScorekeeperActions;
+}
+
 export function ScorekeeperView({
-  eventName,
-  backTo,
-  backLabel,
-  speakerTo,
+  navigation,
   deskData,
-  serverError,
-  pendingRoundStatus,
-  pendingMatchUpdate,
-  onStartRound,
-  onCompleteRound,
-  onUpdateMatch,
+  mutationState,
+  actions,
 }: ScorekeeperViewProps) {
+  const { eventName, backTo, backLabel, speakerTo } = navigation;
+  const { serverError, pendingRoundStatus, pendingMatchUpdate } = mutationState;
+  const { onStartRound, onCompleteRound, onUpdateMatch } = actions;
   const { t } = useI18n();
   const activeTournament = deskData.tournament;
   const tournamentLabel = formatTournamentLabel(activeTournament, t);
@@ -112,18 +120,6 @@ export function ScorekeeperView({
     onCompleteRound(activeRoundIndex);
   };
 
-  const fieldNumbers = Array.from(
-    { length: activeTournament.fieldCount },
-    (_, i) => i + 1,
-  );
-
-  const gridColumns: 1 | 2 | 3 =
-    activeTournament.fieldCount >= 3
-      ? 3
-      : activeTournament.fieldCount === 2
-        ? 2
-        : 1;
-
   const roundLabel = currentRound
     ? t.desk.roundLabel
         .replace('{current}', String(currentRound.roundNumber))
@@ -134,8 +130,7 @@ export function ScorekeeperView({
     <Container size="lg">
       <Stack gap={5}>
         <PageHeader
-          backTo={backTo}
-          backLabel={backLabel}
+          back={{ to: backTo, label: backLabel }}
           eyebrow={eventName}
           title={tournamentLabel}
           meta={<Badge tone="primary">{t.desk.scorekeeperBadge}</Badge>}
@@ -170,13 +165,15 @@ export function ScorekeeperView({
           currentRound && (
             <>
               <ScorekeeperRoundControls
-                roundLabel={roundLabel}
-                kickoffTime={currentRound.kickoffTime}
-                finishedCount={finishedCount}
-                matchCount={currentRoundMatches.length}
-                hasStartableMatches={hasStartableMatches}
-                hasNextRound={hasNextRound}
-                allCurrentRoundDone={allCurrentRoundDone}
+                round={{
+                  roundLabel,
+                  kickoffTime: currentRound.kickoffTime,
+                  finishedCount,
+                  matchCount: currentRoundMatches.length,
+                  hasStartableMatches,
+                  hasNextRound,
+                  allCurrentRoundDone,
+                }}
                 pendingStatus={pendingRoundStatus}
                 onStart={() => onStartRound(activeRoundIndex)}
                 onAdvance={handleTerminateRound}
@@ -187,19 +184,22 @@ export function ScorekeeperView({
               )}
 
               <ScorekeeperMatchGrid
-                fields={fieldNumbers}
-                columns={gridColumns}
+                fieldCount={activeTournament.fieldCount}
                 matches={currentRoundMatches}
                 groups={activeTournament.groups}
-                editingFinishedId={editingFinishedId}
-                validationErrorId={validationErrorId}
-                pendingUpdate={pendingMatchUpdate}
-                onScoreChange={(input) => {
-                  setValidationErrorId(null);
-                  onUpdateMatch(input);
+                editState={{
+                  editingFinishedId,
+                  validationErrorId,
+                  pendingUpdate: pendingMatchUpdate,
                 }}
-                onFinishMatch={handleFinishMatch}
-                onEditFinished={setEditingFinishedId}
+                actions={{
+                  onScoreChange: (input) => {
+                    setValidationErrorId(null);
+                    onUpdateMatch(input);
+                  },
+                  onFinishMatch: handleFinishMatch,
+                  onEditFinished: setEditingFinishedId,
+                }}
               />
             </>
           )

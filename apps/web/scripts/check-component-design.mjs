@@ -13,39 +13,7 @@ const LIMITS = {
 };
 
 // Ratcheted legacy ceilings & allowlists (exact existing baselines; shrink to 0).
-const LEGACY_MAX_PROPS = {
-  'components/domain/GroupAssignmentBoard.tsx::GroupAssignmentBoard': 7,
-  'components/domain/StandingsTable.tsx::StandingsTable': 6,
-  'components/domain/SwissClubAutocomplete.tsx::SwissClubAutocomplete': 8,
-  'components/domain/TournamentFormFields.tsx::TournamentFormFields': 9,
-  'components/ui/ConfirmDialog.tsx::ConfirmDialog': 10,
-  'components/ui/NavigationBar.tsx::NavigationBar': 9,
-  'components/ui/PageHeader.tsx::PageHeader': 9,
-  'features/account-deletion/DeletionImpactCard.tsx::DeletionImpactCard': 7,
-  'features/account-deletion/PendingDeletionCard.tsx::PendingDeletionCard': 8,
-  'features/auth/VerifyEmailModal.tsx::VerifyEmailModal': 6,
-  'features/event-wizard/EventDetailsStep.tsx::EventDetailsStep': 6,
-  'features/event-workspace/planner/DayColumn.tsx::DayColumn': 7,
-  'features/event-workspace/planner/EventSchedulePlanner.tsx::EventSchedulePlanner': 11,
-  'features/event-workspace/planner/PlannerEditModal.tsx::PlannerEditModal': 9,
-  'features/event-workspace/planner/PlannerToolbar.tsx::PlannerToolbar': 9,
-  'features/public-directory/DirectoryFilters.tsx::DirectoryFilters': 17,
-  'features/public-directory/DirectoryResults.tsx::DirectoryResults': 7,
-  'features/public-event/EventTournamentActions.tsx::EventTournamentActions': 6,
-  'features/scorekeeper/ScorekeeperMatchGrid.tsx::ScorekeeperMatchGrid': 10,
-  'features/scorekeeper/ScorekeeperRoundControls.tsx::ScorekeeperRoundControls': 10,
-  'features/scorekeeper/ScorekeeperView.tsx::ScorekeeperView': 11,
-  'features/speaker/SpeakerConsoleBar.tsx::SpeakerConsoleBar': 12,
-  'features/speaker/SpeakerView.tsx::SpeakerView': 8,
-  'features/team-registration/TeamRow.tsx::TeamRow': 6,
-  'features/tournament-manage/MatchdayTab.tsx::MatchdayTab': 6,
-  'features/tournament-manage/PlayerListsTab.tsx::PlayerListsTab': 7,
-  'features/tournament-manage/RegistrationCard.tsx::RegistrationCard': 6,
-  'features/tournament-manage/RegistrationsTab.tsx::RegistrationsTab': 7,
-  'features/tournament-wizard/TournamentWizard.tsx::TournamentWizard': 11,
-  'features/trainer/SquadPicker.tsx::SquadPicker': 7,
-  'features/tv/TvDisplayView.tsx::TvDisplayView': 6,
-};
+const LEGACY_MAX_PROPS = {};
 
 const LEGACY_MAX_CALC_OPS = {};
 

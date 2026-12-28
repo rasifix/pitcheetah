@@ -57,8 +57,7 @@ export function TrainerReceiptPage() {
       <Container size="md">
         <Stack gap={5}>
           <PageHeader
-            backTo={`/trainer/registrations/${registrationId ?? ''}`}
-            backLabel={t.receipt.backToPortal}
+            back={{ to: `/trainer/registrations/${registrationId ?? ''}`, label: t.receipt.backToPortal }}
             title={t.receipt.documentTitle}
           />
           <EmptyState
@@ -114,8 +113,7 @@ export function TrainerReceiptPage() {
       <Stack gap={5}>
         <div data-no-print="true">
           <PageHeader
-            backTo={`/trainer/registrations/${registrationId ?? ''}`}
-            backLabel={t.receipt.backToPortal}
+            back={{ to: `/trainer/registrations/${registrationId ?? ''}`, label: t.receipt.backToPortal }}
             eyebrow={data.eventName}
             title={t.receipt.documentTitle}
             subtitle={t.receipt.documentSubtitle}

@@ -46,8 +46,7 @@ export function AddTournamentWizardPage() {
     return (
       <Container size="md">
         <PageHeader
-          backTo="/organizer"
-          backLabel={t.organizer.dashboardTitle}
+          back={{ to: "/organizer", label: t.organizer.dashboardTitle }}
           title="Anlass nicht gefunden"
         />
         <EmptyState title="Anlass nicht gefunden" />

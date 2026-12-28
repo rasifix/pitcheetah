@@ -7,7 +7,7 @@ export interface PlannerDraftItem extends CreateTournamentInput {
   locked?: boolean;
 }
 
-export interface EventSchedulePlannerProps {
+export interface PlannerWindowConfig {
   startDate: string;
   endDate: string;
   days?: string[];
@@ -15,6 +15,10 @@ export interface EventSchedulePlannerProps {
   dayStartTime?: string;
   dayEndTime?: string;
   onChangeDayWindow?: (nextStart: string, nextEnd: string) => void;
+}
+
+export interface EventSchedulePlannerProps {
+  scheduleWindow: PlannerWindowConfig;
   items: PlannerDraftItem[];
   onUpdateItem: (id: string, next: CreateTournamentInput) => void | Promise<boolean>;
   onAddAnother?: () => void;

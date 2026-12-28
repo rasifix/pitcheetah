@@ -15,7 +15,8 @@ export interface GroupBoardColumn {
   hasSameClubClash: boolean;
 }
 
-export function useGroupAssignmentBoard({ tournamentId, groupCount, groups, teams, locked, onMoveTeam, onSwapTeams }: GroupAssignmentBoardProps) {
+export function useGroupAssignmentBoard({ board, locked, onMoveTeam, onSwapTeams }: GroupAssignmentBoardProps) {
+  const { tournamentId, groupCount, groups, teams } = board;
   const draggingRef = useRef<string | null>(null);
   const [draggingTeamId, setDraggingTeamId] = useState<string | null>(null);
   const [dragOverZone, setDragOverZone] = useState<string | null>(null);

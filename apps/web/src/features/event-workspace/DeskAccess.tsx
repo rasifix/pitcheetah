@@ -99,9 +99,15 @@ export function DeskAccess({
         open={confirmOpen}
         busy={rotateDeskCredentials.isPending}
         title={t.organizer.rotateDeskConfirmTitle}
-        confirmLabel={t.organizer.rotatePasswordBtn}
+        confirm={{ label: t.organizer.rotatePasswordBtn, variant: "primary", onConfirm: () => {
+          rotateDeskCredentials.mutate(undefined, {
+            onSuccess: (creds) => {
+              setRotatedDeskCreds(creds);
+              setConfirmOpen(false);
+            },
+          });
+        } }}
         cancelLabel={t.actions.cancel}
-        confirmVariant="primary"
         error={
           rotateDeskCredentials.error
             ? rotateDeskCredentials.error instanceof HttpApiError
@@ -110,14 +116,6 @@ export function DeskAccess({
             : null
         }
         onClose={() => setConfirmOpen(false)}
-        onConfirm={() => {
-          rotateDeskCredentials.mutate(undefined, {
-            onSuccess: (creds) => {
-              setRotatedDeskCreds(creds);
-              setConfirmOpen(false);
-            },
-          });
-        }}
       >
         <Text size="sm">{t.organizer.rotateDeskConfirmBody}</Text>
       </ConfirmDialog>

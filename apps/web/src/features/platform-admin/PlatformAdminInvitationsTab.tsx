@@ -208,18 +208,17 @@ export function PlatformAdminInvitationsTab({ enabled }: { enabled: boolean }) {
         open={Boolean(revokeTarget)}
         busy={revoke.isPending}
         title={t.platformAdmin.revokeConfirmTitle}
-        confirmLabel={t.platformAdmin.revokeConfirmBtn}
-        cancelLabel={t.actions.cancel}
-        error={revokeError}
-        onClose={() => setRevokeTarget(null)}
-        onConfirm={() => {
+        confirm={{ label: t.platformAdmin.revokeConfirmBtn, onConfirm: () => {
           if (!revokeTarget) return;
           setRevokeError(null);
           revoke.mutate(revokeTarget.id, {
             onSuccess: () => setRevokeTarget(null),
             onError: (err) => setRevokeError(formatError(err)),
           });
-        }}
+        } }}
+        cancelLabel={t.actions.cancel}
+        error={revokeError}
+        onClose={() => setRevokeTarget(null)}
       >
         <Text size="sm">
           {t.platformAdmin.revokeConfirmBody.replace('{email}', revokeTarget?.email ?? '')}

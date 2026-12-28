@@ -45,16 +45,28 @@ export type TournamentTemplateSource = Pick<
   | 'rules'
 >;
 
-export interface TournamentWizardProps {
+export interface TournamentWizardHeader {
   backTo: string;
   backLabel: string;
   eyebrow: string;
   title: string;
+}
+
+export interface TournamentWizardContext {
   defaultEntryFeeChf?: number;
   existingTournaments?: TournamentTemplateSource[];
   initialTemplateId?: string;
+}
+
+export interface TournamentWizardSaveState {
   pendingAction?: 'another' | 'finish';
   saveError?: string;
+}
+
+export interface TournamentWizardProps {
+  header: TournamentWizardHeader;
+  context?: TournamentWizardContext;
+  saveState?: TournamentWizardSaveState;
   onSaveAndFinish: (tournamentInput: CreateTournamentInput) => void;
   onSaveAndAddAnother: (
     tournamentInput: CreateTournamentInput,

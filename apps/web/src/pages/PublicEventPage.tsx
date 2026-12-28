@@ -83,8 +83,7 @@ export function PublicEventPage() {
     return (
       <Container size="md">
         <PageHeader
-          backTo="/"
-          backLabel={t.common.backToDirectory}
+          back={{ to: "/", label: t.common.backToDirectory }}
           title="Anlass nicht gefunden"
         />
         <EmptyState title="Anlass nicht gefunden" />
@@ -96,8 +95,7 @@ export function PublicEventPage() {
     <Container size="md">
       <Stack gap={6}>
         <PageHeader
-          backTo="/"
-          backLabel={t.common.backToDirectory}
+          back={{ to: "/", label: t.common.backToDirectory }}
           eyebrow={`${event.clubName} · ${event.regionalAssociation}`}
           title={event.name}
           subtitle={`${event.venue} · ${formatEventDaysSummary(event, locale)}`}
@@ -192,10 +190,12 @@ export function PublicEventPage() {
                       <EventTournamentActions
                         eventId={event.id}
                         tournament={tour}
-                        registrationWindowOpen={regWindowOpen}
-                        registrationDeadlinePassed={registrationDeadlinePassed}
-                        registrationOpensAt={event.registrationOpensAt}
-                        registrationClosesAt={event.registrationClosesAt}
+                        registrationWindow={{
+                          isOpen: regWindowOpen,
+                          deadlinePassed: registrationDeadlinePassed,
+                          opensAt: event.registrationOpensAt,
+                          closesAt: event.registrationClosesAt,
+                        }}
                       />
                     </Inline>
                   </Stack>

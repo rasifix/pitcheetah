@@ -52,8 +52,7 @@ export function TournamentManagePage() {
     return (
       <Container size="lg">
         <PageHeader
-          backTo={`/organizer/events/${eventId ?? ''}`}
-          backLabel={t.common.backToEvent}
+          back={{ to: `/organizer/events/${eventId ?? ''}`, label: t.common.backToEvent }}
           title={t.common.tournamentNotFound}
         />
         <EmptyState title={t.common.tournamentNotFound} />

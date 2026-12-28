@@ -22,7 +22,7 @@ import {
   Text,
 } from '../../components/ui';
 import { useI18n } from '../../i18n/I18nContext';
-import { SpeakerConsoleBar } from './SpeakerConsoleBar';
+import { SpeakerConsoleBar, type SpeakerJumpTarget } from './SpeakerConsoleBar';
 import { SpeakerFieldGrid } from './SpeakerFieldGrid';
 import { SpeakerNextUpPanel } from './SpeakerNextUpPanel';
 import { SpeakerRosterDrawer } from './SpeakerRosterDrawer';
@@ -34,11 +34,15 @@ import {
 } from './selectSpeakerView';
 import styles from './SpeakerView.module.css';
 
-export interface SpeakerViewProps {
+export interface SpeakerNavigation {
   eventName: string;
   backTo: string;
   backLabel: string;
   scorekeeperTo: string;
+}
+
+export interface SpeakerViewProps {
+  navigation: SpeakerNavigation;
   deskData: DeskTournamentViewDto;
   rosters?: DeskRostersDto;
   rosterStatusNode?: ReactNode;
@@ -46,15 +50,13 @@ export interface SpeakerViewProps {
 }
 
 export function SpeakerView({
-  eventName,
-  backTo,
-  backLabel,
-  scorekeeperTo,
+  navigation,
   deskData,
   rosters,
   rosterStatusNode,
   refreshNotice,
 }: SpeakerViewProps) {
+  const { eventName, backTo, backLabel, scorekeeperTo } = navigation;
   const { t } = useI18n();
   const activeTournament = deskData.tournament;
 
@@ -125,22 +127,22 @@ export function SpeakerView({
     ref.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   };
 
-  const handleJumpStandings = () => {
-    setActiveTab('standings');
-    scrollToRef(workspaceSectionRef);
-  };
-
-  const handleJumpMatches = () => {
-    setActiveTab('matches');
-    scrollToRef(workspaceSectionRef);
+  const handleJump = (target: SpeakerJumpTarget) => {
+    if (target === 'fields') {
+      scrollToRef(fieldsSectionRef);
+    } else if (target === 'next') {
+      scrollToRef(nextSectionRef);
+    } else {
+      setActiveTab(target);
+      scrollToRef(workspaceSectionRef);
+    }
   };
 
   return (
     <Container size="lg">
       <Stack gap={5}>
         <PageHeader
-          backTo={backTo}
-          backLabel={backLabel}
+          back={{ to: backTo, label: backLabel }}
           eyebrow={eventName}
           title={formatTournamentLabel(activeTournament, t)}
           meta={<Badge tone="warning">{t.desk.speakerBadge}</Badge>}
@@ -160,18 +162,17 @@ export function SpeakerView({
         )}
 
         <SpeakerConsoleBar
-          roundLabel={roundLabel}
-          kickoffTime={currentRound?.kickoffTime}
-          liveCount={liveCount}
-          finishedCount={finishedCount}
-          matchCount={currentRoundMatches.length}
-          allRoundsFinished={allRoundsFinished}
-          nextKickoffTime={earliestNextKickoff}
+          round={{
+            roundLabel,
+            kickoffTime: currentRound?.kickoffTime,
+            liveCount,
+            finishedCount,
+            matchCount: currentRoundMatches.length,
+            allRoundsFinished,
+            nextKickoffTime: earliestNextKickoff,
+          }}
           activeTab={activeTab}
-          onJumpFields={() => scrollToRef(fieldsSectionRef)}
-          onJumpNext={() => scrollToRef(nextSectionRef)}
-          onJumpStandings={handleJumpStandings}
-          onJumpMatches={handleJumpMatches}
+          onJump={handleJump}
         />
 
         <section ref={fieldsSectionRef} className={styles.sectionAnchor}>
@@ -245,8 +246,7 @@ export function SpeakerView({
               <StandingsTable
                 groupStandings={standings}
                 finalRankings={finalRankings}
-                layout="grid"
-                compact
+                display={{ layout: 'grid', compact: true }}
                 onSelectTeam={handleSelectTeam}
               />
             ) : (

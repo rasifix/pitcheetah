@@ -47,8 +47,7 @@ export function EventWorkspacePage() {
     return (
       <Container size="lg">
         <PageHeader
-          backTo="/organizer"
-          backLabel={t.organizer.dashboardTitle}
+          back={{ to: "/organizer", label: t.organizer.dashboardTitle }}
           title={t.organizer.missingEvent}
         />
         <EmptyState title={t.organizer.missingEvent} />

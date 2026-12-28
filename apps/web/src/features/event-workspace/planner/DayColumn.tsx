@@ -15,23 +15,26 @@ import { formatDayShortLabel } from './plannerItems';
 import styles from './EventSchedulePlanner.module.css';
 import { TournamentBlock } from './TournamentBlock';
 
+export interface DayColumnSlot {
+  eval: EvaluatedDaySchedule;
+  startMin: number;
+  endMin: number;
+}
+
 export function DayColumn({
-  dayEval,
+  day,
   items,
-  dayStartMin,
-  dayEndMin,
   layout,
   drag,
   actions,
 }: {
-  dayEval: EvaluatedDaySchedule;
+  day: DayColumnSlot;
   items: PlannerDraftItem[];
-  dayStartMin: number;
-  dayEndMin: number;
   layout: ReturnType<typeof trackLayout>;
   drag: PlannerDragController;
   actions: PlannerActions;
 }) {
+  const { eval: dayEval, startMin: dayStartMin, endMin: dayEndMin } = day;
   const { locale, t } = useI18n();
   const {
     dragging,

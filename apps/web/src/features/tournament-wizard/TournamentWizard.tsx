@@ -23,7 +23,7 @@ import { PlayTimeStep } from './PlayTimeStep';
 import { ReviewStep } from './ReviewStep';
 
 export function TournamentWizard(props: TournamentWizardProps) {
-  const { backTo, backLabel, eyebrow, title } = props;
+  const { backTo, backLabel, eyebrow, title } = props.header;
   const model = useTournamentWizard(props);
   const {
     currentStepId,
@@ -101,8 +101,7 @@ export function TournamentWizard(props: TournamentWizardProps) {
     <Container size={currentStepId === 'review' ? 'md' : 'sm'}>
       <Stack gap={5}>
         <PageHeader
-          backTo={backTo}
-          backLabel={backLabel}
+          back={{ to: backTo, label: backLabel }}
           eyebrow={eyebrow}
           title={title}
         />

@@ -29,6 +29,31 @@ function sortChronologically(
   );
 }
 
+export function computeAssociationCounts(
+  events: PublicDirectoryEventDto[],
+  selectedCategories: SfvCategory[],
+  selectedStrengthLevels: StrengthLevel[],
+): Partial<Record<SfvRegionalAssociation, number>> {
+  const counts: Partial<Record<SfvRegionalAssociation, number>> = {};
+  for (const ev of events) {
+    for (const tour of ev.tournaments) {
+      if (tour.registrationStatus === 'CANCELLED') continue;
+      const catOk =
+        selectedCategories.length === 0 ||
+        selectedCategories.includes(tour.sfvCategory);
+      const strengthOk =
+        selectedStrengthLevels.length === 0 ||
+        tour.strengthLevels.some((level) =>
+          selectedStrengthLevels.includes(level),
+        );
+      if (!catOk || !strengthOk) continue;
+      counts[ev.regionalAssociation] =
+        (counts[ev.regionalAssociation] ?? 0) + 1;
+    }
+  }
+  return counts;
+}
+
 export function computeDirectoryGroups(params: {
   events: PublicDirectoryEventDto[];
   query: string;

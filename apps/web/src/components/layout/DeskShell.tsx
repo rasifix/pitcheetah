@@ -24,11 +24,12 @@ export function DeskShell({ children }: { children: ReactNode }) {
     <div>
       <NavigationBar
         tone="desk"
-        brandTo={activeEvent ? '/desk' : '/desk/login'}
-        brandName={t.appName}
-        areaTag={t.nav.desk}
-        menuOpenLabel={t.common.openMenu}
-        menuCloseLabel={t.common.closeMenu}
+        brand={{
+          to: activeEvent ? '/desk' : '/desk/login',
+          name: t.appName,
+          areaTag: t.nav.desk,
+        }}
+        menuLabels={{ open: t.common.openMenu, close: t.common.closeMenu }}
         links={
           activeEvent
             ? [

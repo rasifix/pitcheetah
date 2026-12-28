@@ -21,21 +21,26 @@ function formatClock(date: Date): string {
 
 export interface TvDisplayViewProps {
   snapshot: PublicTournamentSnapshotDto;
-  exitTo: string;
-  exitLabel?: string;
+  exit: {
+    to: string;
+    label?: string;
+  };
   qrUrl?: string;
-  topBarExtra?: ReactNode;
-  bottomBarExtra?: ReactNode;
+  extras?: {
+    topBar?: ReactNode;
+    bottomBar?: ReactNode;
+  };
 }
 
 export function TvDisplayView({
   snapshot,
-  exitTo,
-  exitLabel,
+  exit,
   qrUrl,
-  topBarExtra,
-  bottomBarExtra,
+  extras,
 }: TvDisplayViewProps) {
+  const { to: exitTo, label: exitLabel } = exit;
+  const topBarExtra = extras?.topBar;
+  const bottomBarExtra = extras?.bottomBar;
   const { t } = useI18n();
   const [now, setNow] = useState(() => new Date());
   const [slide, setSlide] = useState<'matches' | 'standings'>('matches');

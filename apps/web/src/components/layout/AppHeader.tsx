@@ -50,11 +50,9 @@ export function AppHeader() {
     <>
     <NavigationBar
       tone="public"
-      brandTo="/"
-      brandName={t.appName}
+      brand={{ to: '/', name: t.appName }}
       links={links}
-      menuOpenLabel={t.common.openMenu}
-      menuCloseLabel={t.common.closeMenu}
+      menuLabels={{ open: t.common.openMenu, close: t.common.closeMenu }}
       rightSlot={
         user ? (
           <NavUserStatus

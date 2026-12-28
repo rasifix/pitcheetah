@@ -204,7 +204,12 @@ export function OverviewTab({
         open={Boolean(deleteTarget)}
         busy={deleteTournament.isPending}
         title={t.organizer.deleteTournamentConfirmTitle}
-        confirmLabel={t.actions.delete}
+        confirm={{ label: t.actions.delete, onConfirm: () => {
+          if (!deleteTarget) return;
+          deleteTournament.mutate(deleteTarget.id, {
+            onSuccess: () => setDeleteTarget(null),
+          });
+        } }}
         cancelLabel={t.actions.cancel}
         error={
           deleteTournament.error
@@ -214,12 +219,6 @@ export function OverviewTab({
             : null
         }
         onClose={() => setDeleteTarget(null)}
-        onConfirm={() => {
-          if (!deleteTarget) return;
-          deleteTournament.mutate(deleteTarget.id, {
-            onSuccess: () => setDeleteTarget(null),
-          });
-        }}
       >
         <Text size="sm">
           {t.organizer.deleteTournamentConfirmBody.replace(

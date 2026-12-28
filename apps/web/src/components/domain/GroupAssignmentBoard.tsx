@@ -9,10 +9,7 @@ import type { GroupAssignmentBoardProps } from './groupAssignmentTypes';
 export { type GroupAssignmentBoardProps } from './groupAssignmentTypes';
 
 export function GroupAssignmentBoard({
-  tournamentId,
-  groupCount,
-  groups,
-  teams,
+  board,
   locked,
   onMoveTeam,
   onSwapTeams,
@@ -22,7 +19,7 @@ export function GroupAssignmentBoard({
     draggingTeamId, dragOverZone, cardHover, setCardHover, effectiveGroups, groupColumns, unassignedTeams,
     handleDragStart, handleDragEnd, handleDragOverZone, handleDragLeaveZone,
     handleDropOnZone, handleDragOverCard, handleDropOnCard,
-  } = useGroupAssignmentBoard({ tournamentId, groupCount, groups, teams, locked, onMoveTeam, onSwapTeams });
+  } = useGroupAssignmentBoard({ board, locked, onMoveTeam, onSwapTeams });
 
   const renderTeamCard = (
     tm: Pick<Team, 'id' | 'name' | 'clubName' | 'groupId'>,

@@ -9,7 +9,9 @@ import { Badge } from '../../components/ui';
 import { useI18n } from '../../i18n/I18nContext';
 import styles from './SpeakerView.module.css';
 
-export interface SpeakerConsoleBarProps {
+export type SpeakerJumpTarget = 'fields' | 'next' | 'standings' | 'matches';
+
+export interface SpeakerRoundSummary {
   roundLabel?: string;
   kickoffTime?: string;
   liveCount: number;
@@ -17,28 +19,29 @@ export interface SpeakerConsoleBarProps {
   matchCount: number;
   allRoundsFinished: boolean;
   nextKickoffTime?: string;
+}
+
+export interface SpeakerConsoleBarProps {
+  round: SpeakerRoundSummary;
   activeTab: 'standings' | 'matches';
-  onJumpFields: () => void;
-  onJumpNext: () => void;
-  onJumpStandings: () => void;
-  onJumpMatches: () => void;
+  onJump: (target: SpeakerJumpTarget) => void;
 }
 
 export function SpeakerConsoleBar({
-  roundLabel,
-  kickoffTime,
-  liveCount,
-  finishedCount,
-  matchCount,
-  allRoundsFinished,
-  nextKickoffTime,
+  round,
   activeTab,
-  onJumpFields,
-  onJumpNext,
-  onJumpStandings,
-  onJumpMatches,
+  onJump,
 }: SpeakerConsoleBarProps) {
   const { t } = useI18n();
+  const {
+    roundLabel,
+    kickoffTime,
+    liveCount,
+    finishedCount,
+    matchCount,
+    allRoundsFinished,
+    nextKickoffTime,
+  } = round;
 
   return (
     <nav className={styles.consoleBar} aria-label={t.desk.speakerBadge}>
@@ -64,7 +67,7 @@ export function SpeakerConsoleBar({
         <button
           type="button"
           className={styles.quickBtn}
-          onClick={onJumpFields}
+          onClick={() => onJump('fields')}
         >
           <FontAwesomeIcon icon={faFutbol} aria-hidden="true" />
           <span>{t.fields.fields}</span>
@@ -73,7 +76,7 @@ export function SpeakerConsoleBar({
         <button
           type="button"
           className={`${styles.quickBtn} ${nextKickoffTime ? styles.quickBtnNext : ''}`}
-          onClick={onJumpNext}
+          onClick={() => onJump('next')}
         >
           <FontAwesomeIcon icon={faBullhorn} aria-hidden="true" />
           <span>{t.desk.speakerJumpNext}</span>
@@ -85,7 +88,7 @@ export function SpeakerConsoleBar({
         <button
           type="button"
           className={`${styles.quickBtn} ${activeTab === 'standings' ? styles.quickBtnActive : ''}`}
-          onClick={onJumpStandings}
+          onClick={() => onJump('standings')}
         >
           <FontAwesomeIcon icon={faListOl} aria-hidden="true" />
           <span>{t.desk.speakerJumpStandings}</span>
@@ -94,7 +97,7 @@ export function SpeakerConsoleBar({
         <button
           type="button"
           className={`${styles.quickBtn} ${activeTab === 'matches' ? styles.quickBtnActive : ''}`}
-          onClick={onJumpMatches}
+          onClick={() => onJump('matches')}
         >
           <FontAwesomeIcon icon={faCalendarDays} aria-hidden="true" />
           <span>{t.fields.schedule}</span>

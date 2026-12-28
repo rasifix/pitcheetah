@@ -17,32 +17,47 @@ export interface DirectoryTournamentEntry {
 export type RegistrationSummary = { id: string; teamName: string };
 export type RegistrationIndex = Map<string, RegistrationSummary[]>;
 
-export interface DirectoryFiltersProps {
+export interface DirectoryFilterValues {
   query: string;
-  setQuery: (next: string) => void;
   selectedAssociations: SfvRegionalAssociation[];
-  setSelectedAssociations: (next: SetStateAction<SfvRegionalAssociation[]>) => void;
+  selectedCategories: SfvCategory[];
+  selectedStrengthLevels: StrengthLevel[];
+  onlyOpenRegistration: boolean;
+  includeWaitlist: boolean;
+}
+
+export interface DirectoryFilterDefaults {
   isStandardClubAssociationDefaultActive: boolean;
   standardClubAssociation?: SfvRegionalAssociation;
-  selectedCategories: SfvCategory[];
-  setSelectedCategories: (next: SetStateAction<SfvCategory[]>) => void;
-  selectedStrengthLevels: StrengthLevel[];
-  setSelectedStrengthLevels: (next: SetStateAction<StrengthLevel[]>) => void;
-  associationCounts: Partial<Record<SfvRegionalAssociation, number>>;
   isTrainerDefaultFilterActive: boolean;
   trainerCategories: SfvCategory[];
-  onlyOpenRegistration: boolean;
+}
+
+export interface DirectoryFilterActions {
+  setQuery: (next: string) => void;
+  setSelectedAssociations: (next: SetStateAction<SfvRegionalAssociation[]>) => void;
+  setSelectedCategories: (next: SetStateAction<SfvCategory[]>) => void;
+  setSelectedStrengthLevels: (next: SetStateAction<StrengthLevel[]>) => void;
   setOnlyOpenRegistration: (next: boolean) => void;
-  includeWaitlist: boolean;
   setIncludeWaitlist: (next: boolean) => void;
 }
 
+export interface DirectoryFiltersProps {
+  values: DirectoryFilterValues;
+  defaults: DirectoryFilterDefaults;
+  associationCounts: Partial<Record<SfvRegionalAssociation, number>>;
+  actions: DirectoryFilterActions;
+}
+
+export interface DirectoryResultEntries {
+  live: DirectoryTournamentEntry[];
+  allUpcoming: DirectoryTournamentEntry[];
+  filteredUpcoming: DirectoryTournamentEntry[];
+  past: DirectoryTournamentEntry[];
+}
+
 export interface DirectoryResultsProps {
-  liveEntries: DirectoryTournamentEntry[];
-  allUpcomingEntries: DirectoryTournamentEntry[];
-  filteredUpcomingEntries: DirectoryTournamentEntry[];
-  pastEntries: DirectoryTournamentEntry[];
+  entries: DirectoryResultEntries;
   myRegsByTournament: RegistrationIndex;
-  setOnlyOpenRegistration: (next: boolean) => void;
-  setIncludeWaitlist: (next: boolean) => void;
+  onResetUpcomingFilters: () => void;
 }

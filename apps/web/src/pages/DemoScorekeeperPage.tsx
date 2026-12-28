@@ -15,15 +15,19 @@ export function DemoScorekeeperPage() {
 
   return (
     <ScorekeeperView
-      eventName={state.event.name}
-      backTo="/demo"
-      backLabel={t.demo.backToHub}
-      speakerTo="/demo/speaker"
+      navigation={{
+        eventName: state.event.name,
+        backTo: '/demo',
+        backLabel: t.demo.backToHub,
+        speakerTo: '/demo/speaker',
+      }}
       deskData={deskView}
-      serverError={error}
-      onStartRound={startRound}
-      onCompleteRound={completeRound}
-      onUpdateMatch={updateMatch}
+      mutationState={{ serverError: error }}
+      actions={{
+        onStartRound: startRound,
+        onCompleteRound: completeRound,
+        onUpdateMatch: updateMatch,
+      }}
     />
   );
 }

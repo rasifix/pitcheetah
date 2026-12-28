@@ -26,24 +26,14 @@ import { DirectoryDefaultNotice } from './DirectoryDefaultNotice';
 import type { DirectoryFiltersProps } from './types';
 
 export function DirectoryFilters({
-  query,
-  setQuery,
-  selectedAssociations,
-  setSelectedAssociations,
-  selectedCategories,
-  setSelectedCategories,
-  selectedStrengthLevels,
-  setSelectedStrengthLevels,
+  values,
+  defaults,
   associationCounts,
-  isStandardClubAssociationDefaultActive,
-  standardClubAssociation,
-  isTrainerDefaultFilterActive,
-  trainerCategories,
-  onlyOpenRegistration,
-  setOnlyOpenRegistration,
-  includeWaitlist,
-  setIncludeWaitlist,
+  actions,
 }: DirectoryFiltersProps) {
+  const { query, selectedAssociations, selectedCategories, selectedStrengthLevels, onlyOpenRegistration, includeWaitlist } = values;
+  const { isStandardClubAssociationDefaultActive, standardClubAssociation, isTrainerDefaultFilterActive, trainerCategories } = defaults;
+  const { setQuery, setSelectedAssociations, setSelectedCategories, setSelectedStrengthLevels, setOnlyOpenRegistration, setIncludeWaitlist } = actions;
   const { t } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
   const panelId = useId();

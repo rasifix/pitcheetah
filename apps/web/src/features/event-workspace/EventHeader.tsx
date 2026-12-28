@@ -62,8 +62,7 @@ export function EventHeader({
   return (
     <>
       <PageHeader
-        backTo="/organizer"
-        backLabel={t.organizer.dashboardTitle}
+        back={{ to: "/organizer", label: t.organizer.dashboardTitle }}
         eyebrow={`${event.clubName} · ${event.regionalAssociation}`}
         title={event.name}
         subtitle={`${event.venue} · ${formatEventDaysSummary(event, locale)}`}
@@ -165,7 +164,11 @@ export function EventHeader({
         open={confirmUnpublish}
         busy={unpublishEvent.isPending}
         title={t.organizer.unpublishEventConfirmTitle}
-        confirmLabel={t.organizer.unpublishEventBtn}
+        confirm={{ label: t.organizer.unpublishEventBtn, onConfirm: () => {
+          unpublishEvent.mutate(undefined, {
+            onSuccess: () => setConfirmUnpublish(false),
+          });
+        } }}
         cancelLabel={t.actions.cancel}
         error={
           unpublishEvent.error
@@ -175,11 +178,6 @@ export function EventHeader({
             : null
         }
         onClose={() => setConfirmUnpublish(false)}
-        onConfirm={() => {
-          unpublishEvent.mutate(undefined, {
-            onSuccess: () => setConfirmUnpublish(false),
-          });
-        }}
       >
         <Text size="sm">
           {t.organizer.unpublishEventConfirmBody.replace('{name}', event.name)}
@@ -190,7 +188,14 @@ export function EventHeader({
         open={confirmDelete}
         busy={deleteEvent.isPending}
         title={t.organizer.deleteEventConfirmTitle}
-        confirmLabel={t.organizer.deleteEventBtn}
+        confirm={{ label: t.organizer.deleteEventBtn, onConfirm: () => {
+          deleteEvent.mutate(event.id, {
+            onSuccess: () => {
+              setConfirmDelete(false);
+              navigate('/organizer', { replace: true });
+            },
+          });
+        } }}
         cancelLabel={t.actions.cancel}
         error={
           deleteEvent.error
@@ -200,14 +205,6 @@ export function EventHeader({
             : null
         }
         onClose={() => setConfirmDelete(false)}
-        onConfirm={() => {
-          deleteEvent.mutate(event.id, {
-            onSuccess: () => {
-              setConfirmDelete(false);
-              navigate('/organizer', { replace: true });
-            },
-          });
-        }}
       >
         <Text size="sm">
           {t.organizer.deleteEventConfirmBody.replace('{name}', event.name)}

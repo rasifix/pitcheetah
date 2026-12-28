@@ -3,9 +3,13 @@ import { Link } from 'react-router-dom';
 import { Container } from './Layout';
 import styles from './PageHeader.module.css';
 
+export interface PageHeaderBackLink {
+  to: string;
+  label: string;
+}
+
 export interface PageHeaderProps {
-  backTo?: string;
-  backLabel?: string;
+  back?: PageHeaderBackLink;
   eyebrow?: string;
   title: string;
   subtitle?: string;
@@ -16,8 +20,7 @@ export interface PageHeaderProps {
 }
 
 export function PageHeader({
-  backTo,
-  backLabel,
+  back,
   eyebrow,
   title,
   subtitle,
@@ -34,9 +37,9 @@ export function PageHeader({
           : styles.header
       }
     >
-      {backTo && backLabel && (
+      {back && (
         <div>
-          <Link to={backTo} className={styles.backLink}>
+          <Link to={back.to} className={styles.backLink}>
             <svg
               width="14"
               height="14"
@@ -51,7 +54,7 @@ export function PageHeader({
                 strokeLinecap="square"
               />
             </svg>
-            <span>{backLabel}</span>
+            <span>{back.label}</span>
           </Link>
         </div>
       )}

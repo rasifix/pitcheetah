@@ -18,14 +18,16 @@ import type {
 } from './types';
 
 export function DirectoryResults({
-  liveEntries,
-  allUpcomingEntries,
-  filteredUpcomingEntries,
-  pastEntries,
+  entries,
   myRegsByTournament,
-  setOnlyOpenRegistration,
-  setIncludeWaitlist,
+  onResetUpcomingFilters,
 }: DirectoryResultsProps) {
+  const {
+    live: liveEntries,
+    allUpcoming: allUpcomingEntries,
+    filteredUpcoming: filteredUpcomingEntries,
+    past: pastEntries,
+  } = entries;
   const { t } = useI18n();
   const renderTournamentRow = (entry: DirectoryTournamentEntry) => (
     <TournamentRow key={entry.tournament.id} {...entry} />
@@ -60,10 +62,7 @@ export function DirectoryResults({
                     <Button
                       variant="secondary"
                       size="sm"
-                      onClick={() => {
-                        setOnlyOpenRegistration(false);
-                        setIncludeWaitlist(true);
-                      }}
+                      onClick={onResetUpcomingFilters}
                     >
                       {t.directory.clearFilters}
                     </Button>

@@ -9,29 +9,35 @@ export interface NavLinkItem {
   active?: boolean;
 }
 
+export interface NavigationBarBrand {
+  to: string;
+  name: string;
+  areaTag?: string;
+}
+
 export interface NavigationBarProps {
   tone?: 'public' | 'desk';
-  brandTo: string;
-  brandName: string;
-  areaTag?: string;
+  brand: NavigationBarBrand;
   links?: NavLinkItem[];
   rightSlot?: ReactNode;
   mobileMenuFooter?: (closeMenu: () => void) => ReactNode;
-  menuOpenLabel?: string;
-  menuCloseLabel?: string;
+  menuLabels?: {
+    open: string;
+    close: string;
+  };
 }
 
 export function NavigationBar({
   tone = 'public',
-  brandTo,
-  brandName,
-  areaTag,
+  brand,
   links = [],
   rightSlot,
   mobileMenuFooter,
-  menuOpenLabel = 'Menü öffnen',
-  menuCloseLabel = 'Menü schliessen',
+  menuLabels,
 }: NavigationBarProps) {
+  const { to: brandTo, name: brandName, areaTag } = brand;
+  const menuOpenLabel = menuLabels?.open ?? 'Menü öffnen';
+  const menuCloseLabel = menuLabels?.close ?? 'Menü schliessen';
   const [menuOpen, setMenuOpen] = useState(false);
   const menuId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);

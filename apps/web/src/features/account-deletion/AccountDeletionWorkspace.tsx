@@ -167,30 +167,39 @@ export function AccountDeletionWorkspace({
       {pending ? (
         <PendingDeletionCard
           pending={pending}
-          replacementDrafts={replacementDrafts}
-          setReplacementDrafts={setReplacementDrafts}
-          savingHandoverId={replaceSuccessor.variables?.handoverId}
-          replacePending={replaceSuccessor.isPending}
-          cancelPending={cancelRequest.isPending}
-          onSaveReplacement={saveReplacement}
-          onCancelRequest={() =>
-            cancelRequest.mutate(undefined, {
-              onError: (err) => setError(failureMessage(err, t.accountDeletion.requestFailed, t.accountDeletion.lastAdmin)),
-            })
-          }
+          replacement={{
+            drafts: replacementDrafts,
+            onDraftChange: (id, email) =>
+              setReplacementDrafts((current) => ({ ...current, [id]: email })),
+            savingHandoverId: replaceSuccessor.variables?.handoverId,
+            isPending: replaceSuccessor.isPending,
+            onSave: saveReplacement,
+          }}
+          cancel={{
+            isPending: cancelRequest.isPending,
+            onCancel: () =>
+              cancelRequest.mutate(undefined, {
+                onError: (err) => setError(failureMessage(err, t.accountDeletion.requestFailed, t.accountDeletion.lastAdmin)),
+              }),
+          }}
         />
       ) : (
         <DeletionImpactCard
           requiredItems={requiredItems}
-          successors={successors}
-          setSuccessors={setSuccessors}
-          allSuccessorsValid={allSuccessorsValid}
-          submitting={createRequest.isPending}
-          confirmOpen={confirmOpen}
-          onRequestClick={() => {
-            setError('');
-            if (requiredItems.length === 0) setConfirmOpen(true);
-            else startDeletion();
+          draft={{
+            successors,
+            onChange: (key, email) =>
+              setSuccessors((current) => ({ ...current, [key]: email })),
+            allValid: allSuccessorsValid,
+          }}
+          submit={{
+            submitting: createRequest.isPending,
+            confirmOpen,
+            onRequestClick: () => {
+              setError('');
+              if (requiredItems.length === 0) setConfirmOpen(true);
+              else startDeletion();
+            },
           }}
         />
       )}

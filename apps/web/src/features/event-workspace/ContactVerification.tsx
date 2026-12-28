@@ -53,9 +53,7 @@ export function ContactVerification({
       )}
       <VerifyEmailModal
         open={contactVerifyModalOpen}
-        email={event.contactEmail}
-        purpose="EVENT_CONTACT"
-        targetId={event.id}
+        target={{ email: event.contactEmail, purpose: 'EVENT_CONTACT', targetId: event.id }}
         onClose={() => setContactVerifyModalOpen(false)}
       />
     </>

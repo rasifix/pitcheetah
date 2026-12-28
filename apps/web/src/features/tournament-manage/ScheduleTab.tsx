@@ -124,10 +124,12 @@ export function ScheduleTab({
 
       {tournament.teams.length > 0 && (
         <GroupAssignmentBoard
-          tournamentId={tournament.id}
-          groupCount={tournament.groupCount}
-          groups={tournament.groups}
-          teams={tournament.teams}
+          board={{
+            tournamentId: tournament.id,
+            groupCount: tournament.groupCount,
+            groups: tournament.groups,
+            teams: tournament.teams,
+          }}
           locked={hasStarted || actions.isReplacingGroups}
           onMoveTeam={handleMoveTeamToGroup}
           onSwapTeams={handleSwapTeams}
@@ -199,14 +201,12 @@ export function ScheduleTab({
         open={confirmPublish}
         busy={actions.isPublishing}
         title={t.organizer.publishScheduleConfirmTitle}
-        confirmLabel={t.organizer.publishScheduleBtn}
+        confirm={{ label: t.organizer.publishScheduleBtn, variant: "primary", onConfirm: () => {
+          actions.onPublish(() => setConfirmPublish(false));
+        } }}
         cancelLabel={t.actions.cancel}
-        confirmVariant="primary"
         error={actions.publishError}
         onClose={() => setConfirmPublish(false)}
-        onConfirm={() => {
-          actions.onPublish(() => setConfirmPublish(false));
-        }}
       >
         <Text size="sm">{t.organizer.publishScheduleConfirmBody}</Text>
       </ConfirmDialog>

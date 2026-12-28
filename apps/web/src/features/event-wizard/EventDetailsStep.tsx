@@ -29,20 +29,21 @@ import type { EventWizardDraft } from './types';
 type Props = {
   draft: EventWizardDraft;
   onChange: (patch: Partial<EventWizardDraft>) => void;
-  error: string | null;
-  busy: boolean;
-  canProceed: boolean;
+  submitState: {
+    error: string | null;
+    busy: boolean;
+    canProceed: boolean;
+  };
   onSubmit: () => void;
 };
 
 export function EventDetailsStep({
   draft,
   onChange,
-  error,
-  busy,
-  canProceed,
+  submitState,
   onSubmit,
 }: Props) {
+  const { error, busy, canProceed } = submitState;
   const { t } = useI18n();
 
   return (

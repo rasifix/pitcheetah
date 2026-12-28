@@ -152,8 +152,7 @@ describe('MatchdayTab', () => {
         <MatchdayTab
           tournament={makeTournament()}
           registrations={registrations}
-          resolvedMatches={[]}
-          standings={[]}
+          projection={{ resolvedMatches: [], standings: [] }}
           actions={makeMatchdayActions({ onMarkNoShow })}
           active
         />
@@ -195,14 +194,16 @@ describe('MatchdayTab', () => {
         <MatchdayTab
           tournament={tournament}
           registrations={[makeReg({ id: 'reg-real-1', status: 'CONFIRMED' })]}
-          resolvedMatches={[
-            {
-              ...tournament.matches[0],
-              homeDisplayName: 'FC Belp a',
-              awayDisplayName: 'SC Bern a',
-            },
-          ]}
-          standings={[]}
+          projection={{
+            resolvedMatches: [
+              {
+                ...tournament.matches[0],
+                homeDisplayName: 'FC Belp a',
+                awayDisplayName: 'SC Bern a',
+              },
+            ],
+            standings: [],
+          }}
           actions={makeMatchdayActions()}
           active
         />
@@ -236,14 +237,16 @@ describe('MatchdayTab', () => {
         <MatchdayTab
           tournament={tournament}
           registrations={[]}
-          resolvedMatches={[
-            {
-              ...scheduledMatch,
-              homeDisplayName: 'FC Belp a',
-              awayDisplayName: 'SC Bern a',
-            },
-          ]}
-          standings={[]}
+          projection={{
+            resolvedMatches: [
+              {
+                ...scheduledMatch,
+                homeDisplayName: 'FC Belp a',
+                awayDisplayName: 'SC Bern a',
+              },
+            ],
+            standings: [],
+          }}
           actions={makeMatchdayActions()}
           active
         />

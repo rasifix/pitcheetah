@@ -126,12 +126,12 @@ export function PlayerListEditor({
           {!tournamentStarted && (
             <SquadPicker
               tournament={tournament}
-              players={players}
-              setPlayers={setPlayers}
-              setSavedFlag={setSavedFlag}
+              roster={{ players, setPlayers, setSavedFlag }}
               savedTrainerTeams={savedTrainerTeams}
-              showQuickNewPlayer={showQuickNewPlayer}
-              setShowQuickNewPlayer={setShowQuickNewPlayer}
+              quickAdd={{
+                open: showQuickNewPlayer,
+                setOpen: setShowQuickNewPlayer,
+              }}
             />
           )}
           {players.length > 0 && (

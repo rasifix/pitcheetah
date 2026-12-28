@@ -50,8 +50,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
     <Container size="sm">
       <Stack gap={6}>
         <PageHeader
-          backTo="/login"
-          backLabel="Zur Anmeldung"
+          back={{ to: "/login", label: "Zur Anmeldung" }}
           title="Neues Passwort festlegen"
           subtitle="Vergib ein neues Passwort für dein Pitcheetah-Konto."
         />

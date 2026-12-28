@@ -20,24 +20,21 @@ import styles from './AccountDeletion.module.css';
 
 export function PendingDeletionCard({
   pending,
-  replacementDrafts,
-  setReplacementDrafts,
-  savingHandoverId,
-  replacePending,
-  cancelPending,
-  onSaveReplacement,
-  onCancelRequest,
+  replacement,
+  cancel,
 }: {
   pending: AccountDeletionRequest;
-  replacementDrafts: Record<string, string>;
-  setReplacementDrafts: React.Dispatch<
-    React.SetStateAction<Record<string, string>>
-  >;
-  savingHandoverId?: string;
-  replacePending: boolean;
-  cancelPending: boolean;
-  onSaveReplacement: (handover: AccountDeletionHandover) => void;
-  onCancelRequest: () => void;
+  replacement: {
+    drafts: Record<string, string>;
+    onDraftChange: (handoverId: string, email: string) => void;
+    savingHandoverId?: string;
+    isPending: boolean;
+    onSave: (handover: AccountDeletionHandover) => void;
+  };
+  cancel: {
+    isPending: boolean;
+    onCancel: () => void;
+  };
 }) {
   const { t } = useI18n();
 
@@ -50,9 +47,9 @@ export function PendingDeletionCard({
             <Text weight="semibold">{t.accountDeletion.impactHeading}</Text>
             {pending.handovers.map((handover) => {
               const draftEmail =
-                replacementDrafts[handover.id] ?? handover.successorEmail;
+                replacement.drafts[handover.id] ?? handover.successorEmail;
               const savingThisRow =
-                replacePending && savingHandoverId === handover.id;
+                replacement.isPending && replacement.savingHandoverId === handover.id;
               return (
                 <div className={styles.handover} key={handover.id}>
                   <div className={styles.handoverHeading}>
@@ -81,7 +78,7 @@ export function PendingDeletionCard({
                       className={styles.replacement}
                       onSubmit={(event) => {
                         event.preventDefault();
-                        onSaveReplacement(handover);
+                        replacement.onSave(handover);
                       }}
                     >
                       <Input
@@ -91,16 +88,13 @@ export function PendingDeletionCard({
                         required
                         value={draftEmail}
                         onChange={(event) =>
-                          setReplacementDrafts((current) => ({
-                            ...current,
-                            [handover.id]: event.target.value,
-                          }))
+                          replacement.onDraftChange(handover.id, event.target.value)
                         }
                       />
                       <Button
                         size="sm"
                         loading={savingThisRow}
-                        disabled={replacePending || !isValidEmail(draftEmail)}
+                        disabled={replacement.isPending || !isValidEmail(draftEmail)}
                         type="submit"
                       >
                         {t.accountDeletion.replaceButton}
@@ -117,9 +111,9 @@ export function PendingDeletionCard({
             })}
             <Button
               variant="secondary"
-              loading={cancelPending}
-              disabled={replacePending}
-              onClick={onCancelRequest}
+              loading={cancel.isPending}
+              disabled={replacement.isPending}
+              onClick={cancel.onCancel}
             >
               {t.accountDeletion.cancelRequest}
             </Button>

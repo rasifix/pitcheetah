@@ -13,25 +13,32 @@ import type {
 } from './types';
 import { tournamentFields } from './plannerItems';
 
+export interface PlannerEditScheduleContext {
+  items: PlannerDraftItem[];
+  days: string[];
+  startDate: string;
+  endDate: string;
+}
+
+export interface PlannerEditModalActions {
+  getDisplayName: PlannerActions['getDisplayName'];
+  onUpdateItem: EventSchedulePlannerProps['onUpdateItem'];
+  onClose: () => void;
+}
+
 export function PlannerEditModal({
   item,
-  items,
-  days,
-  startDate,
-  endDate,
-  onUpdateItem,
-  getDisplayName,
+  schedule,
   ruleTemplates,
-  closeEditModal,
-}: Pick<
-  EventSchedulePlannerProps,
-  'items' | 'startDate' | 'endDate' | 'onUpdateItem' | 'ruleTemplates'
-> & {
+  actions,
+}: {
   item: PlannerDraftItem;
-  days: string[];
-  getDisplayName: PlannerActions['getDisplayName'];
-  closeEditModal: () => void;
+  schedule: PlannerEditScheduleContext;
+  ruleTemplates?: EventSchedulePlannerProps['ruleTemplates'];
+  actions: PlannerEditModalActions;
 }) {
+  const { items, days, startDate, endDate } = schedule;
+  const { getDisplayName, onUpdateItem, onClose: closeEditModal } = actions;
   const { t } = useI18n();
   const editingId = item.id;
   const [editDraft, setEditDraft] = useState(() => tournamentFields(item));
@@ -146,12 +153,14 @@ export function PlannerEditModal({
         <TournamentFormFields
           value={editDraft}
           onChange={setEditDraft}
-          existingTournaments={existingTournaments}
-          excludeTournamentId={editingId}
-          eventDays={days}
-          minDate={startDate}
-          maxDate={endDate}
           ruleTemplates={ruleTemplates}
+          scheduleContext={{
+            existingTournaments,
+            excludeTournamentId: editingId,
+            eventDays: days,
+            minDate: startDate,
+            maxDate: endDate,
+          }}
         />
       </Stack>
     </Modal>

@@ -21,8 +21,10 @@ export interface StandingsTableProps {
   groupStandings: GroupStandingResult[];
   finalRankings?: FinalRankingRow[];
   highlightedTeamId?: string;
-  layout?: 'stack' | 'grid';
-  compact?: boolean;
+  display?: {
+    layout?: 'stack' | 'grid';
+    compact?: boolean;
+  };
   onSelectTeam?: (teamId: string) => void;
 }
 
@@ -30,10 +32,11 @@ export function StandingsTable({
   groupStandings,
   finalRankings = [],
   highlightedTeamId,
-  layout = 'stack',
-  compact = false,
+  display,
   onSelectTeam,
 }: StandingsTableProps) {
+  const layout = display?.layout ?? 'stack';
+  const compact = display?.compact ?? false;
   const { t } = useI18n();
 
   const renderTeamCell = (teamId: string, teamName: string) => {

@@ -22,7 +22,7 @@ export function TvDisplayPage() {
   return (
     <TvDisplayView
       snapshot={snapshot}
-      exitTo={`/tournaments/${snapshot.tournament.id}`}
+      exit={{ to: `/tournaments/${snapshot.tournament.id}` }}
     />
   );
 }

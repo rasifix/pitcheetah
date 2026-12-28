@@ -21,18 +21,20 @@ import type { DraftTeamRow, OpenTournaments, TeamChoice } from './types';
 export function TeamRow({
   row,
   idx,
-  openTournaments,
-  trainerTeams,
+  choices,
   onChange,
   onRemove,
 }: {
   row: DraftTeamRow;
   idx: number;
-  openTournaments: OpenTournaments;
-  trainerTeams: TeamChoice[];
+  choices: {
+    openTournaments: OpenTournaments;
+    trainerTeams: TeamChoice[];
+  };
   onChange: (patch: Partial<Omit<DraftTeamRow, 'key'>>) => void;
   onRemove?: () => void;
 }) {
+  const { openTournaments, trainerTeams } = choices;
   const { t } = useI18n();
   const selectedTour = openTournaments.find((x) => x.id === row.tournamentId);
   const willWaitlist =

@@ -31,18 +31,20 @@ import { MatchOverrideCard } from './MatchOverrideCard';
 export function MatchdayTab({
   tournament,
   registrations,
-  resolvedMatches,
-  standings,
+  projection,
   actions,
   active,
 }: {
   tournament: OrganizerTournamentDto;
   registrations: ApiRegistrationDto[];
-  resolvedMatches: ResolvedMatch[];
-  standings: GroupStandingResult[];
+  projection: {
+    resolvedMatches: ResolvedMatch[];
+    standings: GroupStandingResult[];
+  };
   actions: MatchdayTabActions;
   active: boolean;
 }) {
+  const { resolvedMatches, standings } = projection;
   const { t } = useI18n();
   // No-Show selector (holds real registrationId, never slot ID)
   const [noShowRegistrationId, setNoShowRegistrationId] = useState('');

@@ -198,7 +198,14 @@ export function MasterSquadEditor({
         open={confirmDelete}
         busy={deleteTeam.isPending}
         title={t.trainerWorkspace.deleteTeamConfirmTitle}
-        confirmLabel={t.trainerWorkspace.deleteTeamBtn}
+        confirm={{ label: t.trainerWorkspace.deleteTeamBtn, onConfirm: () => {
+          deleteTeam.mutate(tm.id, {
+            onSuccess: () => {
+              setConfirmDelete(false);
+              setExpandedTeamId(null);
+            },
+          });
+        } }}
         cancelLabel={t.actions.cancel}
         error={
           deleteTeam.error
@@ -208,14 +215,6 @@ export function MasterSquadEditor({
             : null
         }
         onClose={() => setConfirmDelete(false)}
-        onConfirm={() => {
-          deleteTeam.mutate(tm.id, {
-            onSuccess: () => {
-              setConfirmDelete(false);
-              setExpandedTeamId(null);
-            },
-          });
-        }}
       >
         <Text size="sm">
           {t.trainerWorkspace.deleteTeamConfirmBody.replace('{team}', displayName)}

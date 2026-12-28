@@ -13,13 +13,15 @@ describe('GroupAssignmentBoard', () => {
     render(
       <I18nProvider>
         <GroupAssignmentBoard
-          tournamentId="tour-1"
-          groupCount={2}
-          groups={[
-            { id: 'g1', name: 'A', teamIds: ['t1'] },
-            { id: 'g2', name: 'B', teamIds: [] },
-          ]}
-          teams={[{ id: 't1', name: 'FC Belp a', clubName: 'FC Belp', groupId: 'g1' }]}
+          board={{
+            tournamentId: 'tour-1',
+            groupCount: 2,
+            groups: [
+              { id: 'g1', name: 'A', teamIds: ['t1'] },
+              { id: 'g2', name: 'B', teamIds: [] },
+            ],
+            teams: [{ id: 't1', name: 'FC Belp a', clubName: 'FC Belp', groupId: 'g1' }],
+          }}
           locked={false}
           onMoveTeam={onMoveTeam}
           onSwapTeams={vi.fn()}

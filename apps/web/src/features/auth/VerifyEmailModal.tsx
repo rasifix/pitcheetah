@@ -9,11 +9,15 @@ import {
 } from '../../api/queries';
 import { Alert, Button, Inline, Input, Modal, Stack, Text } from '../../components/ui';
 
-export interface VerifyEmailModalProps {
-  open: boolean;
+export interface VerifyEmailTarget {
   email: string;
   purpose?: EmailVerificationPurpose;
   targetId?: string;
+}
+
+export interface VerifyEmailModalProps {
+  open: boolean;
+  target: VerifyEmailTarget;
   onClose: () => void;
   onVerified?: () => void;
 }
@@ -42,12 +46,11 @@ export function extractVerificationToken(rawInput: string): string {
 
 export function VerifyEmailModal({
   open,
-  email,
-  purpose = 'ACCOUNT',
-  targetId,
+  target,
   onClose,
   onVerified,
 }: VerifyEmailModalProps) {
+  const { email, purpose = 'ACCOUNT', targetId } = target;
   const { t } = useI18n();
   const confirm = useConfirmEmailVerification();
   const resend = useRequestEmailVerification();

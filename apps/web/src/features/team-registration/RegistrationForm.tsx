@@ -180,8 +180,7 @@ export function RegistrationForm({
                   key={row.key}
                   row={row}
                   idx={idx}
-                  openTournaments={openTournaments}
-                  trainerTeams={trainerTeams}
+                  choices={{ openTournaments, trainerTeams }}
                   onChange={(patch) => updateRow(row.key, patch)}
                   onRemove={
                     rows.length > 1 ? () => removeRow(row.key) : undefined

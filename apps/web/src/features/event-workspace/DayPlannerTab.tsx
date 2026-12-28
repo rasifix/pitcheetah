@@ -25,21 +25,23 @@ export function DayPlannerTab({ event }: { event: OrganizerEventDetailDto }) {
     <Stack gap={4}>
       {(updateEvent.error || updateTournament.error) && <Alert tone="danger">{t.common.actionFailed}</Alert>}
       <EventSchedulePlanner
-        startDate={event.startDate}
-        endDate={event.endDate}
-        days={eventDays}
+        scheduleWindow={{
+          startDate: event.startDate,
+          endDate: event.endDate,
+          days: eventDays,
+          onChangeDays: (nextDays) =>
+            updateEvent
+              .mutateAsync({ tournamentDays: nextDays })
+              .then(() => true, () => false),
+          dayStartTime: event.dayStartTime ?? DEFAULT_DAY_START_TIME,
+          dayEndTime: event.dayEndTime ?? DEFAULT_DAY_END_TIME,
+          onChangeDayWindow: (nextStart, nextEnd) =>
+            updateEvent.mutate({
+              dayStartTime: nextStart,
+              dayEndTime: nextEnd,
+            }),
+        }}
         ruleTemplates={ruleTemplates}
-        onChangeDays={(nextDays) =>
-          updateEvent.mutateAsync({ tournamentDays: nextDays }).then(() => true, () => false)
-        }
-        dayStartTime={event.dayStartTime ?? DEFAULT_DAY_START_TIME}
-        dayEndTime={event.dayEndTime ?? DEFAULT_DAY_END_TIME}
-        onChangeDayWindow={(nextStart, nextEnd) =>
-          updateEvent.mutate({
-            dayStartTime: nextStart,
-            dayEndTime: nextEnd,
-          })
-        }
         items={event.tournaments.map((tour) => ({
           id: tour.id,
           locked:

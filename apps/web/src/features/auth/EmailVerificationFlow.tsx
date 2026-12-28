@@ -45,8 +45,7 @@ export function EmailVerificationFlow({ token }: { token: string }) {
     <Container size="sm">
       <Stack gap={6}>
         <PageHeader
-          backTo="/"
-          backLabel="Zur Turnierübersicht"
+          back={{ to: "/", label: "Zur Turnierübersicht" }}
           title="E-Mail-Bestätigung"
           subtitle="Bestätigung deiner E-Mail-Adresse für Pitcheetah."
         />

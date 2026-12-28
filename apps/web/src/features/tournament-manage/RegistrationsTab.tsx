@@ -28,22 +28,26 @@ import {
 
 export function RegistrationsTab({
   tournament,
-  registrations,
-  registrationsLoading,
+  list,
   statusFlags,
-  registrationActions,
-  manualAdd,
+  mutations,
   active,
 }: {
   tournament: OrganizerTournamentDto;
-  registrations: ApiRegistrationDto[];
-  registrationsLoading: boolean;
+  list: {
+    items: ApiRegistrationDto[];
+    isLoading: boolean;
+  };
   statusFlags: TournamentStatusFlags;
-  registrationActions: RegistrationMutationActions;
-  manualAdd: ManualRegistrationActions;
+  mutations: {
+    registration: RegistrationMutationActions;
+    manualAdd: ManualRegistrationActions;
+  };
   active: boolean;
 }) {
   const { t } = useI18n();
+  const { items: registrations, isLoading: registrationsLoading } = list;
+  const { registration: registrationActions, manualAdd } = mutations;
   const { isFull, hasStarted, capacityFullMsg } = statusFlags;
   const [regFilter, setRegFilter] = useState<RegistrationFilter>('ACTIVE');
   const [manualOpen, setManualOpen] = useState(false);
@@ -130,8 +134,7 @@ export function RegistrationsTab({
               {filteredRegs.map((reg) => (
                 <RegistrationCard
                   key={reg.id}
-                  isFull={isFull}
-                  hasStarted={hasStarted}
+                  flags={{ isFull, hasStarted }}
                   tournament={tournament}
                   reg={reg}
                   actions={registrationActions}

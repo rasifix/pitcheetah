@@ -40,8 +40,7 @@ export function EventWizardPage() {
     <Container size="sm">
       <Stack gap={5}>
         <PageHeader
-          backTo="/organizer"
-          backLabel={t.organizer.dashboardTitle}
+          back={{ to: "/organizer", label: t.organizer.dashboardTitle }}
           eyebrow={t.organizer.dashboardEyebrow}
           title={t.organizer.wizardTitle}
         />
@@ -68,17 +67,18 @@ export function EventWizardPage() {
           <EventDetailsStep
             draft={wizard.draft}
             onChange={wizard.patchDraft}
-            error={wizard.eventError}
-            busy={wizard.busy}
-            canProceed={wizard.canProceedEvent}
+            submitState={{
+              error: wizard.eventError,
+              busy: wizard.busy,
+              canProceed: wizard.canProceedEvent,
+            }}
             onSubmit={() => void wizard.handleCreateEvent()}
           />
         )}
 
         <VerifyEmailModal
           open={wizard.verifyModalOpen}
-          email={user.email}
-          purpose="ACCOUNT"
+          target={{ email: user.email, purpose: 'ACCOUNT' }}
           onClose={() => wizard.setVerifyModalOpen(false)}
         />
       </Stack>

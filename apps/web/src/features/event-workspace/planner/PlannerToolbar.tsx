@@ -18,28 +18,36 @@ import {
 } from '../../../components/ui';
 import { TournamentDaysEditor } from '../../../components/domain/TournamentDaysEditor';
 import styles from './EventSchedulePlanner.module.css';
-import type { EventSchedulePlannerProps } from './types';
+import type { PlannerDraftItem, PlannerWindowConfig } from './types';
 
-export function PlannerToolbar({
-  items,
-  days,
-  dayStartTime,
-  dayEndTime,
-  onChangeDayWindow,
-  onChangeDays,
-  onAddAnother,
-  scheduledCount,
-  anyDayHasIssues,
-}: Pick<
-  EventSchedulePlannerProps,
-  'items' | 'onChangeDayWindow' | 'onChangeDays' | 'onAddAnother'
-> & {
+export interface PlannerToolbarSchedule {
+  items: PlannerDraftItem[];
   days: string[];
   dayStartTime: string;
   dayEndTime: string;
   scheduledCount: number;
   anyDayHasIssues: boolean;
+}
+
+export function PlannerToolbar({
+  schedule,
+  onChangeDayWindow,
+  onChangeDays,
+  onAddAnother,
+}: {
+  schedule: PlannerToolbarSchedule;
+  onChangeDayWindow?: PlannerWindowConfig['onChangeDayWindow'];
+  onChangeDays?: PlannerWindowConfig['onChangeDays'];
+  onAddAnother?: () => void;
 }) {
+  const {
+    items,
+    days,
+    dayStartTime,
+    dayEndTime,
+    scheduledCount,
+    anyDayHasIssues,
+  } = schedule;
   const { t } = useI18n();
   const lockedDates = useMemo(
     () =>

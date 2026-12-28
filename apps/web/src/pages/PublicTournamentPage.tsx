@@ -53,8 +53,7 @@ export function PublicTournamentPage() {
     return (
       <Container size="md">
         <PageHeader
-          backTo="/"
-          backLabel={t.common.backToDirectory}
+          back={{ to: "/", label: t.common.backToDirectory }}
           title={t.common.tournamentNotFound}
         />
         <EmptyState title={t.common.tournamentNotFound} />
@@ -134,8 +133,7 @@ function PublicTournamentContent({
     <Container size="md">
       <Stack gap={4}>
         <PageHeader
-          backTo={`/events/${event.id}`}
-          backLabel={t.common.backToEvent}
+          back={{ to: `/events/${event.id}`, label: t.common.backToEvent }}
           eyebrow={event.name}
           title={displayTitle}
           subtitle={`${event.clubName} · ${event.venue}`}

@@ -27,8 +27,7 @@ export function RegistrationPortal({
     <Container size="md">
       <Stack gap={5}>
         <PageHeader
-          backTo="/trainer/registrations"
-          backLabel={t.trainerWorkspace.tabRegistrations}
+          back={{ to: "/trainer/registrations", label: t.trainerWorkspace.tabRegistrations }}
           eyebrow={`${t.trainerPortal.eyebrow} · ${event.name}`}
           title={t.trainerPortal.title}
           subtitle={`${registration.trainerName} · ${registration.trainerEmail} · ${registration.trainerPhone}`}

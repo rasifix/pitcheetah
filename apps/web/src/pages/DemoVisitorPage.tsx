@@ -25,8 +25,7 @@ export function DemoVisitorPage() {
     <Container size="md">
       <Stack gap={4}>
         <PageHeader
-          backTo="/demo"
-          backLabel={t.demo.backToHub}
+          back={{ to: "/demo", label: t.demo.backToHub }}
           eyebrow={t.demo.visitorEyebrow}
           title={formatTournamentLabel(state.tournament, t)}
           subtitle={`${state.event.name} · ${state.event.clubName} · ${state.event.venue}`}

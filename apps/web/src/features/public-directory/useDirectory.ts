@@ -19,7 +19,10 @@ import type {
   RegistrationIndex,
 } from './types';
 import { getDirectoryDateWindow } from './directoryDateWindow';
-import { computeDirectoryGroups } from './filterDirectory';
+import {
+  computeAssociationCounts,
+  computeDirectoryGroups,
+} from './filterDirectory';
 import { inferRegionalAssociation } from '@pitcheetah/shared/domain/swissClubs';
 
 export function useDirectory() {
@@ -155,26 +158,15 @@ export function useDirectory() {
     return index;
   }, [verifiedUser, trainerRegs]);
 
-  const associationCounts = useMemo(() => {
-    const counts: Partial<Record<SfvRegionalAssociation, number>> = {};
-    for (const ev of events) {
-      for (const tour of ev.tournaments) {
-        if (tour.registrationStatus === 'CANCELLED') continue;
-        const catOk =
-          selectedCategories.length === 0 ||
-          selectedCategories.includes(tour.sfvCategory);
-        const strengthOk =
-          selectedStrengthLevels.length === 0 ||
-          tour.strengthLevels.some((level) =>
-            selectedStrengthLevels.includes(level),
-          );
-        if (!catOk || !strengthOk) continue;
-        counts[ev.regionalAssociation] =
-          (counts[ev.regionalAssociation] ?? 0) + 1;
-      }
-    }
-    return counts;
-  }, [events, selectedCategories, selectedStrengthLevels]);
+  const associationCounts = useMemo(
+    () =>
+      computeAssociationCounts(
+        events,
+        selectedCategories,
+        selectedStrengthLevels,
+      ),
+    [events, selectedCategories, selectedStrengthLevels],
+  );
 
   const {
     liveEntries,
@@ -230,33 +222,43 @@ export function useDirectory() {
   };
 
   const filters: DirectoryFiltersProps = {
-    query,
-    setQuery,
-    selectedAssociations,
-    setSelectedAssociations,
-    isStandardClubAssociationDefaultActive,
-    standardClubAssociation,
-    selectedCategories,
-    setSelectedCategories,
-    selectedStrengthLevels,
-    setSelectedStrengthLevels,
+    values: {
+      query,
+      selectedAssociations,
+      selectedCategories,
+      selectedStrengthLevels,
+      onlyOpenRegistration,
+      includeWaitlist,
+    },
+    defaults: {
+      isStandardClubAssociationDefaultActive,
+      standardClubAssociation,
+      isTrainerDefaultFilterActive,
+      trainerCategories,
+    },
     associationCounts,
-    isTrainerDefaultFilterActive,
-    trainerCategories,
-    onlyOpenRegistration,
-    setOnlyOpenRegistration,
-    includeWaitlist,
-    setIncludeWaitlist,
+    actions: {
+      setQuery,
+      setSelectedAssociations,
+      setSelectedCategories,
+      setSelectedStrengthLevels,
+      setOnlyOpenRegistration,
+      setIncludeWaitlist,
+    },
   };
 
   const results: DirectoryResultsProps = {
-    liveEntries,
-    allUpcomingEntries,
-    filteredUpcomingEntries,
-    pastEntries,
+    entries: {
+      live: liveEntries,
+      allUpcoming: allUpcomingEntries,
+      filteredUpcoming: filteredUpcomingEntries,
+      past: pastEntries,
+    },
     myRegsByTournament,
-    setOnlyOpenRegistration,
-    setIncludeWaitlist,
+    onResetUpcomingFilters: () => {
+      setOnlyOpenRegistration(false);
+      setIncludeWaitlist(true);
+    },
   };
 
   return {

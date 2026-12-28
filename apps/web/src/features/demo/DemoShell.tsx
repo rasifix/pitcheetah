@@ -42,11 +42,8 @@ export function DemoShell({ children }: { children: ReactNode }) {
     <div>
       <NavigationBar
         tone="desk"
-        brandTo="/demo"
-        brandName={t.appName}
-        areaTag={t.demo.areaTag}
-        menuOpenLabel={t.common.openMenu}
-        menuCloseLabel={t.common.closeMenu}
+        brand={{ to: '/demo', name: t.appName, areaTag: t.demo.areaTag }}
+        menuLabels={{ open: t.common.openMenu, close: t.common.closeMenu }}
         links={navLinks}
         rightSlot={
           <Button variant="secondary" size="sm" onClick={resetDemo}>

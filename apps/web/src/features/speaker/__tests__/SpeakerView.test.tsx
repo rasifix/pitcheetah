@@ -224,10 +224,12 @@ function renderSpeaker(
     <MemoryRouter>
       <I18nProvider>
         <SpeakerView
-          eventName="Buchsicup 2026"
-          backTo="/desk"
-          backLabel="Buchsicup 2026"
-          scorekeeperTo="/desk/t-1/scorekeeper"
+          navigation={{
+            eventName: 'Buchsicup 2026',
+            backTo: '/desk',
+            backLabel: 'Buchsicup 2026',
+            scorekeeperTo: '/desk/t-1/scorekeeper',
+          }}
           deskData={deskData}
           rosters={rosters}
         />

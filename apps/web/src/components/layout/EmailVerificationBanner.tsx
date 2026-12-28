@@ -63,8 +63,7 @@ export function EmailVerificationBanner() {
 
       <VerifyEmailModal
         open={modalOpen}
-        email={user.email}
-        purpose="ACCOUNT"
+        target={{ email: user.email, purpose: 'ACCOUNT' }}
         onClose={() => setModalOpen(false)}
       />
     </div>

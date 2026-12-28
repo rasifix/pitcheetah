@@ -85,8 +85,7 @@ export function DemoHub({
     <Container size="lg">
       <Stack gap={6}>
         <PageHeader
-          backTo="/"
-          backLabel={t.common.backToDirectory}
+          back={{ to: "/", label: t.common.backToDirectory }}
           eyebrow={t.demo.hubEyebrow}
           title={t.demo.hubTitle}
           subtitle={t.demo.hubSubtitle}

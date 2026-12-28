@@ -3,42 +3,43 @@ import type { PublicEventSnapshotDto, PublicTournamentSummaryDto } from '../../a
 import { useI18n } from '../../i18n/I18nContext';
 import { Badge, Button, Inline } from '../../components/ui';
 
+export interface EventRegistrationWindowState {
+  isOpen: boolean;
+  deadlinePassed: boolean;
+  opensAt?: PublicEventSnapshotDto['registrationOpensAt'];
+  closesAt?: PublicEventSnapshotDto['registrationClosesAt'];
+}
+
 export function EventTournamentActions({
   eventId,
   tournament,
-  registrationWindowOpen,
-  registrationDeadlinePassed,
-  registrationOpensAt,
-  registrationClosesAt,
+  registrationWindow,
 }: {
   eventId: string;
   tournament: PublicTournamentSummaryDto;
-  registrationWindowOpen: boolean;
-  registrationDeadlinePassed: boolean;
-  registrationOpensAt?: PublicEventSnapshotDto['registrationOpensAt'];
-  registrationClosesAt?: PublicEventSnapshotDto['registrationClosesAt'];
+  registrationWindow: EventRegistrationWindowState;
 }) {
   const { t } = useI18n();
   return (
     <Inline gap={2} wrap>
       {tournament.registrationOpen &&
         !tournament.schedulePublished &&
-        (registrationWindowOpen ? (
+        (registrationWindow.isOpen ? (
           <Link to={`/events/${eventId}/register?tournament=${tournament.id}`}>
             <Button variant="primary" size="sm">
               {t.directory.registerShort}
             </Button>
           </Link>
-        ) : registrationDeadlinePassed ? (
+        ) : registrationWindow.deadlinePassed ? (
           <Badge tone="neutral">
-            {registrationClosesAt
-              ? `${t.registration.closedNotice} ${registrationClosesAt.replace('T', ' ').slice(0, 16)}`
+            {registrationWindow.closesAt
+              ? `${t.registration.closedNotice} ${registrationWindow.closesAt.replace('T', ' ').slice(0, 16)}`
               : t.registration.closedWithoutDeadline}
           </Badge>
         ) : (
           <Badge tone="neutral">
             {t.fields.registrationOpensAt}{' '}
-            {registrationOpensAt?.replace('T', ' ').slice(0, 16)}
+            {registrationWindow.opensAt?.replace('T', ' ').slice(0, 16)}
           </Badge>
         ))}
       {tournament.schedulePublished && (

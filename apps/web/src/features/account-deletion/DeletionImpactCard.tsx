@@ -14,20 +14,20 @@ import styles from './AccountDeletion.module.css';
 
 export function DeletionImpactCard({
   requiredItems,
-  successors,
-  setSuccessors,
-  allSuccessorsValid,
-  submitting,
-  confirmOpen,
-  onRequestClick,
+  draft,
+  submit,
 }: {
   requiredItems: AccountDeletionHandoverRequirement[];
-  successors: Record<string, string>;
-  setSuccessors: React.Dispatch<React.SetStateAction<Record<string, string>>>;
-  allSuccessorsValid: boolean;
-  submitting: boolean;
-  confirmOpen: boolean;
-  onRequestClick: () => void;
+  draft: {
+    successors: Record<string, string>;
+    onChange: (key: string, email: string) => void;
+    allValid: boolean;
+  };
+  submit: {
+    submitting: boolean;
+    confirmOpen: boolean;
+    onRequestClick: () => void;
+  };
 }) {
   const { t } = useI18n();
 
@@ -59,12 +59,9 @@ export function DeletionImpactCard({
                         type="email"
                         maxLength={FIELD_MAX_LENGTH.email}
                         required
-                        value={successors[key] ?? ''}
+                        value={draft.successors[key] ?? ''}
                         onChange={(event) =>
-                          setSuccessors((current) => ({
-                            ...current,
-                            [key]: event.target.value,
-                          }))
+                          draft.onChange(key, event.target.value)
                         }
                       />
                     </div>
@@ -77,12 +74,12 @@ export function DeletionImpactCard({
             )}
             <Button
               variant="danger"
-              loading={submitting && !confirmOpen}
+              loading={submit.submitting && !submit.confirmOpen}
               disabled={
-                submitting ||
-                (requiredItems.length > 0 && !allSuccessorsValid)
+                submit.submitting ||
+                (requiredItems.length > 0 && !draft.allValid)
               }
-              onClick={onRequestClick}
+              onClick={submit.onRequestClick}
             >
               {t.accountDeletion.requestButton}
             </Button>

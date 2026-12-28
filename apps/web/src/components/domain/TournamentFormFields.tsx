@@ -23,6 +23,8 @@ import type {
 } from '@pitcheetah/shared/domain/types';
 import { useI18n } from '../../i18n/I18nContext';
 import type { CreateTournamentInput } from '../../api/types';
+import type { TournamentScheduleContext } from './tournamentFormTypes';
+export type { TournamentScheduleContext } from './tournamentFormTypes';
 import {
   Alert,
   Checkbox,
@@ -65,40 +67,24 @@ export function createDefaultTournamentDraft(
 export interface TournamentFormFieldsProps {
   value: CreateTournamentInput;
   onChange: (next: CreateTournamentInput) => void;
-  existingTournaments?: Array<
-    Pick<
-      Tournament,
-      | 'id'
-      | 'date'
-      | 'startTime'
-      | 'maxTeams'
-      | 'groupCount'
-      | 'fieldCount'
-      | 'playingMode'
-      | 'includeLowerPlacementGames'
-      | 'playTimeMinutes'
-      | 'pauseMinutes'
-    >
-  >;
-  excludeTournamentId?: string;
-  eventDays?: string[];
-  minDate?: string;
-  maxDate?: string;
   ruleTemplates?: TournamentRuleTemplate[];
-  hideScheduleTiming?: boolean;
+  scheduleContext?: TournamentScheduleContext;
 }
 
 export function TournamentFormFields({
   value,
   onChange,
-  existingTournaments = [],
-  excludeTournamentId,
-  eventDays,
-  minDate,
-  maxDate,
   ruleTemplates = [],
-  hideScheduleTiming = false,
+  scheduleContext,
 }: TournamentFormFieldsProps) {
+  const {
+    existingTournaments = [],
+    excludeTournamentId,
+    eventDays,
+    minDate,
+    maxDate,
+    hideScheduleTiming = false,
+  } = scheduleContext ?? {};
   const { t } = useI18n();
   const re = t.organizer.rulesEditor;
   const templates = ruleTemplates;

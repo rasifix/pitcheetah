@@ -56,8 +56,7 @@ export function TournamentManage({
     <Container size="lg">
       <Stack gap={5}>
         <PageHeader
-          backTo={`/organizer/events/${event.id}`}
-          backLabel={event.name}
+          back={{ to: `/organizer/events/${event.id}`, label: event.name }}
           eyebrow={event.name}
           title={formatTournamentLabel(tournament, t)}
           meta={
@@ -124,15 +123,16 @@ export function TournamentManage({
 
         <RegistrationsTab
           tournament={tournament}
-          registrations={registrations}
-          registrationsLoading={registrationsLoading}
+          list={{ items: registrations, isLoading: registrationsLoading }}
           statusFlags={{
             isFull: model.isFull,
             hasStarted: model.hasStarted,
             capacityFullMsg: model.capacityFullMsg,
           }}
-          registrationActions={model.registrationActions}
-          manualAdd={model.manualAdd}
+          mutations={{
+            registration: model.registrationActions,
+            manualAdd: model.manualAdd,
+          }}
           active={activeTab === 'registrations'}
         />
         {showPlayersTab && activeTab === 'players' && (
@@ -140,9 +140,11 @@ export function TournamentManage({
             event={event}
             tournament={tournament}
             registrations={registrations}
-            hasStarted={model.hasStarted}
-            isUpdating={model.isUpdatingTournament}
-            onUpdateTournament={model.onUpdateTournament}
+            tournamentUpdate={{
+              hasStarted: model.hasStarted,
+              isUpdating: model.isUpdatingTournament,
+              onUpdate: model.onUpdateTournament,
+            }}
             purge={model.purge}
           />
         )}
@@ -175,8 +177,10 @@ export function TournamentManage({
           <MatchdayTab
             tournament={tournament}
             registrations={registrations}
-            resolvedMatches={model.resolvedMatches}
-            standings={model.standings}
+            projection={{
+              resolvedMatches: model.resolvedMatches,
+              standings: model.standings,
+            }}
             actions={model.matchdayActions}
             active={activeTab === 'matchday'}
           />

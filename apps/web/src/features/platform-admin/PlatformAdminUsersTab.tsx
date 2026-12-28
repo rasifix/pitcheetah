@@ -155,18 +155,17 @@ export function PlatformAdminUsersTab({ enabled }: { enabled: boolean }) {
         open={Boolean(appointTarget)}
         busy={appoint.isPending}
         title={t.platformAdmin.appointConfirmTitle}
-        confirmLabel={t.platformAdmin.assignAdmin}
-        cancelLabel={t.actions.cancel}
-        error={appointError}
-        onClose={() => setAppointTarget(null)}
-        onConfirm={() => {
+        confirm={{ label: t.platformAdmin.assignAdmin, onConfirm: () => {
           if (!appointTarget) return;
           setAppointError(null);
           appoint.mutate(appointTarget.id, {
             onSuccess: () => setAppointTarget(null),
             onError: (err) => setAppointError(formatError(err)),
           });
-        }}
+        } }}
+        cancelLabel={t.actions.cancel}
+        error={appointError}
+        onClose={() => setAppointTarget(null)}
       >
         <Text size="sm">
           {t.platformAdmin.appointConfirmBody

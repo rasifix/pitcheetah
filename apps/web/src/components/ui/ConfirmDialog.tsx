@@ -4,15 +4,19 @@ import { Button } from './Button';
 import { Inline, Stack } from './Layout';
 import { Modal } from './Modal';
 
+export interface ConfirmDialogAction {
+  label: string;
+  variant?: 'danger' | 'primary';
+  onConfirm: () => void;
+}
+
 export interface ConfirmDialogProps {
   open: boolean;
   title: string;
-  confirmLabel: string;
+  confirm: ConfirmDialogAction;
   cancelLabel: string;
-  confirmVariant?: 'danger' | 'primary';
   busy?: boolean;
   error?: string | null;
-  onConfirm: () => void;
   onClose: () => void;
   children: ReactNode;
 }
@@ -20,12 +24,10 @@ export interface ConfirmDialogProps {
 export function ConfirmDialog({
   open,
   title,
-  confirmLabel,
+  confirm,
   cancelLabel,
-  confirmVariant = 'danger',
   busy = false,
   error = null,
-  onConfirm,
   onClose,
   children,
 }: ConfirmDialogProps) {
@@ -42,12 +44,12 @@ export function ConfirmDialog({
             {cancelLabel}
           </Button>
           <Button
-            variant={confirmVariant}
+            variant={confirm.variant ?? 'danger'}
             loading={busy}
             disabled={busy}
-            onClick={onConfirm}
+            onClick={confirm.onConfirm}
           >
-            {confirmLabel}
+            {confirm.label}
           </Button>
         </Inline>
       }

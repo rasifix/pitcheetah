@@ -36,19 +36,24 @@ export function PlayerListsTab({
   event,
   tournament,
   registrations,
-  hasStarted,
-  isUpdating,
-  onUpdateTournament,
+  tournamentUpdate,
   purge,
 }: {
   event: OrganizerEventDetailDto;
   tournament: OrganizerTournamentDto;
   registrations: ApiRegistrationDto[];
-  hasStarted: boolean;
-  isUpdating: boolean;
-  onUpdateTournament: (patch: TournamentPatch) => void;
+  tournamentUpdate: {
+    hasStarted: boolean;
+    isUpdating: boolean;
+    onUpdate: (patch: TournamentPatch) => void;
+  };
   purge: PurgePlayerListsActions;
 }) {
+  const {
+    hasStarted,
+    isUpdating,
+    onUpdate: onUpdateTournament,
+  } = tournamentUpdate;
   const { t } = useI18n();
   const [purgeOpen, setPurgeOpen] = useState(false);
   const [editingReg, setEditingReg] = useState<ApiRegistrationDto | null>(null);

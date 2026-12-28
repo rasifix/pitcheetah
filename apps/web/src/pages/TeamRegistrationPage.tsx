@@ -69,8 +69,7 @@ export function TeamRegistrationPage() {
     return (
       <Container size="md">
         <PageHeader
-          backTo="/"
-          backLabel={t.common.backToDirectory}
+          back={{ to: "/", label: t.common.backToDirectory }}
           title={t.organizer.missingEvent}
         />
         <EmptyState title={t.organizer.missingEvent} />
@@ -97,8 +96,7 @@ export function TeamRegistrationPage() {
     <Container size="md">
       <Stack gap={6}>
         <PageHeader
-          backTo={`/events/${event.id}`}
-          backLabel={t.common.backToEvent}
+          back={{ to: `/events/${event.id}`, label: t.common.backToEvent }}
           eyebrow={t.registration.eyebrow}
           title={event.name}
           subtitle={t.registration.subtitle}

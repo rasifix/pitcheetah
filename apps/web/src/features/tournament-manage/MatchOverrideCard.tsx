@@ -217,22 +217,19 @@ export function MatchOverrideCard({
         open={Boolean(forfeitTarget)}
         busy={override.isPending}
         title={t.organizer.forfeitMatchConfirmTitle}
-        confirmLabel={
-          forfeitTarget?.side === 'HOME'
+        confirm={{ label: forfeitTarget?.side === 'HOME'
             ? t.organizer.forfeitHome
-            : t.organizer.forfeitAway
-        }
-        cancelLabel={t.actions.cancel}
-        error={override.error}
-        onClose={() => setForfeitTarget(null)}
-        onConfirm={() => {
+            : t.organizer.forfeitAway, onConfirm: () => {
           if (!forfeitTarget) return;
           override.onOverride(
             forfeitTarget.match.id,
             { forfeitedSide: forfeitTarget.side },
             () => setForfeitTarget(null),
           );
-        }}
+        } }}
+        cancelLabel={t.actions.cancel}
+        error={override.error}
+        onClose={() => setForfeitTarget(null)}
       >
         <Text size="sm">
           {t.organizer.forfeitMatchConfirmBody

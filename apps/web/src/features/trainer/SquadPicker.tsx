@@ -31,21 +31,24 @@ import {
 
 export function SquadPicker({
   tournament,
-  players,
-  setPlayers,
-  setSavedFlag,
+  roster,
   savedTrainerTeams,
-  showQuickNewPlayer,
-  setShowQuickNewPlayer,
+  quickAdd,
 }: {
   tournament: TrainerRegistrationEntryDto['tournament'];
-  players: PrivatePlayer[];
-  setPlayers: React.Dispatch<React.SetStateAction<PrivatePlayer[]>>;
-  setSavedFlag: (saved: boolean) => void;
+  roster: {
+    players: PrivatePlayer[];
+    setPlayers: React.Dispatch<React.SetStateAction<PrivatePlayer[]>>;
+    setSavedFlag: (saved: boolean) => void;
+  };
   savedTrainerTeams: TrainerTeam[];
-  showQuickNewPlayer: boolean;
-  setShowQuickNewPlayer: React.Dispatch<React.SetStateAction<boolean>>;
+  quickAdd: {
+    open: boolean;
+    setOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  };
 }) {
+  const { players, setPlayers, setSavedFlag } = roster;
+  const { open: showQuickNewPlayer, setOpen: setShowQuickNewPlayer } = quickAdd;
   const { t } = useI18n();
   const [selectedSquadTeamId, setSelectedSquadTeamId] = useState<string>('');
   const activeSquadTeam = resolveActiveSquadTeam(

@@ -90,9 +90,11 @@ describe('PlayerListsTab', () => {
           event={makeEvent(tournament)}
           tournament={tournament}
           registrations={[]}
-          hasStarted={false}
-          isUpdating={false}
-          onUpdateTournament={onUpdateTournament}
+          tournamentUpdate={{
+            hasStarted: false,
+            isUpdating: false,
+            onUpdate: onUpdateTournament,
+          }}
           purge={idlePurge}
         />
       </I18nProvider>,
@@ -119,9 +121,11 @@ describe('PlayerListsTab', () => {
           event={makeEvent(tournament)}
           tournament={tournament}
           registrations={[]}
-          hasStarted
-          isUpdating={false}
-          onUpdateTournament={vi.fn()}
+          tournamentUpdate={{
+            hasStarted: true,
+            isUpdating: false,
+            onUpdate: vi.fn(),
+          }}
           purge={idlePurge}
         />
       </I18nProvider>,

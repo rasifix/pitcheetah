@@ -71,10 +71,12 @@ export function SpeakerPage() {
 
   return (
     <SpeakerView
-      eventName={event.name}
-      backTo="/desk"
-      backLabel={event.name}
-      scorekeeperTo={`/desk/${activeTournament.id}/scorekeeper`}
+      navigation={{
+        eventName: event.name,
+        backTo: '/desk',
+        backLabel: event.name,
+        scorekeeperTo: `/desk/${activeTournament.id}/scorekeeper`,
+      }}
       deskData={deskData}
       rosters={rostersQuery.data}
       rosterStatusNode={rosterStatusNode}

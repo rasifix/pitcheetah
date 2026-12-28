@@ -36,20 +36,22 @@ function regTone(status: TeamRegistrationStatus): BadgeTone {
 }
 
 export function RegistrationCard({
-  isFull,
-  hasStarted,
+  flags,
   tournament,
   reg,
   actions,
   onEdit,
 }: {
-  isFull: boolean;
-  hasStarted: boolean;
+  flags: {
+    isFull: boolean;
+    hasStarted: boolean;
+  };
   tournament: OrganizerTournamentDto;
   reg: ApiRegistrationDto;
   actions: RegistrationMutationActions;
   onEdit: (reg: ApiRegistrationDto) => void;
 }) {
+  const { isFull, hasStarted } = flags;
   const { t } = useI18n();
   const resendVerification = useRequestEmailVerification();
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -254,15 +256,14 @@ export function RegistrationCard({
         open={confirmCancel}
         busy={pendingStatus === 'CANCELLED'}
         title={t.organizer.cancelRegConfirmTitle}
-        confirmLabel={t.organizer.cancelBtn}
-        cancelLabel={t.actions.cancel}
-        error={actions.error}
-        onClose={() => setConfirmCancel(false)}
-        onConfirm={() => {
+        confirm={{ label: t.organizer.cancelBtn, onConfirm: () => {
           actions.onChangeStatus(reg.id, 'CANCELLED', () =>
             setConfirmCancel(false),
           );
-        }}
+        } }}
+        cancelLabel={t.actions.cancel}
+        error={actions.error}
+        onClose={() => setConfirmCancel(false)}
       >
         <Text size="sm">
           {t.organizer.cancelRegConfirmBody.replace('{team}', reg.teamName)}

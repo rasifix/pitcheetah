@@ -94,17 +94,18 @@ describe('RegistrationsTab', () => {
         <RegistrationsTab
           active
           tournament={makeTournament()}
-          registrations={regs}
-          registrationsLoading={false}
+          list={{ items: regs, isLoading: false }}
           statusFlags={{ isFull: false, hasStarted: false, capacityFullMsg: '' }}
-          manualAdd={{ isPending: false, error: null, onAdd: vi.fn() }}
-          registrationActions={{
-            isPending: false,
-            error: null,
-            onResetError: vi.fn(),
-            onChangeStatus,
-            onUpdateCoach: vi.fn(),
-            onError: vi.fn(),
+          mutations={{
+            manualAdd: { isPending: false, error: null, onAdd: vi.fn() },
+            registration: {
+              isPending: false,
+              error: null,
+              onResetError: vi.fn(),
+              onChangeStatus,
+              onUpdateCoach: vi.fn(),
+              onError: vi.fn(),
+            },
           }}
         />
       </I18nProvider>,

@@ -45,8 +45,7 @@ export function DeskLoginForm() {
     <Container size="sm">
       <Stack gap={6}>
         <PageHeader
-          backTo="/"
-          backLabel={t.common.backToDirectory}
+          back={{ to: "/", label: t.common.backToDirectory }}
           title={t.desk.loginTitle}
           subtitle={t.desk.loginSubtitle}
         />

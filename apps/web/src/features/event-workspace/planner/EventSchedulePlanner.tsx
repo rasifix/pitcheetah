@@ -26,18 +26,21 @@ import { DayColumn } from './DayColumn';
 import { PlannerEditModal } from './PlannerEditModal';
 
 export function EventSchedulePlanner({
-  startDate,
-  endDate,
-  days: explicitDays,
-  onChangeDays,
-  dayStartTime = DEFAULT_DAY_START_TIME,
-  dayEndTime = DEFAULT_DAY_END_TIME,
-  onChangeDayWindow,
+  scheduleWindow,
   items,
   onUpdateItem,
   onAddAnother,
   ruleTemplates,
 }: EventSchedulePlannerProps) {
+  const {
+    startDate,
+    endDate,
+    days: explicitDays,
+    onChangeDays,
+    dayStartTime = DEFAULT_DAY_START_TIME,
+    dayEndTime = DEFAULT_DAY_END_TIME,
+    onChangeDayWindow,
+  } = scheduleWindow;
   const { t } = useI18n();
   const [editingId, setEditingId] = useState<string | null>(null);
   const days = useMemo(
@@ -133,15 +136,17 @@ export function EventSchedulePlanner({
   return (
     <Stack gap={4}>
       <PlannerToolbar
-        items={items}
-        days={days}
-        dayStartTime={dayStartTime}
-        dayEndTime={dayEndTime}
+        schedule={{
+          items,
+          days,
+          dayStartTime,
+          dayEndTime,
+          scheduledCount,
+          anyDayHasIssues,
+        }}
         onChangeDays={onChangeDays}
         onChangeDayWindow={onChangeDayWindow}
         onAddAnother={onAddAnother}
-        scheduledCount={scheduledCount}
-        anyDayHasIssues={anyDayHasIssues}
       />
       <div className={styles.workspace}>
         <UnscheduledTray
@@ -163,10 +168,12 @@ export function EventSchedulePlanner({
             {dayEvaluations.map((dayEval) => (
               <DayColumn
                 key={dayEval.date}
-                dayEval={dayEval}
+                day={{
+                  eval: dayEval,
+                  startMin: dayStartMin,
+                  endMin: dayEndMin,
+                }}
                 items={items}
-                dayStartMin={dayStartMin}
-                dayEndMin={dayEndMin}
                 layout={layout}
                 drag={drag}
                 actions={actions}
@@ -180,14 +187,13 @@ export function EventSchedulePlanner({
         <PlannerEditModal
           key={editingItem.id}
           item={editingItem}
-          items={items}
-          days={days}
-          startDate={startDate}
-          endDate={endDate}
-          onUpdateItem={onUpdateItem}
-          getDisplayName={getDisplayName}
+          schedule={{ items, days, startDate, endDate }}
           ruleTemplates={ruleTemplates}
-          closeEditModal={() => setEditingId(null)}
+          actions={{
+            getDisplayName,
+            onUpdateItem,
+            onClose: () => setEditingId(null),
+          }}
         />
       )}
     </Stack>

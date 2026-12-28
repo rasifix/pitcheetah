@@ -1,31 +1,30 @@
 import { useEffect, useId, useState } from 'react';
-import type { KeyboardEvent } from 'react';
+import type { InputHTMLAttributes, KeyboardEvent } from 'react';
 import { findSwissClubs } from '@pitcheetah/shared/domain/swissClubs';
 import type { SwissClub } from '@pitcheetah/shared/domain/swissClubs';
 import { Input } from '../ui';
 import styles from './SwissClubAutocomplete.module.css';
 
-type Props = {
+export interface SwissClubAutocompleteProps
+  extends Omit<
+    InputHTMLAttributes<HTMLInputElement>,
+    'value' | 'onChange' | 'onSelect' | 'size'
+  > {
   label: string;
   value: string;
   onChange: (value: string) => void;
   onSelect: (club: SwissClub) => void;
-  placeholder?: string;
-  required?: boolean;
-  maxLength?: number;
   optionLabel: (club: SwissClub) => string;
-};
+}
 
 export function SwissClubAutocomplete({
   label,
   value,
   onChange,
   onSelect,
-  placeholder,
-  required,
-  maxLength,
   optionLabel,
-}: Props) {
+  ...inputProps
+}: SwissClubAutocompleteProps) {
   const listId = useId();
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -78,6 +77,7 @@ export function SwissClubAutocomplete({
   return (
     <div className={styles.autocomplete}>
       <Input
+        {...inputProps}
         label={label}
         value={value}
         onChange={(event) => {
@@ -88,9 +88,6 @@ export function SwissClubAutocomplete({
         onFocus={() => setIsOpen(true)}
         onBlur={() => setIsOpen(false)}
         onKeyDown={handleKeyDown}
-        placeholder={placeholder}
-        required={required}
-        maxLength={maxLength}
         role="combobox"
         aria-autocomplete="list"
         aria-expanded={isOpen && options.length > 0}

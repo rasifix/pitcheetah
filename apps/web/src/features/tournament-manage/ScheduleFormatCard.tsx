@@ -79,7 +79,7 @@ export function ScheduleFormatCard({
               rules: tournament.rules,
             }}
             ruleTemplates={ruleTemplates}
-            hideScheduleTiming
+            scheduleContext={{ hideScheduleTiming: true }}
             onChange={(next) => {
               const { date: _date, startTime: _startTime, ...rest } = next;
               const patch: FormatPatch = {
@@ -108,15 +108,13 @@ export function ScheduleFormatCard({
       <ConfirmDialog
         open={Boolean(pendingTemplateSwitch)}
         title={re.switchTemplateConfirmTitle}
-        confirmLabel={t.actions.confirm}
-        cancelLabel={t.actions.cancel}
-        confirmVariant="primary"
-        onClose={() => setPendingTemplateSwitch(null)}
-        onConfirm={() => {
+        confirm={{ label: t.actions.confirm, variant: "primary", onConfirm: () => {
           if (!pendingTemplateSwitch) return;
           onUpdateTournament(pendingTemplateSwitch.patch);
           setPendingTemplateSwitch(null);
-        }}
+        } }}
+        cancelLabel={t.actions.cancel}
+        onClose={() => setPendingTemplateSwitch(null)}
       >
         <Text size="sm">
           {re.switchTemplateConfirmBody.replace(

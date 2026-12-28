@@ -19,17 +19,22 @@ export function AddTournamentWorkflow({
 
   return (
     <TournamentWizard
-      backTo={`/organizer/events/${event.id}`}
-      backLabel={event.name}
-      eyebrow={event.name}
-      title={t.organizer.addTournamentTitle}
-      defaultEntryFeeChf={
-        event.defaultEntryFeeChf ?? event.tournaments[0]?.entryFeeChf
-      }
-      existingTournaments={event.tournaments}
-      initialTemplateId={initialTemplateId}
-      pendingAction={createTournament.isPending ? action : undefined}
-      saveError={createTournament.error?.message}
+      header={{
+        backTo: `/organizer/events/${event.id}`,
+        backLabel: event.name,
+        eyebrow: event.name,
+        title: t.organizer.addTournamentTitle,
+      }}
+      context={{
+        defaultEntryFeeChf:
+          event.defaultEntryFeeChf ?? event.tournaments[0]?.entryFeeChf,
+        existingTournaments: event.tournaments,
+        initialTemplateId,
+      }}
+      saveState={{
+        pendingAction: createTournament.isPending ? action : undefined,
+        saveError: createTournament.error?.message,
+      }}
       onSaveAndAddAnother={(tournamentInput, onSuccess) => {
         setAction('another');
         createTournament.mutate(tournamentInput, { onSuccess });

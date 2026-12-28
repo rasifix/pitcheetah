@@ -22,10 +22,12 @@ function setup(initial = item) {
   const view = (current: typeof item) => (
     <I18nProvider>
       <EventSchedulePlanner
-        startDate={date}
-        endDate={date}
-        dayStartTime="08:00"
-        dayEndTime="18:00"
+        scheduleWindow={{
+          startDate: date,
+          endDate: date,
+          dayStartTime: '08:00',
+          dayEndTime: '18:00',
+        }}
         items={[current]}
         onUpdateItem={update}
       />

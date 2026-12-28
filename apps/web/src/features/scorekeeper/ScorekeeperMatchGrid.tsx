@@ -7,10 +7,39 @@ import { Alert, Badge, Button, Card, CardBody, CardFooter, CardHeader, Grid, Inl
 import styles from './ScorekeeperPage.module.css';
 import type { ScorekeeperMatchUpdateInput } from './types';
 
-type Props = { fields: number[]; columns: 1 | 2 | 3; matches: ResolvedMatch[]; groups: Group[]; editingFinishedId: string | null; validationErrorId: string | null; pendingUpdate?: ScorekeeperMatchUpdateInput; onScoreChange: (input: ScorekeeperMatchUpdateInput) => void; onFinishMatch: (match: ResolvedMatch) => void; onEditFinished: (id: string) => void };
+export interface ScorekeeperMatchEditState {
+  editingFinishedId: string | null;
+  validationErrorId: string | null;
+  pendingUpdate?: ScorekeeperMatchUpdateInput;
+}
 
-export function ScorekeeperMatchGrid({ fields, columns, matches, groups, editingFinishedId, validationErrorId, pendingUpdate, onScoreChange, onFinishMatch, onEditFinished }: Props) {
+export interface ScorekeeperMatchActions {
+  onScoreChange: (input: ScorekeeperMatchUpdateInput) => void;
+  onFinishMatch: (match: ResolvedMatch) => void;
+  onEditFinished: (id: string) => void;
+}
+
+type Props = {
+  fieldCount: number;
+  matches: ResolvedMatch[];
+  groups: Group[];
+  editState: ScorekeeperMatchEditState;
+  actions: ScorekeeperMatchActions;
+};
+
+export function ScorekeeperMatchGrid({
+  fieldCount,
+  matches,
+  groups,
+  editState,
+  actions,
+}: Props) {
   const { t } = useI18n();
+  const { editingFinishedId, validationErrorId, pendingUpdate } = editState;
+  const { onScoreChange, onFinishMatch, onEditFinished } = actions;
+  const fields = Array.from({ length: fieldCount }, (_, i) => i + 1);
+  const columns: 1 | 2 | 3 =
+    fieldCount >= 3 ? 3 : fieldCount === 2 ? 2 : 1;
   const updatePending = Boolean(pendingUpdate);
   return (
               <Grid columns={columns} gap={5}>

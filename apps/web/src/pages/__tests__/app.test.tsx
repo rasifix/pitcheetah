@@ -1269,6 +1269,7 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
       canCreateEvents: true,
     };
     renderApp('/organizer/events/ev-1?tab=settings');
+    fireEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
     const description = /Beschreibung des Anlasses/;
     const field = await screen.findByLabelText(description);
     const invite = () => screen.getByLabelText<HTMLInputElement>('E-Mail einladen');
@@ -1504,6 +1505,7 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     renderApp('/organizer/events/ev-1?tab=settings');
     fireEvent.change(await screen.findByLabelText('E-Mail einladen'), { target: { value: 'new@example.org' } });
     if (name === 'Stammdaten speichern') {
+      fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
       fireEvent.change(screen.getByLabelText(/Beschreibung des Anlasses/), { target: { value: 'Geänderte Beschreibung' } });
     }
     const buttons = screen.getAllByRole('button', { name });
@@ -1605,7 +1607,9 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     signInTrainer();
     state.trainerRegistrations[0].tournament.registrationStatus = 'OPEN';
     renderApp('/trainer/registrations/reg-1');
-    const nameInput = await screen.findByLabelText(/Name Teamverantwortliche/i);
+    const editButtons = await screen.findAllByRole('button', { name: 'Bearbeiten' });
+    fireEvent.click(editButtons[0]);
+    const nameInput = screen.getByLabelText(/Name Teamverantwortliche/i);
     fireEvent.change(nameInput, { target: { value: 'Marc Neu' } });
     await rejectDelayedAction(screen.getByRole('button', { name: /Teamverantwortliche.n speichern/ }),
       'PATCH', '/api/trainer/registrations/reg-1');
@@ -2042,6 +2046,8 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     state.trainerRegistrations[0].tournament.registrationStatus = 'OPEN';
     renderApp('/trainer/registrations/reg-1');
     const list = await screen.findByTestId('tournament-player-list-table');
+    const editButtons = screen.getAllByRole('button', { name: 'Bearbeiten' });
+    fireEvent.click(editButtons[editButtons.length - 1]);
     const setJersey = (value: string) => {
       fireEvent.click(within(list).getByRole('button', { name: 'Bearbeiten' }));
       fireEvent.change(within(list).getByRole('spinbutton'), { target: { value } });
@@ -2067,6 +2073,8 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     renderApp('/trainer/registrations/reg-1', client);
     const list = await screen.findByTestId('tournament-player-list-table');
     expect(screen.getByText(/Erlaubte Jahrgänge/)).toBeTruthy();
+    const editButtons = screen.getAllByRole('button', { name: 'Bearbeiten' });
+    fireEvent.click(editButtons[editButtons.length - 1]);
     fireEvent.click(within(list).getByRole('button', { name: 'Bearbeiten' }));
     fireEvent.change(within(list).getByRole('spinbutton'), { target: { value: '23' } });
     fireEvent.click(within(list).getByRole('button', { name: 'Speichern' }));
@@ -2085,6 +2093,9 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     signInTrainer();
     state.trainerRegistrations[0].tournament.registrationStatus = 'OPEN';
     renderApp('/trainer/registrations/reg-1');
+    await screen.findByTestId('tournament-player-list-table');
+    const editButtons = screen.getAllByRole('button', { name: 'Bearbeiten' });
+    fireEvent.click(editButtons[editButtons.length - 1]);
     const form = within(await screen.findByTestId('trainer-picker-new-player-form'));
     fireEvent.change(form.getByLabelText('Vorname'), { target: { value: 'Alex' } });
     fireEvent.change(form.getByLabelText('Nachname'), { target: { value: 'Test' } });
@@ -2100,6 +2111,7 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     state.trainerRegistrations[0].tournament.registrationStatus = 'LIVE';
     renderApp('/trainer/registrations/reg-1');
     expect(await screen.findByTestId('tournament-player-list-table')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Bearbeiten' })).toBeNull();
     expect(screen.queryByTestId('trainer-squad-picker')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Spielerliste speichern' })).toBeNull();
   });

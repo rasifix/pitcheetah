@@ -14,6 +14,7 @@ import type { OrganizerEventDetailDto } from '../../../api/types';
 import {
   createEventBasicsDraft,
   EventBasicsCard,
+  type EventBasicsDraft,
 } from '../EventBasicsCard';
 
 const mutateSpy = vi.fn();
@@ -58,12 +59,16 @@ function makeEvent(
 }
 
 function Harness({ event }: { event: OrganizerEventDetailDto }) {
-  const [draft, setDraft] = useState(() => createEventBasicsDraft(event));
+  const [draft, setDraft] = useState<EventBasicsDraft | null>(null);
   return (
     <EventBasicsCard
       event={event}
       draft={draft}
-      onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
+      onStartEdit={() => setDraft(createEventBasicsDraft(event))}
+      onChange={(patch) =>
+        setDraft((current) => (current ? { ...current, ...patch } : current))
+      }
+      onCancel={() => setDraft(null)}
     />
   );
 }
@@ -84,13 +89,19 @@ function renderBasics(event: OrganizerEventDetailDto) {
 }
 
 describe('EventBasicsCard SFV-Regionalverband derivation', () => {
-  it('derives and locks SFV-Regionalverband when the event belongs to a known club', async () => {
+  it('shows event basics read-only by default and derives + locks SFV-Regionalverband in edit mode for a known club', async () => {
     renderBasics(
       makeEvent({
         clubName: 'SC Münchenbuchsee',
         regionalAssociation: 'FVBJ',
       }),
     );
+
+    expect(screen.getByText('Testcup 2027')).toBeTruthy();
+    expect(screen.getByText('SC Münchenbuchsee')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Stammdaten speichern/i })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
 
     const assocSelect = screen.getByLabelText(
       /SFV-Regionalverband/i,
@@ -101,6 +112,9 @@ describe('EventBasicsCard SFV-Regionalverband derivation', () => {
     });
     expect(assocSelect.value).toBe('FVBJ');
     expect(screen.getByText('Automatisch vom Verein abgeleitet.')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
+    expect(screen.queryByRole('button', { name: /Stammdaten speichern/i })).toBeNull();
   });
 
   it('keeps SFV-Regionalverband editable for unknown clubs and derives + locks when a known club is typed', async () => {
@@ -110,6 +124,8 @@ describe('EventBasicsCard SFV-Regionalverband derivation', () => {
         regionalAssociation: 'FVBJ',
       }),
     );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
 
     const clubInput = screen.getByLabelText(
       /Veranstaltender Verein/i,
@@ -148,6 +164,8 @@ describe('EventBasicsCard SFV-Regionalverband derivation', () => {
       }),
     );
 
+    fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
+
     const clubInput = screen.getByLabelText(
       /Veranstaltender Verein/i,
     ) as HTMLInputElement;
@@ -180,6 +198,8 @@ describe('EventBasicsCard SFV-Regionalverband derivation', () => {
     mutateSpy.mockImplementation((_payload, opts) => opts?.onSuccess?.());
     renderBasics(makeEvent({ defaultEntryFeeChf: 120 }));
 
+    fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
+
     const feeInput = screen.getByLabelText(
       /Standard-Turniereinsatz/i,
     ) as HTMLInputElement;
@@ -205,5 +225,38 @@ describe('EventBasicsCard SFV-Regionalverband derivation', () => {
     expect(screen.getByRole('status').textContent).toContain(
       'Stammdaten gespeichert.',
     );
+    expect(screen.queryByRole('button', { name: /Stammdaten speichern/i })).toBeNull();
+  });
+
+  it('shows Turniertage read-only and saves tournament day changes only when submitting Event Basics', () => {
+    mutateSpy.mockImplementation((_payload, opts) => opts?.onSuccess?.());
+    renderBasics(makeEvent({ tournamentDays: ['2027-06-12'] }));
+
+    expect(screen.getByText(/Turniertage \(1\)/i)).toBeTruthy();
+    expect(screen.getByText(/12\.06\.2027/)).toBeTruthy();
+    expect(screen.queryByTestId('tournament-days-editor')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
+    expect(screen.getByTestId('tournament-days-editor')).toBeTruthy();
+
+    // Adding a day updates draft locally without immediate PATCH
+    fireEvent.click(screen.getByRole('button', { name: /\+ Folgetag/i }));
+    expect(mutateSpy).not.toHaveBeenCalled();
+    expect(screen.getByTestId('tournament-day-chip-2027-06-13')).toBeTruthy();
+
+    // Cancel discards unsaved day changes
+    fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
+    expect(screen.queryByText(/13\.06\.2027/)).toBeNull();
+
+    // Re-enter edit mode, add day, and save atomically
+    fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
+    fireEvent.click(screen.getByRole('button', { name: /\+ Folgetag/i }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /Stammdaten speichern/i }),
+    );
+    expect(mutateSpy).toHaveBeenCalledTimes(1);
+    expect(mutateSpy.mock.calls[0]?.[0]).toMatchObject({
+      tournamentDays: ['2027-06-12', '2027-06-13'],
+    });
   });
 });

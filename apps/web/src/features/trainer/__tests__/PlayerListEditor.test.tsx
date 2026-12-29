@@ -79,6 +79,7 @@ describe('PlayerListEditor', () => {
       </MemoryRouter>,
     );
 
+    fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
     const saveBtn = screen.getByRole('button', {
       name: /Spielerliste speichern/i,
     }) as HTMLButtonElement;
@@ -86,7 +87,7 @@ describe('PlayerListEditor', () => {
     expect(screen.getByText(/Vorname, Nachname und Geburtsdatum/i)).toBeTruthy();
   });
 
-  it('disables Save until the player list actually changes', () => {
+  it('starts read-only by default and disables Save until the player list actually changes', () => {
     render(
       <MemoryRouter>
         <I18nProvider>
@@ -144,10 +145,18 @@ describe('PlayerListEditor', () => {
       </MemoryRouter>,
     );
 
+    expect(screen.getByText('Lina Muster')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Spielerliste speichern/i })).toBeNull();
+    expect(screen.queryByLabelText('Vorname')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
     const saveBtn = screen.getByRole('button', {
       name: /Spielerliste speichern/i,
     }) as HTMLButtonElement;
     expect(saveBtn.disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
+    expect(screen.queryByRole('button', { name: /Spielerliste speichern/i })).toBeNull();
   });
 
   it('warns on duplicate jersey numbers and edits rows inline via Bearbeiten', () => {
@@ -218,6 +227,7 @@ describe('PlayerListEditor', () => {
     const list = within(screen.getByTestId('tournament-player-list-table'));
     expect(list.getByText(/dieselbe Trikotnummer \(#9\)/i)).toBeTruthy();
 
+    fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
     fireEvent.click(list.getAllByRole('button', { name: 'Bearbeiten' })[0]);
     const saveRowBtn = list.getByRole('button', { name: 'Speichern' });
     const row = saveRowBtn.closest('tr')!;

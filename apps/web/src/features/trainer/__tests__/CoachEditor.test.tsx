@@ -133,6 +133,12 @@ describe('CoachEditor', () => {
       </I18nProvider>,
     );
 
+    expect(screen.getByText('Laura Muster')).toBeTruthy();
+    expect(
+      screen.queryByRole('button', { name: /Teamverantwortliche\/n speichern/i }),
+    ).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
     const saveBtn = screen.getByRole('button', {
       name: /Teamverantwortliche\/n speichern/i,
     }) as HTMLButtonElement;
@@ -149,5 +155,8 @@ describe('CoachEditor', () => {
         'Teamverantwortliche/r gespeichert',
       );
     });
+    expect(
+      screen.queryByRole('button', { name: /Teamverantwortliche\/n speichern/i }),
+    ).toBeNull();
   });
 });

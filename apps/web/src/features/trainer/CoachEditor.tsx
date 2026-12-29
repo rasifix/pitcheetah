@@ -17,6 +17,7 @@ import {
   Button,
   Card,
   CardBody,
+  CardFooter,
   CardHeader,
   Grid,
   Inline,
@@ -41,11 +42,28 @@ export function CoachEditor({
   const { registration } = activeEntry;
   const updateCoach = useUpdateRegistrationCoach(registration.id);
   const resendCoachVerification = useRequestEmailVerification();
+  const [editing, setEditing] = useState(false);
   const [coachName, setCoachName] = useState(registration.trainerName);
   const [coachEmail, setCoachEmail] = useState(registration.trainerEmail);
   const [coachPhone, setCoachPhone] = useState(registration.trainerPhone);
   const [coachSavedFlag, setCoachSavedFlag] = useState(false);
   const [coachResentFlag, setCoachResentFlag] = useState(false);
+
+  const isEditing = !tournamentStarted && editing;
+  const startEdit = () => {
+    setCoachName(registration.trainerName);
+    setCoachEmail(registration.trainerEmail);
+    setCoachPhone(registration.trainerPhone);
+    setCoachSavedFlag(false);
+    setEditing(true);
+  };
+  const cancelEdit = () => {
+    setCoachName(registration.trainerName);
+    setCoachEmail(registration.trainerEmail);
+    setCoachPhone(registration.trainerPhone);
+    setEditing(false);
+  };
+
   const isDirty =
     coachName.trim() !== registration.trainerName ||
     coachEmail.trim() !== registration.trainerEmail ||
@@ -69,6 +87,7 @@ export function CoachEditor({
         trainerPhone: coachPhone.trim(),
       });
       setCoachSavedFlag(true);
+      setEditing(false);
       notifySuccess(t.trainerPortal.responsibleSavedFeedback);
     } catch (err) {
       setErrorMessage(
@@ -89,12 +108,24 @@ export function CoachEditor({
           {!registration.trainerEmailVerified && (
             <Badge tone="warning">{t.trainerPortal.unverifiedCoach}</Badge>
           )}
+          {coachSavedFlag && !isEditing && (
+            <Badge tone="success">
+              {t.trainerPortal.responsibleSavedFeedback}
+            </Badge>
+          )}
         </Inline>
-        {registration.registeredByName && (
-          <Badge tone="neutral">
-            {t.registration.registeredByLabel}: {registration.registeredByName}
-          </Badge>
-        )}
+        <Inline gap={2} wrap align="center">
+          {registration.registeredByName && (
+            <Badge tone="neutral">
+              {t.registration.registeredByLabel}: {registration.registeredByName}
+            </Badge>
+          )}
+          {!tournamentStarted && !isEditing && (
+            <Button variant="secondary" size="sm" onClick={startEdit}>
+              {t.actions.edit}
+            </Button>
+          )}
+        </Inline>
       </CardHeader>
       <CardBody>
         <Stack gap={4}>
@@ -142,69 +173,98 @@ export function CoachEditor({
             </Alert>
           )}
 
-          <Grid columns={3} gap={3}>
-            <Input
-              size="sm"
-              label={t.registration.teamResponsibleNameLabel}
-              maxLength={FIELD_MAX_LENGTH.fullName}
-              value={coachName}
-              disabled={tournamentStarted}
-              onChange={(e) => {
-                setCoachName(e.target.value);
-                setCoachSavedFlag(false);
-              }}
-              required
-            />
-            <Input
-              size="sm"
-              type="email"
-              label={t.registration.teamResponsibleEmailLabel}
-              maxLength={FIELD_MAX_LENGTH.email}
-              value={coachEmail}
-              disabled={tournamentStarted}
-              onChange={(e) => {
-                setCoachEmail(e.target.value);
-                setCoachSavedFlag(false);
-              }}
-              required
-            />
-            <Input
-              size="sm"
-              type="tel"
-              label={t.registration.teamResponsiblePhoneLabel}
-              maxLength={FIELD_MAX_LENGTH.phone}
-              value={coachPhone}
-              disabled={tournamentStarted}
-              onChange={(e) => {
-                setCoachPhone(e.target.value);
-                setCoachSavedFlag(false);
-              }}
-              required
-            />
-          </Grid>
-
-          {!tournamentStarted && (
-            <Inline justify="between" align="center">
-              {coachSavedFlag ? (
-                <Badge tone="success">
-                  {t.trainerPortal.responsibleSavedFeedback}
-                </Badge>
-              ) : (
-                <span />
-              )}
-              <Button
-                variant="primary"
+          {isEditing ? (
+            <Grid columns={3} gap={3}>
+              <Input
                 size="sm"
-                loading={updateCoach.isPending}
-                disabled={!canSaveCoach || updateCoach.isPending}
-                onClick={handleSaveCoach}
-              >
-                {t.trainerPortal.saveResponsibleBtn}
-              </Button>
-            </Inline>
+                label={t.registration.teamResponsibleNameLabel}
+                maxLength={FIELD_MAX_LENGTH.fullName}
+                value={coachName}
+                onChange={(e) => {
+                  setCoachName(e.target.value);
+                  setCoachSavedFlag(false);
+                }}
+                required
+              />
+              <Input
+                size="sm"
+                type="email"
+                label={t.registration.teamResponsibleEmailLabel}
+                maxLength={FIELD_MAX_LENGTH.email}
+                value={coachEmail}
+                onChange={(e) => {
+                  setCoachEmail(e.target.value);
+                  setCoachSavedFlag(false);
+                }}
+                required
+              />
+              <Input
+                size="sm"
+                type="tel"
+                label={t.registration.teamResponsiblePhoneLabel}
+                maxLength={FIELD_MAX_LENGTH.phone}
+                value={coachPhone}
+                onChange={(e) => {
+                  setCoachPhone(e.target.value);
+                  setCoachSavedFlag(false);
+                }}
+                required
+              />
+            </Grid>
+          ) : (
+            <Grid columns={3} gap={3}>
+              <Stack gap={1}>
+                <Text size="xs" weight="semibold" tone="muted">
+                  {t.registration.teamResponsibleNameLabel}
+                </Text>
+                <Text size="sm" weight="semibold">
+                  {registration.trainerName}
+                </Text>
+              </Stack>
+              <Stack gap={1}>
+                <Text size="xs" weight="semibold" tone="muted">
+                  {t.registration.teamResponsibleEmailLabel}
+                </Text>
+                <Text size="sm" weight="semibold">
+                  {registration.trainerEmail}
+                </Text>
+              </Stack>
+              <Stack gap={1}>
+                <Text size="xs" weight="semibold" tone="muted">
+                  {t.registration.teamResponsiblePhoneLabel}
+                </Text>
+                <Text size="sm" weight="semibold">
+                  {registration.trainerPhone || '—'}
+                </Text>
+              </Stack>
+            </Grid>
           )}
         </Stack>
       </CardBody>
+      {isEditing && (
+        <CardFooter>
+          <Inline gap={2} justify="end">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={updateCoach.isPending}
+              onClick={cancelEdit}
+            >
+              {t.actions.cancel}
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              loading={updateCoach.isPending}
+              disabled={!canSaveCoach || updateCoach.isPending}
+              onClick={handleSaveCoach}
+            >
+              {t.trainerPortal.saveResponsibleBtn}
+            </Button>
+          </Inline>
+        </CardFooter>
+      )}
     </Card>
   );
 }

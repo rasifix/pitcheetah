@@ -5,24 +5,36 @@
   padding: var(--space-4);
 }
 
-.entryCard {
+.addendumPreview {
+  border-top: 1px dashed var(--color-border);
+  padding-top: var(--space-2);
+  white-space: pre-line;
+}
+
+.ruleRow {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   padding: var(--space-4);
 }
 
-.entryDisabled {
-  background: var(--color-surface-subtle);
-  opacity: 0.78;
+.ruleCustom {
+  border-left: 4px solid var(--color-primary-border);
 }
 
-.entryHeader {
+.ruleExcluded {
+  background: var(--color-surface-subtle);
+  opacity: 0.72;
+}
+
+.ruleHeader {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--color-border);
+}
+
+.explanation {
+  white-space: pre-line;
 }

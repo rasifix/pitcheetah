@@ -49,7 +49,7 @@
 2. **Team Status & Team Responsible (Coach) Card**:
    - Team Name, SFV Category, Date/Start Time
    - **Registration Status badge**: `Pending (Ausstehend)` | `Waitlisted (Warteliste)` | `Confirmed (Bestätigt)` | `Paid (Bezahlt)` | `Cancelled (Annulliert)`
-   - **Editable Team Responsible (Coach)** *(editable until tournament kickoff for non-cancelled registrations; read-only once `CANCELLED` or after kickoff)*: **Coach Name** *(required)*, **Coach Email** *(required)*, and **Coach Phone Number** *(required)* with explicit **"Save Coach"** action so a club coordinator can assign or update the responsible coach per team anytime.
+   - **Team Responsible (Coach) Read-First & Edit Mode** *(editable until tournament kickoff for non-cancelled registrations; read-only once `CANCELLED` or after kickoff)*: Displays **Coach Name**, **Coach Email**, and **Coach Phone Number** read-only by default (while keeping unverified-coach verification resend actions accessible) with an explicit **`Edit` (*Bearbeiten*)** button to enter edit mode (dirty-gated **`Save Coach`** and **`Cancel` (*Abbrechen*)**, returning to read-only with a success notification on save).
    - **Cancel Registration** *(available on non-cancelled registrations before kickoff)* opens a team-specific confirmation dialog. Shows the cancellation policy, applicable percentage (`0%` / `50%` / `100%`), and amount in CHF. Requires explicit acceptance for `CONFIRMED` and `PAID` teams. Keeps the dialog open on failure.
    - Quick link to Public Live Schedule (`UI-03`) once published.
    - **Post-Tournament Receipt (*Quittung*)** *(MVP — available once the Tournament is `FINISHED`, the team is `PAID`, and `entryFeeChf > 0`)*:
@@ -60,15 +60,12 @@
    - **Status Gate (`CONFIRMED` & `PAID` Only)**: Submitting or editing the player list is permitted **only** while the registration status is `CONFIRMED` or `PAID` (and before tournament kickoff). While a registration is `PENDING` or `WAITLISTED`, this section displays a clear read-only notice explaining that the player list unlocks once the Organizer confirms the team. For `CANCELLED` registrations, the player list is read-only / locked.
    - Privacy reassurance banner: *"Player details are strictly private to the tournament organizer and all Event data is automatically deleted 3 months after Event completion."*
    - Mandatory status indicator: warns clearly while `0` players have been submitted (for `CONFIRMED`/`PAID` teams), and shows squad size (`e.g., 7 / 9 max players`).
-   - **Master Squad Picker**:
-     - Shows a **"Pick from My Squad (*Stammkader*)"** panel where the trainer selects one of their saved teams *(auto-matched to the tournament's SFV category when available)* and checks/unchecks players from their prepared master player pool *(e.g. picking 9 matchday players from a 20-player squad)* with live SFV birth-year indicators and `maxSquadSize` counter.
-   - **Inline Add Player Form** *(same inline subtle card as Master Squad `UI-07b` and Organizer Player Lists `UI-18`)*:
-     - Lets the trainer add new players inline (`First Name`, `Last Name`, `Date of Birth`, `Jersey Number`) with an optional toggle to also save newly added players back to the selected team's master squad.
-   - **Duplicate Jersey Number Warning**: Displays a clear warning banner whenever two or more players in the roster share the same jersey number.
-   - **Tournament Player List Table** *(same inline row-editing pattern as Master Squad `UI-07b` and Organizer Player Lists `UI-18`)*:
-     - Read-first rows displaying **Jersey Number** (`#`), **First Name & Last Name**, **Date of Birth**, **SFV Birth-Year Status**, and right-aligned **`Edit` (*Bearbeiten*)** / **`Remove` (*Entfernen*)** actions (before kickoff).
-     - Clicking **Edit** spotlights that single row for inline editing of jersey number, first/last name, and date of birth with dirty-gated **Save** and **Cancel**.
-   - Explicit **"Save Player List"** action with clear saved feedback.
+   - **Read-Only by Default & Explicit Edit Mode**: Displays the submitted players read-only by default (with SFV birth-year check indicators, squad size counter, and any duplicate jersey warning). Before kickoff (for `CONFIRMED`/`PAID` teams), clicking **`Edit` (*Bearbeiten*)** enters edit mode, revealing:
+     - **Master Squad Picker**: **"Pick from My Squad (*Stammkader*)"** panel where the trainer selects one of their saved teams *(auto-matched to the tournament's SFV category when available)* and checks/unchecks players from their prepared master player pool *(e.g. picking 9 matchday players from a 20-player squad)* with live SFV birth-year indicators and `maxSquadSize` counter.
+     - **Inline Add Player Form** *(same inline subtle card as Master Squad `UI-07b` and Organizer Player Lists `UI-18`)*: Lets the trainer add new players inline (`First Name`, `Last Name`, `Date of Birth`, `Jersey Number`) with an optional toggle to also save newly added players back to the selected team's master squad.
+     - **Duplicate Jersey Number Warning**: Displays a clear warning banner whenever two or more players in the roster share the same jersey number.
+     - **Tournament Player List Table** *(same inline row-editing pattern as Master Squad `UI-07b` and Organizer Player Lists `UI-18`)*: Read-first rows with right-aligned **`Edit` (*Bearbeiten*)** / **`Remove` (*Entfernen*)** actions; clicking per-row **Edit** spotlights that single row for inline editing of jersey number, first/last name, and date of birth with dirty-gated **Save** and **Cancel**.
+     - Explicit **`Cancel` (*Abbrechen*)** (discards unsaved changes) and dirty-gated **`Save Player List` (*Spielerliste speichern*)** controls, returning to read-only view with a success notification on save (keeping edit mode and draft on error).
 4. **Locked State (After Tournament Kickoff)**:
    - Player list switches to read-only with notice: *"The tournament has started. Please contact the organizer for any roster changes."*
 

@@ -19,7 +19,7 @@ export interface TournamentDaysEditorProps {
   compact?: boolean;
 }
 
-function formatDayChipLabel(isoDate: string): {
+export function formatDayChipLabel(isoDate: string): {
   weekday: string;
   dateStr: string;
 } {

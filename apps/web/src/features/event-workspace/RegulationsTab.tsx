@@ -1,22 +1,15 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FIELD_MAX_LENGTH } from '@pitcheetah/shared/domain/validation';
-import type {
-  EventRegulations,
-  EventRuleEntry,
-} from '@pitcheetah/shared/domain/types';
+import type { EventRegulations } from '@pitcheetah/shared/domain/types';
 import { HttpApiError } from '../../api/client';
 import { useUpdateEvent } from '../../api/queries';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   Alert,
-  Badge,
   Button,
   Card,
   CardBody,
-  CardFooter,
   CardHeader,
-  Checkbox,
   EmptyState,
   Inline,
   Input,
@@ -26,11 +19,12 @@ import {
   useToast,
 } from '../../components/ui';
 import type { OrganizerEventDetailDto } from '../../api/types';
+import { CancellationAddendumBox } from './CancellationAddendumBox';
+import { EventRuleRow } from './EventRuleRow';
 import {
-  areRegulationsEqual,
   cleanRegulations,
   createCustomEventEntry,
-  isRegulationsValid,
+  isValidEventRuleEntry,
 } from './regulationsModel';
 import styles from './RegulationsTab.module.css';
 
@@ -45,60 +39,59 @@ export function RegulationsTab({
   const { notifySuccess } = useToast();
   const re = t.organizer.rulesEditor;
   const updateEvent = useUpdateEvent(event.id);
-  const [regsDraft, setRegsDraft] = useState<EventRegulations | null>(null);
-  const [regsSaved, setRegsSaved] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [newTitle, setNewTitle] = useState('');
+  const [newExplanation, setNewExplanation] = useState('');
 
   if (!active) return null;
 
-  const effectiveRegs: EventRegulations = regsDraft ?? event.regulations;
-  const entries = effectiveRegs.entries ?? [];
+  const entries = event.regulations.entries ?? [];
+  const addendum = event.regulations.cancellationAddendum ?? '';
 
-  const updateDraft = (updater: (prev: EventRegulations) => EventRegulations) => {
-    setRegsDraft((prev) => updater(prev ?? event.regulations));
-    setRegsSaved(false);
-  };
-
-  const updateEntry = (
-    index: number,
-    patch: Partial<EventRuleEntry>,
+  const persistRegulations = (
+    nextRegs: EventRegulations,
+    onSuccess?: () => void,
   ) => {
-    updateDraft((prev) => ({
-      ...prev,
-      entries: prev.entries.map((entry, idx) =>
-        idx === index ? { ...entry, ...patch } : entry,
-      ),
-    }));
+    updateEvent.mutate(
+      { regulations: cleanRegulations(nextRegs) },
+      {
+        onSuccess: () => {
+          notifySuccess(t.common.changesSaved);
+          onSuccess?.();
+        },
+      },
+    );
   };
 
-  const moveEntry = (index: number, delta: -1 | 1) => {
-    updateDraft((prev) => {
-      const target = index + delta;
-      if (target < 0 || target >= prev.entries.length) return prev;
-      const next = [...prev.entries];
-      const [moved] = next.splice(index, 1);
-      next.splice(target, 0, moved);
-      return { ...prev, entries: next };
-    });
+  const handleMove = (index: number, delta: -1 | 1) => {
+    const target = index + delta;
+    if (target < 0 || target >= entries.length) return;
+    const next = [...entries];
+    const [moved] = next.splice(index, 1);
+    next.splice(target, 0, moved);
+    persistRegulations({ ...event.regulations, entries: next });
   };
 
-  const deleteEntry = (index: number) => {
-    updateDraft((prev) => ({
-      ...prev,
-      entries: prev.entries.filter((_, idx) => idx !== index),
-    }));
+  const handleAddRule = () => {
+    if (!isValidEventRuleEntry(newTitle, newExplanation)) return;
+    persistRegulations(
+      {
+        ...event.regulations,
+        entries: [...entries, createCustomEventEntry(newTitle, newExplanation)],
+      },
+      () => {
+        setAdding(false);
+        setNewTitle('');
+        setNewExplanation('');
+      },
+    );
   };
 
-  const addEntry = () => {
-    updateDraft((prev) => ({
-      ...prev,
-      entries: [...prev.entries, createCustomEventEntry()],
-    }));
+  const startAdding = () => {
+    setNewTitle('');
+    setNewExplanation('');
+    setAdding(true);
   };
-
-  const addendum = effectiveRegs.cancellationAddendum ?? '';
-  const isDirty =
-    regsDraft !== null && !areRegulationsEqual(regsDraft, event.regulations);
-  const regsValid = isRegulationsValid(effectiveRegs);
 
   return (
     <Card>
@@ -124,26 +117,16 @@ export function RegulationsTab({
             </Alert>
           )}
 
-          <div className={styles.pinnedBox}>
-            <Stack gap={3}>
-              <Text as="h3" size="sm" weight="bold">
-                {re.pinnedCancellationHeading}
-              </Text>
-              <Text size="sm">{t.trainerPortal.cancelPolicy}</Text>
-              <Textarea
-                label={re.cancellationAddendumLabel}
-                placeholder={re.cancellationAddendumPlaceholder}
-                maxLength={FIELD_MAX_LENGTH.regulationText}
-                value={addendum}
-                onChange={(e) =>
-                  updateDraft((prev) => ({
-                    ...prev,
-                    cancellationAddendum: e.target.value,
-                  }))
-                }
-              />
-            </Stack>
-          </div>
+          <CancellationAddendumBox
+            addendum={addendum}
+            disabled={updateEvent.isPending}
+            onSave={(nextAddendum, onSuccess) =>
+              persistRegulations(
+                { ...event.regulations, cancellationAddendum: nextAddendum },
+                onSuccess,
+              )
+            }
+          />
 
           <Stack gap={3}>
             <Inline justify="between" wrap gap={2}>
@@ -155,124 +138,113 @@ export function RegulationsTab({
                   {re.eventRulesSubtitle}
                 </Text>
               </Stack>
-              <Button variant="secondary" size="sm" onClick={addEntry}>
-                {re.addEventRuleBtn}
-              </Button>
+              {!adding && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={updateEvent.isPending}
+                  onClick={startAdding}
+                >
+                  {re.addEventRuleBtn}
+                </Button>
+              )}
             </Inline>
 
-            <Text size="xs" tone="subtle">
-              {re.customTranslationHint}
-            </Text>
-
-            {entries.length === 0 ? (
+            {entries.length === 0 && !adding ? (
               <EmptyState title={re.eventRulesEmpty} />
             ) : (
-              <Stack gap={3}>
+              <Stack gap={2}>
                 {entries.map((entry, idx) => (
-                  <div
+                  <EventRuleRow
                     key={entry.id}
-                    className={`${styles.entryCard} ${!entry.enabled ? styles.entryDisabled : ''}`}
-                  >
-                    <Stack gap={3}>
-                      <div className={styles.entryHeader}>
-                        <Inline gap={2} wrap>
-                          <Checkbox
-                            label={re.ruleEnabledLabel}
-                            checked={entry.enabled}
-                            onChange={(e) =>
-                              updateEntry(idx, { enabled: e.target.checked })
-                            }
-                          />
-                          <Badge tone={entry.templateKey ? 'neutral' : 'primary'}>
-                            {entry.templateKey
-                              ? re.provenanceTemplate
-                              : re.provenanceCustom}
-                          </Badge>
-                        </Inline>
-                        <Inline gap={1}>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            aria-label={re.moveUpAria}
-                            disabled={idx === 0}
-                            onClick={() => moveEntry(idx, -1)}
-                          >
-                            ↑
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            aria-label={re.moveDownAria}
-                            disabled={idx === entries.length - 1}
-                            onClick={() => moveEntry(idx, 1)}
-                          >
-                            ↓
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => deleteEntry(idx)}
-                          >
-                            {t.actions.remove}
-                          </Button>
-                        </Inline>
-                      </div>
-
-                      <Input
-                        label={re.ruleTitleLabel}
-                        placeholder={re.ruleTitlePlaceholder}
-                        maxLength={140}
-                        value={entry.title}
-                        onChange={(e) =>
-                          updateEntry(idx, { title: e.target.value })
-                        }
-                      />
-                      <Textarea
-                        label={re.ruleExplanationLabel}
-                        placeholder={re.ruleExplanationPlaceholder}
-                        maxLength={4000}
-                        value={entry.explanation}
-                        onChange={(e) =>
-                          updateEntry(idx, { explanation: e.target.value })
-                        }
-                      />
-                    </Stack>
-                  </div>
+                    entry={entry}
+                    position={{
+                      isFirst: idx === 0,
+                      isLast: idx === entries.length - 1,
+                    }}
+                    disabled={updateEvent.isPending}
+                    onSave={(patch, onSuccess) =>
+                      persistRegulations(
+                        {
+                          ...event.regulations,
+                          entries: entries.map((item, i) =>
+                            i === idx ? { ...item, ...patch } : item,
+                          ),
+                        },
+                        onSuccess,
+                      )
+                    }
+                    actions={{
+                      onToggleEnabled: () =>
+                        persistRegulations({
+                          ...event.regulations,
+                          entries: entries.map((item, i) =>
+                            i === idx
+                              ? { ...item, enabled: !item.enabled }
+                              : item,
+                          ),
+                        }),
+                      onMove: (delta) => handleMove(idx, delta),
+                      onDelete: () =>
+                        persistRegulations({
+                          ...event.regulations,
+                          entries: entries.filter((_, i) => i !== idx),
+                        }),
+                    }}
+                  />
                 ))}
               </Stack>
+            )}
+
+            {adding && (
+              <div className={`${styles.ruleRow} ${styles.ruleCustom}`}>
+                <Stack gap={3}>
+                  <Text size="xs" tone="subtle">
+                    {re.customTranslationHint}
+                  </Text>
+                  <Input
+                    label={re.ruleTitleLabel}
+                    placeholder={re.ruleTitlePlaceholder}
+                    maxLength={140}
+                    disabled={updateEvent.isPending}
+                    value={newTitle}
+                    onChange={(e) => setNewTitle(e.target.value)}
+                  />
+                  <Textarea
+                    label={re.ruleExplanationLabel}
+                    placeholder={re.ruleExplanationPlaceholder}
+                    maxLength={4000}
+                    disabled={updateEvent.isPending}
+                    value={newExplanation}
+                    onChange={(e) => setNewExplanation(e.target.value)}
+                  />
+                  <Inline gap={2} wrap>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      disabled={
+                        updateEvent.isPending ||
+                        !isValidEventRuleEntry(newTitle, newExplanation)
+                      }
+                      onClick={handleAddRule}
+                    >
+                      {re.saveRuleBtn}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={updateEvent.isPending}
+                      onClick={() => setAdding(false)}
+                    >
+                      {t.actions.cancel}
+                    </Button>
+                  </Inline>
+                </Stack>
+              </div>
             )}
           </Stack>
         </Stack>
       </CardBody>
-      <CardFooter>
-        <Inline justify="between">
-          {regsSaved ? (
-            <Badge tone="success">{t.common.saved}</Badge>
-          ) : (
-            <span />
-          )}
-          <Button
-            variant="primary"
-            loading={updateEvent.isPending}
-            disabled={!regsValid || !isDirty || updateEvent.isPending}
-            onClick={() => {
-              setRegsSaved(false);
-              updateEvent.mutate(
-                { regulations: cleanRegulations(effectiveRegs) },
-                {
-                  onSuccess: () => {
-                    setRegsDraft(null);
-                    setRegsSaved(true);
-                    notifySuccess(t.common.changesSaved);
-                  },
-                },
-              );
-            }}
-          >
-            {t.organizer.saveEventRegs}
-          </Button>
-        </Inline>
-      </CardFooter>
     </Card>
   );
 }

@@ -9,19 +9,16 @@ import { useRuleTemplates } from '../../api/queries';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   Alert,
-  Badge,
-  Button,
   Card,
   CardBody,
   CardHeader,
   Grid,
-  Inline,
-  Input,
   Stack,
   Text,
 } from '../../components/ui';
 import type { TournamentPatch } from './types';
 import { CustomTournamentRulesSection } from './CustomTournamentRulesSection';
+import { ForfeitScoreControl } from './ForfeitScoreControl';
 import { TemplateRuleRow } from './TemplateRuleRow';
 import styles from './TournamentRulesCard.module.css';
 
@@ -119,60 +116,15 @@ export function TournamentRulesCard({
               </Text>
             </Stack>
 
-            <Stack gap={2}>
-              <Input
-                label={re.forfeitScoreLabel}
-                type="number"
-                min={1}
-                max={20}
-                disabled={isUpdating}
-                value={tournament.rules.forfeitScore.winner}
-                onChange={(e) =>
-                  saveRules({
-                    ...tournament.rules,
-                    forfeitScore: {
-                      winner: Math.max(
-                        1,
-                        Number.parseInt(e.target.value, 10) || 1,
-                      ),
-                      loser: 0,
-                    },
-                  })
-                }
-              />
-              <Inline gap={2} wrap>
-                <Badge
-                  tone={resolved.forfeitScoreOverridden ? 'warning' : 'neutral'}
-                >
-                  {resolved.forfeitScoreOverridden
-                    ? re.provenanceOverridden
-                    : re.provenanceTemplate}
-                </Badge>
-                {resolved.forfeitScoreOverridden && activeTemplate && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={isUpdating}
-                    onClick={() =>
-                      saveRules({
-                        ...tournament.rules,
-                        forfeitScore: { ...activeTemplate.defaultForfeitScore },
-                      })
-                    }
-                  >
-                    {re.forfeitResetBtn
-                      .replace(
-                        '{winner}',
-                        String(activeTemplate.defaultForfeitScore.winner),
-                      )
-                      .replace(
-                        '{loser}',
-                        String(activeTemplate.defaultForfeitScore.loser),
-                      )}
-                  </Button>
-                )}
-              </Inline>
-            </Stack>
+            <ForfeitScoreControl
+              forfeitScore={tournament.rules.forfeitScore}
+              defaultForfeitScore={activeTemplate?.defaultForfeitScore}
+              overridden={resolved.forfeitScoreOverridden}
+              disabled={isUpdating}
+              onSave={(forfeitScore) =>
+                saveRules({ ...tournament.rules, forfeitScore })
+              }
+            />
           </Grid>
 
           {resolved.externalReference && (

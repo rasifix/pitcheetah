@@ -40,6 +40,7 @@ export function ProfileForm({ initial }: { initial: ProfileFormInitial }) {
   const { t } = useI18n();
   const { notifySuccess } = useToast();
   const updateProfile = useUpdateProfile();
+  const [editing, setEditing] = useState(false);
   const [firstName, setFirstName] = useState(initial.firstName);
   const [lastName, setLastName] = useState(initial.lastName);
   const [phone, setPhone] = useState(initial.phone);
@@ -50,6 +51,25 @@ export function ProfileForm({ initial }: { initial: ProfileFormInitial }) {
     initial.defaultClubSfvClubNumber,
   );
   const [saved, setSaved] = useState(false);
+
+  const startEdit = () => {
+    setFirstName(initial.firstName);
+    setLastName(initial.lastName);
+    setPhone(initial.phone);
+    setDefaultClubName(initial.defaultClubName);
+    setDefaultClubSfvClubNumber(initial.defaultClubSfvClubNumber);
+    setSaved(false);
+    setEditing(true);
+  };
+
+  const cancelEdit = () => {
+    setFirstName(initial.firstName);
+    setLastName(initial.lastName);
+    setPhone(initial.phone);
+    setDefaultClubName(initial.defaultClubName);
+    setDefaultClubSfvClubNumber(initial.defaultClubSfvClubNumber);
+    setEditing(false);
+  };
 
   const isValid =
     isValidPersonName(firstName, FIELD_MAX_LENGTH.personNamePart) &&
@@ -86,11 +106,51 @@ export function ProfileForm({ initial }: { initial: ProfileFormInitial }) {
       {
         onSuccess: () => {
           setSaved(true);
+          setEditing(false);
           notifySuccess(t.profile.profileSaved);
         },
       },
     );
   };
+
+  if (!editing) {
+    const summaryItems = [
+      { label: t.fields.firstName, value: initial.firstName },
+      { label: t.fields.lastName, value: initial.lastName },
+      { label: t.fields.emailAddress, value: initial.email },
+      { label: t.fields.phone, value: initial.phone || '—' },
+      { label: t.fields.defaultClub, value: initial.defaultClubName || '—' },
+    ];
+    return (
+      <Card>
+        <CardHeader>
+          <Inline gap={2} wrap align="center">
+            <Text as="h2" size="base" weight="bold">
+              {t.profile.editHeading}
+            </Text>
+            {saved && <Badge tone="success">{t.profile.profileSaved}</Badge>}
+          </Inline>
+          <Button variant="secondary" size="sm" onClick={startEdit}>
+            {t.actions.edit}
+          </Button>
+        </CardHeader>
+        <CardBody>
+          <Grid columns={2} gap={4}>
+            {summaryItems.map((item) => (
+              <Stack key={item.label} gap={1}>
+                <Text size="xs" weight="semibold" tone="muted">
+                  {item.label}
+                </Text>
+                <Text size="sm" weight="semibold">
+                  {item.value}
+                </Text>
+              </Stack>
+            ))}
+          </Grid>
+        </CardBody>
+      </Card>
+    );
+  }
 
   return (
     <Card>
@@ -173,12 +233,16 @@ export function ProfileForm({ initial }: { initial: ProfileFormInitial }) {
           </Stack>
         </CardBody>
         <CardFooter>
-          <Inline justify="between">
-            {saved ? (
-              <Badge tone="success">{t.profile.profileSaved}</Badge>
-            ) : (
-              <span />
-            )}
+          <Inline gap={2} justify="end">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={updateProfile.isPending}
+              onClick={cancelEdit}
+            >
+              {t.actions.cancel}
+            </Button>
             <Button
               type="submit"
               variant="primary"

@@ -160,6 +160,81 @@ describe('TournamentRulesCard', () => {
     });
   });
 
+  it('edits Forfait-Wertung via read-first Anpassen → Übernehmen / Abbrechen and supports resetting', () => {
+    const mutate = vi.fn();
+    const { rerender } = render(
+      <I18nProvider>
+        <TournamentRulesCard
+          tournament={makeTournament()}
+          isUpdating={false}
+          onUpdateTournament={mutate}
+        />
+      </I18nProvider>,
+    );
+
+    // Read-only by default: shows 1:0 without an open numeric input
+    expect(screen.getByText('1:0')).toBeTruthy();
+    expect(screen.queryByLabelText(/Forfait-Wertung/i)).toBeNull();
+
+    const editButtons = screen.getAllByRole('button', { name: /^Anpassen$/i });
+    fireEvent.click(editButtons[0]);
+
+    const forfeitInput = screen.getByLabelText(
+      /Forfait-Wertung/i,
+    ) as HTMLInputElement;
+    const applyBtn = screen.getByRole('button', {
+      name: /^Übernehmen$/i,
+    }) as HTMLButtonElement;
+    expect(applyBtn.disabled).toBe(true);
+
+    // Typing does not save immediately
+    fireEvent.change(forfeitInput, { target: { value: '3' } });
+    expect(mutate).not.toHaveBeenCalled();
+    expect(applyBtn.disabled).toBe(false);
+
+    // Cancelling discards without saving
+    fireEvent.click(screen.getByRole('button', { name: /^Abbrechen$/i }));
+    expect(mutate).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText(/Forfait-Wertung/i)).toBeNull();
+
+    // Re-open, change to 3, and apply
+    fireEvent.click(
+      screen.getAllByRole('button', { name: /^Anpassen$/i })[0],
+    );
+    fireEvent.change(screen.getByLabelText(/Forfait-Wertung/i), {
+      target: { value: '3' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^Übernehmen$/i }));
+    expect(mutate).toHaveBeenCalledWith({
+      rules: expect.objectContaining({
+        forfeitScore: { winner: 3, loser: 0 },
+      }),
+    });
+
+    // When overridden, reset button restores template default 1:0
+    mutate.mockClear();
+    rerender(
+      <I18nProvider>
+        <TournamentRulesCard
+          tournament={makeTournament({
+            rules: {
+              ...makeTournament().rules,
+              forfeitScore: { winner: 3, loser: 0 },
+            },
+          })}
+          isUpdating={false}
+          onUpdateTournament={mutate}
+        />
+      </I18nProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Vorlage \(1:0\)/i }));
+    expect(mutate).toHaveBeenCalledWith({
+      rules: expect.objectContaining({
+        forfeitScore: { winner: 1, loser: 0 },
+      }),
+    });
+  });
+
   it('allows overriding goal_scoring_zone via option selector and adding a custom rule', () => {
     const mutate = vi.fn();
     render(
@@ -173,7 +248,8 @@ describe('TournamentRulesCard', () => {
     );
 
     const editButtons = screen.getAllByRole('button', { name: /^Anpassen$/i });
-    fireEvent.click(editButtons[0]);
+    // Index 0 is Forfait-Wertung, index 1 is goal_scoring_zone
+    fireEvent.click(editButtons[1]);
     fireEvent.change(screen.getByLabelText(/Vordefinierte Auswahl/i), {
       target: { value: 'anywhere' },
     });

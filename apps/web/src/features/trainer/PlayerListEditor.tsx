@@ -15,6 +15,7 @@ import {
   Button,
   Card,
   CardBody,
+  CardFooter,
   CardHeader,
   Inline,
   Stack,
@@ -60,9 +61,12 @@ export function PlayerListEditor({
   const { notifySuccess } = useToast();
   const { event, tournament, registration } = activeEntry;
   const replacePlayers = useReplaceRegistrationPlayers(registration.id);
+  const [editing, setEditing] = useState(false);
   const [players, setPlayers] = useState<PrivatePlayer[]>(registration.players);
   const [savedFlag, setSavedFlag] = useState(false);
   const [selectedSquadTeamId, setSelectedSquadTeamId] = useState<string>('');
+  const isEditing = !tournamentStarted && editing;
+  const visiblePlayers = isEditing ? players : registration.players;
   const activeSquadTeam = resolveActiveSquadTeam(
     savedTrainerTeams,
     selectedSquadTeamId,
@@ -73,7 +77,7 @@ export function PlayerListEditor({
     tournament.sfvCategory,
     tournament.date,
   );
-  const hasInvalidBirthYear = players.some(
+  const hasInvalidBirthYear = visiblePlayers.some(
     (p) =>
       p.dateOfBirth.trim() !== '' &&
       !isSfvPlayerBirthYearValid(
@@ -90,12 +94,24 @@ export function PlayerListEditor({
   );
   const isDirty = !arePlayerListsEqual(players, registration.players);
 
+  const handleStartEdit = () => {
+    setPlayers(registration.players);
+    setSavedFlag(false);
+    setEditing(true);
+  };
+
+  const handleCancelEdit = () => {
+    setPlayers(registration.players);
+    setEditing(false);
+  };
+
   const handleSavePlayers = async () => {
     if (hasIncompleteRow || !isDirty) return;
     setErrorMessage(null);
     try {
       await replacePlayers.mutateAsync(players);
       setSavedFlag(true);
+      setEditing(false);
       notifySuccess(t.trainerPortal.savedFeedback);
     } catch (err) {
       setErrorMessage(
@@ -113,15 +129,23 @@ export function PlayerListEditor({
           <Text as="h3" size="base" weight="bold">
             {t.trainerPortal.playerListHeading}
           </Text>
-          <Badge tone={players.length === 0 ? 'warning' : 'neutral'}>
-            {players.length} / {tournament.maxSquadSize}{' '}
+          <Badge tone={visiblePlayers.length === 0 ? 'warning' : 'neutral'}>
+            {visiblePlayers.length} / {tournament.maxSquadSize}{' '}
             {t.trainerPortal.squadCount}
           </Badge>
+          {savedFlag && !isEditing && (
+            <Badge tone="success">{t.trainerPortal.savedFeedback}</Badge>
+          )}
         </Inline>
+        {!tournamentStarted && !isEditing && (
+          <Button variant="secondary" size="sm" onClick={handleStartEdit}>
+            {t.actions.edit}
+          </Button>
+        )}
       </CardHeader>
       <CardBody>
         <Stack gap={4}>
-          {players.length === 0 && !tournamentStarted && (
+          {visiblePlayers.length === 0 && !tournamentStarted && (
             <Alert tone="warning">
               {t.trainerPortal.playerListMissingWarning}
             </Alert>
@@ -140,13 +164,13 @@ export function PlayerListEditor({
               {t.organizer.wizard.birthYearWarningBanner}
             </Alert>
           )}
-          {players.length > tournament.maxSquadSize && (
+          {visiblePlayers.length > tournament.maxSquadSize && (
             <Alert tone="warning">{t.trainerPortal.squadOverLimit}</Alert>
           )}
           {tournamentStarted && (
             <Alert tone="warning">{t.trainerPortal.lockedAfterKickoff}</Alert>
           )}
-          {!tournamentStarted && (
+          {isEditing && (
             <>
               <SquadPicker
                 tournament={tournament}
@@ -165,41 +189,47 @@ export function PlayerListEditor({
               />
             </>
           )}
-          {players.length > 0 && (
+          {visiblePlayers.length > 0 && (
             <TournamentPlayerTable
               tournament={tournament}
-              players={players}
+              players={visiblePlayers}
               setPlayers={setPlayers}
               setSavedFlag={setSavedFlag}
-              tournamentStarted={tournamentStarted}
+              tournamentStarted={!isEditing}
             />
           )}
-          {hasIncompleteRow && !tournamentStarted && (
+          {hasIncompleteRow && isEditing && (
             <Alert tone="warning">
               {t.trainerPortal.incompletePlayersWarning}
             </Alert>
           )}
-          {!tournamentStarted && (
-            <Inline justify="between" align="center">
-              {savedFlag ? (
-                <Badge tone="success">{t.trainerPortal.savedFeedback}</Badge>
-              ) : (
-                <span />
-              )}
-              <Button
-                variant="primary"
-                loading={replacePlayers.isPending}
-                disabled={
-                  hasIncompleteRow || !isDirty || replacePlayers.isPending
-                }
-                onClick={handleSavePlayers}
-              >
-                {t.actions.savePlayerList}
-              </Button>
-            </Inline>
-          )}
         </Stack>
       </CardBody>
+      {isEditing && (
+        <CardFooter>
+          <Inline justify="end" gap={2}>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={replacePlayers.isPending}
+              onClick={handleCancelEdit}
+            >
+              {t.actions.cancel}
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              loading={replacePlayers.isPending}
+              disabled={
+                hasIncompleteRow || !isDirty || replacePlayers.isPending
+              }
+              onClick={handleSavePlayers}
+            >
+              {t.actions.savePlayerList}
+            </Button>
+          </Inline>
+        </CardFooter>
+      )}
     </Card>
   );
 }

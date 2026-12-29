@@ -40,6 +40,7 @@ export const organizerDe = {
     rulesEditor: {
       pinnedCancellationHeading: 'Abmeldung & Rücktrittsgebühren (Standard)',
       cancellationAddendumLabel: 'Zusätzlicher Hinweis zur Abmeldung (optional)',
+      cancellationAddendumEmpty: 'Kein zusätzlicher Hinweis erfasst.',
       cancellationAddendumPlaceholder:
         'z. B. Informationen zu Bussen bei unentschuldigtem Fernbleiben oder Rückerstattungen…',
       eventRulesHeading: 'Anlass- & Hallenweisungen',
@@ -63,6 +64,7 @@ export const organizerDe = {
         'Die Regel-Vorlage wird im Tab «Turnierformat» gewählt.',
       loadingTemplates: 'Regel-Vorlagen werden geladen…',
       templateLoadError: 'Regel-Vorlagen konnten nicht geladen werden.',
+      forfeitScoreTitle: 'Forfait-Wertung',
       forfeitScoreLabel: 'Forfait-Wertung (Tore Sieger)',
       forfeitResetBtn: 'Vorlage ({winner}:{loser})',
       provenanceTemplate: 'Aus Vorlage',

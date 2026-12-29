@@ -29,6 +29,13 @@ export function PageHeader({
   variant = 'default',
   containerSize = 'lg',
 }: PageHeaderProps) {
+  const normalizedEyebrow = eyebrow?.trim();
+  const normalizedBack = back?.label.trim();
+  const showEyebrowAfterBack = Boolean(
+    normalizedEyebrow && normalizedEyebrow !== normalizedBack,
+  );
+  const hasEyebrowLine = Boolean(back || normalizedEyebrow);
+
   const header = (
     <header
       className={
@@ -37,30 +44,39 @@ export function PageHeader({
           : styles.header
       }
     >
-      {back && (
-        <div>
-          <Link to={back.to} className={styles.backLink}>
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 16 16"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M10 3.5L5.5 8L10 12.5"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="square"
-              />
-            </svg>
-            <span>{back.label}</span>
-          </Link>
-        </div>
-      )}
       <div className={styles.row}>
         <div>
-          {eyebrow && <div className={styles.eyebrow}>{eyebrow}</div>}
+          {hasEyebrowLine && (
+            <div className={styles.eyebrow}>
+              {back && (
+                <Link to={back.to} className={styles.backLink}>
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M10 3.5L5.5 8L10 12.5"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="square"
+                    />
+                  </svg>
+                  <span>{back.label}</span>
+                </Link>
+              )}
+              {back && showEyebrowAfterBack && (
+                <span className={styles.eyebrowSep} aria-hidden="true">
+                  /
+                </span>
+              )}
+              {(!back || showEyebrowAfterBack) && normalizedEyebrow && (
+                <span>{normalizedEyebrow}</span>
+              )}
+            </div>
+          )}
           <h1 className={styles.title}>{title}</h1>
           {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
           {meta && <div className={styles.meta}>{meta}</div>}

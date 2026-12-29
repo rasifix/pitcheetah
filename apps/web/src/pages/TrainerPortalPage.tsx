@@ -24,7 +24,7 @@ export function TrainerPortalPage() {
   const activeEntry = regQuery.data;
   if (userLoading) {
     return (
-      <Container size="md">
+      <Container size="lg">
         <Text tone="muted">{t.trainerPortal.loadingRegistration}</Text>
       </Container>
     );
@@ -40,7 +40,7 @@ export function TrainerPortalPage() {
 
   if (regQuery.isLoading) {
     return (
-      <Container size="md">
+      <Container size="lg">
         <Text tone="muted">{t.trainerPortal.loadingRegistration}</Text>
       </Container>
     );
@@ -51,7 +51,7 @@ export function TrainerPortalPage() {
 
   if (!user.emailVerified || !activeEntry) {
     return (
-      <Container size="md">
+      <Container size="lg">
         <PageHeader
           back={{ to: "/trainer/registrations", label: t.trainerWorkspace.tabRegistrations }}
           title={t.trainerPortal.title}

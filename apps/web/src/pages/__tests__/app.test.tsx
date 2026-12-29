@@ -1988,7 +1988,7 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     renderApp('/trainer/registrations/' + registration.id);
     expect(await screen.findByText('Die Spielerliste ist nach Bestätigung der Anmeldung verfügbar.')).toBeTruthy();
     expect(screen.queryByTestId('tournament-player-list-table')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Anmeldung annullieren' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Annullieren' }));
     expect(within(screen.getByRole('dialog')).queryByRole('checkbox')).toBeNull();
   });
 
@@ -1999,7 +1999,7 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     tournament.registrationStatus = 'OPEN';
     registration.status = 'CONFIRMED';
     renderApp('/trainer/registrations/' + registration.id);
-    const name = 'Anmeldung annullieren';
+    const name = 'Annullieren';
     fireEvent.click(await screen.findByRole('button', { name }));
     const dialog = within(screen.getByRole('dialog'));
     const submit = dialog.getByRole('button', { name });

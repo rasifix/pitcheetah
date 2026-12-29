@@ -52,7 +52,7 @@ export const trainerDe = {
   },
   trainerPortal: {
     eyebrow: 'Trainer-Bereich',
-    title: 'Meine Anmeldungen & Spielerliste',
+    title: 'Team-Anmeldung',
     statusLabel: 'Anmeldestatus',
     teamResponsibleHint:
       'Jedes Team benötigt einen Teamverantwortlichen mit E-Mail und Telefonnummer (kann jederzeit bis Turnierbeginn angepasst werden).',
@@ -71,7 +71,8 @@ export const trainerDe = {
     playerListHeading: 'Spielerliste (obligatorisch)',
     playerListAfterConfirmation:
       'Die Spielerliste ist nach Bestätigung der Anmeldung verfügbar.',
-    cancelRegistration: 'Anmeldung annullieren',
+    cancelRegistration: 'Annullieren',
+    cancelRegistrationTitle: 'Anmeldung annullieren',
     cancelPolicy:
       'Offene Anmeldungen und Wartelistenplätze sind kostenlos annullierbar. Für bestätigte oder bezahlte Teams gilt bis 30 Tage vor dem Turnier keine Gebühr, 29 bis 7 Tage vorher 50 % und ab 6 Tagen vorher bis zum Anpfiff 100 % des Startgelds.',
     cancelAccept: 'Ich akzeptiere die Annullierungsbedingungen des Turnierreglements.',

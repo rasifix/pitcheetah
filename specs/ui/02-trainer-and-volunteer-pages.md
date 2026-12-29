@@ -45,18 +45,19 @@
 - **Purpose**: Let a signed-in trainer check registration/payment statuses, update team coaches, manage mandatory player lists from their Master Squad, and download post-tournament payment receipts (*Quittung*).
 
 ### Layout & Elements
-1. **Header**: Event Name, Trainer Name/Email, and a **Team Switcher** *(if trainer registered multiple teams for this Event)*.
-2. **Team Status & Team Responsible (Coach) Card**:
-   - Team Name, SFV Category, Date/Start Time
-   - **Registration Status badge**: `Pending (Ausstehend)` | `Waitlisted (Warteliste)` | `Confirmed (Bestätigt)` | `Paid (Bezahlt)` | `Cancelled (Annulliert)`
-   - **Team Responsible (Coach) Read-First & Edit Mode** *(editable until tournament kickoff for non-cancelled registrations; read-only once `CANCELLED` or after kickoff)*: Displays **Coach Name**, **Coach Email**, and **Coach Phone Number** read-only by default (while keeping unverified-coach verification resend actions accessible) with an explicit **`Edit` (*Bearbeiten*)** button to enter edit mode (dirty-gated **`Save Coach`** and **`Cancel` (*Abbrechen*)**, returning to read-only with a success notification on save).
-   - **Cancel Registration** *(available on non-cancelled registrations before kickoff)* opens a team-specific confirmation dialog. Shows the cancellation policy, applicable percentage (`0%` / `50%` / `100%`), and amount in CHF. Requires explicit acceptance for `CONFIRMED` and `PAID` teams. Keeps the dialog open on failure.
-   - Quick link to Public Live Schedule (`UI-03`) once published.
+1. **Header (`PageHeader`, full-width light green `banner` variant aligned to `lg` container width, matching `UI-07b`)**:
+   - **Eyebrow Breadcrumb**: Clickable **`‹ My Registrations` (*Meine Anmeldungen*)** link back to `/trainer/registrations` followed by the **Event Name** on the same compact eyebrow line (no separate top back-link row pushing the title down).
+   - **Title & Subtitle**: **Team Name** as the page title, with **SFV Category, Date, and Start Time** in the subtitle.
+   - **Status & Actions**: **Registration Status badge** (`Pending (Ausstehend)` | `Waitlisted (Warteliste)` | `Confirmed (Bestätigt)` | `Paid (Bezahlt)` | `Cancelled (Annulliert)`) at the top-right of the header banner, with actions below it for **Public Live Schedule / Standings (`UI-03`)** (once published) and **`Cancel` (*Annullieren*)** (for non-cancelled registrations before kickoff).
+2. **Receipt & Cancellation Confirmation**:
    - **Post-Tournament Receipt (*Quittung*)** *(MVP — available once the Tournament is `FINISHED`, the team is `PAID`, and `entryFeeChf > 0`)*:
      - Shows **"Download Receipt (PDF)"** and **"View / Print Receipt"** actions for club treasurer reimbursement.
      - While `PAID` before tournament completion, displays a subtle hint that the receipt becomes available after the tournament finishes.
      - Receipts strictly omit all player data / dates of birth.
-3. **Mandatory Player List Section** *(shown **ONLY** if the Organizer configured player lists as mandatory for this Tournament; completely hidden and non-editable if no player list is requested)*:
+   - **Cancel Registration Dialog** *(triggered from **`Annullieren`** in the header banner)* opens a team-specific confirmation dialog showing the cancellation policy, applicable percentage (`0%` / `50%` / `100%`), and amount in CHF. Requires explicit acceptance for `CONFIRMED` and `PAID` teams, keeps the dialog open on failure, and displays a confirmation alert on success.
+3. **Team Responsible (Coach) Card** *(editable until tournament kickoff for non-cancelled registrations; read-only once `CANCELLED` or after kickoff)*:
+   - Displays **Coach Name**, **Coach Email**, and **Coach Phone Number** read-only by default (while keeping unverified-coach verification resend actions accessible) with an explicit **`Edit` (*Bearbeiten*)** button to enter edit mode (dirty-gated **`Save` (*Speichern*)** and **`Cancel` (*Abbrechen*)**, returning to read-only with a success notification on save).
+4. **Mandatory Player List Section** *(shown **ONLY** if the Organizer configured player lists as mandatory for this Tournament; completely hidden and non-editable if no player list is requested)*:
    - **Status Gate (`CONFIRMED` & `PAID` Only)**: Submitting or editing the player list is permitted **only** while the registration status is `CONFIRMED` or `PAID` (and before tournament kickoff). While a registration is `PENDING` or `WAITLISTED`, this section displays a clear read-only notice explaining that the player list unlocks once the Organizer confirms the team. For `CANCELLED` registrations, the player list is read-only / locked.
    - Privacy reassurance banner: *"Player details are strictly private to the tournament organizer and all Event data is automatically deleted 3 months after Event completion."*
    - Mandatory status indicator: warns clearly while `0` players have been submitted (for `CONFIRMED`/`PAID` teams), and shows squad size (`e.g., 7 / 9 max players`).

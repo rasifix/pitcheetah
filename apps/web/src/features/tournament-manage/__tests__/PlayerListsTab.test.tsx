@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -7,12 +7,32 @@ import {
   createDefaultTournamentRules,
 } from '@pitcheetah/shared/domain/regulations';
 import { I18nProvider } from '../../../i18n/I18nContext';
-import type { OrganizerEventDetailDto, OrganizerTournamentDto } from '../../../api/types';
+import { ToastProvider } from '../../../components/ui';
+import type {
+  ApiRegistrationDto,
+  OrganizerEventDetailDto,
+  OrganizerTournamentDto,
+} from '../../../api/types';
 import { PlayerListsTab } from '../PlayerListsTab';
 import { TournamentManage } from '../TournamentManage';
 
+const replacePlayersMutate = vi.hoisted(() => vi.fn());
+
+vi.mock('../../../api/queries', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../api/queries')>();
+  return {
+    ...actual,
+    useOrganizerReplaceRegistrationPlayers: () => ({
+      mutate: replacePlayersMutate,
+      isPending: false,
+      error: null,
+    }),
+  };
+});
+
 afterEach(() => {
   cleanup();
+  replacePlayersMutate.mockReset();
 });
 
 function makeTournament(
@@ -100,6 +120,120 @@ describe('PlayerListsTab', () => {
         name: 'Alle Spielerlisten jetzt endgültig löschen',
       }),
     ).toBeTruthy();
+  });
+
+  it('edits, adds, and warns about duplicate jersey numbers inline without a modal', () => {
+    replacePlayersMutate.mockImplementation((_payload, opts) =>
+      opts?.onSuccess?.(),
+    );
+    const tournament = makeTournament({ playerListRequired: true });
+    const reg: ApiRegistrationDto = {
+      id: 'reg-1',
+      eventId: 'ev-1',
+      tournamentId: 'tour-1',
+      teamName: 'FC Belp a',
+      clubName: 'FC Belp',
+      trainerName: 'Laura Muster',
+      trainerEmail: 'laura@fcbelp.ch',
+      trainerEmailVerified: true,
+      trainerPhone: '+41 79 111 22 33',
+      status: 'CONFIRMED',
+      createdAt: '2027-05-01T10:00:00Z',
+      players: [
+        {
+          id: 'p1',
+          firstName: 'Lina',
+          lastName: 'Moser',
+          dateOfBirth: '2016-05-01',
+          jerseyNumber: 7,
+        },
+        {
+          id: 'p2',
+          firstName: 'Noah',
+          lastName: 'Keller',
+          dateOfBirth: '2016-08-12',
+          jerseyNumber: 7,
+        },
+      ],
+    };
+
+    render(
+      <I18nProvider>
+        <ToastProvider>
+          <PlayerListsTab
+            event={makeEvent(tournament)}
+            tournament={tournament}
+            registrations={[reg]}
+            purge={idlePurge}
+          />
+        </ToastProvider>
+      </I18nProvider>,
+    );
+
+    const card = within(screen.getByTestId('organizer-roster-card-reg-1'));
+    expect(card.queryByRole('button', { name: /Spielerliste bearbeiten/i })).toBeNull();
+    expect(card.getByText('Lina Moser')).toBeTruthy();
+    expect(card.getByText('Noah Keller')).toBeTruthy();
+    expect(card.getByText(/dieselbe Trikotnummer \(#7\)/i)).toBeTruthy();
+
+    // Read-only by default: no add-player inputs and no row Entfernen buttons
+    expect(card.queryByLabelText('Vorname')).toBeNull();
+    expect(card.queryByRole('button', { name: 'Entfernen' })).toBeNull();
+
+    // Explicitly switch into inline edit mode (no modal)
+    fireEvent.click(card.getByRole('button', { name: 'Bearbeiten' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(card.getByLabelText('Vorname')).toBeTruthy();
+
+    // Action column cell uses right alignment, not monospaced numeric styling
+    const rowEditButtons = card.getAllByRole('button', { name: 'Bearbeiten' });
+    const actionCell = rowEditButtons[0].closest('td')!;
+    expect(actionCell.className).not.toMatch(/numeric/);
+
+    // Inline row edit via Bearbeiten
+    fireEvent.click(rowEditButtons[0]);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const saveRowBtn = card.getByRole('button', {
+      name: 'Speichern',
+    }) as HTMLButtonElement;
+    expect(saveRowBtn.disabled).toBe(true);
+
+    const focusedRow = saveRowBtn.closest('tr')!;
+    fireEvent.change(within(focusedRow).getByLabelText('Nr.'), {
+      target: { value: '10' },
+    });
+    expect(saveRowBtn.disabled).toBe(false);
+    fireEvent.click(saveRowBtn);
+
+    expect(replacePlayersMutate).toHaveBeenCalledTimes(1);
+    expect(replacePlayersMutate.mock.calls[0]?.[0]).toMatchObject({
+      registrationId: 'reg-1',
+      items: [
+        expect.objectContaining({ id: 'p1', jerseyNumber: 10 }),
+        expect.objectContaining({ id: 'p2', jerseyNumber: 7 }),
+      ],
+    });
+    expect(screen.getByText('Spielerliste gespeichert')).toBeTruthy();
+
+    // Inline add player via shared AddPlayerCard
+    fireEvent.change(card.getByLabelText('Vorname'), {
+      target: { value: 'Mia' },
+    });
+    fireEvent.change(card.getByLabelText('Nachname'), {
+      target: { value: 'Berger' },
+    });
+    fireEvent.change(card.getByLabelText('Geburtsdatum'), {
+      target: { value: '2016-03-20' },
+    });
+    fireEvent.click(card.getByRole('button', { name: /\+ Spieler\/in hinzufügen/i }));
+
+    expect(replacePlayersMutate).toHaveBeenCalledTimes(2);
+    expect(replacePlayersMutate.mock.calls[1]?.[0].items).toHaveLength(3);
+
+    // Exiting edit mode returns to read-only view
+    fireEvent.click(card.getByRole('button', { name: 'Fertig' }));
+    expect(card.queryByLabelText('Vorname')).toBeNull();
+    expect(card.queryByRole('button', { name: 'Entfernen' })).toBeNull();
   });
 
   it('hides the Spielerlisten tab in TournamentManage when playerListRequired is false', () => {

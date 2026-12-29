@@ -1,12 +1,9 @@
 import { useState } from 'react';
 import {
-  checkSfvPlayerAge,
   getSfvAllowedBirthYears,
   isActiveConfirmedRegistration,
-  isSfvPlayerBirthYearValid,
 } from '@pitcheetah/shared/domain/sfv';
 import { getEventDataPurgeDate } from '@pitcheetah/shared/domain/retention';
-import type { PrivatePlayer } from '@pitcheetah/shared/domain/types';
 import type {
   ApiRegistrationDto,
   OrganizerEventDetailDto,
@@ -15,20 +12,15 @@ import type {
 import { useI18n } from '../../i18n/I18nContext';
 import {
   Alert,
-  Badge,
   Button,
   Card,
   CardBody,
   CardHeader,
-  CheckCircle,
-  Inline,
   Stack,
-  Table,
   Text,
 } from '../../components/ui';
-import type { TableColumn } from '../../components/ui';
 import type { PurgePlayerListsActions } from './types';
-import { OrganizerPlayerListModal } from './OrganizerPlayerListModal';
+import { OrganizerTeamRosterCard } from './OrganizerTeamRosterCard';
 import { PurgePlayerListsModal } from './PurgePlayerListsModal';
 
 export function PlayerListsTab({
@@ -44,59 +36,11 @@ export function PlayerListsTab({
 }) {
   const { t } = useI18n();
   const [purgeOpen, setPurgeOpen] = useState(false);
-  const [editingReg, setEditingReg] = useState<ApiRegistrationDto | null>(null);
   const purgeDate = getEventDataPurgeDate(event.endDate);
   const allowedBirthYears = getSfvAllowedBirthYears(
     tournament.sfvCategory,
     tournament.date,
   );
-  const playerColumns: TableColumn<PrivatePlayer>[] = [
-    {
-      key: 'jersey',
-      header: t.fields.jerseyNumber,
-      numeric: true,
-      render: (p) => `#${p.jerseyNumber}`,
-    },
-    {
-      key: 'name',
-      header: `${t.fields.firstName} / ${t.fields.lastName}`,
-      render: (p) => (
-        <Text as="span" weight="semibold">
-          {p.firstName} {p.lastName}
-        </Text>
-      ),
-    },
-    {
-      key: 'dob',
-      header: t.fields.dateOfBirth,
-      numeric: true,
-      render: (p) => p.dateOfBirth,
-    },
-    {
-      key: 'sfv',
-      header: 'SFV',
-      render: (p) => {
-        const check = checkSfvPlayerAge(
-          tournament.sfvCategory,
-          p.dateOfBirth,
-          tournament.date,
-        );
-        if (check === 'ELIGIBLE') {
-          return <CheckCircle label={t.organizer.ageOk} />;
-        }
-        if (check === 'YOUNGER_PLAYING_UP') {
-          return (
-            <Badge tone="primary">
-              {t.organizer.wizard.ageYoungerPlayingUp}
-            </Badge>
-          );
-        }
-        return (
-          <Badge tone="warning">{t.organizer.wizard.ageInvalidWarning}</Badge>
-        );
-      },
-    },
-  ];
 
   return (
     <>
@@ -131,76 +75,16 @@ export function PlayerListsTab({
         </Card>
 
         {registrations
-            .filter((r) => isActiveConfirmedRegistration(r.status))
-            .map((reg) => {
-              const invalidCount = reg.players.filter(
-                (p) =>
-                  !isSfvPlayerBirthYearValid(
-                    checkSfvPlayerAge(
-                      tournament.sfvCategory,
-                      p.dateOfBirth,
-                      tournament.date,
-                    ),
-                  ),
-              ).length;
-              return (
-                <Card
-                  key={reg.id}
-                  tone={invalidCount > 0 ? 'highlight' : 'default'}
-                >
-                  <CardHeader>
-                    <Inline gap={2} wrap>
-                      <Text as="h3" size="base" weight="bold">
-                        {reg.teamName}
-                      </Text>
-                      {invalidCount > 0 && (
-                        <Badge tone="warning">
-                          {invalidCount} ×{' '}
-                          {t.organizer.wizard.ageInvalidWarning}
-                        </Badge>
-                      )}
-                    </Inline>
-                    <Inline gap={2} align="center">
-                      <Badge
-                        tone={reg.players.length === 0 ? 'warning' : 'neutral'}
-                      >
-                        {reg.players.length} / {tournament.maxSquadSize}
-                      </Badge>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => setEditingReg(reg)}
-                      >
-                        {t.organizer.editPlayerListBtn}
-                      </Button>
-                    </Inline>
-                  </CardHeader>
-                  <CardBody compact>
-                    {reg.players.length === 0 ? (
-                      <Text size="sm" tone="muted">
-                        —
-                      </Text>
-                    ) : (
-                      <Table
-                        columns={playerColumns}
-                        rows={reg.players}
-                        rowKey={(p) => p.id}
-                      />
-                    )}
-                  </CardBody>
-                </Card>
-              );
-            })}
+          .filter((r) => isActiveConfirmedRegistration(r.status))
+          .map((reg) => (
+            <OrganizerTeamRosterCard
+              key={reg.id}
+              eventId={event.id}
+              tournament={tournament}
+              registration={reg}
+            />
+          ))}
       </Stack>
-
-      {editingReg && (
-        <OrganizerPlayerListModal
-          eventId={event.id}
-          tournament={tournament}
-          registration={editingReg}
-          onClose={() => setEditingReg(null)}
-        />
-      )}
 
       <PurgePlayerListsModal
         open={purgeOpen}

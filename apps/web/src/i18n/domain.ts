@@ -198,6 +198,8 @@ export const domainDe = {
     closed: 'Geschlossen',
     saved: 'Gespeichert',
     changesSaved: 'Änderungen gespeichert.',
+    duplicateJerseyWarning:
+      'Hinweis: Mehrere Spieler:innen teilen sich dieselbe Trikotnummer ({numbers}).',
     loadingData: 'Daten werden geladen…',
     loadingRegistrations: 'Anmeldungen werden geladen…',
     readFailed: 'Daten konnten nicht geladen werden.',

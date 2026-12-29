@@ -62,11 +62,12 @@
    - Mandatory status indicator: warns clearly while `0` players have been submitted (for `CONFIRMED`/`PAID` teams), and shows squad size (`e.g., 7 / 9 max players`).
    - **Master Squad Picker**:
      - Shows a **"Pick from My Squad (*Stammkader*)"** panel where the trainer selects one of their saved teams *(auto-matched to the tournament's SFV category when available)* and checks/unchecks players from their prepared master player pool *(e.g. picking 9 matchday players from a 20-player squad)* with live SFV birth-year indicators and `maxSquadSize` counter.
-     - Trainers can still add new ad-hoc players inline via **"Add New Player"** *(with an optional toggle to also save newly added players back to the selected team's master squad)*.
-   - **Tournament Player List Table** *(Add via Master Squad Picker or inline Add Player form; Remove before kickoff)*:
-     - **Jersey Number** *(editable per tournament before kickoff; read-only badge after kickoff)*
-     - **First Name & Last Name** *(read-only display — cannot be edited inline on the tournament list; edit in Master Squad `UI-07b` or remove and re-add if needed)*
-     - **Date of Birth** *(read-only display with automatic SFV birth-year check indicator — cannot be edited inline on the tournament list)*
+   - **Inline Add Player Form** *(same inline subtle card as Master Squad `UI-07b` and Organizer Player Lists `UI-18`)*:
+     - Lets the trainer add new players inline (`First Name`, `Last Name`, `Date of Birth`, `Jersey Number`) with an optional toggle to also save newly added players back to the selected team's master squad.
+   - **Duplicate Jersey Number Warning**: Displays a clear warning banner whenever two or more players in the roster share the same jersey number.
+   - **Tournament Player List Table** *(same inline row-editing pattern as Master Squad `UI-07b` and Organizer Player Lists `UI-18`)*:
+     - Read-first rows displaying **Jersey Number** (`#`), **First Name & Last Name**, **Date of Birth**, **SFV Birth-Year Status**, and right-aligned **`Edit` (*Bearbeiten*)** / **`Remove` (*Entfernen*)** actions (before kickoff).
+     - Clicking **Edit** spotlights that single row for inline editing of jersey number, first/last name, and date of birth with dirty-gated **Save** and **Cancel**.
    - Explicit **"Save Player List"** action with clear saved feedback.
 4. **Locked State (After Tournament Kickoff)**:
    - Player list switches to read-only with notice: *"The tournament has started. Please contact the organizer for any roster changes."*
@@ -87,7 +88,7 @@
    - Accessible from the public top navigation (`Trainer`) and triggered automatically when clicking **"Register Team"** while logged out.
 3. **Tab 1 — My Teams & Master Squads (*Meine Teams & Stammkader*)**:
    - Create, edit, and delete reusable club teams: **Club Name**, optional **Team Suffix** *(e.g., `a`, `orange`)*, and **Official SFV Category** *(e.g., `Junioren D7`, `Junioren E`, `Juniorinnen FF-14`)*.
-   - Maintain a full **Master Player Pool (*Stammkader*)** per team *(e.g. 20 players — add, inline-edit First Name, Last Name, Date of Birth, and default Jersey Number, or remove players; no tournament squad cap)* with automatic SFV birth-year eligibility indicators.
+   - Maintain a full **Master Player Pool (*Stammkader*)** per team *(e.g. 20 players; no tournament squad cap)*: displays the squad read-only by default (with automatic SFV birth-year eligibility indicators and a warning banner whenever two or more players share the same jersey number), with an explicit **Edit Squad (*Stammkader bearbeiten*)** / **Done (*Fertig*)** toggle to reveal the inline Add Player form and per-row **Edit (*Bearbeiten*)** spotlight editing (First Name, Last Name, Date of Birth, default Jersey Number) and **Remove** actions.
    - These prepared teams power:
      - **Default multi-category filtering** on the Public Tournament Directory (`UI-01`)
      - **One-click player selection** when submitting tournament player lists (`UI-07`)

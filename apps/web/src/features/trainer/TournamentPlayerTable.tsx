@@ -1,14 +1,6 @@
-import {
-  checkSfvPlayerAge,
-  isSfvPlayerBirthYearValid,
-} from '@pitcheetah/shared/domain/sfv';
 import type { PrivatePlayer } from '@pitcheetah/shared/domain/types';
-import { useI18n } from '../../i18n/I18nContext';
-import { Badge, Button, Input, Table, Text } from '../../components/ui';
-import type { TableColumn } from '../../components/ui';
+import { EditablePlayerTable } from '../../components/domain/EditablePlayerTable';
 import type { TrainerRegistrationEntryDto } from '../../api/types';
-import playerTableStyles from './PlayerTable.module.css';
-import { AgeStatus } from './AgeStatus';
 
 export function TournamentPlayerTable({
   tournament,
@@ -23,111 +15,33 @@ export function TournamentPlayerTable({
   setSavedFlag: (saved: boolean) => void;
   tournamentStarted: boolean;
 }) {
-  const { t } = useI18n();
-  const playerColumns: TableColumn<PrivatePlayer>[] = [
-    {
-      key: 'jersey',
-      header: t.fields.jerseyNumber,
-      render: (player) =>
-        tournamentStarted ? (
-          <Badge tone="neutral">#{player.jerseyNumber}</Badge>
-        ) : (
-          <div className={playerTableStyles.jerseyInput}>
-            <Input
-              size="sm"
-              type="number"
-              min={1}
-              max={99}
-              aria-label={t.fields.jerseyNumber}
-              value={player.jerseyNumber}
-              onChange={(e) => {
-                const jerseyNumber = Number.parseInt(e.target.value, 10) || 1;
-                setPlayers((prev) =>
-                  prev.map((p) =>
-                    p.id === player.id
-                      ? {
-                          ...p,
-                          jerseyNumber,
-                        }
-                      : p,
-                  ),
-                );
-                setSavedFlag(false);
-              }}
-            />
-          </div>
-        ),
-    },
-    {
-      key: 'name',
-      header: t.desk.playerNameHeader,
-      render: (player) => (
-        <Text as="span" size="sm" weight="semibold">
-          {player.firstName} {player.lastName}
-        </Text>
-      ),
-    },
-    {
-      key: 'dob',
-      header: t.fields.dateOfBirth,
-      numeric: true,
-      render: (player) => (
-        <Text as="span" size="sm" tabular>
-          {player.dateOfBirth}
-        </Text>
-      ),
-    },
-    {
-      key: 'sfv',
-      header: 'SFV',
-      render: (player) => {
-        const ageStatus = player.dateOfBirth
-          ? checkSfvPlayerAge(
-              tournament.sfvCategory,
-              player.dateOfBirth,
-              tournament.date,
-            )
-          : null;
-        return ageStatus ? <AgeStatus status={ageStatus} /> : null;
-      },
-    },
-    ...(!tournamentStarted
-      ? [
-          {
-            key: 'actions',
-            header: '',
-            numeric: true,
-            render: (player: PrivatePlayer) => (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setPlayers((prev) => prev.filter((p) => p.id !== player.id));
-                  setSavedFlag(false);
-                }}
-              >
-                {t.actions.remove}
-              </Button>
-            ),
-          },
-        ]
-      : []),
-  ];
   return (
     <div data-testid="tournament-player-list-table">
-      <Table
-        columns={playerColumns}
-        rows={players}
-        rowKey={(player) => player.id}
-        isRowHighlighted={(player) =>
-          Boolean(player.dateOfBirth) &&
-          !isSfvPlayerBirthYearValid(
-            checkSfvPlayerAge(
-              tournament.sfvCategory,
-              player.dateOfBirth,
-              tournament.date,
-            ),
-          )
+      <EditablePlayerTable
+        players={players}
+        sfvContext={{
+          category: tournament.sfvCategory,
+          referenceDate: tournament.date,
+        }}
+        readOnly={tournamentStarted}
+        actions={
+          tournamentStarted
+            ? undefined
+            : {
+                onSave: (playerId, patch, onDone) => {
+                  setPlayers((prev) =>
+                    prev.map((p) =>
+                      p.id === playerId ? { ...p, ...patch } : p,
+                    ),
+                  );
+                  setSavedFlag(false);
+                  onDone();
+                },
+                onRemove: (playerId) => {
+                  setPlayers((prev) => prev.filter((p) => p.id !== playerId));
+                  setSavedFlag(false);
+                },
+              }
         }
       />
     </div>

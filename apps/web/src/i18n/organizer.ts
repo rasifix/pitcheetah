@@ -178,7 +178,7 @@ export const organizerDe = {
     forfeitMatchConfirmTitle: 'Spiel als Forfait werten?',
     forfeitMatchConfirmBody:
       'Möchtest du die Partie {home} vs. {away} als Forfait für {side} werten? Das im Reglement hinterlegte Forfait-Resultat wird eingetragen.',
-    editPlayerListBtn: 'Spielerliste bearbeiten',
+    doneEditingBtn: 'Fertig',
     addManualTeamSubmitBtn: 'Team hinzufügen',
     purgeConfirmPrompt:
       'Alle privaten Spielerlisten dieses Anlasses werden unwiderruflich gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.',

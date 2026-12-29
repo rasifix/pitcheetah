@@ -7,6 +7,7 @@ export interface TableColumn<T> {
   header: string;
   mobileHeader?: string;
   numeric?: boolean;
+  align?: 'left' | 'right';
   render: (row: T, index: number) => ReactNode;
 }
 
@@ -64,7 +65,13 @@ export function Table<T>({
             {columns.map((col) => (
               <th
                 key={col.key}
-                className={col.numeric ? styles.numeric : undefined}
+                className={
+                  col.numeric
+                    ? styles.numeric
+                    : col.align === 'right'
+                      ? styles.alignRight
+                      : undefined
+                }
                 data-column-key={mobileCompact ? col.key : undefined}
               >
                 <span className={styles.headerDefault}>{col.header}</span>
@@ -90,7 +97,11 @@ export function Table<T>({
               >
                 {columns.map((col) => {
                   const classes = [
-                    col.numeric ? styles.numeric : '',
+                    col.numeric
+                      ? styles.numeric
+                      : col.align === 'right'
+                        ? styles.alignRight
+                        : '',
                     focused ? styles.focusedCell : '',
                   ]
                     .filter(Boolean)

@@ -51,6 +51,11 @@
   white-space: nowrap;
 }
 
+.alignRight {
+  text-align: right !important;
+  white-space: nowrap;
+}
+
 .highlighted {
   background-color: var(--color-primary-soft);
   font-weight: var(--weight-semibold);

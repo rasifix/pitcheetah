@@ -166,11 +166,9 @@
 1. **Privacy & Retention Control Bar**:
    - *(Whether a player list is required — `playerListRequired` — is configured exclusively on the `UI-19` **Tournament Format** tab, not on this tab. When enabled, the Speaker can always view player names & jersey numbers without Date of Birth.)*
    - **Retention Banner**: *"All Event data will be automatically and permanently deleted 3 months after Event completion."* + destructive button **"Delete All Player Lists Now"** *(with typed/modal confirmation)*.
-2. **Team Accordion / List**:
-   - Expand each Confirmed team to view its private roster table:
-     - **Jersey #**, **First Name**, **Last Name**, **Date of Birth**
-     - **SFV Age Check Badge**: Automatically evaluates each player's birth year against the Tournament's SFV category rules: green `OK` for standard category birth years and up to **1 year younger** (playing up per SFV rules), amber `OVER_AGE` warning for players older than the category maximum, and amber `UNDER_AGE` warning for players more than 1 year younger than the category minimum *(advisory flags for Organizer review)*.
-   - Organizer can manually edit/add/remove a player for last-minute matchday corrections.
+2. **Team Roster Cards**:
+   - **Read-Only by Default**: Each Confirmed/Paid team card displays only the players submitted by the trainer (**Jersey #**, **First Name & Last Name**, **Date of Birth**, **SFV Age Check Badge** — green `OK` for standard category birth years and up to **1 year younger** playing up per SFV rules, amber `OVER_AGE` / `UNDER_AGE` warnings — plus a **Duplicate Jersey Number Warning** whenever two or more players share a jersey number).
+   - **Explicit Inline Edit Mode** *(no modal — matches Trainer's Master Squad `UI-07b`)*: Click **`Edit` (*Bearbeiten*)** on a team card to enter inline edit mode for last-minute matchday corrections, revealing the **Inline Add Player Form** (`First Name`, `Last Name`, `Date of Birth`, `Jersey Number`) and per-row **`Edit` (*Bearbeiten*)** / **`Remove` (*Entfernen*)** actions (clicking per-row **Edit** spotlights that row with dirty-gated **Save** and **Cancel**). Click **`Done` (*Fertig*)** to return to the read-only roster view.
 
 ---
 

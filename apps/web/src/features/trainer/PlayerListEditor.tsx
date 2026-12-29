@@ -22,7 +22,9 @@ import {
   useToast,
 } from '../../components/ui';
 import type { TrainerTeam, TrainerRegistrationEntryDto } from '../../api/types';
+import { QuickPlayer } from './QuickPlayer';
 import { SquadPicker } from './SquadPicker';
+import { resolveActiveSquadTeam } from './squadSelection';
 import { TournamentPlayerTable } from './TournamentPlayerTable';
 
 function arePlayerListsEqual(
@@ -60,7 +62,12 @@ export function PlayerListEditor({
   const replacePlayers = useReplaceRegistrationPlayers(registration.id);
   const [players, setPlayers] = useState<PrivatePlayer[]>(registration.players);
   const [savedFlag, setSavedFlag] = useState(false);
-  const [showQuickNewPlayer, setShowQuickNewPlayer] = useState(false);
+  const [selectedSquadTeamId, setSelectedSquadTeamId] = useState<string>('');
+  const activeSquadTeam = resolveActiveSquadTeam(
+    savedTrainerTeams,
+    selectedSquadTeamId,
+    tournament.sfvCategory,
+  );
   const purgeDate = getEventDataPurgeDate(event.endDate);
   const allowedBirthYears = getSfvAllowedBirthYears(
     tournament.sfvCategory,
@@ -111,15 +118,6 @@ export function PlayerListEditor({
             {t.trainerPortal.squadCount}
           </Badge>
         </Inline>
-        {!tournamentStarted && (
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setShowQuickNewPlayer(true)}
-          >
-            {t.actions.addPlayer}
-          </Button>
-        )}
       </CardHeader>
       <CardBody>
         <Stack gap={4}>
@@ -130,14 +128,17 @@ export function PlayerListEditor({
           )}
           <Alert tone="info">
             <strong>
-              {t.organizer.wizard.allowedBirthYearsLabel} ({t.categories[tournament.sfvCategory]}{' '}
-              · {allowedBirthYears.seasonLabel}):
+              {t.organizer.wizard.allowedBirthYearsLabel} (
+              {t.categories[tournament.sfvCategory]} ·{' '}
+              {allowedBirthYears.seasonLabel}):
             </strong>{' '}
-            {allowedBirthYears.allowedSummary} ·{' '}
-            {t.trainerPortal.privacyBanner} ({purgeDate})
+            {allowedBirthYears.allowedSummary} · {t.trainerPortal.privacyBanner}{' '}
+            ({purgeDate})
           </Alert>
           {hasInvalidBirthYear && (
-            <Alert tone="warning">{t.organizer.wizard.birthYearWarningBanner}</Alert>
+            <Alert tone="warning">
+              {t.organizer.wizard.birthYearWarningBanner}
+            </Alert>
           )}
           {players.length > tournament.maxSquadSize && (
             <Alert tone="warning">{t.trainerPortal.squadOverLimit}</Alert>
@@ -146,15 +147,23 @@ export function PlayerListEditor({
             <Alert tone="warning">{t.trainerPortal.lockedAfterKickoff}</Alert>
           )}
           {!tournamentStarted && (
-            <SquadPicker
-              tournament={tournament}
-              roster={{ players, setPlayers, setSavedFlag }}
-              savedTrainerTeams={savedTrainerTeams}
-              quickAdd={{
-                open: showQuickNewPlayer,
-                setOpen: setShowQuickNewPlayer,
-              }}
-            />
+            <>
+              <SquadPicker
+                tournament={tournament}
+                roster={{ players, setPlayers, setSavedFlag }}
+                savedTrainerTeams={savedTrainerTeams}
+                squadSelection={{
+                  activeSquadTeam,
+                  onSelectTeamId: setSelectedSquadTeamId,
+                }}
+              />
+              <QuickPlayer
+                players={players}
+                activeSquadTeam={activeSquadTeam}
+                setPlayers={setPlayers}
+                setSavedFlag={setSavedFlag}
+              />
+            </>
           )}
           {players.length > 0 && (
             <TournamentPlayerTable
@@ -180,7 +189,9 @@ export function PlayerListEditor({
               <Button
                 variant="primary"
                 loading={replacePlayers.isPending}
-                disabled={hasIncompleteRow || !isDirty || replacePlayers.isPending}
+                disabled={
+                  hasIncompleteRow || !isDirty || replacePlayers.isPending
+                }
                 onClick={handleSavePlayers}
               >
                 {t.actions.savePlayerList}

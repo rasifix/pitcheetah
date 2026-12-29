@@ -45,6 +45,7 @@ export function MasterSquadEditor({
   const updateTeam = useUpdateTrainerTeam();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [editingSquad, setEditingSquad] = useState(false);
   const [clubName, setClubName] = useState(tm.clubName);
   const [teamSuffix, setTeamSuffix] = useState(tm.teamSuffix ?? '');
   const [sfvCategory, setSfvCategory] = useState<SfvCategory>(tm.sfvCategory);
@@ -92,6 +93,7 @@ export function MasterSquadEditor({
       open={isOpen}
       data-testid={`trainer-team-squad-${tm.id}`}
       onToggle={() => {
+        if (isOpen) setEditingSquad(false);
         setExpandedTeamId(isOpen ? null : tm.id);
       }}
       header={
@@ -111,7 +113,16 @@ export function MasterSquadEditor({
           <Text size="sm" weight="bold">
             {displayName} — {t.fields.masterSquad}
           </Text>
-          <Inline gap={2}>
+          <Inline gap={2} wrap>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setEditingSquad((prev) => !prev)}
+            >
+              {editingSquad
+                ? t.organizer.doneEditingBtn
+                : t.trainerWorkspace.editSquadBtn}
+            </Button>
             <Button variant="secondary" size="sm" onClick={openEditModal}>
               {t.trainerWorkspace.editTeamBtn}
             </Button>
@@ -127,9 +138,13 @@ export function MasterSquadEditor({
             </Button>
           </Inline>
         </Inline>
-        <Alert tone="info">{t.trainerWorkspace.squadEmptyHint}</Alert>
-        <AddSquadPlayer tm={tm} />
-        <MasterSquadTable tm={tm} />
+        {editingSquad && (
+          <>
+            <Alert tone="info">{t.trainerWorkspace.squadEmptyHint}</Alert>
+            <AddSquadPlayer tm={tm} />
+          </>
+        )}
+        <MasterSquadTable tm={tm} readOnly={!editingSquad} />
       </Stack>
 
       <Modal

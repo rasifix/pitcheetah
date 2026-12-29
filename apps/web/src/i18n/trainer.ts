@@ -100,6 +100,7 @@ export const trainerDe = {
     categoryPlaceholder: '— Kategorie wählen —',
     saveTeamBtn: 'Team speichern',
     editTeamBtn: 'Team bearbeiten',
+    editSquadBtn: 'Stammkader bearbeiten',
     deleteTeamBtn: 'Team löschen',
     deleteTeamConfirmTitle: 'Team und Stammkader löschen?',
     deleteTeamConfirmBody:

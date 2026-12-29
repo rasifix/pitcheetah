@@ -1498,13 +1498,13 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     ['Widerrufen', 'DELETE', '/api/organizer/events/ev-1/organizer-invitations/inv-1', 'Die Aktion ist fehlgeschlagen.'],
     ['Entfernen', 'DELETE', '/api/organizer/events/ev-1/organizers/u-org', 'Temporärer Serverfehler'],
     ['Einladen', 'POST', '/api/organizer/events/ev-1/organizer-invitations', 'Temporärer Serverfehler'],
-    ['Stammdaten speichern', 'PATCH', '/api/organizer/events/ev-1', 'Temporärer Serverfehler'],
+    ['Speichern', 'PATCH', '/api/organizer/events/ev-1', 'Temporärer Serverfehler'],
   ])('reports a delayed failure in event settings for %s', async (name, method, url, message) => {
     signInTrainer();
     state.organizerEvents['ev-1'].organizers.push({ userId: 'other', name: 'Co-Organizer', email: 'co@example.org' });
     renderApp('/organizer/events/ev-1?tab=settings');
     fireEvent.change(await screen.findByLabelText('E-Mail einladen'), { target: { value: 'new@example.org' } });
-    if (name === 'Stammdaten speichern') {
+    if (name === 'Speichern') {
       fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
       fireEvent.change(screen.getByLabelText(/Beschreibung des Anlasses/), { target: { value: 'Geänderte Beschreibung' } });
     }
@@ -1527,7 +1527,7 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     cleanup();
     renderApp('/reset-password?token=example-verification-token');
     fireEvent.change(await screen.findByLabelText(/Neues Passwort/), { target: { value: 'Abendspiel im Winter 2027!' } });
-    await rejectDelayedAction(screen.getByRole('button', { name: 'Passwort speichern' }), 'POST', '/api/password-resets');
+    await rejectDelayedAction(screen.getByRole('button', { name: 'Speichern' }), 'POST', '/api/password-resets');
   });
 
   it.each([
@@ -1611,7 +1611,7 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     fireEvent.click(editButtons[0]);
     const nameInput = screen.getByLabelText(/Name Teamverantwortliche/i);
     fireEvent.change(nameInput, { target: { value: 'Marc Neu' } });
-    await rejectDelayedAction(screen.getByRole('button', { name: /Teamverantwortliche.n speichern/ }),
+    await rejectDelayedAction(screen.getByRole('button', { name: 'Speichern' }),
       'PATCH', '/api/trainer/registrations/reg-1');
   });
 
@@ -1656,9 +1656,9 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
         method: 'PUT', url: '/api/organizer/events/ev-1/publication', result: state.organizerEvents['ev-1'] },
       purge: { route: tournamentRoute, open: /endgültig löschen/i, save: /endgültig löschen/i,
         method: 'DELETE', url: '/api/organizer/events/ev-1/player-lists', result: {} },
-      coach: { route: tournamentRoute, open: /Trainer bearbeiten/i, save: /Teamverantwortliche.n speichern/i,
+      coach: { route: tournamentRoute, open: /Trainer bearbeiten/i, save: /^Speichern$/i,
         method: 'PATCH', url: '/api/organizer/registrations/reg-1', result: state.registrationsByTournament['tour-live'][0] },
-      team: { route: '/trainer/teams', open: /Neues Team erfassen/i, save: /Team speichern/i,
+      team: { route: '/trainer/teams', open: /Neues Team erfassen/i, save: /^Speichern$/i,
         method: 'POST', url: '/api/trainer/teams', result: { id: 'team-new' } },
     };
     const scenario = scenarios[action as keyof typeof scenarios];
@@ -2033,10 +2033,13 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     expect(await screen.findByTestId('trainer-regs-past-section')).toBeTruthy();
   });
 
-  it('hides cancelled registrations from the trainer registration list', async () => {
+  it('defaults /trainer to the registrations tab and hides cancelled registrations by default', async () => {
     signInTrainer();
     state.trainerRegistrations[0].registration.status = 'CANCELLED';
-    renderApp('/trainer/registrations');
+    renderApp('/trainer');
+    expect(
+      (await screen.findByRole('tab', { name: /Meine Anmeldungen/ })).getAttribute('aria-selected'),
+    ).toBe('true');
     expect(await screen.findByText('Keine Turnier-Anmeldungen gefunden')).toBeTruthy();
     expect(screen.queryByTestId('trainer-reg-card-tour-finished')).toBeNull();
   });
@@ -2053,9 +2056,9 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
       fireEvent.change(within(list).getByRole('spinbutton'), { target: { value } });
       fireEvent.click(within(list).getByRole('button', { name: 'Speichern' }));
     };
-    const save = () => fireEvent.click(screen.getByRole('button', { name: 'Spielerliste speichern' }));
+    const save = () => fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
     setJersey('99');
-    await rejectDelayedAction(screen.getByRole('button', { name: 'Spielerliste speichern' }), 'PUT', '/api/trainer/registrations/reg-1/players');
+    await rejectDelayedAction(screen.getByRole('button', { name: 'Speichern' }), 'PUT', '/api/trainer/registrations/reg-1/players');
     save();
     expect(await screen.findByText('Nummer belegt')).toBeTruthy();
     expect(within(list).getByText('#99')).toBeTruthy();
@@ -2113,7 +2116,7 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     expect(await screen.findByTestId('tournament-player-list-table')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Bearbeiten' })).toBeNull();
     expect(screen.queryByTestId('trainer-squad-picker')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Spielerliste speichern' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull();
   });
 
   it('gates Team Registration behind Unified Account and renders post-tournament Payment Receipt for verified Trainers', async () => {

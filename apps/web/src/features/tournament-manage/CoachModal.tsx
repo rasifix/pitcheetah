@@ -64,7 +64,7 @@ export function CoachModal({
               })
             }
           >
-            {t.trainerPortal.saveResponsibleBtn}
+            {t.actions.save}
           </Button>
         </>
       }

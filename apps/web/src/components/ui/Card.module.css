@@ -41,6 +41,11 @@
   gap: var(--space-3);
 }
 
+.header:last-child {
+  border-bottom: none;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+
 .body {
   padding: var(--space-5);
 }

@@ -81,7 +81,7 @@ describe('PlayerListEditor', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
     const saveBtn = screen.getByRole('button', {
-      name: /Spielerliste speichern/i,
+      name: 'Speichern',
     }) as HTMLButtonElement;
     expect(saveBtn.disabled).toBe(true);
     expect(screen.getByText(/Vorname, Nachname und Geburtsdatum/i)).toBeTruthy();
@@ -146,17 +146,17 @@ describe('PlayerListEditor', () => {
     );
 
     expect(screen.getByText('Lina Muster')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Spielerliste speichern/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull();
     expect(screen.queryByLabelText('Vorname')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
     const saveBtn = screen.getByRole('button', {
-      name: /Spielerliste speichern/i,
+      name: 'Speichern',
     }) as HTMLButtonElement;
     expect(saveBtn.disabled).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
-    expect(screen.queryByRole('button', { name: /Spielerliste speichern/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull();
   });
 
   it('warns on duplicate jersey numbers and edits rows inline via Bearbeiten', () => {
@@ -240,7 +240,7 @@ describe('PlayerListEditor', () => {
     expect(
       (
         screen.getByRole('button', {
-          name: /Spielerliste speichern/i,
+          name: 'Speichern',
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(false);

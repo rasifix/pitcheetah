@@ -140,13 +140,11 @@ export const organizerDe = {
     publishCloseTimeLabel: 'Anmeldefrist · Uhrzeit (Ortszeit)',
     missingDeadlineBadge: 'Anmeldefrist fehlt (Anmeldung geschlossen)',
     extendDeadlineBtn: 'Anmeldefrist verlängern',
-    saveRegistrationWindowBtn: 'Anmeldefrist speichern',
     deadlineMustFollowOpening:
       'Die Anmeldefrist muss nach dem Anmeldestart liegen.',
     openingTimeLocked:
       'Der Anmeldestart kann nach seiner Öffnung nicht mehr geändert werden.',
     eventBasicsHeading: 'Anlass-Stammdaten',
-    saveEventBasicsBtn: 'Stammdaten speichern',
     eventBasicsSaved: 'Stammdaten gespeichert.',
     defaultEntryFeeLabel: 'Standard-Turniereinsatz (CHF)',
     deleteEventBtn: 'Entwurf löschen',
@@ -221,7 +219,6 @@ export const organizerDe = {
         PLAYER_LISTS_PURGED: 'Spielerlisten gelöscht',
       },
     },
-    saveEventRegs: 'Reglement speichern',
     manageTournament: 'Turnier verwalten',
     duplicateTournamentBtn: 'Duplizieren',
     loadingTournament: 'Turnier wird geladen…',

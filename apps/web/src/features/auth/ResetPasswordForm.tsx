@@ -92,7 +92,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
                       loading={reset.isPending}
                       disabled={!canSubmit}
                     >
-                      {reset.isPending ? 'Wird gespeichert…' : 'Passwort speichern'}
+                      {t.actions.save}
                     </Button>
                   </Inline>
                 </Stack>

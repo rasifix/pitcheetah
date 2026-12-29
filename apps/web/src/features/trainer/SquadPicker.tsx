@@ -64,7 +64,7 @@ export function SquadPicker({
       <Alert tone="info">
         <Inline justify="between" wrap gap={2}>
           <span>{t.trainerWorkspace.pickerNoTeamsHint}</span>
-          <Link to="/trainer">
+          <Link to="/trainer/teams">
             <Button variant="secondary" size="sm">
               {t.trainerWorkspace.pickerManageTeamsLink}
             </Button>
@@ -163,7 +163,7 @@ export function SquadPicker({
           )}
 
           <Inline justify="end">
-            <Link to="/trainer">
+            <Link to="/trainer/teams">
               <Button variant="ghost" size="sm">
                 {t.trainerWorkspace.pickerManageTeamsLink}
               </Button>

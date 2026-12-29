@@ -124,7 +124,6 @@ export const accountDe = {
     subtitle: 'Deine Kontaktdaten und Kontoeinstellungen.',
     signInRequired: 'Melde dich an, um dein Profil anzusehen.',
     editHeading: 'Persönliche Angaben bearbeiten',
-    saveProfileBtn: 'Profil speichern',
     profileSaved: 'Profil gespeichert.',
     profileSaveFailed: 'Profil konnte nicht gespeichert werden.',
   },
@@ -152,7 +151,6 @@ export const accountDe = {
     confirmTitle: 'Konto endgültig löschen?',
     confirmBody:
       'Das Konto und alle gespeicherten Trainer-Kader werden gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.',
-    replaceButton: 'Nachfolger speichern',
     lastAdmin: 'Vor dem Löschen muss ein weiterer Platform Admin ernannt werden.',
     cancelledTournamentNote:
       'Annullierte Turniere brauchen keine Übergabe. Ihre Daten werden drei Monate nach der Annullierung gelöscht.',

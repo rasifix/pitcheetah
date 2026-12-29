@@ -159,7 +159,6 @@ export const domainDe = {
     signUp: 'Konto erstellen',
     signOut: 'Abmelden',
     save: 'Speichern',
-    applyChanges: 'Änderungen übernehmen',
     edit: 'Bearbeiten',
     remove: 'Entfernen',
     delete: 'Löschen',
@@ -178,7 +177,6 @@ export const domainDe = {
     manageTeam: 'Team verwalten →',
     registerTeam: 'Team anmelden',
     addPlayer: '+ Spieler/in hinzufügen',
-    savePlayerList: 'Spielerliste speichern',
     deleteAccount: 'Konto löschen',
   },
   common: {

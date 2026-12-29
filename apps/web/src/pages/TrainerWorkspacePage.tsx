@@ -39,11 +39,13 @@ export function TrainerWorkspacePage() {
   const registrationsQuery = useTrainerRegistrations(verified);
   const trainerTeams = teamsQuery.data ?? [];
   const registrations = registrationsQuery.data ?? [];
-  const rawTab = (routeTab ?? searchParams.get('tab') ?? 'teams').toLowerCase();
+  const rawTab = (
+    routeTab ??
+    searchParams.get('tab') ??
+    'registrations'
+  ).toLowerCase();
   const tab: 'teams' | 'registrations' =
-    rawTab === 'registrations' || rawTab === 'anmeldungen'
-      ? 'registrations'
-      : 'teams';
+    rawTab === 'teams' ? 'teams' : 'registrations';
   const activeQuery = tab === 'teams' ? teamsQuery : registrationsQuery;
   const handleTabChange = (next: 'teams' | 'registrations') => {
     navigate(`/trainer/${next}`);

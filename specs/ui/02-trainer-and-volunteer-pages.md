@@ -65,7 +65,7 @@
      - **Inline Add Player Form** *(same inline subtle card as Master Squad `UI-07b` and Organizer Player Lists `UI-18`)*: Lets the trainer add new players inline (`First Name`, `Last Name`, `Date of Birth`, `Jersey Number`) with an optional toggle to also save newly added players back to the selected team's master squad.
      - **Duplicate Jersey Number Warning**: Displays a clear warning banner whenever two or more players in the roster share the same jersey number.
      - **Tournament Player List Table** *(same inline row-editing pattern as Master Squad `UI-07b` and Organizer Player Lists `UI-18`)*: Read-first rows with right-aligned **`Edit` (*Bearbeiten*)** / **`Remove` (*Entfernen*)** actions; clicking per-row **Edit** spotlights that single row for inline editing of jersey number, first/last name, and date of birth with dirty-gated **Save** and **Cancel**.
-     - Explicit **`Cancel` (*Abbrechen*)** (discards unsaved changes) and dirty-gated **`Save Player List` (*Spielerliste speichern*)** controls, returning to read-only view with a success notification on save (keeping edit mode and draft on error).
+     - Explicit **`Cancel` (*Abbrechen*)** (discards unsaved changes) and dirty-gated **`Save` (*Speichern*)** controls, returning to read-only view with a success notification on save (keeping edit mode and draft on error).
 4. **Locked State (After Tournament Kickoff)**:
    - Player list switches to read-only with notice: *"The tournament has started. Please contact the organizer for any roster changes."*
 
@@ -83,20 +83,20 @@
 2. **Authentication (Unified Login `/login` & Registration `/register`)**:
    - Unauthenticated visits to `/trainer` redirect to the unified Sign-In page (`/login?redirect=/trainer`), which links directly to the unified Registration page (`/register`, preserving `?redirect=`) displaying side-by-side **Benefits for Trainers** and **Benefits for Organizers**.
    - Accessible from the public top navigation (`Trainer`) and triggered automatically when clicking **"Register Team"** while logged out.
-3. **Tab 1 — My Teams & Master Squads (*Meine Teams & Stammkader*)**:
+3. **Tab 1 — My Registrations (*Meine Anmeldungen*)** *(default tab for `/trainer` and `/trainer/registrations`)*:
+   - Lists tournament registrations linked to the signed-in trainer as **Submitter** (by `submittedByUserId` or matching verified email) or as **assigned Coach** *(matched by `trainerEmail` **only** when the user's account email is verified, preventing unverified email hijacking)*.
+   - **Default Active View *(excludes `CANCELLED` registrations)***: Groups non-cancelled registrations into three distinct sections using `DateColumn`:
+     1. **Live Now** *(active `LIVE` tournaments highlighted prominently with direct **Live Schedule** & **Manage Team** links)*
+     2. **Upcoming Tournaments** *(sorted chronologically ascending, with registration status, player-list progress for `CONFIRMED`/`PAID` teams, and **Manage Team** link)*
+     3. **Past Tournaments** *(completed `FINISHED` tournaments sorted most-recent first with muted styling, **Standings** / **Schedule** link, **Receipt (PDF)** action when `PAID`, and **Manage Team** link)*.
+   - **Optional `Show Cancelled` (*Annullierte anzeigen*) Toggle**: Cancelled registrations are **hidden by default** from active sections and active counts. Only when at least one cancelled registration exists, a subtle checkbox at the top-right (`Annullierte anzeigen (N)`) lets the trainer show the cancelled registrations in a muted **`Cancelled` (*Annulliert*)** section alongside the active sections (read-only).
+4. **Tab 2 — My Teams & Master Squads (*Meine Teams & Stammkader*)** *(`/trainer/teams`)*:
    - Create, edit, and delete reusable club teams: **Club Name** *(Swiss club directory autocomplete with manual names allowed)*, optional **Team Suffix** *(e.g., `a`, `orange`)*, and **Official SFV Category** *(e.g., `Junioren D7`, `Junioren E`, `Juniorinnen FF-14`)*.
    - Maintain a full **Master Player Pool (*Stammkader*)** per team *(e.g. 20 players; no tournament squad cap)*: displays the squad read-only by default (with automatic SFV birth-year eligibility indicators and a warning banner whenever two or more players share the same jersey number), with an explicit **Edit Squad (*Stammkader bearbeiten*)** / **Done (*Fertig*)** toggle to reveal the inline Add Player form and per-row **Edit (*Bearbeiten*)** spotlight editing (First Name, Last Name, Date of Birth, default Jersey Number) and **Remove** actions.
    - These prepared teams power:
      - **Default multi-category filtering** on the Public Tournament Directory (`UI-01`)
      - **One-click player selection** when submitting tournament player lists (`UI-07`)
      - **Prefilled team registration** (`UI-06`).
-4. **Tab 2 — My Registrations (*Meine Anmeldungen*)**:
-   - Lists tournament registrations linked to the signed-in trainer as **Submitter** (by `submittedByUserId` or matching verified email) or as **assigned Coach** *(matched by `trainerEmail` **only** when the user's account email is verified, preventing unverified email hijacking)*.
-   - **Default Active View *(excludes `CANCELLED` registrations)***: Groups non-cancelled registrations into three distinct sections using `DateColumn`:
-     1. **Live Now** *(active `LIVE` tournaments highlighted prominently with direct **Live Schedule** & **Manage Team** links)*
-     2. **Upcoming Tournaments** *(sorted chronologically ascending, with registration status, player-list progress for `CONFIRMED`/`PAID` teams, and **Manage Team** link)*
-     3. **Past Tournaments** *(completed `FINISHED` tournaments sorted most-recent first with muted styling, **Standings** / **Schedule** link, **Receipt (PDF)** action when `PAID`, and **Manage Team** link)*.
-   - **Dedicated `Cancelled` (*Annulliert*) Tab / Sub-View**: Cancelled registrations are **filtered out by default** from active sections and active counts, and remain accessible in a separate **Cancelled (*Annulliert*)** tab showing the cancelled team, tournament, cancellation timestamp, and applicable cancellation fee summary (read-only).
 
 ---
 

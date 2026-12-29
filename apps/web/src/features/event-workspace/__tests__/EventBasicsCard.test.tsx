@@ -99,7 +99,7 @@ describe('EventBasicsCard SFV-Regionalverband derivation', () => {
 
     expect(screen.getByText('Testcup 2027')).toBeTruthy();
     expect(screen.getByText('SC Münchenbuchsee')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Stammdaten speichern/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
 
@@ -114,7 +114,7 @@ describe('EventBasicsCard SFV-Regionalverband derivation', () => {
     expect(screen.getByText('Automatisch vom Verein abgeleitet.')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
-    expect(screen.queryByRole('button', { name: /Stammdaten speichern/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull();
   });
 
   it('keeps SFV-Regionalverband editable for unknown clubs and derives + locks when a known club is typed', async () => {
@@ -147,7 +147,7 @@ describe('EventBasicsCard SFV-Regionalverband derivation', () => {
 
     // Submitting sends the derived regionalAssociation
     fireEvent.click(
-      screen.getByRole('button', { name: /Stammdaten speichern/i }),
+      screen.getByRole('button', { name: 'Speichern' }),
     );
     expect(mutateSpy).toHaveBeenCalledTimes(1);
     expect(mutateSpy.mock.calls[0]?.[0]).toMatchObject({
@@ -204,7 +204,7 @@ describe('EventBasicsCard SFV-Regionalverband derivation', () => {
       /Standard-Turniereinsatz/i,
     ) as HTMLInputElement;
     const saveBtn = screen.getByRole('button', {
-      name: /Stammdaten speichern/i,
+      name: 'Speichern',
     }) as HTMLButtonElement;
 
     expect(saveBtn.disabled).toBe(true);
@@ -225,7 +225,7 @@ describe('EventBasicsCard SFV-Regionalverband derivation', () => {
     expect(screen.getByRole('status').textContent).toContain(
       'Stammdaten gespeichert.',
     );
-    expect(screen.queryByRole('button', { name: /Stammdaten speichern/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull();
   });
 
   it('shows Turniertage read-only and saves tournament day changes only when submitting Event Basics', () => {
@@ -252,7 +252,7 @@ describe('EventBasicsCard SFV-Regionalverband derivation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
     fireEvent.click(screen.getByRole('button', { name: /\+ Folgetag/i }));
     fireEvent.click(
-      screen.getByRole('button', { name: /Stammdaten speichern/i }),
+      screen.getByRole('button', { name: 'Speichern' }),
     );
     expect(mutateSpy).toHaveBeenCalledTimes(1);
     expect(mutateSpy.mock.calls[0]?.[0]).toMatchObject({

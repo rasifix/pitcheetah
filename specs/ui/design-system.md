@@ -37,7 +37,7 @@ Every user-triggered backend action must keep its initiating control disabled an
 ### Form & modal hygiene
 
 - **Dirty-state Save gating**: Edit forms and edit modals must disable their Save/Apply action until the user has changed at least one value from the current persisted state (and all fields are valid).
-- **Save button emphasis**: Every Save action uses the `primary` button variant (never `secondary`).
+- **Save button emphasis & label**: Every Save action uses the `primary` button variant (never `secondary`) and the standardized label **`Speichern`** (`t.actions.save`) — never verbose entity-prefixed variants such as *"Spielerliste speichern"*, *"Profil speichern"*, or *"Stammdaten speichern"*.
 - **Modal & drawer cancel/close controls**: Every `Modal` and `Drawer` top-right header dismiss button renders an icon-only **`×`** (using `closeLabel` as its accessible `aria-label`, never visible `"Schliessen"` text). Every modal's secondary cancel footer button uses the standardized label **`Abbrechen`** (`t.actions.cancel`).
 
 When several rows use the same mutation, associate the busy indicator with both the submitted record and the requested operation. If a read fails before data is available, offer a retry in place. Keep dedicated authentication and missing-resource flows for their corresponding responses.

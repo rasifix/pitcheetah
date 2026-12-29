@@ -42,11 +42,11 @@ describe('ProfileForm', () => {
 
     expect(screen.getByText('Sandra')).toBeTruthy();
     expect(screen.getByText('FC Belp')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Profil speichern/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
     const saveBtn = screen.getByRole('button', {
-      name: /Profil speichern/i,
+      name: 'Speichern',
     }) as HTMLButtonElement;
     expect(saveBtn.disabled).toBe(true);
 
@@ -56,12 +56,12 @@ describe('ProfileForm', () => {
     });
     expect(saveBtn.disabled).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
-    expect(screen.queryByRole('button', { name: /Profil speichern/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull();
 
     // Re-entering edit mode starts pristine again and submits trimmed updates
     fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
     const saveBtn2 = screen.getByRole('button', {
-      name: /Profil speichern/i,
+      name: 'Speichern',
     }) as HTMLButtonElement;
     expect(saveBtn2.disabled).toBe(true);
 
@@ -79,6 +79,6 @@ describe('ProfileForm', () => {
       },
       expect.any(Object),
     );
-    expect(screen.queryByRole('button', { name: /Profil speichern/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Speichern' })).toBeNull();
   });
 });

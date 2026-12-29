@@ -56,7 +56,6 @@ export const trainerDe = {
     statusLabel: 'Anmeldestatus',
     teamResponsibleHint:
       'Jedes Team benötigt einen Teamverantwortlichen mit E-Mail und Telefonnummer (kann jederzeit bis Turnierbeginn angepasst werden).',
-    saveResponsibleBtn: 'Teamverantwortliche/n speichern',
     responsibleSavedFeedback: 'Teamverantwortliche/r gespeichert',
     editResponsibleBtn: 'Trainer bearbeiten',
     loadingWorkspace: 'Trainerbereich wird geladen…',
@@ -98,14 +97,13 @@ export const trainerDe = {
     addTeamBtn: '+ Neues Team erfassen',
     createTeamTitle: 'Neues Trainer-Team anlegen',
     categoryPlaceholder: '— Kategorie wählen —',
-    saveTeamBtn: 'Team speichern',
     editTeamBtn: 'Team bearbeiten',
     editSquadBtn: 'Stammkader bearbeiten',
     deleteTeamBtn: 'Team löschen',
     deleteTeamConfirmTitle: 'Team und Stammkader löschen?',
     deleteTeamConfirmBody:
       'Möchtest du das Team «{team}» inkl. aller gespeicherten Spieler:innen im Stammkader unwiderruflich löschen?',
-    noCancelledRegistrations: 'Keine annullierten Anmeldungen vorhanden.',
+    showCancelledRegistrations: 'Annullierte anzeigen ({count})',
     noTeamsTitle: 'Noch keine Teams erfasst',
     noTeamsDesc:
       'Erstelle dein erstes Team mit SFV-Kategorie und erfasse dein Stammkader — so wählst du Spielerlisten künftig per Klick aus.',

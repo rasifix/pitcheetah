@@ -134,7 +134,7 @@ export function SavedTeams({
                 void handleCreateTeam(e);
               }}
             >
-              {t.trainerWorkspace.saveTeamBtn}
+              {t.actions.save}
             </Button>
           </>
         }

@@ -260,7 +260,7 @@ export function CoachEditor({
               disabled={!canSaveCoach || updateCoach.isPending}
               onClick={handleSaveCoach}
             >
-              {t.trainerPortal.saveResponsibleBtn}
+              {t.actions.save}
             </Button>
           </Inline>
         </CardFooter>

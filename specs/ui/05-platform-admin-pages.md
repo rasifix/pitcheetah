@@ -79,7 +79,7 @@
 
 ### Profile & Account Settings (`/profile`)
 - Use the shared full-width light green start-page banner for the page title, aligned to the profile content container.
-- Display the account profile details (`First Name`, `Last Name`, `Email`, `Phone`, `Default Club`) read-only by default with an explicit **`Edit` (*Bearbeiten*)** button to enter edit mode (dirty-gated **`Save` (*Profil speichern*)** and **`Cancel` (*Abbrechen*)**, returning to read-only with a success notification on save), alongside the account deletion action below the banner.
+- Display the account profile details (`First Name`, `Last Name`, `Email`, `Phone`, `Default Club`) read-only by default with an explicit **`Edit` (*Bearbeiten*)** button to enter edit mode (dirty-gated **`Save` (*Speichern*)** and **`Cancel` (*Abbrechen*)**, returning to read-only with a success notification on save), alongside the account deletion action below the banner.
 
 ### Layout & Elements
 1. **Deletion Impact Summary**:

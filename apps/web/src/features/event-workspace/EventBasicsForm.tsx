@@ -264,7 +264,7 @@ export function EventBasicsForm({
               loading={updateEvent.isPending}
               disabled={!isValid || !isDirty || updateEvent.isPending}
             >
-              {t.organizer.saveEventBasicsBtn}
+              {t.actions.save}
             </Button>
           </Inline>
         </CardFooter>

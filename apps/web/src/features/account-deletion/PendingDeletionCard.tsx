@@ -97,7 +97,7 @@ export function PendingDeletionCard({
                         disabled={replacement.isPending || !isValidEmail(draftEmail)}
                         type="submit"
                       >
-                        {t.accountDeletion.replaceButton}
+                        {t.actions.save}
                       </Button>
                     </form>
                   )}

@@ -167,7 +167,7 @@ export function PublishEventModal({
             onClick={handleConfirmPublish}
           >
             {event.published
-              ? t.organizer.saveRegistrationWindowBtn
+              ? t.actions.save
               : t.organizer.publishModalTitle}
           </Button>
         </>

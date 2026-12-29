@@ -250,7 +250,7 @@ export function ProfileForm({ initial }: { initial: ProfileFormInitial }) {
               loading={updateProfile.isPending}
               disabled={!isValid || !profileIsDirty || updateProfile.isPending}
             >
-              {t.profile.saveProfileBtn}
+              {t.actions.save}
             </Button>
           </Inline>
         </CardFooter>

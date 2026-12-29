@@ -225,7 +225,7 @@ export function PlayerListEditor({
               }
               onClick={handleSavePlayers}
             >
-              {t.actions.savePlayerList}
+              {t.actions.save}
             </Button>
           </Inline>
         </CardFooter>

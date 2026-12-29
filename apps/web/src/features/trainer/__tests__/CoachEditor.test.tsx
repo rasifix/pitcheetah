@@ -135,12 +135,12 @@ describe('CoachEditor', () => {
 
     expect(screen.getByText('Laura Muster')).toBeTruthy();
     expect(
-      screen.queryByRole('button', { name: /Teamverantwortliche\/n speichern/i }),
+      screen.queryByRole('button', { name: 'Speichern' }),
     ).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
     const saveBtn = screen.getByRole('button', {
-      name: /Teamverantwortliche\/n speichern/i,
+      name: 'Speichern',
     }) as HTMLButtonElement;
     expect(saveBtn.disabled).toBe(true);
 
@@ -156,7 +156,7 @@ describe('CoachEditor', () => {
       );
     });
     expect(
-      screen.queryByRole('button', { name: /Teamverantwortliche\/n speichern/i }),
+      screen.queryByRole('button', { name: 'Speichern' }),
     ).toBeNull();
   });
 });

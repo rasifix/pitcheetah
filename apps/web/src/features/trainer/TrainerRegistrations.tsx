@@ -6,11 +6,11 @@ import {
   Button,
   Card,
   CardBody,
+  Checkbox,
   DateColumn,
   EmptyState,
   Inline,
   Stack,
-  Tabs,
   Text,
 } from '../../components/ui';
 import type { TrainerRegistrationEntryDto } from '../../api/types';
@@ -23,7 +23,7 @@ export function TrainerRegistrations({
   registrations: TrainerRegistrationEntryDto[];
 }) {
   const { locale, t } = useI18n();
-  const [filter, setFilter] = useState<'active' | 'cancelled'>('active');
+  const [showCancelled, setShowCancelled] = useState(false);
 
   const {
     activeRegistrations,
@@ -137,60 +137,62 @@ export function TrainerRegistrations({
     );
   };
 
+  const hasVisibleCancelled =
+    showCancelled && cancelledRegistrations.length > 0;
+  const firstSection =
+    liveRegistrations.length > 0
+      ? 'live'
+      : upcomingRegistrations.length > 0
+        ? 'upcoming'
+        : pastRegistrations.length > 0
+          ? 'past'
+          : hasVisibleCancelled
+            ? 'cancelled'
+            : null;
+
+  const cancelledToggle =
+    cancelledRegistrations.length > 0 ? (
+      <Checkbox
+        label={t.trainerWorkspace.showCancelledRegistrations.replace(
+          '{count}',
+          String(cancelledRegistrations.length),
+        )}
+        checked={showCancelled}
+        onChange={(e) => setShowCancelled(e.target.checked)}
+      />
+    ) : null;
+
   return (
     <Stack gap={5}>
-      {cancelledRegistrations.length > 0 && (
-        <Tabs
-          activeId={filter}
-          onChange={setFilter}
-          items={[
-            {
-              id: 'active',
-              label: t.common.active,
-              count: activeRegistrations.length,
-            },
-            {
-              id: 'cancelled',
-              label: t.registrationStatuses.CANCELLED,
-              count: cancelledRegistrations.length,
-            },
-          ]}
-        />
-      )}
-
-      {filter === 'cancelled' ? (
-        cancelledRegistrations.length === 0 ? (
-          <EmptyState title={t.trainerWorkspace.noCancelledRegistrations} />
-        ) : (
-          <Stack gap={3} data-testid="trainer-regs-cancelled-section">
-            {cancelledRegistrations.map((entry) =>
-              renderRegCard(entry, 'cancelled'),
-            )}
-          </Stack>
-        )
-      ) : activeRegistrations.length === 0 ? (
-        <EmptyState
-          title={t.trainerWorkspace.noRegistrationsTitle}
-          description={t.trainerWorkspace.noRegistrationsDesc}
-          action={
-            <Link to="/">
-              <Button variant="primary">{t.trainerWorkspace.browseMatchingBtn}</Button>
-            </Link>
-          }
-        />
+      {activeRegistrations.length === 0 && !hasVisibleCancelled ? (
+        <>
+          {cancelledToggle && <Inline justify="end">{cancelledToggle}</Inline>}
+          <EmptyState
+            title={t.trainerWorkspace.noRegistrationsTitle}
+            description={t.trainerWorkspace.noRegistrationsDesc}
+            action={
+              <Link to="/">
+                <Button variant="primary">
+                  {t.trainerWorkspace.browseMatchingBtn}
+                </Button>
+              </Link>
+            }
+          />
+        </>
       ) : (
         <Stack gap={6}>
           {liveRegistrations.length > 0 && (
             <section data-testid="trainer-regs-live-section">
               <Stack gap={3}>
-                <Inline justify="between" align="center">
+                <Inline justify="between" align="center" wrap gap={2}>
                   <Inline gap={2} align="center">
                     <Badge tone="live">{t.common.live}</Badge>
                     <Text as="h2" size="lg" weight="bold">
                       {t.directory.liveNowHeading}
                     </Text>
+                    <Badge tone="live">{liveRegistrations.length}</Badge>
                   </Inline>
-                  <Badge tone="live">{liveRegistrations.length}</Badge>
+                  {firstSection === 'live' && cancelledToggle}
                 </Inline>
                 {liveRegistrations.map((entry) => renderRegCard(entry, 'live'))}
               </Stack>
@@ -200,11 +202,14 @@ export function TrainerRegistrations({
           {upcomingRegistrations.length > 0 && (
             <section data-testid="trainer-regs-upcoming-section">
               <Stack gap={3}>
-                <Inline justify="between" align="center">
-                  <Text as="h2" size="lg" weight="bold">
-                    {t.directory.allTournamentsHeading}
-                  </Text>
-                  <Badge tone="neutral">{upcomingRegistrations.length}</Badge>
+                <Inline justify="between" align="center" wrap gap={2}>
+                  <Inline gap={2} align="center">
+                    <Text as="h2" size="lg" weight="bold">
+                      {t.directory.allTournamentsHeading}
+                    </Text>
+                    <Badge tone="neutral">{upcomingRegistrations.length}</Badge>
+                  </Inline>
+                  {firstSection === 'upcoming' && cancelledToggle}
                 </Inline>
                 {upcomingRegistrations.map((entry) =>
                   renderRegCard(entry, 'upcoming'),
@@ -216,13 +221,35 @@ export function TrainerRegistrations({
           {pastRegistrations.length > 0 && (
             <section data-testid="trainer-regs-past-section">
               <Stack gap={3}>
-                <Inline justify="between" align="center">
-                  <Text as="h2" size="lg" weight="bold" tone="muted">
-                    {t.directory.pastTournamentsHeading}
-                  </Text>
-                  <Badge tone="neutral">{pastRegistrations.length}</Badge>
+                <Inline justify="between" align="center" wrap gap={2}>
+                  <Inline gap={2} align="center">
+                    <Text as="h2" size="lg" weight="bold" tone="muted">
+                      {t.directory.pastTournamentsHeading}
+                    </Text>
+                    <Badge tone="neutral">{pastRegistrations.length}</Badge>
+                  </Inline>
+                  {firstSection === 'past' && cancelledToggle}
                 </Inline>
                 {pastRegistrations.map((entry) => renderRegCard(entry, 'past'))}
+              </Stack>
+            </section>
+          )}
+
+          {hasVisibleCancelled && (
+            <section data-testid="trainer-regs-cancelled-section">
+              <Stack gap={3}>
+                <Inline justify="between" align="center" wrap gap={2}>
+                  <Inline gap={2} align="center">
+                    <Text as="h2" size="lg" weight="bold" tone="muted">
+                      {t.registrationStatuses.CANCELLED}
+                    </Text>
+                    <Badge tone="neutral">{cancelledRegistrations.length}</Badge>
+                  </Inline>
+                  {firstSection === 'cancelled' && cancelledToggle}
+                </Inline>
+                {cancelledRegistrations.map((entry) =>
+                  renderRegCard(entry, 'cancelled'),
+                )}
               </Stack>
             </section>
           )}

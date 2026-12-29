@@ -154,6 +154,7 @@ export function PlannerEditModal({
           value={editDraft}
           onChange={setEditDraft}
           ruleTemplates={ruleTemplates}
+          disabled={saving}
           scheduleContext={{
             existingTournaments,
             excludeTournamentId: editingId,

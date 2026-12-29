@@ -152,21 +152,21 @@ describe('event day planner', () => {
     expect(update).toHaveBeenCalledTimes(2);
   });
 
-  it('commits a quick edit only on save, preserving the scheduled slot and deriving backend customName', () => {
+  it('commits a quick edit only on save, keeps SFV category fixed, preserves the scheduled slot, and derives backend customName', () => {
     const { update } = setup();
     fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
     const dialog = within(screen.getByRole('dialog'));
     expect(dialog.queryByLabelText(/Turniername/i)).toBeNull();
-    fireEvent.change(dialog.getByLabelText('Offizielle SFV-Kategorie'), {
-      target: { value: 'JUNIOREN_E' },
-    });
+    expect(dialog.queryByLabelText('Offizielle SFV-Kategorie')).toBeNull();
+    expect(dialog.getByText('Junioren D7')).toBeTruthy();
+    fireEvent.click(dialog.getByRole('checkbox', { name: '1. Stärkeklasse' }));
     expect(update).not.toHaveBeenCalled();
     fireEvent.click(dialog.getByRole('button', { name: 'Änderungen übernehmen' }));
     expect(update).toHaveBeenCalledTimes(1);
     expect(update).toHaveBeenCalledWith(item.id, {
       ...draft,
-      sfvCategory: 'JUNIOREN_E',
-      customName: 'Junioren E · 2. Stärkeklasse',
+      strengthLevels: ['LEVEL_1', 'LEVEL_2'],
+      customName: 'Junioren D7 · 1. Stärkeklasse / 2. Stärkeklasse',
     });
     expect(screen.queryByRole('dialog')).toBeNull();
   });

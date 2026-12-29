@@ -887,9 +887,9 @@ components:
 
     UpdateTournamentInput:
       type: object
+      description: Editable fields for an existing Tournament. `sfvCategory` is immutable after creation and cannot be updated.
       properties:
         customName: { type: string, maxLength: 140 }
-        sfvCategory: { $ref: '#/components/schemas/SfvCategory' }
         strengthLevels:
           type: array
           items: { $ref: '#/components/schemas/StrengthLevel' }

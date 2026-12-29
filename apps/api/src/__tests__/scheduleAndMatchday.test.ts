@@ -1000,6 +1000,16 @@ describe('Schedule, Matchday Desk, Public Snapshots & Retention Purge API', () =
       expect(regRes.statusCode).toBe(201);
     }
 
+    // SFV category stays fixed after creation and cannot be updated via PATCH
+    const changeCategory = await app.inject({
+      method: 'PATCH',
+      url: `/api/organizer/tournaments/${tourId}`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { sfvCategory: 'JUNIOREN_D7' },
+    });
+    expect(changeCategory.statusCode).toBe(400);
+    expect(changeCategory.json().error.code).toBe('VALIDATION_ERROR');
+
     // Cannot shrink maxTeams below 5 confirmed teams
     const tooSmall = await app.inject({
       method: 'PATCH',

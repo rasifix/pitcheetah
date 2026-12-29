@@ -31,6 +31,7 @@ export const organizerDe = {
     createPrivateEvent: 'Privaten Anlass erstellen',
     addTournamentTitle: 'Turnier hinzufügen',
     sfvCategoryLabel: 'Offizielle SFV-Kategorie',
+    sfvCategoryFixedHint: 'Die SFV-Kategorie ist nach der Erstellung fixiert.',
     withRefereeLabel: 'Spiel mit Schiedsrichter',
     includeLowerPlacement:
       'Platzierungsspiele für ausgeschiedene Teams (5./6., 7./8. Platz)',

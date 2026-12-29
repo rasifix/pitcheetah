@@ -7,15 +7,12 @@ import {
   getValidGroupCounts,
   getValidPlayingModes,
   hasTournamentTimeOverlap,
-  SFV_JUNIOREN_CATEGORIES,
-  SFV_JUNIORINNEN_CATEGORIES,
   STRENGTH_LEVELS,
   toggleStrengthLevel,
 } from '@pitcheetah/shared/domain/sfv';
 import type {
   PlayingFormat,
   PlayingMode,
-  SfvCategory,
   Tournament,
 } from '@pitcheetah/shared/domain/types';
 import { useI18n } from '../../i18n/I18nContext';
@@ -52,6 +49,7 @@ export function TournamentFormFields({
   onChange,
   ruleTemplates = [],
   scheduleContext,
+  disabled = false,
 }: TournamentFormFieldsProps) {
   const {
     existingTournaments = [],
@@ -77,26 +75,17 @@ export function TournamentFormFields({
 
   return (
     <Stack gap={4}>
-      <Select
-        label={t.organizer.sfvCategoryLabel}
-        value={value.sfvCategory}
-        onChange={(e) => setField('sfvCategory', e.target.value as SfvCategory)}
-      >
-        <optgroup label={t.organizer.wizard.categoryGroupJunioren}>
-          {SFV_JUNIOREN_CATEGORIES.map((cat) => (
-            <option key={cat} value={cat}>
-              {t.categories[cat]}
-            </option>
-          ))}
-        </optgroup>
-        <optgroup label={t.organizer.wizard.categoryGroupJuniorinnen}>
-          {SFV_JUNIORINNEN_CATEGORIES.map((cat) => (
-            <option key={cat} value={cat}>
-              {t.categories[cat]}
-            </option>
-          ))}
-        </optgroup>
-      </Select>
+      <Stack gap={1}>
+        <Text size="xs" weight="semibold" tone="muted">
+          {t.organizer.sfvCategoryLabel}
+        </Text>
+        <Text size="base" weight="bold">
+          {t.categories[value.sfvCategory]}
+        </Text>
+        <Text size="xs" tone="subtle">
+          {t.organizer.sfvCategoryFixedHint}
+        </Text>
+      </Stack>
 
       <Stack gap={2}>
         <Text size="xs" weight="semibold" tone="muted">
@@ -108,6 +97,7 @@ export function TournamentFormFields({
               key={lvl}
               label={t.strengthLevels[lvl]}
               checked={value.strengthLevels.includes(lvl)}
+              disabled={disabled}
               onChange={() =>
                 setField(
                   'strengthLevels',
@@ -123,6 +113,7 @@ export function TournamentFormFields({
         value={value}
         scheduleContext={scheduleContext}
         overlaps={overlaps}
+        disabled={disabled}
         onFieldChange={setField}
       />
 
@@ -133,6 +124,7 @@ export function TournamentFormFields({
           min={3}
           max={32}
           value={value.maxTeams}
+          disabled={disabled}
           onChange={(e) =>
             setField('maxTeams', Math.max(3, Number.parseInt(e.target.value, 10) || 4))
           }
@@ -140,6 +132,7 @@ export function TournamentFormFields({
         <Select
           label={t.fields.groupCount}
           value={String(value.groupCount)}
+          disabled={disabled}
           onChange={(e) => setField('groupCount', Number.parseInt(e.target.value, 10))}
         >
           {validGroupCounts.map((g) => (
@@ -154,6 +147,7 @@ export function TournamentFormFields({
           min={1}
           max={8}
           value={value.fieldCount}
+          disabled={disabled}
           onChange={(e) =>
             setField('fieldCount', Math.max(1, Number.parseInt(e.target.value, 10) || 1))
           }
@@ -164,6 +158,7 @@ export function TournamentFormFields({
         <Select
           label={t.fields.playersOnPitch}
           value={value.playersOnPitch}
+          disabled={disabled}
           onChange={(e) =>
             onChange(
               applyPlayingFormatChange(
@@ -186,6 +181,7 @@ export function TournamentFormFields({
           min={4}
           max={25}
           value={value.maxSquadSize}
+          disabled={disabled}
           onChange={(e) =>
             setField('maxSquadSize', Math.max(4, Number.parseInt(e.target.value, 10) || 7))
           }
@@ -193,6 +189,7 @@ export function TournamentFormFields({
         <Select
           label={t.organizer.rulePreset}
           value={value.rules.templateId}
+          disabled={disabled}
           onChange={(e) =>
             onChange(applyRuleTemplateChange(value, e.target.value, ruleTemplates))
           }
@@ -225,6 +222,7 @@ export function TournamentFormFields({
         <Select
           label={t.fields.playingMode}
           value={value.playingMode}
+          disabled={disabled}
           onChange={(e) => setField('playingMode', e.target.value as PlayingMode)}
         >
           {validModes.map((mode) => (
@@ -239,6 +237,7 @@ export function TournamentFormFields({
           min={5}
           max={45}
           value={value.playTimeMinutes}
+          disabled={disabled}
           onChange={(e) =>
             setField('playTimeMinutes', Math.max(5, Number.parseInt(e.target.value, 10) || 10))
           }
@@ -249,6 +248,7 @@ export function TournamentFormFields({
           min={0}
           max={15}
           value={value.pauseMinutes}
+          disabled={disabled}
           onChange={(e) =>
             setField('pauseMinutes', Math.max(0, Number.parseInt(e.target.value, 10) || 2))
           }
@@ -259,12 +259,14 @@ export function TournamentFormFields({
         <Checkbox
           label={t.organizer.withRefereeLabel}
           checked={value.withReferee}
+          disabled={disabled}
           onChange={(e) => setField('withReferee', e.target.checked)}
         />
         {value.groupCount === 2 && value.playingMode === 'GROUP_AND_KNOCKOUT' && (
           <Checkbox
             label={t.organizer.includeLowerPlacement}
             checked={value.includeLowerPlacementGames}
+            disabled={disabled}
             onChange={(e) =>
               setField('includeLowerPlacementGames', e.target.checked)
             }
@@ -273,11 +275,13 @@ export function TournamentFormFields({
         <Checkbox
           label={t.fields.showScoresPublicly}
           checked={value.showScoresPublicly}
+          disabled={disabled}
           onChange={(e) => setField('showScoresPublicly', e.target.checked)}
         />
         <Checkbox
           label={t.fields.playerList}
           checked={value.playerListRequired}
+          disabled={disabled}
           onChange={(e) => setField('playerListRequired', e.target.checked)}
         />
       </Stack>

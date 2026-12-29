@@ -97,6 +97,7 @@
   - Default field count is `1` for `D7`–`A` and `FF-14`–`FF-21`, and `2` for `G`/`F`/`E` and `FF-7`–`FF-11`.
   - Secondary settings (pause `2 min`, mandatory player list, with referee, public scores enabled, rule preset, playing format & squad size) are pre-populated with smart defaults (skipped as Wizard steps) and edited directly inline on the Overview before saving.
   - Tournaments have no custom name input in the UI; the UI identifies every Tournament by its SFV Category and Strength Level(s) (`Category · Strength Level(s)`) alongside its date, start time, and format, and sends that derived label to the backend `customName` field automatically.
+  - Once a Tournament has been created, its **SFV Category** stays fixed and cannot be modified (protecting SFV age-eligibility rules, category rule defaults, and registrations).
   - When the chosen team count leaves only one valid group count (`maxTeams <= 5` → `1` group), the group-selection step is skipped automatically.
 
 ---

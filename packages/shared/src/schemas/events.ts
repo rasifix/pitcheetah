@@ -277,6 +277,7 @@ export const createTournamentBodySchema = z.object({
 });
 
 export const updateTournamentBodySchema = createTournamentBodySchema
+  .omit({ sfvCategory: true })
   .partial()
   .extend({
     registrationOpen: z.boolean().optional(),

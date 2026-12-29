@@ -982,6 +982,18 @@ export async function registerOrganizerRoutes(
         throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
       }
       const event = await requireEventOrganizer(deps, tour.eventId, user._id);
+      if (
+        request.body !== null &&
+        typeof request.body === 'object' &&
+        'sfvCategory' in request.body &&
+        (request.body as Record<string, unknown>).sfvCategory !== undefined
+      ) {
+        throw new ApiError(
+          400,
+          'VALIDATION_ERROR',
+          'Die SFV-Kategorie kann nach der Erstellung nicht mehr geändert werden.',
+        );
+      }
       const body = parseWithSchema(updateTournamentBodySchema, request.body);
 
       const structuralChange =

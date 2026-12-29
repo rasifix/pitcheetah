@@ -1,12 +1,12 @@
+import { useState } from 'react';
 import { evaluateTournamentTimeGuidelines } from '@pitcheetah/shared/domain/schedule';
 import { useI18n } from '../../i18n/I18nContext';
-import {
-  formatDurationHoursMinutes,
-  formatStrengthLevels,
-} from '../../components/domain/formatHelpers';
+import { formatDurationHoursMinutes } from '../../components/domain/formatHelpers';
+import type { TournamentDraft } from '../../components/domain/TournamentFormFields';
 import {
   Alert,
   Badge,
+  Button,
   Card,
   CardBody,
   CardHeader,
@@ -15,6 +15,11 @@ import {
   Stack,
   Text,
 } from '../../components/ui';
+import {
+  buildFormatSummaryItems,
+  resolveRuleTemplateName,
+  tournamentToFormatDraft,
+} from './formatModel';
 import type { TournamentFormatProps } from './types';
 import { ScheduleFormatCard } from './ScheduleFormatCard';
 
@@ -26,56 +31,29 @@ export function FormatTab({
   ruleTemplates,
 }: TournamentFormatProps) {
   const { t } = useI18n();
+  const [draft, setDraft] = useState<TournamentDraft | null>(null);
   const canEditFormat = !tournament.schedulePublished && !hasStarted;
-  const guidelines = evaluateTournamentTimeGuidelines(tournament);
+  const isEditing = canEditFormat && draft !== null;
+
+  const guidelines = evaluateTournamentTimeGuidelines(
+    isEditing ? { ...tournament, ...draft } : tournament,
+  );
   const presenceText = formatDurationHoursMinutes(
     guidelines.maxPresenceMinutes,
   );
 
-  const re = t.organizer.rulesEditor;
-  const activeTemplateName =
-    ruleTemplates?.find((tpl) => tpl.id === tournament.rules.templateId)?.name ??
-    re.fallbackTemplateNames[tournament.rules.templateId] ??
-    tournament.rules.templateId;
+  const activeTemplateName = resolveRuleTemplateName(
+    ruleTemplates,
+    tournament.rules.templateId,
+    t.organizer.rulesEditor.fallbackTemplateNames,
+  );
 
-  const summaryItems = [
-    {
-      label: t.fields.sfvCategory,
-      value: t.categories[tournament.sfvCategory],
-    },
-    {
-      label: t.fields.strengthLevel,
-      value: formatStrengthLevels(tournament.strengthLevels, t.strengthLevels),
-    },
-    { label: t.fields.maxTeams, value: String(tournament.maxTeams) },
-    { label: t.fields.groupCount, value: String(tournament.groupCount) },
-    { label: t.fields.fieldCount, value: String(tournament.fieldCount) },
-    {
-      label: t.fields.playingMode,
-      value: t.playingModes[tournament.playingMode],
-    },
-    {
-      label: t.fields.playTimeMinutes,
-      value: String(tournament.playTimeMinutes),
-    },
-    {
-      label: t.fields.pauseMinutes,
-      value: String(tournament.pauseMinutes),
-    },
-    {
-      label: t.fields.playersOnPitch,
-      value:
-        tournament.playersOnPitch === 'SFV'
-          ? t.regulations.sfvFormatDesc
-          : tournament.playersOnPitch,
-    },
-    { label: t.fields.maxSquadSize, value: String(tournament.maxSquadSize) },
-    { label: re.templateLabel, value: activeTemplateName },
-    {
-      label: t.organizer.withRefereeLabel,
-      value: tournament.withReferee ? t.common.yes : t.common.no,
-    },
-  ];
+  const summaryItems = buildFormatSummaryItems(
+    tournament,
+    activeTemplateName,
+    canEditFormat,
+    t,
+  );
 
   return (
     <Stack gap={5}>
@@ -97,11 +75,17 @@ export function FormatTab({
         </Alert>
       )}
 
-      {canEditFormat ? (
+      {isEditing ? (
         <ScheduleFormatCard
           tournament={tournament}
-          onUpdateTournament={onUpdateTournament}
+          draft={draft}
+          isUpdating={isUpdating}
           ruleTemplates={ruleTemplates}
+          actions={{
+            onChangeDraft: setDraft,
+            onCancel: () => setDraft(null),
+            onSave: onUpdateTournament,
+          }}
         />
       ) : (
         <Card>
@@ -109,13 +93,27 @@ export function FormatTab({
             <Text as="h2" size="base" weight="bold">
               {t.organizer.tTabFormat}
             </Text>
-            {tournament.schedulePublished && (
-              <Badge tone="primary">{t.organizer.schedulePublishedBadge}</Badge>
+            {canEditFormat ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setDraft(tournamentToFormatDraft(tournament, t))}
+              >
+                {t.actions.edit}
+              </Button>
+            ) : (
+              tournament.schedulePublished && (
+                <Badge tone="primary">
+                  {t.organizer.schedulePublishedBadge}
+                </Badge>
+              )
             )}
           </CardHeader>
           <CardBody>
             <Stack gap={4}>
-              <Alert tone="info">{t.organizer.formatLockedNotice}</Alert>
+              {!canEditFormat && (
+                <Alert tone="info">{t.organizer.formatLockedNotice}</Alert>
+              )}
 
               <Grid columns={3} gap={3}>
                 {summaryItems.map((item) => (
@@ -130,14 +128,18 @@ export function FormatTab({
                 ))}
               </Grid>
 
-              <Checkbox
-                label={t.fields.showScoresPublicly}
-                checked={tournament.showScoresPublicly}
-                disabled={isUpdating}
-                onChange={(e) =>
-                  onUpdateTournament({ showScoresPublicly: e.target.checked })
-                }
-              />
+              {!canEditFormat && (
+                <Checkbox
+                  label={t.fields.showScoresPublicly}
+                  checked={tournament.showScoresPublicly}
+                  disabled={isUpdating}
+                  onChange={(e) =>
+                    onUpdateTournament({
+                      showScoresPublicly: e.target.checked,
+                    })
+                  }
+                />
+              )}
             </Stack>
           </CardBody>
         </Card>

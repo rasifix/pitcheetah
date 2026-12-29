@@ -579,7 +579,6 @@ export const organizerApi = {
       Pick<
         OrganizerTournamentDto,
         | 'customName'
-        | 'sfvCategory'
         | 'strengthLevels'
         | 'date'
         | 'startTime'

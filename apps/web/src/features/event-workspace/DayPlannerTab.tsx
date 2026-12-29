@@ -68,9 +68,12 @@ export function DayPlannerTab({ event }: { event: OrganizerEventDetailDto }) {
           playerListRequired: tour.playerListRequired,
           rules: tour.rules,
         }))}
-        onUpdateItem={(id, next) =>
-          updateTournament.mutateAsync({ tournamentId: id, patch: next }).then(() => true, () => false)
-        }
+        onUpdateItem={(id, next) => {
+          const { sfvCategory: _fixedCategory, ...patch } = next;
+          return updateTournament
+            .mutateAsync({ tournamentId: id, patch })
+            .then(() => true, () => false);
+        }}
         onAddAnother={
           event.published
             ? undefined

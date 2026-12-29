@@ -12,11 +12,13 @@ export function TournamentTimingFields({
   value,
   scheduleContext,
   overlaps,
+  disabled = false,
   onFieldChange,
 }: {
   value: Pick<TournamentDraft, TimingFieldKey>;
   scheduleContext?: TournamentScheduleContext;
   overlaps: boolean;
+  disabled?: boolean;
   onFieldChange: <K extends TimingFieldKey>(
     key: K,
     val: TournamentDraft[K],
@@ -42,6 +44,7 @@ export function TournamentTimingFields({
             <Select
               label={t.fields.date}
               value={value.date}
+              disabled={disabled}
               onChange={(e) => onFieldChange('date', e.target.value)}
             >
               <option value="">{t.organizer.dateUnscheduledOption}</option>
@@ -58,6 +61,7 @@ export function TournamentTimingFields({
               min={minDate}
               max={maxDate}
               value={value.date}
+              disabled={disabled}
               onChange={(e) => onFieldChange('date', e.target.value)}
             />
           ))}
@@ -66,6 +70,7 @@ export function TournamentTimingFields({
             label={t.fields.startTime}
             type="time"
             value={value.startTime}
+            disabled={disabled}
             onChange={(e) => onFieldChange('startTime', e.target.value)}
           />
         )}
@@ -75,6 +80,7 @@ export function TournamentTimingFields({
           min={0}
           step={5}
           value={value.entryFeeChf ?? ''}
+          disabled={disabled}
           onChange={(e) => {
             const raw = e.target.value;
             onFieldChange(

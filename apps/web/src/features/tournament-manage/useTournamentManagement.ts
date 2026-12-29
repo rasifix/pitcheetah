@@ -22,6 +22,7 @@ import type {
   ManualRegistrationActions,
   MatchdayTabActions,
   MatchOverrideActions,
+  MutationCallbacks,
   PurgePlayerListsActions,
   RegistrationMutationActions,
   ScheduleTabActions,
@@ -67,10 +68,20 @@ export function useTournamentManagement(
     );
   };
 
-  const onUpdateTournament = (patch: TournamentPatch) => {
+  const onUpdateTournament = (
+    patch: TournamentPatch,
+    callbacks?: MutationCallbacks,
+  ) => {
+    setActionError(null);
     updateTournament.mutate(
       { tournamentId: tournament.id, patch },
-      { onError: handleApiError },
+      {
+        onSuccess: () => callbacks?.onSuccess?.(),
+        onError: (err) => {
+          handleApiError(err);
+          callbacks?.onError?.(err);
+        },
+      },
     );
   };
 

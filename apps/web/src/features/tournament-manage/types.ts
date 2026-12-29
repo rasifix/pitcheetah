@@ -13,9 +13,16 @@ import type {
   OrganizerTournamentDto,
 } from '../../api/types';
 
-export type TournamentPatch = Partial<CreateTournamentInput> & {
+export type TournamentPatch = Partial<
+  Omit<CreateTournamentInput, 'sfvCategory'>
+> & {
   registrationOpen?: boolean;
 };
+
+export interface MutationCallbacks {
+  onSuccess?: () => void;
+  onError?: (err: unknown) => void;
+}
 
 export interface SchedulePreviewData {
   teams: Team[];
@@ -121,7 +128,10 @@ export interface TournamentFormatProps {
   tournament: OrganizerTournamentDto;
   hasStarted: boolean;
   isUpdating: boolean;
-  onUpdateTournament: (patch: TournamentPatch) => void;
+  onUpdateTournament: (
+    patch: TournamentPatch,
+    callbacks?: MutationCallbacks,
+  ) => void;
   ruleTemplates?: TournamentRuleTemplate[];
 }
 

@@ -45,4 +45,5 @@ export interface TournamentFormFieldsProps {
   onChange: (next: TournamentDraft) => void;
   ruleTemplates?: TournamentRuleTemplate[];
   scheduleContext?: TournamentScheduleContext;
+  disabled?: boolean;
 }

@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
-import { Button } from './Button';
 import styles from './Modal.module.css';
 
 export interface ModalProps {
@@ -46,9 +45,16 @@ export function Modal({
       <div className={styles.dialog}>
         <div className={styles.header}>
           <h2 className={styles.title}>{title}</h2>
-          <Button variant="ghost" size="sm" disabled={busy} onClick={onClose}>
-            {closeLabel}
-          </Button>
+          <button
+            type="button"
+            className={styles.closeBtn}
+            aria-label={closeLabel}
+            title={closeLabel}
+            disabled={busy}
+            onClick={onClose}
+          >
+            <span aria-hidden="true">×</span>
+          </button>
         </div>
         <div className={styles.body}>{children}</div>
         {footer && <div className={styles.footer}>{footer}</div>}

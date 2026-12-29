@@ -3,7 +3,7 @@ export const organizerDe = {
     dashboardEyebrow: 'Organisator-Bereich',
     dashboardTitle: 'Meine Anlässe',
     createEventBtn: '+ Neuen Anlass erstellen',
-    privateBadge: 'PRIVAT (ENTWURF)',
+    privateBadge: 'ENTWURF',
     publishedBadge: 'VERÖFFENTLICHT',
     wizardTitle: 'Neuen Anlass erstellen',
     eventName: 'Anlass-Name (z.B. 30. Buchsicup 2027)',

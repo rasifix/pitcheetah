@@ -39,8 +39,8 @@ export const publicDe = {
   },
   publicTournament: {
     filterByTeam: 'Mein Team filtern',
+    registerAction: 'Anmelden',
     registrationWaitlist: 'Für Warteliste anmelden',
-    resultsTab: 'Resultate',
     standingsTab: 'Ranglisten',
     nextMatchEyebrow: 'Nächstes Spiel',
     nextMatchVs: 'gegen',

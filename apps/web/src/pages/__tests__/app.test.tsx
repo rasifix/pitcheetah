@@ -2868,7 +2868,27 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
       },
     };
     renderApp('/tournaments/tour-open');
-    expect(await screen.findByRole('link', { name: /Team anmelden/i })).toBeTruthy();
+    const main = await screen.findByRole('main');
+    const registerLink = await within(main).findByRole('link', {
+      name: 'Anmelden',
+    });
+    expect(registerLink.getAttribute('href')).toBe(
+      '/events/ev-1/register?tournament=tour-open',
+    );
+    expect(
+      within(main).getByRole('link', { name: 'Alle Anlässe' }).getAttribute('href'),
+    ).toBe('/');
+    expect(
+      within(main)
+        .getByRole('link', { name: '30. Buchsi-Cup 2027' })
+        .getAttribute('href'),
+    ).toBe('/events/ev-1');
+    expect(within(main).getAllByRole('tablist')).toHaveLength(1);
+    expect(
+      within(main)
+        .getAllByRole('tab')
+        .map((tab) => tab.textContent),
+    ).toEqual(['Spielplan', 'Ranglisten', 'Turnierreglement']);
   });
 
   it('isolates PublicTournamentPage team filter state and sessionStorage across tournament route transitions', async () => {

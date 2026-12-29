@@ -23,11 +23,11 @@ import {
 } from '../components/domain/formatHelpers';
 import {
   Badge,
+  Button,
   Container,
   EmptyState,
   PageHeader,
   Stack,
-  Tabs,
   Text,
 } from '../components/ui';
 import styles from './PublicTournamentPage.module.css';
@@ -91,7 +91,6 @@ function PublicTournamentContent({
   const [selectedTeamId, setSelectedTeamId] = useState<string>(() =>
     readSavedTeamFilter(sessionKey),
   );
-  const [activeTab, setActiveTab] = useState<'matches' | 'rules'>('matches');
 
   const handleSelectedTeamChange = (nextTeamId: string) => {
     setSelectedTeamId(nextTeamId);
@@ -132,19 +131,20 @@ function PublicTournamentContent({
       <PageHeader
         variant="banner"
         containerSize="md"
-        back={{ to: `/events/${event.id}`, label: t.common.backToEvent }}
-        eyebrow={event.name}
+        back={[
+          { to: '/', label: t.common.allEvents },
+          { to: `/events/${event.id}`, label: event.name },
+        ]}
         title={displayTitle}
         subtitle={`${event.clubName} · ${event.venue}`}
         actions={
           canRegister ? (
-            <Link
-              className={styles.registrationButton}
-              to={`/events/${event.id}/register?tournament=${tournament.id}`}
-            >
-              {effectiveStatus === 'WAITLIST'
-                ? t.publicTournament.registrationWaitlist
-                : t.actions.registerTeam}
+            <Link to={`/events/${event.id}/register?tournament=${tournament.id}`}>
+              <Button variant="primary" size="sm">
+                {effectiveStatus === 'WAITLIST'
+                  ? t.publicTournament.registrationWaitlist
+                  : t.publicTournament.registerAction}
+              </Button>
             </Link>
           ) : showClosedBadge ? (
             <Badge tone="neutral">{t.common.closed}</Badge>
@@ -175,25 +175,13 @@ function PublicTournamentContent({
 
         {refreshNotice}
 
-        <Tabs
-          fullWidth
-          activeId={activeTab}
-          onChange={setActiveTab}
-          items={[
-            { id: 'matches', label: t.fields.schedule, count: resolvedMatches.length },
-            { id: 'rules', label: t.publicTournament.tabRules },
-          ]}
+        <PublicTournamentSchedule
+          snapshot={snapshot}
+          resolvedMatches={resolvedMatches}
+          selectedTeamId={selectedTeamId}
+          onSelectedTeamChange={handleSelectedTeamChange}
+          rulesContent={<TournamentRules tournaments={[tournamentForRules]} />}
         />
-        {activeTab === 'matches' ? (
-          <PublicTournamentSchedule
-            snapshot={snapshot}
-            resolvedMatches={resolvedMatches}
-            selectedTeamId={selectedTeamId}
-            onSelectedTeamChange={handleSelectedTeamChange}
-          />
-        ) : (
-          <TournamentRules tournaments={[tournamentForRules]} />
-        )}
 
         <footer className={styles.footerLinks}>
           <Link to={`/events/${event.id}/regulations`}>

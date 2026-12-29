@@ -75,7 +75,7 @@ describe('EventHeader', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText('PRIVAT (ENTWURF)')).toBeTruthy();
+    expect(screen.getByText('ENTWURF')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Entwurf löschen/i }));
     const delDialog = within(screen.getByRole('dialog'));
     fireEvent.click(delDialog.getByRole('button', { name: /Entwurf löschen/i }));

@@ -204,6 +204,7 @@ export const domainDe = {
     actionFailed: 'Die Aktion ist fehlgeschlagen.',
     saveChangeError: 'Änderung konnte nicht gespeichert werden.',
     backToDirectory: 'Alle Turniere',
+    allEvents: 'Alle Anlässe',
     backToEvent: 'Zurück zum Anlass',
     searchPlaceholder: 'Anlass, Verein oder Ort suchen…',
     viewRegulations: 'Turnierreglement / PDF',

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import type { ResolvedMatch } from '@pitcheetah/shared';
 import type { PublicTournamentSnapshotDto } from '../../api/types';
 import { MatchRow } from '../../components/domain/MatchRow';
@@ -16,24 +17,29 @@ import {
   Tabs,
   Text,
 } from '../../components/ui';
+import type { TabItem } from '../../components/ui';
 import { useI18n } from '../../i18n/I18nContext';
 import { selectPublicSchedule } from './selectPublicSchedule';
 import styles from './PublicTournamentSchedule.module.css';
+
+type PublicTournamentTab = 'schedule' | 'standings' | 'rules';
 
 export function PublicTournamentSchedule({
   snapshot,
   resolvedMatches,
   selectedTeamId,
   onSelectedTeamChange,
+  rulesContent,
 }: {
   snapshot: PublicTournamentSnapshotDto;
   resolvedMatches: ResolvedMatch[];
   selectedTeamId: string;
   onSelectedTeamChange: (teamId: string) => void;
+  rulesContent?: ReactNode;
 }) {
   const { t } = useI18n();
   const { tournament } = snapshot;
-  const [activeView, setActiveView] = useState<'results' | 'standings'>('results');
+  const [activeTab, setActiveTab] = useState<PublicTournamentTab>('schedule');
   const {
     filteredMatches,
     nextMatch,
@@ -41,9 +47,24 @@ export function PublicTournamentSchedule({
     knockoutMatches,
     hasTeam,
   } = selectPublicSchedule(snapshot, resolvedMatches, selectedTeamId);
-  if (resolvedMatches.length === 0) {
-    return <EmptyState title={t.publicTournament.scheduleNotPublished} />;
-  }
+
+  const showStandingsTab =
+    tournament.showScoresPublicly && resolvedMatches.length > 0;
+  const showRulesTab = Boolean(rulesContent);
+  const tabs: TabItem<PublicTournamentTab>[] = [
+    { id: 'schedule', label: t.fields.schedule },
+    ...(showStandingsTab
+      ? [{ id: 'standings' as const, label: t.publicTournament.standingsTab }]
+      : []),
+    ...(showRulesTab
+      ? [{ id: 'rules' as const, label: t.publicTournament.tabRules }]
+      : []),
+  ];
+  const effectiveTab: PublicTournamentTab =
+    (activeTab === 'standings' && !showStandingsTab) ||
+    (activeTab === 'rules' && !showRulesTab)
+      ? 'schedule'
+      : activeTab;
 
   const isFinished = tournament.registrationStatus === 'FINISHED';
   const finalStandings = snapshot.finalStandings ?? [];
@@ -57,109 +78,117 @@ export function PublicTournamentSchedule({
 
   return (
     <Stack gap={4}>
-      {tournament.showScoresPublicly && (
+      {tabs.length > 1 && (
         <Tabs
           fullWidth
-          activeId={activeView}
-          onChange={setActiveView}
-          items={[
-            { id: 'results', label: t.publicTournament.resultsTab },
-            { id: 'standings', label: t.publicTournament.standingsTab },
-          ]}
+          activeId={effectiveTab}
+          onChange={setActiveTab}
+          items={tabs}
         />
       )}
 
-      <div className={styles.stickyFilter}>
-        <Select
-          label={t.publicTournament.filterByTeam}
-          value={selectedTeamId}
-          onChange={(event) => onSelectedTeamChange(event.target.value)}
-        >
-          <option value="ALL">{t.common.allTeams}</option>
-          {snapshot.teams.map((team) => (
-            <option key={team.id} value={team.id}>
-              {team.name}
-            </option>
-          ))}
-        </Select>
-      </div>
-
-      {activeView === 'standings' && tournament.showScoresPublicly ? (
-        <StandingsTable
-          groupStandings={snapshot.groupStandings ?? []}
-          finalRankings={isFinished ? finalStandings : []}
-          highlightedTeamId={highlightedTeamId}
-        />
-      ) : filteredMatches.length === 0 ? (
-        <EmptyState title={t.publicTournament.noMatchesForTeam} />
+      {effectiveTab === 'rules' ? (
+        rulesContent
+      ) : resolvedMatches.length === 0 ? (
+        <EmptyState title={t.publicTournament.scheduleNotPublished} />
       ) : (
         <>
-          {nextMatch && (
-            <Card tone={nextMatch.status === 'LIVE' ? 'live' : 'highlight'}>
-              <CardBody compact>
-                <Inline justify="between" wrap gap={3}>
-                  <Stack gap={1}>
-                    <Text size="xs" weight="semibold" tone="primary">
-                      {nextMatch.status === 'LIVE'
-                        ? t.common.live
-                        : t.publicTournament.nextMatchEyebrow}
-                    </Text>
-                    <Text size="base" weight="bold">
-                      {nextMatch.homeDisplayName} {t.publicTournament.nextMatchVs}{' '}
-                      {nextMatch.awayDisplayName}
-                    </Text>
-                  </Stack>
-                  <Inline gap={2}>
-                    <Text size="lg" weight="bold" tabular>
-                      {nextMatch.kickoffTime}
-                    </Text>
-                    <Badge tone="field">
-                      {t.fields.field} {nextMatch.fieldNumber}
-                    </Badge>
-                  </Inline>
-                </Inline>
-              </CardBody>
-            </Card>
-          )}
+          <div className={styles.stickyFilter}>
+            <Select
+              label={t.publicTournament.filterByTeam}
+              value={selectedTeamId}
+              onChange={(event) => onSelectedTeamChange(event.target.value)}
+            >
+              <option value="ALL">{t.common.allTeams}</option>
+              {snapshot.teams.map((team) => (
+                <option key={team.id} value={team.id}>
+                  {team.name}
+                </option>
+              ))}
+            </Select>
+          </div>
 
-          {groupMatches.length > 0 && (
-            <Card>
-              <CardHeader>
-                <Text as="h2" size="base" weight="bold">
-                  {t.stages.GROUP}
-                </Text>
-              </CardHeader>
-              {groupMatches.map((match) => (
-                <MatchRow
-                  key={match.id}
-                  match={match}
-                  groups={snapshot.groups}
-                  showScore={tournament.showScoresPublicly}
-                  onSelectTeam={handleSelectTeam}
-                />
-              ))}
-            </Card>
-          )}
-          {knockoutMatches.length > 0 && (
-            <Card>
-              <CardHeader>
-                <Text as="h2" size="base" weight="bold">
-                  {t.publicTournament.bracketHeading}
-                </Text>
-              </CardHeader>
-              {knockoutMatches.map((match) => (
-                <MatchRow
-                  key={match.id}
-                  match={match}
-                  groups={snapshot.groups}
-                  showScore={tournament.showScoresPublicly}
-                  onSelectTeam={handleSelectTeam}
-                />
-              ))}
-            </Card>
-          )}
-          {!tournament.showScoresPublicly && (
-            <Alert tone="info">{t.publicTournament.standingsHiddenNotice}</Alert>
+          {effectiveTab === 'standings' ? (
+            <StandingsTable
+              groupStandings={snapshot.groupStandings ?? []}
+              finalRankings={isFinished ? finalStandings : []}
+              highlightedTeamId={highlightedTeamId}
+            />
+          ) : filteredMatches.length === 0 ? (
+            <EmptyState title={t.publicTournament.noMatchesForTeam} />
+          ) : (
+            <>
+              {nextMatch && (
+                <Card tone={nextMatch.status === 'LIVE' ? 'live' : 'highlight'}>
+                  <CardBody compact>
+                    <Inline justify="between" wrap gap={3}>
+                      <Stack gap={1}>
+                        <Text size="xs" weight="semibold" tone="primary">
+                          {nextMatch.status === 'LIVE'
+                            ? t.common.live
+                            : t.publicTournament.nextMatchEyebrow}
+                        </Text>
+                        <Text size="base" weight="bold">
+                          {nextMatch.homeDisplayName}{' '}
+                          {t.publicTournament.nextMatchVs}{' '}
+                          {nextMatch.awayDisplayName}
+                        </Text>
+                      </Stack>
+                      <Inline gap={2}>
+                        <Text size="lg" weight="bold" tabular>
+                          {nextMatch.kickoffTime}
+                        </Text>
+                        <Badge tone="field">
+                          {t.fields.field} {nextMatch.fieldNumber}
+                        </Badge>
+                      </Inline>
+                    </Inline>
+                  </CardBody>
+                </Card>
+              )}
+
+              {groupMatches.length > 0 && (
+                <Card>
+                  <CardHeader>
+                    <Text as="h2" size="base" weight="bold">
+                      {t.stages.GROUP}
+                    </Text>
+                  </CardHeader>
+                  {groupMatches.map((match) => (
+                    <MatchRow
+                      key={match.id}
+                      match={match}
+                      groups={snapshot.groups}
+                      showScore={tournament.showScoresPublicly}
+                      onSelectTeam={handleSelectTeam}
+                    />
+                  ))}
+                </Card>
+              )}
+              {knockoutMatches.length > 0 && (
+                <Card>
+                  <CardHeader>
+                    <Text as="h2" size="base" weight="bold">
+                      {t.publicTournament.bracketHeading}
+                    </Text>
+                  </CardHeader>
+                  {knockoutMatches.map((match) => (
+                    <MatchRow
+                      key={match.id}
+                      match={match}
+                      groups={snapshot.groups}
+                      showScore={tournament.showScoresPublicly}
+                      onSelectTeam={handleSelectTeam}
+                    />
+                  ))}
+                </Card>
+              )}
+              {!tournament.showScoresPublicly && (
+                <Alert tone="info">
+                  {t.publicTournament.standingsHiddenNotice}
+                </Alert>
+              )}
+            </>
           )}
         </>
       )}

@@ -154,4 +154,50 @@ describe('PublicTournamentSchedule', () => {
         .some((table) => table.className.includes('mobileCompact')),
     ).toBe(true);
   });
+
+  it('renders a single flat tab bar for Spielplan, Ranglisten, and Turnierreglement without nested tabs', () => {
+    render(
+      <I18nProvider>
+        <PublicTournamentSchedule
+          snapshot={makeSnapshot({ registrationStatus: 'FINISHED' })}
+          resolvedMatches={[sampleMatch]}
+          selectedTeamId="ALL"
+          onSelectedTeamChange={vi.fn()}
+          rulesContent={<div>Reglement-Inhalt</div>}
+        />
+      </I18nProvider>,
+    );
+
+    expect(screen.getAllByRole('tablist')).toHaveLength(1);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Spielplan',
+      'Ranglisten',
+      'Turnierreglement',
+    ]);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Turnierreglement' }));
+    expect(screen.getByText('Reglement-Inhalt')).toBeTruthy();
+    expect(screen.queryByLabelText('Mein Team filtern')).toBeNull();
+    expect(screen.queryByText('Gruppenphase')).toBeNull();
+  });
+
+  it('omits Ranglisten from the single tab bar when public scores are disabled', () => {
+    render(
+      <I18nProvider>
+        <PublicTournamentSchedule
+          snapshot={makeSnapshot({ showScoresPublicly: false })}
+          resolvedMatches={[sampleMatch]}
+          selectedTeamId="ALL"
+          onSelectedTeamChange={vi.fn()}
+          rulesContent={<div>Reglement-Inhalt</div>}
+        />
+      </I18nProvider>,
+    );
+
+    expect(screen.getAllByRole('tablist')).toHaveLength(1);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Spielplan',
+      'Turnierreglement',
+    ]);
+  });
 });

@@ -76,21 +76,22 @@
 
 ### Layout & Elements
 1. **Tournament Header**:
-   - Event Name and Organizing Club, with a prominent SFV Category & Strength Level(s) title, Playing Format, Tournament Date / Start Time, and Venue. Custom tournament names are never shown in the UI.
-   - **Registration** action links to `UI-06` while the Event deadline has not passed and Tournament registration is open or on the waitlist; at/after the Event deadline, show that registration is closed even if the Tournament toggle remains open.
-   - Back to Event (`UI-02`) *(German `DE` only in MVP; additional languages **Deferred — Release 2+**)*
-2. **Primary View Switcher (2 focused tabs)**:
-   - **Matches / Schedule** is selected by default. Within it, a compact **Results / Standings** switcher shows one view at a time. Results is selected by default and shows planned matches. Until places are assigned, show stable placeholders such as `Team 1 — Team 2`.
-   - Show the separate Standings view when public scores are enabled. Results and standings never appear together; selecting one replaces the other.
-   - Hide the Standings option when the Organizer disabled public scores. In that case show the schedule normally, without scores, and a short notice that standings are hidden.
-   - Do not show a separate group membership listing above the results or standings.
+   - Breadcrumb trail linking both to the public directory (**All Events** / *Alle Anlässe* → `UI-01`) and the parent Event (**Event Name** → `UI-02`) *(German `DE` only in MVP; additional languages **Deferred — Release 2+**)*.
+   - Prominent SFV Category & Strength Level(s) title, Organizing Club & Venue subtitle, and metadata badges for Playing Format, Tournament Date / Start Time, and Venue. Custom tournament names are never shown in the UI.
+   - Compact **Register** (*Anmelden*, or *Für Warteliste anmelden* when waitlisted) banner button (`sm` primary button matching other banner actions) linking to `UI-06` while the Event deadline has not passed and Tournament registration is open or on the waitlist; at/after the Event deadline, show that registration is closed even if the Tournament toggle remains open.
+2. **Primary View Switcher (single flat tab bar — no nested tabs)**:
+   - Up to three top-level tabs: **Schedule** (*Spielplan*, selected by default), **Standings** (*Ranglisten*, shown only when public scores are enabled and matches exist), and **Tournament Regulations** (*Turnierreglement*).
+   - **Schedule** shows planned matches. Until places are assigned, show stable placeholders such as `Team 1 — Team 2`.
+   - **Standings** shows group and final standings when public scores are enabled. Schedule and standings never appear together; selecting one replaces the other.
+   - Hide the **Standings** tab when the Organizer disabled public scores. In that case show the schedule normally, without scores, and a short notice that standings are hidden.
+   - Do not show a separate group membership listing above the schedule or standings.
    - **Tournament Regulations (*Turnierreglement*)** shows the selected Tournament's category rules and Organizer custom notes using the same public rules projection as `UI-04`.
    - Keep the Event-wide house rules accessible through the `UI-04` regulations link.
 3. **Sticky Team Filter Bar**:
    - Dropdown / quick picker: **"All Teams"** or select a specific team *(e.g., `FC Muster a`)*
    - When a team is selected, a compact **Next Match Highlight Card** pins directly below the filter: *"Next Match: 10:24 · Field 2 · vs. SC Beispiel"* (persists across reload in browser session).
-   - Show the team filter only when the schedule contains matches; omit it when there is no planned schedule.
-4. **Results view**:
+   - Show the team filter on the Schedule and Standings tabs only when the schedule contains matches; omit it on the Regulations tab and when there is no planned schedule.
+4. **Schedule view**:
    - Chronological list grouped by stage (*Group Stage*, *Semifinals*, *Placement Games*, *Final*)
    - Each match row clearly shows: **Kickoff Time**, **Field badge** (`Field 1`, `Field 2`), **Home vs. Away Team**, **Status badge** (`LIVE` pulsing indicator, `FORFEIT`, or upcoming), and **Score** *(including penalty shootout e.g. `1–1 (4–3 p.)`)*.
    - Until every `maxTeams` place is assigned, suppress all real Team and Club names for the entire schedule and display stable generic names (`Team 1`, `Team 2`, …) instead. Reveal real names only once every place is assigned.

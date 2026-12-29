@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { isTournamentScheduled } from '@pitcheetah/shared/domain/planner';
 import { isTournamentMatchdayVisible } from '@pitcheetah/shared/domain/rounds';
 import { useI18n } from '../../i18n/I18nContext';
@@ -27,6 +26,27 @@ import { ScheduleTab } from './ScheduleTab';
 import { RulesTab } from './RulesTab';
 import { MatchdayTab } from './MatchdayTab';
 
+type TournamentManageTab =
+  | 'registrations'
+  | 'players'
+  | 'format'
+  | 'schedule'
+  | 'rules'
+  | 'matchday';
+
+function parseTournamentManageTab(value: string | null): TournamentManageTab {
+  switch (value) {
+    case 'players':
+    case 'format':
+    case 'schedule':
+    case 'rules':
+    case 'matchday':
+      return value;
+    default:
+      return 'registrations';
+  }
+}
+
 export function TournamentManage({
   registrations,
   registrationsLoading,
@@ -39,11 +59,10 @@ export function TournamentManage({
   tournament: OrganizerTournamentDto;
 }) {
   const { t } = useI18n();
+  const [searchParams, setSearchParams] = useSearchParams();
   const model = useTournamentManagement(event, tournament);
   const { actionError } = model;
-  const [tab, setTab] = useState<
-    'registrations' | 'players' | 'format' | 'schedule' | 'rules' | 'matchday'
-  >('registrations');
+  const tab = parseTournamentManageTab(searchParams.get('tab'));
   const showPlayersTab = tournament.playerListRequired;
   const showMatchdayTab = isTournamentMatchdayVisible(tournament);
   const activeTab =
@@ -52,6 +71,12 @@ export function TournamentManage({
       : !showMatchdayTab && tab === 'matchday'
         ? 'rules'
         : tab;
+  const handleTabChange = (next: TournamentManageTab) => {
+    const params = new URLSearchParams(searchParams);
+    if (next === 'registrations') params.delete('tab');
+    else params.set('tab', next);
+    setSearchParams(params, { replace: true });
+  };
   return (
     <Container size="lg">
       <Stack gap={5}>
@@ -101,7 +126,7 @@ export function TournamentManage({
 
         <Tabs
           activeId={activeTab}
-          onChange={setTab}
+          onChange={handleTabChange}
           items={[
             {
               id: 'registrations',
@@ -140,11 +165,6 @@ export function TournamentManage({
             event={event}
             tournament={tournament}
             registrations={registrations}
-            tournamentUpdate={{
-              hasStarted: model.hasStarted,
-              isUpdating: model.isUpdatingTournament,
-              onUpdate: model.onUpdateTournament,
-            }}
             purge={model.purge}
           />
         )}

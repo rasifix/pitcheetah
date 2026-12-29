@@ -1,5 +1,4 @@
 import type { DragEvent } from 'react';
-import type { TournamentRuleTemplate } from '@pitcheetah/shared/domain/types';
 import type { CreateTournamentInput } from '../../../api/types';
 
 export interface PlannerDraftItem extends CreateTournamentInput {
@@ -14,7 +13,6 @@ export interface PlannerWindowConfig {
   onChangeDays?: (nextDays: string[]) => void | Promise<boolean>;
   dayStartTime?: string;
   dayEndTime?: string;
-  onChangeDayWindow?: (nextStart: string, nextEnd: string) => void;
 }
 
 export interface EventSchedulePlannerProps {
@@ -22,7 +20,7 @@ export interface EventSchedulePlannerProps {
   items: PlannerDraftItem[];
   onUpdateItem: (id: string, next: CreateTournamentInput) => void | Promise<boolean>;
   onAddAnother?: () => void;
-  ruleTemplates?: TournamentRuleTemplate[];
+  getTournamentHref?: (tournamentId: string) => string;
 }
 export interface DragPreviewState {
   date: string;
@@ -32,7 +30,7 @@ export interface DragPreviewState {
 
 export interface PlannerActions {
   getDisplayName: (item: CreateTournamentInput) => string;
-  openEditModal: (item: PlannerDraftItem) => void;
+  getTournamentHref?: (tournamentId: string) => string;
   handleUnschedule: (item: PlannerDraftItem) => void;
   handleNudge: (item: PlannerDraftItem, deltaMinutes: number) => void;
   handlePlaceOnDay: (item: PlannerDraftItem, date: string) => void;

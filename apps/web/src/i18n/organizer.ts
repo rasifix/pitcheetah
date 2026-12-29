@@ -92,8 +92,6 @@ export const organizerDe = {
         kinderfussball: 'Kinderfussball (G/F)',
       } as Record<string, string>,
     },
-    noPlayerListNotice:
-      'Für dieses Turnier wird keine Spielerliste verlangt — Trainer können keine Spieler erfassen.',
     overlapWarning:
       'Achtung: Zeitliche Überschneidung mit einem anderen Turnier am gleichen Tag (parallele Turniere sind in v1 nicht vorgesehen).',
     addTournamentBtn: '+ Turnier hinzufügen',
@@ -387,13 +385,12 @@ export const organizerDe = {
       overflowBadge: 'Passt nicht in den Tag',
       overlapBadge: 'Überschneidung',
       fitWarningBanner:
-        'Mindestens ein Turnier passt nicht ins Zeitfenster oder überschneidet sich. Bearbeite Anzahl Teams, Spielzeit oder Modus – oder verschiebe es auf einen anderen Tag.',
+        'Mindestens ein Turnier passt nicht ins Zeitfenster oder überschneidet sich. Passe Anzahl Teams, Spielzeit oder Modus im Turnierformat an – oder verschiebe es auf einen anderen Tag.',
       allFitBanner:
         'Alle eingeplanten Turniere passen konfliktfrei in die verfügbaren Zeitfenster.',
       placeOnDayLabel: 'Auf Tag legen',
       lockedBadge: 'Veröffentlicht',
-      editModalTitle: 'Turnier anpassen',
-      durationChangeLabel: 'Berechnete Dauer',
+      openTournamentLink: 'Turnier →',
       dropHereHint: 'Hier ablegen',
       earlierBtn: '−15 Min.',
       laterBtn: '+15 Min.',

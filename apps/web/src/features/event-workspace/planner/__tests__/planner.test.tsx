@@ -5,8 +5,8 @@ import {
   render,
   screen,
   within,
-  waitFor,
 } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '../../../../i18n/I18nContext';
 import { createDefaultTournamentDraft } from '../../../../components/domain/TournamentFormFields';
@@ -20,18 +20,23 @@ const item = { ...draft, id: 'cup', locked: false };
 function setup(initial = item) {
   const update = vi.fn();
   const view = (current: typeof item) => (
-    <I18nProvider>
-      <EventSchedulePlanner
-        scheduleWindow={{
-          startDate: date,
-          endDate: date,
-          dayStartTime: '08:00',
-          dayEndTime: '18:00',
-        }}
-        items={[current]}
-        onUpdateItem={update}
-      />
-    </I18nProvider>
+    <MemoryRouter>
+      <I18nProvider>
+        <EventSchedulePlanner
+          scheduleWindow={{
+            startDate: date,
+            endDate: date,
+            dayStartTime: '08:00',
+            dayEndTime: '18:00',
+          }}
+          items={[current]}
+          onUpdateItem={update}
+          getTournamentHref={(id) =>
+            `/organizer/events/ev-1/tournaments/${id}?tab=format`
+          }
+        />
+      </I18nProvider>
+    </MemoryRouter>
   );
   const { rerender } = render(view(initial));
   return { update, refresh: (current: typeof item) => rerender(view(current)) };
@@ -96,18 +101,33 @@ describe('event day planner', () => {
     });
     expect(within(track).queryByText(/^10:00 –/)).toBeNull();
   });
-  it('closes an open editor when the tournament is locked and discards its draft', () => {
-    const { update, refresh } = setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
-    expect(screen.getByRole('dialog')).toBeTruthy();
-    refresh({ ...item, locked: true });
-    expect(screen.queryByRole('dialog')).toBeNull();
-    refresh(item);
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(update).not.toHaveBeenCalled();
+  it('renders the daily operating window read-only without time inputs', () => {
+    setup();
+    expect(screen.getByText(/08:00 – 18:00/)).toBeTruthy();
+    expect(screen.queryByLabelText(/Tagesbeginn/i)).toBeNull();
+    expect(screen.queryByLabelText(/Tagesende/i)).toBeNull();
   });
 
-  it('blocks placement and editing for locked unscheduled items', () => {
+  it('links to the tournament format tab instead of opening an edit modal', () => {
+    const { refresh } = setup();
+    const placedBlock = within(screen.getByTestId('placed-item-cup'));
+    const placedLink = placedBlock.getByRole('link', { name: 'Turnier →' });
+    expect(placedLink.getAttribute('href')).toBe(
+      '/organizer/events/ev-1/tournaments/cup?tab=format',
+    );
+    expect(screen.queryByRole('button', { name: 'Bearbeiten' })).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    refresh({ ...item, date: '', startTime: '' });
+    const trayCard = within(screen.getByTestId('unscheduled-item-cup'));
+    const trayLink = trayCard.getByRole('link', { name: 'Turnier →' });
+    expect(trayLink.getAttribute('href')).toBe(
+      '/organizer/events/ev-1/tournaments/cup?tab=format',
+    );
+    expect(trayCard.queryByRole('button', { name: 'Bearbeiten' })).toBeNull();
+  });
+
+  it('blocks placement for locked unscheduled items while keeping the tournament link', () => {
     const { update } = setup({
       ...item,
       locked: true,
@@ -115,8 +135,9 @@ describe('event day planner', () => {
       startTime: '',
     });
     fireEvent.click(screen.getByTitle('Auf Tag legen ' + date));
-    fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Turnier →' }).getAttribute('href')).toBe(
+      '/organizer/events/ev-1/tournaments/cup?tab=format',
+    );
     expect(update).not.toHaveBeenCalled();
   });
 
@@ -131,44 +152,6 @@ describe('event day planner', () => {
     expect(layout.overflowExtraMin).toBe(75);
     expect(layout.totalTrackHeightPx).toBeGreaterThan(layout.baseTrackHeightPx);
     expect(layout.hourTicks.at(-1)).toBe(1140);
-  });
-
-  it('keeps a failed quick edit open until a successful retry', async () => {
-    const { update } = setup();
-    let finish!: (ok: boolean) => void;
-    update.mockImplementationOnce(() => new Promise<boolean>(resolve => { finish = resolve; }));
-    fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
-    const dialog = within(screen.getByRole('dialog'));
-    const save = dialog.getByRole('button', { name: 'Änderungen übernehmen' });
-    fireEvent.click(save);
-    expect(save.getAttribute('aria-busy')).toBe('true');
-    fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.getByRole('dialog')).toBeTruthy();
-    finish(false);
-    expect(await dialog.findByText('Die Aktion ist fehlgeschlagen.')).toBeTruthy();
-    update.mockResolvedValueOnce(true);
-    fireEvent.click(save);
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(update).toHaveBeenCalledTimes(2);
-  });
-
-  it('commits a quick edit only on save, keeps SFV category fixed, preserves the scheduled slot, and derives backend customName', () => {
-    const { update } = setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
-    const dialog = within(screen.getByRole('dialog'));
-    expect(dialog.queryByLabelText(/Turniername/i)).toBeNull();
-    expect(dialog.queryByLabelText('Offizielle SFV-Kategorie')).toBeNull();
-    expect(dialog.getByText('Junioren D7')).toBeTruthy();
-    fireEvent.click(dialog.getByRole('checkbox', { name: '1. Stärkeklasse' }));
-    expect(update).not.toHaveBeenCalled();
-    fireEvent.click(dialog.getByRole('button', { name: 'Änderungen übernehmen' }));
-    expect(update).toHaveBeenCalledTimes(1);
-    expect(update).toHaveBeenCalledWith(item.id, {
-      ...draft,
-      strengthLevels: ['LEVEL_1', 'LEVEL_2'],
-      customName: 'Junioren D7 · 1. Stärkeklasse / 2. Stärkeklasse',
-    });
-    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
 });

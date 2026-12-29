@@ -5,7 +5,6 @@ import {
   getEventTournamentDays,
 } from '@pitcheetah/shared/domain/planner';
 import {
-  useRuleTemplates,
   useUpdateEvent,
   useUpdateTournament,
 } from '../../api/queries';
@@ -19,7 +18,6 @@ export function DayPlannerTab({ event }: { event: OrganizerEventDetailDto }) {
   const navigate = useNavigate();
   const updateEvent = useUpdateEvent(event.id);
   const updateTournament = useUpdateTournament(event.id);
-  const ruleTemplates = useRuleTemplates('de').data?.tournamentTemplates;
   const eventDays = getEventTournamentDays(event);
   return (
     <Stack gap={4}>
@@ -35,13 +33,10 @@ export function DayPlannerTab({ event }: { event: OrganizerEventDetailDto }) {
               .then(() => true, () => false),
           dayStartTime: event.dayStartTime ?? DEFAULT_DAY_START_TIME,
           dayEndTime: event.dayEndTime ?? DEFAULT_DAY_END_TIME,
-          onChangeDayWindow: (nextStart, nextEnd) =>
-            updateEvent.mutate({
-              dayStartTime: nextStart,
-              dayEndTime: nextEnd,
-            }),
         }}
-        ruleTemplates={ruleTemplates}
+        getTournamentHref={(tournamentId) =>
+          `/organizer/events/${event.id}/tournaments/${tournamentId}?tab=format`
+        }
         items={event.tournaments.map((tour) => ({
           id: tour.id,
           locked:

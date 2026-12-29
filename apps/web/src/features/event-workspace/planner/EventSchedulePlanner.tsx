@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import {
   calculateTournamentDurationMinutes,
   DEFAULT_DAY_END_TIME,
@@ -23,14 +23,13 @@ import { usePlannerDrag } from './usePlannerDrag';
 import styles from './EventSchedulePlanner.module.css';
 import { UnscheduledTray } from './UnscheduledTray';
 import { DayColumn } from './DayColumn';
-import { PlannerEditModal } from './PlannerEditModal';
 
 export function EventSchedulePlanner({
   scheduleWindow,
   items,
   onUpdateItem,
   onAddAnother,
-  ruleTemplates,
+  getTournamentHref,
 }: EventSchedulePlannerProps) {
   const {
     startDate,
@@ -39,10 +38,8 @@ export function EventSchedulePlanner({
     onChangeDays,
     dayStartTime = DEFAULT_DAY_START_TIME,
     dayEndTime = DEFAULT_DAY_END_TIME,
-    onChangeDayWindow,
   } = scheduleWindow;
   const { t } = useI18n();
-  const [editingId, setEditingId] = useState<string | null>(null);
   const days = useMemo(
     () =>
       explicitDays && explicitDays.length > 0
@@ -73,14 +70,6 @@ export function EventSchedulePlanner({
   const getDisplayName = (item: CreateTournamentInput): string =>
     formatTournamentLabel(item, t);
 
-  const openEditModal = (item: PlannerDraftItem) => {
-    if (!item.locked) setEditingId(item.id);
-  };
-  const editingItem = items.find(
-    (item) => item.id === editingId && !item.locked,
-  );
-  // Latch lock/removal during render (React prop-reset pattern) so a later unlock does not reopen a discarded editor.
-  if (editingId !== null && !editingItem) setEditingId(null);
   const handlePlaceOnDay = (item: PlannerDraftItem, date: string) => {
     if (item.locked) return;
     const dur = calculateTournamentDurationMinutes(item);
@@ -115,7 +104,7 @@ export function EventSchedulePlanner({
   };
   const actions = {
     getDisplayName,
-    openEditModal,
+    getTournamentHref,
     handleUnschedule,
     handleNudge,
     handlePlaceOnDay,
@@ -145,7 +134,6 @@ export function EventSchedulePlanner({
           anyDayHasIssues,
         }}
         onChangeDays={onChangeDays}
-        onChangeDayWindow={onChangeDayWindow}
         onAddAnother={onAddAnother}
       />
       <div className={styles.workspace}>
@@ -182,20 +170,6 @@ export function EventSchedulePlanner({
           </div>
         </div>
       </div>
-
-      {editingItem && (
-        <PlannerEditModal
-          key={editingItem.id}
-          item={editingItem}
-          schedule={{ items, days, startDate, endDate }}
-          ruleTemplates={ruleTemplates}
-          actions={{
-            getDisplayName,
-            onUpdateItem,
-            onClose: () => setEditingId(null),
-          }}
-        />
-      )}
     </Stack>
   );
 }

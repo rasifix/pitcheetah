@@ -376,6 +376,39 @@ describe('FormatTab', () => {
     expect(screen.getByText(/Gruppeneinteilung \(Drag & Drop\)/i)).toBeTruthy();
   });
 
+  it('opens directly on the Turnierformat tab when linked with ?tab=format', () => {
+    const tournament = makeTournament();
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter
+          initialEntries={[
+            `/organizer/events/ev-1/tournaments/${tournament.id}?tab=format`,
+          ]}
+        >
+          <I18nProvider>
+            <TournamentManage
+              event={makeEvent(tournament)}
+              tournament={tournament}
+              registrations={[]}
+              registrationsLoading={false}
+            />
+          </I18nProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      screen
+        .getByRole('tab', { name: 'Turnierformat' })
+        .getAttribute('aria-selected'),
+    ).toBe('true');
+    expect(screen.getByRole('button', { name: 'Bearbeiten' })).toBeTruthy();
+  });
+
   it('asks for confirmation on Speichern before switching Regel-Vorlage when rule overrides exist', () => {
     const tournament = makeTournament({
       rules: {

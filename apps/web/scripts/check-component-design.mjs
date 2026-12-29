@@ -11,9 +11,7 @@ const LIMITS = {
 };
 
 // Intentional guarded prop-change latches (React-documented alternative to useEffect).
-const ALLOWED_RENDER_SET_STATE = new Set([
-  'features/event-workspace/planner/EventSchedulePlanner.tsx::EventSchedulePlanner',
-]);
+const ALLOWED_RENDER_SET_STATE = new Set([]);
 
 const CALC_METHODS = new Set([
   'filter',

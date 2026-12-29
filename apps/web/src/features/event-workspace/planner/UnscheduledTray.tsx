@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { calculateTournamentDurationMinutes } from '@pitcheetah/shared/domain/planner';
 import { evaluateTournamentTimeGuidelines } from '@pitcheetah/shared/domain/schedule';
 import { useI18n } from '../../../i18n/I18nContext';
@@ -33,7 +34,7 @@ export function UnscheduledTray({
     handleDragStartItem,
     handleDragEnd,
   } = drag;
-  const { getDisplayName, handlePlaceOnDay, openEditModal } = actions;
+  const { getDisplayName, handlePlaceOnDay, getTournamentHref } = actions;
   const { locale, t } = useI18n();
   return (
     <div
@@ -136,14 +137,14 @@ export function UnscheduledTray({
                     + {formatDayShortLabel(d, locale)}
                   </button>
                 ))}
-                <button
-                  type="button"
-                  disabled={item.locked}
-                  className={styles.miniBtn}
-                  onClick={() => openEditModal(item)}
-                >
-                  {t.actions.edit}
-                </button>
+                {getTournamentHref && (
+                  <Link
+                    to={getTournamentHref(item.id)}
+                    className={styles.miniBtn}
+                  >
+                    {t.organizer.planner.openTournamentLink}
+                  </Link>
+                )}
               </div>
             </div>
           );

@@ -20,7 +20,6 @@ import {
   Card,
   CardBody,
   CardHeader,
-  Checkbox,
   CheckCircle,
   Inline,
   Stack,
@@ -28,7 +27,7 @@ import {
   Text,
 } from '../../components/ui';
 import type { TableColumn } from '../../components/ui';
-import type { PurgePlayerListsActions, TournamentPatch } from './types';
+import type { PurgePlayerListsActions } from './types';
 import { OrganizerPlayerListModal } from './OrganizerPlayerListModal';
 import { PurgePlayerListsModal } from './PurgePlayerListsModal';
 
@@ -36,28 +35,21 @@ export function PlayerListsTab({
   event,
   tournament,
   registrations,
-  tournamentUpdate,
   purge,
 }: {
   event: OrganizerEventDetailDto;
   tournament: OrganizerTournamentDto;
   registrations: ApiRegistrationDto[];
-  tournamentUpdate: {
-    hasStarted: boolean;
-    isUpdating: boolean;
-    onUpdate: (patch: TournamentPatch) => void;
-  };
   purge: PurgePlayerListsActions;
 }) {
-  const {
-    hasStarted,
-    isUpdating,
-    onUpdate: onUpdateTournament,
-  } = tournamentUpdate;
   const { t } = useI18n();
   const [purgeOpen, setPurgeOpen] = useState(false);
   const [editingReg, setEditingReg] = useState<ApiRegistrationDto | null>(null);
   const purgeDate = getEventDataPurgeDate(event.endDate);
+  const allowedBirthYears = getSfvAllowedBirthYears(
+    tournament.sfvCategory,
+    tournament.date,
+  );
   const playerColumns: TableColumn<PrivatePlayer>[] = [
     {
       key: 'jersey',
@@ -114,59 +106,31 @@ export function PlayerListsTab({
             <Text as="h2" size="base" weight="bold">
               {t.organizer.playersPrivacyHeading}
             </Text>
-            {tournament.playerListRequired && (
-              <Button
-                variant="danger"
-                size="sm"
-                onClick={() => setPurgeOpen(true)}
-              >
-                {t.organizer.purgeNowBtn}
-              </Button>
-            )}
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={() => setPurgeOpen(true)}
+            >
+              {t.organizer.purgeNowBtn}
+            </Button>
           </CardHeader>
           <CardBody>
-            <Stack gap={4}>
-              <Checkbox
-                label={t.fields.playerList}
-                checked={tournament.playerListRequired}
-                disabled={hasStarted || isUpdating}
-                onChange={(e) =>
-                  onUpdateTournament({
-                    playerListRequired: e.target.checked,
-                  })
-                }
-              />
-
-              {!tournament.playerListRequired ? (
-                <Alert tone="info">{t.organizer.noPlayerListNotice}</Alert>
-              ) : (
-                (() => {
-                  const allowed = getSfvAllowedBirthYears(
-                    tournament.sfvCategory,
-                    tournament.date,
-                  );
-                  return (
-                    <Alert tone="info">
-                      <strong>
-                        {t.organizer.wizard.allowedBirthYearsLabel} (
-                        {t.categories[tournament.sfvCategory]} ·{' '}
-                        {allowed.seasonLabel}):
-                      </strong>{' '}
-                      {allowed.allowedSummary} · {t.organizer.purgeNotice}:{' '}
-                      <strong>{purgeDate}</strong>
-                      {event.playerListsPurgedAt
-                        ? ` (${t.organizer.purgedDone} ${event.playerListsPurgedAt.slice(0, 10)})`
-                        : ''}
-                    </Alert>
-                  );
-                })()
-              )}
-            </Stack>
+            <Alert tone="info">
+              <strong>
+                {t.organizer.wizard.allowedBirthYearsLabel} (
+                {t.categories[tournament.sfvCategory]} ·{' '}
+                {allowedBirthYears.seasonLabel}):
+              </strong>{' '}
+              {allowedBirthYears.allowedSummary} · {t.organizer.purgeNotice}:{' '}
+              <strong>{purgeDate}</strong>
+              {event.playerListsPurgedAt
+                ? ` (${t.organizer.purgedDone} ${event.playerListsPurgedAt.slice(0, 10)})`
+                : ''}
+            </Alert>
           </CardBody>
         </Card>
 
-        {tournament.playerListRequired &&
-          registrations
+        {registrations
             .filter((r) => isActiveConfirmedRegistration(r.status))
             .map((reg) => {
               const invalidCount = reg.players.filter(

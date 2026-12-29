@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -80,9 +80,8 @@ function makeEvent(tournament: OrganizerTournamentDto): OrganizerEventDetailDto 
 describe('PlayerListsTab', () => {
   const idlePurge = { isPending: false, error: null, onPurge: vi.fn() };
 
-  it('renders Spielerliste as a checkbox and toggles playerListRequired', () => {
+  it('does not render a playerListRequired toggle on PlayerListsTab and shows retention info', () => {
     const tournament = makeTournament({ playerListRequired: true });
-    const onUpdateTournament = vi.fn();
 
     render(
       <I18nProvider>
@@ -90,52 +89,17 @@ describe('PlayerListsTab', () => {
           event={makeEvent(tournament)}
           tournament={tournament}
           registrations={[]}
-          tournamentUpdate={{
-            hasStarted: false,
-            isUpdating: false,
-            onUpdate: onUpdateTournament,
-          }}
           purge={idlePurge}
         />
       </I18nProvider>,
     );
 
-    const checkbox = screen.getByRole('checkbox', {
-      name: 'Spielerliste',
-    }) as HTMLInputElement;
-    expect(checkbox.checked).toBe(true);
-    expect(checkbox.disabled).toBe(false);
-
-    fireEvent.click(checkbox);
-    expect(onUpdateTournament).toHaveBeenCalledWith({
-      playerListRequired: false,
-    });
-  });
-
-  it('disables the Spielerliste checkbox after kickoff', () => {
-    const tournament = makeTournament({ playerListRequired: false });
-
-    render(
-      <I18nProvider>
-        <PlayerListsTab
-          event={makeEvent(tournament)}
-          tournament={tournament}
-          registrations={[]}
-          tournamentUpdate={{
-            hasStarted: true,
-            isUpdating: false,
-            onUpdate: vi.fn(),
-          }}
-          purge={idlePurge}
-        />
-      </I18nProvider>,
-    );
-
-    const checkbox = screen.getByRole('checkbox', {
-      name: 'Spielerliste',
-    }) as HTMLInputElement;
-    expect(checkbox.checked).toBe(false);
-    expect(checkbox.disabled).toBe(true);
+    expect(screen.queryByRole('checkbox', { name: 'Spielerliste' })).toBeNull();
+    expect(
+      screen.getByRole('button', {
+        name: 'Alle Spielerlisten jetzt endgültig löschen',
+      }),
+    ).toBeTruthy();
   });
 
   it('hides the Spielerlisten tab in TournamentManage when playerListRequired is false', () => {

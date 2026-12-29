@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import {
   type EvaluatedPlacedTournament,
   formatTimeMinutes,
@@ -30,8 +31,9 @@ export function TournamentBlock({
   actions: PlannerActions;
 }) {
   const { dragging, handleDragStartItem, handleDragEnd } = drag;
-  const { getDisplayName, handleNudge, openEditModal, handleUnschedule } =
+  const { getDisplayName, handleNudge, getTournamentHref, handleUnschedule } =
     actions;
+  const tournamentHref = getTournamentHref?.(item.id);
   const { t } = useI18n();
   const guidelines = evaluateTournamentTimeGuidelines(item);
   const topPx = Math.max(
@@ -100,45 +102,49 @@ export function TournamentBlock({
         )}
       </div>
 
-      {!item.locked && (
+      {(!item.locked || tournamentHref) && (
         <div
           className={styles.blockActions}
           onMouseDown={(e) => e.stopPropagation()}
         >
-          <button
-            type="button"
-            className={styles.miniBtn}
-            onClick={() => handleNudge(item, -PLANNER_SNAP_MINUTES)}
-            aria-label={t.organizer.planner.earlierBtn}
-            title={t.organizer.planner.earlierBtn}
-          >
-            ↑
-          </button>
-          <button
-            type="button"
-            className={styles.miniBtn}
-            onClick={() => handleNudge(item, PLANNER_SNAP_MINUTES)}
-            aria-label={t.organizer.planner.laterBtn}
-            title={t.organizer.planner.laterBtn}
-          >
-            ↓
-          </button>
-          <button
-            type="button"
-            className={styles.miniBtn}
-            onClick={() => openEditModal(item)}
-          >
-            {t.actions.edit}
-          </button>
-          <button
-            type="button"
-            className={`${styles.miniBtn} ${styles.miniBtnDanger}`}
-            onClick={() => handleUnschedule(item)}
-            aria-label={t.actions.remove}
-            title={t.actions.remove}
-          >
-            ×
-          </button>
+          {!item.locked && (
+            <>
+              <button
+                type="button"
+                className={styles.miniBtn}
+                onClick={() => handleNudge(item, -PLANNER_SNAP_MINUTES)}
+                aria-label={t.organizer.planner.earlierBtn}
+                title={t.organizer.planner.earlierBtn}
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                className={styles.miniBtn}
+                onClick={() => handleNudge(item, PLANNER_SNAP_MINUTES)}
+                aria-label={t.organizer.planner.laterBtn}
+                title={t.organizer.planner.laterBtn}
+              >
+                ↓
+              </button>
+            </>
+          )}
+          {tournamentHref && (
+            <Link to={tournamentHref} className={styles.miniBtn}>
+              {t.organizer.planner.openTournamentLink}
+            </Link>
+          )}
+          {!item.locked && (
+            <button
+              type="button"
+              className={`${styles.miniBtn} ${styles.miniBtnDanger}`}
+              onClick={() => handleUnschedule(item)}
+              aria-label={t.actions.remove}
+              title={t.actions.remove}
+            >
+              ×
+            </button>
+          )}
         </div>
       )}
     </div>

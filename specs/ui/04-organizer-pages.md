@@ -61,11 +61,11 @@
 ### Persistent Workspace Navigation (Sidebar / Top Tabs)
 - **Overview & Tournaments** (`UI-15` → drills into `UI-17` – `UI-20` per Tournament)
 - **Registrations** *(Event-wide review queue; groups all teams by Tournament, shows pending counts and submission order, and lets Organizers select and confirm multiple pending teams across the Event in one batch. Capacity is evaluated per Tournament; rejected teams remain visible with a reason.)*
-- **Day Planner (Drag & Drop)** *(proportional day-slot planner allowing Organizers to assign/rearrange Tournaments across Event days and inline-edit format/duration while the Event is `PRIVATE`; locked/read-only once the Event is `PUBLISHED`)*
+- **Day Planner (Drag & Drop)** *(proportional day-slot planner allowing Organizers to assign/rearrange Tournaments across Event days while unlocked and jump directly to each Tournament's Format tab; displays the Event's daily time window read-only)*
 - **Activity Log (*Ereignisliste*)** *(reverse-chronological, filterable feed of Event & Tournament activities: registrations received, waitlist placements, confirmations sent, payments recorded, trainer/organizer cancellations, player list updates, schedule/event publications, registration window updates, and co-organizer invitations — showing inline whenever an action-triggered email was dispatched)*
 - **Event Shift Plan** (`UI-16`) ***(Deferred — Release 3+)***
 - **Event Regulations** *(Event-level *Turnierreglement* editor)*
-- **Settings** *(Event Description, Tournament Days, Regional Association, Co-Organizers, Shared Desk Login)*
+- **Settings** *(Event Basics incl. Daily Available Time Window, Tournament Days, Regional Association, Co-Organizers, Shared Desk Login)*
 
 ### Key Panels on `UI-15`
 1. **Overview & Tournaments List**:
@@ -82,11 +82,11 @@
    - Tournament cards with quick jumps to **Manage Tournament** (Registrations, Player Lists, Schedule, Matchday Control), plus **"Duplicate"** (`?template=:tournamentId`) and **"+ Add Tournament"** (`UI-14b`) available while the Event is `PRIVATE` *(locked once the Event is published)*.
    - **Playing-Time & Presence-Time Guideline Flags**: Each Tournament card automatically evaluates the team minimum playing time (`>= 50 min`) and maximum presence time (`<= 3h / 180 min`). Any Tournament that fails either guideline is **visually highlighted** with explicit warning badges *(e.g., `Min. Spielzeit: 44 Min. (< 50 Min.)` and/or `Präsenzzeit: 3h 20m (> 3h)`)* so the Organizer can spot and fix format/timing issues immediately.
 2. **Drag-and-Drop Day Planner (`Tagesplaner` Tab)**:
-   - **Unscheduled Tournaments Tray**: Lists all unscheduled Tournaments with proportional duration bars, format summaries, quick-place day buttons, and **Edit** buttons; also acts as a drop target to unschedule placed Tournaments.
-   - **Day Columns** *(one column per defined Tournament Day on the Event, with inline controls to add or remove unused Tournament Days)* with a shared proportional vertical time axis *(configurable daily window, default `08:00` – `19:00`, 15-min snap grid)*.
+   - **Unscheduled Tournaments Tray**: Lists all unscheduled Tournaments with proportional duration bars, format summaries, quick-place day buttons, and direct links to each Tournament's Format tab; also acts as a drop target to unschedule placed Tournaments.
+   - **Day Columns** *(one column per defined Tournament Day on the Event, with inline controls to add or remove unused Tournament Days)* with a shared proportional vertical time axis *(displays the Event's daily operating window read-only — configured exclusively under Settings → Event Basics, default `08:00` – `19:00` — with a 15-min snap grid)*.
    - **Proportional Tournament Blocks**: Height is strictly proportional to calculated duration in minutes; drag from tray onto a day, drag vertically to change time, drag across days, or use ±15-min nudge controls.
    - **Fit, Overlap & Guideline Feedback**: Real-time overlap & day-end overflow highlighting with a hatched overflow zone past the day cutoff line.
-   - **Inline Quick-Edit Modal**: Click **Edit** on any Tournament block to adjust strength levels, teams, groups, fields, match duration, pause, or playing mode with live duration delta (`Old → New`), resizing the block proportionally immediately on save *(the Tournament's **SFV Category** is fixed after creation and shown read-only)*.
+   - **Direct Tournament Link**: Each Tournament card/block links directly to that Tournament's **Turnierformat** tab (`UI-19`) rather than opening an inline edit modal, so Tournament format is edited in one place only.
 3. **Activity Log (*Ereignisliste* Tab)**:
    - Scoped strictly to the current Event, ordered reverse-chronologically with timestamps (`dd.MM.yyyy HH:mm`).
    - Quick category filters: **All**, **Registrations** *(received, waitlisted, confirmed, paid, player lists, coach updates)*, **Cancellations & Matchday** *(team cancellations, no-shows; tournament/event cancellations & refund completions → Release 2)*, and **Operations** *(event/schedule publications, registration window updates, co-organizer invitations, data purges)*.
@@ -97,6 +97,7 @@
    - **"+ Add Rule" (*Regel hinzufügen*)**: Lets the Organizer add arbitrary Event/venue rules (e.g., locker-room food ban, U-player eligibility, unsportsmanlike conduct, prize handover), with a subtle reminder that the Organizer is responsible for the wording/translations of custom entries.
    - **"Preview Full *Turnierreglement* / PDF"** (`UI-04`).
 5. **Settings Panel**:
+   - **Event Basics (*Anlass-Stammdaten*)**: Single place to edit Event Name, Organizing Club, SFV Regional Association, Venue, Contact Email, Default Entry Fee, **Daily Available Time Window** (`dayStartTime` – `dayEndTime`, shown read-only in the Day Planner), and Event Description.
    - **Co-Organizers**: List of verified Organizers (with remove action; guard: cannot remove last Organizer), list of **Pending Invitations** (with revoke action — invited email receives no access until accepted), and invite-by-email form (`UC-05`). Opening the invitation email counts as email verification; invitees without an existing account are required to create one before gaining access.
    - **Event Contact Email Verification**: Displays verified status badge; if `contactEmail` differs from any verified Event Organizer's email, shows a resend-verification button and blocks publishing until verified.
    - **Shared Desk Login (`UC-06`)**: Display/copy Event Desk Login credentials, one-click **"Generate / Rotate Password"** button.
@@ -163,7 +164,7 @@
 
 ### Layout & Elements
 1. **Privacy & Retention Control Bar**:
-   - **Player List Checkbox**: Toggle whether a player list is required (`playerListRequired`: checked = Mandatory, unchecked = None; when enabled, Speaker can always view player names & jersey numbers without Date of Birth).
+   - *(Whether a player list is required — `playerListRequired` — is configured exclusively on the `UI-19` **Tournament Format** tab, not on this tab. When enabled, the Speaker can always view player names & jersey numbers without Date of Birth.)*
    - **Retention Banner**: *"All Event data will be automatically and permanently deleted 3 months after Event completion."* + destructive button **"Delete All Player Lists Now"** *(with typed/modal confirmation)*.
 2. **Team Accordion / List**:
    - Expand each Confirmed team to view its private roster table:

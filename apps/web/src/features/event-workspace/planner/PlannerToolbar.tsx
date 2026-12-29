@@ -1,9 +1,5 @@
 import { useMemo } from 'react';
-import {
-  DEFAULT_DAY_END_TIME,
-  DEFAULT_DAY_START_TIME,
-  isTournamentScheduled,
-} from '@pitcheetah/shared/domain/planner';
+import { isTournamentScheduled } from '@pitcheetah/shared/domain/planner';
 import { useI18n } from '../../../i18n/I18nContext';
 import {
   Alert,
@@ -12,7 +8,6 @@ import {
   Card,
   CardBody,
   Inline,
-  Input,
   Stack,
   Text,
 } from '../../../components/ui';
@@ -31,12 +26,10 @@ export interface PlannerToolbarSchedule {
 
 export function PlannerToolbar({
   schedule,
-  onChangeDayWindow,
   onChangeDays,
   onAddAnother,
 }: {
   schedule: PlannerToolbarSchedule;
-  onChangeDayWindow?: PlannerWindowConfig['onChangeDayWindow'];
   onChangeDays?: PlannerWindowConfig['onChangeDays'];
   onAddAnother?: () => void;
 }) {
@@ -66,43 +59,14 @@ export function PlannerToolbar({
       {' '}
       <Card>
         <CardBody compact>
-          <Inline justify="between" wrap gap={3} align="end">
-            <Inline gap={3} wrap align="end">
-              {onChangeDayWindow ? (
-                <>
-                  <Input
-                    size="sm"
-                    label={t.organizer.dayStartTime}
-                    type="time"
-                    value={dayStartTime}
-                    onChange={(e) =>
-                      onChangeDayWindow(
-                        e.target.value || DEFAULT_DAY_START_TIME,
-                        dayEndTime,
-                      )
-                    }
-                  />
-                  <Input
-                    size="sm"
-                    label={t.organizer.dayEndTime}
-                    type="time"
-                    value={dayEndTime}
-                    onChange={(e) =>
-                      onChangeDayWindow(
-                        dayStartTime,
-                        e.target.value || DEFAULT_DAY_END_TIME,
-                      )
-                    }
-                  />
-                </>
-              ) : (
-                <Text size="sm" tone="muted" tabular>
-                  {t.organizer.planner.dailyWindowLabel}:{' '}
-                  <strong>
-                    {dayStartTime} – {dayEndTime}
-                  </strong>
-                </Text>
-              )}
+          <Inline justify="between" wrap gap={3} align="center">
+            <Inline gap={3} wrap align="center">
+              <Text size="sm" tone="muted" tabular>
+                {t.organizer.planner.dailyWindowLabel}:{' '}
+                <strong>
+                  {dayStartTime} – {dayEndTime}
+                </strong>
+              </Text>
               <Badge
                 tone={
                   anyDayHasIssues

@@ -16,11 +16,13 @@ import {
   Input,
   Stack,
   Text,
+  useToast,
 } from '../../components/ui';
 import styles from './PlatformAdminTabs.module.css';
 
 export function PlatformAdminUsersTab({ enabled }: { enabled: boolean }) {
   const { t } = useI18n();
+  const { notifySuccess } = useToast();
   const [search, setSearch] = useState('');
   const [tokenStack, setTokenStack] = useState<string[]>(['']);
   const [appointTarget, setAppointTarget] =
@@ -159,7 +161,10 @@ export function PlatformAdminUsersTab({ enabled }: { enabled: boolean }) {
           if (!appointTarget) return;
           setAppointError(null);
           appoint.mutate(appointTarget.id, {
-            onSuccess: () => setAppointTarget(null),
+            onSuccess: () => {
+              setAppointTarget(null);
+              notifySuccess(t.common.changesSaved);
+            },
             onError: (err) => setAppointError(formatError(err)),
           });
         } }}

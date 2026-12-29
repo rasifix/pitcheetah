@@ -20,6 +20,7 @@ import {
   Inline,
   Stack,
   Text,
+  useToast,
 } from '../../components/ui';
 import type { OrganizerEventDetailDto, OrganizerTournamentDto } from '../../api/types';
 
@@ -33,6 +34,7 @@ export function OverviewTab({
   onOpenPlanner: () => void;
 }) {
   const { t } = useI18n();
+  const { notifySuccess } = useToast();
   const deleteTournament = useDeleteTournament(event.id);
   const [deleteTarget, setDeleteTarget] =
     useState<OrganizerTournamentDto | null>(null);
@@ -207,7 +209,10 @@ export function OverviewTab({
         confirm={{ label: t.actions.delete, onConfirm: () => {
           if (!deleteTarget) return;
           deleteTournament.mutate(deleteTarget.id, {
-            onSuccess: () => setDeleteTarget(null),
+            onSuccess: () => {
+              setDeleteTarget(null);
+              notifySuccess(t.common.changesSaved);
+            },
           });
         } }}
         cancelLabel={t.actions.cancel}

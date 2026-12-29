@@ -11,7 +11,7 @@ import {
 import type { TrainerSquadPlayer } from '@pitcheetah/shared/domain/types';
 import { useRemoveSquadPlayer, useUpdateSquadPlayer } from '../../api/queries';
 import { useI18n } from '../../i18n/I18nContext';
-import { Alert, Badge, Button, Input, Table, Text } from '../../components/ui';
+import { Alert, Badge, Button, Input, Table, Text, useToast } from '../../components/ui';
 import type { TableColumn } from '../../components/ui';
 import type { TrainerTeam } from '../../api/types';
 import playerTableStyles from './PlayerTable.module.css';
@@ -19,6 +19,7 @@ import { AgeStatus } from './AgeStatus';
 
 export function MasterSquadTable({ tm }: { tm: TrainerTeam }) {
   const { t } = useI18n();
+  const { notifySuccess } = useToast();
   const updatePlayer = useUpdateSquadPlayer();
   const removePlayer = useRemoveSquadPlayer();
   const [editingPlayerId, setEditingPlayerId] = useState<string | null>(null);
@@ -43,16 +44,24 @@ export function MasterSquadTable({ tm }: { tm: TrainerTeam }) {
     ) {
       return;
     }
-    updatePlayer.mutate({
-      teamId: tm.id,
-      playerId: editingPlayerId,
-      patch: {
-        firstName: editFirstName.trim(),
-        lastName: editLastName.trim(),
-        dateOfBirth: editDob.trim(),
-        jerseyNumber: Math.max(1, Number.parseInt(editJersey, 10) || 1),
+    updatePlayer.mutate(
+      {
+        teamId: tm.id,
+        playerId: editingPlayerId,
+        patch: {
+          firstName: editFirstName.trim(),
+          lastName: editLastName.trim(),
+          dateOfBirth: editDob.trim(),
+          jerseyNumber: Math.max(1, Number.parseInt(editJersey, 10) || 1),
+        },
       },
-    }, { onSuccess: () => setEditingPlayerId(null) });
+      {
+        onSuccess: () => {
+          setEditingPlayerId(null);
+          notifySuccess(t.common.changesSaved);
+        },
+      },
+    );
   };
 
   const squadColumns: TableColumn<TrainerSquadPlayer>[] = [
@@ -157,7 +166,12 @@ export function MasterSquadTable({ tm }: { tm: TrainerTeam }) {
               disabled={
                 !isValidPersonName(editFirstName, FIELD_MAX_LENGTH.playerNamePart) ||
                 !isValidPersonName(editLastName, FIELD_MAX_LENGTH.playerNamePart) ||
-                !isValidIsoDate(editDob)
+                !isValidIsoDate(editDob) ||
+                (editFirstName.trim() === p.firstName &&
+                  editLastName.trim() === p.lastName &&
+                  editDob.trim() === p.dateOfBirth &&
+                  Math.max(1, Number.parseInt(editJersey, 10) || 1) ===
+                    p.jerseyNumber)
               }
               loading={updatePlayer.isPending}
               onClick={handleSaveEditPlayer}
@@ -180,10 +194,13 @@ export function MasterSquadTable({ tm }: { tm: TrainerTeam }) {
               loading={removePlayer.isPending && removePlayer.variables.playerId === p.id}
               disabled={removePlayer.isPending}
               onClick={() =>
-                removePlayer.mutate({
-                  teamId: tm.id,
-                  playerId: p.id,
-                })
+                removePlayer.mutate(
+                  {
+                    teamId: tm.id,
+                    playerId: p.id,
+                  },
+                  { onSuccess: () => notifySuccess(t.common.changesSaved) },
+                )
               }
             >
               {t.actions.remove}

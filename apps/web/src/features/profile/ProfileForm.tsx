@@ -24,6 +24,7 @@ import {
   Input,
   Stack,
   Text,
+  useToast,
 } from '../../components/ui';
 
 export interface ProfileFormInitial {
@@ -37,6 +38,7 @@ export interface ProfileFormInitial {
 
 export function ProfileForm({ initial }: { initial: ProfileFormInitial }) {
   const { t } = useI18n();
+  const { notifySuccess } = useToast();
   const updateProfile = useUpdateProfile();
   const [firstName, setFirstName] = useState(initial.firstName);
   const [lastName, setLastName] = useState(initial.lastName);
@@ -81,7 +83,12 @@ export function ProfileForm({ initial }: { initial: ProfileFormInitial }) {
         defaultClubName: defaultClubName.trim(),
         defaultClubSfvClubNumber,
       },
-      { onSuccess: () => setSaved(true) },
+      {
+        onSuccess: () => {
+          setSaved(true);
+          notifySuccess(t.profile.profileSaved);
+        },
+      },
     );
   };
 

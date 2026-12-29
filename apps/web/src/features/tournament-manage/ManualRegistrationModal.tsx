@@ -58,7 +58,7 @@ export function ManualRegistrationModal({
             disabled={manualAdd.isPending}
             onClick={onClose}
           >
-            {t.actions.close}
+            {t.actions.cancel}
           </Button>
           <Button
             variant="primary"

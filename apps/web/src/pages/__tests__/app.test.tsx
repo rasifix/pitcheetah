@@ -1468,7 +1468,13 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     renderApp('/trainer/teams');
     const card = await screen.findByTestId('trainer-team-squad-tt-1');
     fireEvent.click(within(card).getByRole('button', { name: /FC Belp/ }));
-    if (method === 'PATCH') fireEvent.click(within(card).getByRole('button', { name: 'Bearbeiten' }));
+    if (method === 'PATCH') {
+      fireEvent.click(within(card).getByRole('button', { name: 'Bearbeiten' }));
+      const row = within(card).getByRole('button', { name: 'Speichern' }).closest('tr')!;
+      fireEvent.change(within(row).getByLabelText(/Vorname/), {
+        target: { value: 'Noah-Neu' },
+      });
+    }
     if (method === 'POST') {
       fireEvent.change(within(card).getByLabelText(/Vorname/), { target: { value: 'Lina' } });
       fireEvent.change(within(card).getByLabelText(/Nachname/), { target: { value: 'Moser' } });
@@ -1596,7 +1602,9 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     signInTrainer();
     state.trainerRegistrations[0].tournament.registrationStatus = 'OPEN';
     renderApp('/trainer/registrations/reg-1');
-    await rejectDelayedAction(await screen.findByRole('button', { name: /Teamverantwortliche.n speichern/ }),
+    const nameInput = await screen.findByLabelText(/Name Teamverantwortliche/i);
+    fireEvent.change(nameInput, { target: { value: 'Marc Neu' } });
+    await rejectDelayedAction(screen.getByRole('button', { name: /Teamverantwortliche.n speichern/ }),
       'PATCH', '/api/trainer/registrations/reg-1');
   });
 
@@ -1652,10 +1660,16 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     fireEvent.click(await screen.findByRole('button', { name: scenario.open }));
     const modal = screen.getByRole('dialog');
     const dialog = within(modal);
+    if (action === 'coach') {
+      fireEvent.change(dialog.getByLabelText(/Name Teamverantwortliche/i), {
+        target: { value: 'Marc Aktualisiert' },
+      });
+    }
     if (action === 'team') {
       fireEvent.change(dialog.getByPlaceholderText('FC Belp'), { target: { value: 'FC Test' } });
       fireEvent.change(dialog.getByRole('combobox'), { target: { value: 'JUNIOREN_E' } });
     }
+    expect(dialog.getByRole('button', { name: 'Abbrechen' })).toBeTruthy();
     const save = dialog.getByRole('button', { name: scenario.save });
     await rejectDelayedAction(save, scenario.method, scenario.url);
     expect(screen.getByRole('dialog')).toBe(modal);

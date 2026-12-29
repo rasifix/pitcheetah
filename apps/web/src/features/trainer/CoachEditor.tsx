@@ -23,6 +23,7 @@ import {
   Input,
   Stack,
   Text,
+  useToast,
 } from '../../components/ui';
 import type { TrainerRegistrationEntryDto } from '../../api/types';
 
@@ -36,6 +37,7 @@ export function CoachEditor({
   setErrorMessage: (message: string | null) => void;
 }) {
   const { t } = useI18n();
+  const { notifySuccess } = useToast();
   const { registration } = activeEntry;
   const updateCoach = useUpdateRegistrationCoach(registration.id);
   const resendCoachVerification = useRequestEmailVerification();
@@ -44,8 +46,13 @@ export function CoachEditor({
   const [coachPhone, setCoachPhone] = useState(registration.trainerPhone);
   const [coachSavedFlag, setCoachSavedFlag] = useState(false);
   const [coachResentFlag, setCoachResentFlag] = useState(false);
+  const isDirty =
+    coachName.trim() !== registration.trainerName ||
+    coachEmail.trim() !== registration.trainerEmail ||
+    coachPhone.trim() !== registration.trainerPhone;
   const canSaveCoach = Boolean(
-    coachName.trim().length >= 2 &&
+    isDirty &&
+      coachName.trim().length >= 2 &&
       isValidPersonName(coachName, FIELD_MAX_LENGTH.fullName) &&
       isValidEmail(coachEmail) &&
       coachPhone.trim().length >= 5 &&
@@ -62,6 +69,7 @@ export function CoachEditor({
         trainerPhone: coachPhone.trim(),
       });
       setCoachSavedFlag(true);
+      notifySuccess(t.trainerPortal.responsibleSavedFeedback);
     } catch (err) {
       setErrorMessage(
         err instanceof HttpApiError
@@ -185,9 +193,10 @@ export function CoachEditor({
                 <span />
               )}
               <Button
-                variant="secondary"
+                variant="primary"
                 size="sm"
-                loading={updateCoach.isPending} disabled={!canSaveCoach}
+                loading={updateCoach.isPending}
+                disabled={!canSaveCoach || updateCoach.isPending}
                 onClick={handleSaveCoach}
               >
                 {t.trainerPortal.saveResponsibleBtn}

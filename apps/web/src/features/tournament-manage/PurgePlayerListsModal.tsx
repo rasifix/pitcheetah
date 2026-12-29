@@ -30,7 +30,7 @@ export function PurgePlayerListsModal({
             disabled={busy}
             onClick={onClose}
           >
-            {t.actions.close}
+            {t.actions.cancel}
           </Button>
           <Button
             variant="danger"

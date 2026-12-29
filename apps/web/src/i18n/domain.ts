@@ -197,6 +197,7 @@ export const domainDe = {
     waitlist: 'Warteliste',
     closed: 'Geschlossen',
     saved: 'Gespeichert',
+    changesSaved: 'Änderungen gespeichert.',
     loadingData: 'Daten werden geladen…',
     loadingRegistrations: 'Anmeldungen werden geladen…',
     readFailed: 'Daten konnten nicht geladen werden.',

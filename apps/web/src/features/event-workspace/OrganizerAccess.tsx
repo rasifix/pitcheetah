@@ -19,6 +19,7 @@ import {
   Input,
   Stack,
   Text,
+  useToast,
 } from '../../components/ui';
 import type { OrganizerEventDetailDto } from '../../api/types';
 
@@ -34,6 +35,7 @@ export function OrganizerAccess({
   setActionError: (message: string | null) => void;
 }) {
   const { t } = useI18n();
+  const { notifySuccess } = useToast();
   const me = useCurrentUser();
   const inviteCoOrganizer = useInviteCoOrganizer(event.id);
   const revokeInvitation = useRevokeOrganizerInvitation(event.id);
@@ -105,6 +107,7 @@ export function OrganizerAccess({
                     onClick={() => {
                       setActionError(null);
                       revokeInvitation.mutate(inv.id, {
+                        onSuccess: () => notifySuccess(t.common.changesSaved),
                         onError: () => setActionError(t.common.actionFailed),
                       });
                     }}
@@ -134,7 +137,10 @@ export function OrganizerAccess({
                 if (!inviteEmail.trim()) return;
                 setActionError(null);
                 inviteCoOrganizer.mutate(inviteEmail.trim(), {
-                  onSuccess: () => setInviteEmail(''),
+                  onSuccess: () => {
+                    setInviteEmail('');
+                    notifySuccess(t.common.changesSaved);
+                  },
                   onError: (err) =>
                     setActionError(
                       err instanceof HttpApiError
@@ -158,7 +164,10 @@ export function OrganizerAccess({
           if (!removeTarget) return;
           setActionError(null);
           removeOrganizer.mutate(removeTarget.userId, {
-            onSuccess: () => setRemoveTarget(null),
+            onSuccess: () => {
+              setRemoveTarget(null);
+              notifySuccess(t.common.changesSaved);
+            },
           });
         } }}
         cancelLabel={t.actions.cancel}

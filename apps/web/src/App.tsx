@@ -16,7 +16,8 @@ import {
   AUTH_SYNC_STORAGE_KEY,
   queryKeys,
 } from './api/queries';
-import { I18nProvider } from './i18n/I18nContext';
+import { I18nProvider, useI18n } from './i18n/I18nContext';
+import { ToastProvider } from './components/ui';
 import { PublicShell } from './components/layout/PublicShell';
 import { DeskShell } from './components/layout/DeskShell';
 import { OrganizerShell } from './components/layout/OrganizerShell';
@@ -73,8 +74,10 @@ function OrganizerLoginRedirect() {
 }
 
 export function AppRoutes() {
+  const { t } = useI18n();
   return (
-    <Routes>
+    <ToastProvider dismissLabel={t.actions.close}>
+      <Routes>
       {/* Dedicated full-screen Venue TV routes (no nav shell) */}
       <Route path="/tournaments/:tournamentId/tv" element={<TvDisplayPage />} />
       <Route path="/demo/tv" element={<DemoTvPage />} />
@@ -184,7 +187,8 @@ export function AppRoutes() {
           </PublicShell>
         }
       />
-    </Routes>
+      </Routes>
+    </ToastProvider>
   );
 }
 

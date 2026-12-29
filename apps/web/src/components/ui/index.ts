@@ -35,6 +35,7 @@ export type { TableColumn } from './Table';
 export { Tabs } from './Tabs';
 export type { TabItem } from './Tabs';
 export { Textarea } from './Textarea';
+export { ToastProvider, useToast } from './Toast';
 export { Text } from './Typography';
 export { WizardProgress } from './WizardProgress';
 export type { WizardProgressProps, WizardProgressStep } from './WizardProgress';

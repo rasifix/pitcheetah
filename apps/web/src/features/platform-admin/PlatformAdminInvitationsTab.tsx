@@ -22,11 +22,13 @@ import {
   Select,
   Stack,
   Text,
+  useToast,
 } from '../../components/ui';
 import styles from './PlatformAdminTabs.module.css';
 
 export function PlatformAdminInvitationsTab({ enabled }: { enabled: boolean }) {
   const { t } = useI18n();
+  const { notifySuccess } = useToast();
   const [email, setEmail] = useState('');
   const [expiry, setExpiry] = useState('14');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -212,7 +214,10 @@ export function PlatformAdminInvitationsTab({ enabled }: { enabled: boolean }) {
           if (!revokeTarget) return;
           setRevokeError(null);
           revoke.mutate(revokeTarget.id, {
-            onSuccess: () => setRevokeTarget(null),
+            onSuccess: () => {
+              setRevokeTarget(null);
+              notifySuccess(t.common.changesSaved);
+            },
             onError: (err) => setRevokeError(formatError(err)),
           });
         } }}

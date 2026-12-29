@@ -24,6 +24,7 @@ import {
   Select,
   Stack,
   Text,
+  useToast,
 } from '../../components/ui';
 import type { TrainerTeam } from '../../api/types';
 import { MasterSquadTable } from './MasterSquadTable';
@@ -39,6 +40,7 @@ export function MasterSquadEditor({
   setExpandedTeamId: (id: string | null) => void;
 }) {
   const { t } = useI18n();
+  const { notifySuccess } = useToast();
   const deleteTeam = useDeleteTrainerTeam();
   const updateTeam = useUpdateTrainerTeam();
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -76,7 +78,12 @@ export function MasterSquadEditor({
           sfvCategory,
         },
       },
-      { onSuccess: () => setEditOpen(false) },
+      {
+        onSuccess: () => {
+          setEditOpen(false);
+          notifySuccess(t.common.changesSaved);
+        },
+      },
     );
   };
 
@@ -203,6 +210,7 @@ export function MasterSquadEditor({
             onSuccess: () => {
               setConfirmDelete(false);
               setExpandedTeamId(null);
+              notifySuccess(t.common.changesSaved);
             },
           });
         } }}

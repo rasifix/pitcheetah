@@ -11,6 +11,7 @@ import {
   Inline,
   PageHeader,
   Text,
+  useToast,
 } from '../../components/ui';
 import type { OrganizerEventDetailDto } from '../../api/types';
 import { PublishEventModal } from './PublishEventModal';
@@ -35,6 +36,7 @@ export function EventHeader({
   setActionError: (message: string | null) => void;
 }) {
   const { locale, t } = useI18n();
+  const { notifySuccess } = useToast();
   const navigate = useNavigate();
   const unpublishEvent = useUnpublishEvent(event.id);
   const deleteEvent = useDeleteEvent();
@@ -166,7 +168,10 @@ export function EventHeader({
         title={t.organizer.unpublishEventConfirmTitle}
         confirm={{ label: t.organizer.unpublishEventBtn, onConfirm: () => {
           unpublishEvent.mutate(undefined, {
-            onSuccess: () => setConfirmUnpublish(false),
+            onSuccess: () => {
+              setConfirmUnpublish(false);
+              notifySuccess(t.common.changesSaved);
+            },
           });
         } }}
         cancelLabel={t.actions.cancel}
@@ -192,6 +197,7 @@ export function EventHeader({
           deleteEvent.mutate(event.id, {
             onSuccess: () => {
               setConfirmDelete(false);
+              notifySuccess(t.common.changesSaved);
               navigate('/organizer', { replace: true });
             },
           });

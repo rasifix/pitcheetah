@@ -99,6 +99,15 @@ export function CustomTournamentRulesSection({
     if (editingId === id) cancelForm();
   };
 
+  const editingEntry = editingId
+    ? customRules.find((item) => item.id === editingId)
+    : undefined;
+  const isEditDirty = editingEntry
+    ? title.trim() !== editingEntry.title ||
+      summary.trim() !== (editingEntry.summary ?? '') ||
+      explanation.trim() !== editingEntry.explanation
+    : true;
+
   const renderForm = () => (
     <div className={`${styles.ruleRow} ${styles.ruleCustom}`}>
       <Stack gap={3}>
@@ -133,7 +142,9 @@ export function CustomTournamentRulesSection({
           <Button
             variant="primary"
             size="sm"
-            disabled={disabled || !title.trim() || !explanation.trim()}
+            disabled={
+              disabled || !isEditDirty || !title.trim() || !explanation.trim()
+            }
             onClick={saveForm}
           >
             {re.saveRuleBtn}

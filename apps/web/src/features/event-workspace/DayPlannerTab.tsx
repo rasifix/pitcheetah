@@ -10,11 +10,12 @@ import {
 } from '../../api/queries';
 import { EventSchedulePlanner } from './planner/EventSchedulePlanner';
 import { useI18n } from '../../i18n/I18nContext';
-import { Alert, Stack } from '../../components/ui';
+import { Alert, Stack, useToast } from '../../components/ui';
 import type { OrganizerEventDetailDto } from '../../api/types';
 
 export function DayPlannerTab({ event }: { event: OrganizerEventDetailDto }) {
   const { t } = useI18n();
+  const { notifySuccess } = useToast();
   const navigate = useNavigate();
   const updateEvent = useUpdateEvent(event.id);
   const updateTournament = useUpdateTournament(event.id);
@@ -30,7 +31,13 @@ export function DayPlannerTab({ event }: { event: OrganizerEventDetailDto }) {
           onChangeDays: (nextDays) =>
             updateEvent
               .mutateAsync({ tournamentDays: nextDays })
-              .then(() => true, () => false),
+              .then(
+                () => {
+                  notifySuccess(t.common.changesSaved);
+                  return true;
+                },
+                () => false,
+              ),
           dayStartTime: event.dayStartTime ?? DEFAULT_DAY_START_TIME,
           dayEndTime: event.dayEndTime ?? DEFAULT_DAY_END_TIME,
         }}
@@ -67,7 +74,13 @@ export function DayPlannerTab({ event }: { event: OrganizerEventDetailDto }) {
           const { sfvCategory: _fixedCategory, ...patch } = next;
           return updateTournament
             .mutateAsync({ tournamentId: id, patch })
-            .then(() => true, () => false);
+            .then(
+              () => {
+                notifySuccess(t.common.changesSaved);
+                return true;
+              },
+              () => false,
+            );
         }}
         onAddAnother={
           event.published

@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HttpApiError } from '../../../api/client';
+import { ToastProvider } from '../../../components/ui';
 import { I18nProvider } from '../../../i18n/I18nContext';
 import type { OrganizerEventDetailDto } from '../../../api/types';
 import { RegulationsTab } from '../RegulationsTab';
@@ -79,14 +80,24 @@ describe('RegulationsTab', () => {
     ).toBeTruthy();
   });
 
-  it('allows adding an arbitrary custom event rule and saving updated entries', () => {
+  it('disables Save until regulations change, allows adding a rule, and emits a success notification', () => {
+    updateEventState.mutate.mockImplementation((_payload, opts) =>
+      opts?.onSuccess?.(),
+    );
     render(
       <MemoryRouter>
         <I18nProvider>
-          <RegulationsTab active event={makeEvent()} />
+          <ToastProvider>
+            <RegulationsTab active event={makeEvent()} />
+          </ToastProvider>
         </I18nProvider>
       </MemoryRouter>,
     );
+
+    const saveBtn = screen.getByRole('button', {
+      name: /Reglement speichern/i,
+    }) as HTMLButtonElement;
+    expect(saveBtn.disabled).toBe(true);
 
     fireEvent.click(
       screen.getByRole('button', { name: /\+ Weisung hinzufügen/i }),
@@ -98,9 +109,8 @@ describe('RegulationsTab', () => {
       target: { value: 'Nur bezeichnete Parkplätze benützen.' },
     });
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /Reglement speichern/i }),
-    );
+    expect(saveBtn.disabled).toBe(false);
+    fireEvent.click(saveBtn);
     expect(updateEventState.mutate).toHaveBeenCalledTimes(1);
     const [payload] = updateEventState.mutate.mock.calls[0];
     expect(payload.regulations.entries).toHaveLength(2);
@@ -109,5 +119,8 @@ describe('RegulationsTab', () => {
       explanation: 'Nur bezeichnete Parkplätze benützen.',
       enabled: true,
     });
+    expect(screen.getByRole('status').textContent).toContain(
+      'Änderungen gespeichert.',
+    );
   });
 });

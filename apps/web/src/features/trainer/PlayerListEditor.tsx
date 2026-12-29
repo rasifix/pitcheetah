@@ -19,10 +19,29 @@ import {
   Inline,
   Stack,
   Text,
+  useToast,
 } from '../../components/ui';
 import type { TrainerTeam, TrainerRegistrationEntryDto } from '../../api/types';
 import { SquadPicker } from './SquadPicker';
 import { TournamentPlayerTable } from './TournamentPlayerTable';
+
+function arePlayerListsEqual(
+  a: PrivatePlayer[],
+  b: PrivatePlayer[],
+): boolean {
+  if (a.length !== b.length) return false;
+  return a.every((p, idx) => {
+    const other = b[idx];
+    return (
+      other !== undefined &&
+      p.id === other.id &&
+      p.firstName.trim() === other.firstName &&
+      p.lastName.trim() === other.lastName &&
+      p.dateOfBirth === other.dateOfBirth &&
+      p.jerseyNumber === other.jerseyNumber
+    );
+  });
+}
 
 export function PlayerListEditor({
   activeEntry,
@@ -36,6 +55,7 @@ export function PlayerListEditor({
   savedTrainerTeams: TrainerTeam[];
 }) {
   const { t } = useI18n();
+  const { notifySuccess } = useToast();
   const { event, tournament, registration } = activeEntry;
   const replacePlayers = useReplaceRegistrationPlayers(registration.id);
   const [players, setPlayers] = useState<PrivatePlayer[]>(registration.players);
@@ -61,13 +81,15 @@ export function PlayerListEditor({
   const hasIncompleteRow = players.some(
     (p) => !p.firstName.trim() || !p.lastName.trim() || !p.dateOfBirth.trim(),
   );
+  const isDirty = !arePlayerListsEqual(players, registration.players);
 
   const handleSavePlayers = async () => {
-    if (hasIncompleteRow) return;
+    if (hasIncompleteRow || !isDirty) return;
     setErrorMessage(null);
     try {
       await replacePlayers.mutateAsync(players);
       setSavedFlag(true);
+      notifySuccess(t.trainerPortal.savedFeedback);
     } catch (err) {
       setErrorMessage(
         err instanceof HttpApiError
@@ -158,7 +180,7 @@ export function PlayerListEditor({
               <Button
                 variant="primary"
                 loading={replacePlayers.isPending}
-                disabled={hasIncompleteRow || replacePlayers.isPending}
+                disabled={hasIncompleteRow || !isDirty || replacePlayers.isPending}
                 onClick={handleSavePlayers}
               >
                 {t.actions.savePlayerList}

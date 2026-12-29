@@ -13,6 +13,7 @@ import {
   Inline,
   Stack,
   Text,
+  useToast,
 } from '../../components/ui';
 import type { OrganizerEventDetailDto } from '../../api/types';
 
@@ -31,6 +32,7 @@ export function DeskAccess({
   onRotatedDeskCreds: (creds: RotatedDeskCredentials) => void;
 }) {
   const { t } = useI18n();
+  const { notifySuccess } = useToast();
   const rotateDeskCredentials = useRotateDeskCredentials(event.id);
   const setRotatedDeskCreds = onRotatedDeskCreds;
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -104,6 +106,7 @@ export function DeskAccess({
             onSuccess: (creds) => {
               setRotatedDeskCreds(creds);
               setConfirmOpen(false);
+              notifySuccess(t.common.changesSaved);
             },
           });
         } }}

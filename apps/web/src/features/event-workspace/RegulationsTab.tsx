@@ -1,9 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  FIELD_MAX_LENGTH,
-  hasNoControlOrEmoji,
-} from '@pitcheetah/shared/domain/validation';
+import { FIELD_MAX_LENGTH } from '@pitcheetah/shared/domain/validation';
 import type {
   EventRegulations,
   EventRuleEntry,
@@ -26,18 +23,16 @@ import {
   Stack,
   Text,
   Textarea,
+  useToast,
 } from '../../components/ui';
 import type { OrganizerEventDetailDto } from '../../api/types';
+import {
+  areRegulationsEqual,
+  cleanRegulations,
+  createCustomEventEntry,
+  isRegulationsValid,
+} from './regulationsModel';
 import styles from './RegulationsTab.module.css';
-
-function createCustomEventEntry(): EventRuleEntry {
-  return {
-    id: `evt_custom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-    title: '',
-    explanation: '',
-    enabled: true,
-  };
-}
 
 export function RegulationsTab({
   event,
@@ -47,6 +42,7 @@ export function RegulationsTab({
   active: boolean;
 }) {
   const { t } = useI18n();
+  const { notifySuccess } = useToast();
   const re = t.organizer.rulesEditor;
   const updateEvent = useUpdateEvent(event.id);
   const [regsDraft, setRegsDraft] = useState<EventRegulations | null>(null);
@@ -100,15 +96,9 @@ export function RegulationsTab({
   };
 
   const addendum = effectiveRegs.cancellationAddendum ?? '';
-  const regsValid =
-    hasNoControlOrEmoji(addendum, FIELD_MAX_LENGTH.regulationText) &&
-    entries.every(
-      (entry) =>
-        entry.title.trim().length > 0 &&
-        entry.explanation.trim().length > 0 &&
-        hasNoControlOrEmoji(entry.title, 140) &&
-        hasNoControlOrEmoji(entry.explanation, 4000),
-    );
+  const isDirty =
+    regsDraft !== null && !areRegulationsEqual(regsDraft, event.regulations);
+  const regsValid = isRegulationsValid(effectiveRegs);
 
   return (
     <Card>
@@ -264,25 +254,16 @@ export function RegulationsTab({
           <Button
             variant="primary"
             loading={updateEvent.isPending}
-            disabled={!regsValid}
+            disabled={!regsValid || !isDirty || updateEvent.isPending}
             onClick={() => {
               setRegsSaved(false);
-              const cleaned: EventRegulations = {
-                ...(addendum.trim()
-                  ? { cancellationAddendum: addendum.trim() }
-                  : {}),
-                entries: entries.map((entry) => ({
-                  ...entry,
-                  title: entry.title.trim(),
-                  explanation: entry.explanation.trim(),
-                })),
-              };
               updateEvent.mutate(
-                { regulations: cleaned },
+                { regulations: cleanRegulations(effectiveRegs) },
                 {
                   onSuccess: () => {
                     setRegsDraft(null);
                     setRegsSaved(true);
+                    notifySuccess(t.common.changesSaved);
                   },
                 },
               );

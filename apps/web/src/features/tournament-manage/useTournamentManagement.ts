@@ -13,6 +13,7 @@ import {
   useUpdateTournament,
 } from '../../api/queries';
 import { useI18n } from '../../i18n/I18nContext';
+import { useToast } from '../../components/ui';
 import type {
   OrganizerEventDetailDto,
   OrganizerTournamentDto,
@@ -43,6 +44,7 @@ export function useTournamentManagement(
   tournament: OrganizerTournamentDto,
 ) {
   const { t } = useI18n();
+  const { notifySuccess } = useToast();
   const eventId = event.id;
   const tournamentId = tournament.id;
   const addManualReg = useAddManualRegistration(eventId, tournamentId);
@@ -76,7 +78,10 @@ export function useTournamentManagement(
     updateTournament.mutate(
       { tournamentId: tournament.id, patch },
       {
-        onSuccess: () => callbacks?.onSuccess?.(),
+        onSuccess: () => {
+          notifySuccess(t.common.changesSaved);
+          callbacks?.onSuccess?.();
+        },
         onError: (err) => {
           handleApiError(err);
           callbacks?.onError?.(err);
@@ -98,12 +103,24 @@ export function useTournamentManagement(
     onChangeStatus: (registrationId, status, onSuccess) =>
       updateReg.mutate(
         { registrationId, patch: { status } },
-        { onSuccess, onError: handleApiError },
+        {
+          onSuccess: () => {
+            notifySuccess(t.common.changesSaved);
+            onSuccess?.();
+          },
+          onError: handleApiError,
+        },
       ),
     onUpdateCoach: (registrationId, patch, onSuccess) =>
       updateReg.mutate(
         { registrationId, patch },
-        { onSuccess, onError: handleApiError },
+        {
+          onSuccess: () => {
+            notifySuccess(t.trainerPortal.responsibleSavedFeedback);
+            onSuccess?.();
+          },
+          onError: handleApiError,
+        },
       ),
     onError: handleApiError,
   };
@@ -112,7 +129,13 @@ export function useTournamentManagement(
     isPending: addManualReg.isPending,
     error: formatMutationError(addManualReg.error, t.common.actionFailed),
     onAdd: (input, onSuccess) =>
-      addManualReg.mutate(input, { onSuccess, onError: handleApiError }),
+      addManualReg.mutate(input, {
+        onSuccess: () => {
+          notifySuccess(t.common.changesSaved);
+          onSuccess?.();
+        },
+        onError: handleApiError,
+      }),
   };
 
   const purge: PurgePlayerListsActions = {
@@ -120,7 +143,10 @@ export function useTournamentManagement(
     error: formatMutationError(purgePlayerLists.error, t.common.actionFailed),
     onPurge: (onSuccess) =>
       purgePlayerLists.mutate(undefined, {
-        onSuccess,
+        onSuccess: () => {
+          notifySuccess(t.common.changesSaved);
+          onSuccess?.();
+        },
         onError: handleApiError,
       }),
   };
@@ -134,15 +160,24 @@ export function useTournamentManagement(
     ),
     isReplacingGroups: replaceGroups.isPending,
     onGenerate: () =>
-      generateSchedule.mutate(undefined, { onError: handleApiError }),
+      generateSchedule.mutate(undefined, {
+        onSuccess: () => notifySuccess(t.common.changesSaved),
+        onError: handleApiError,
+      }),
     onResetPublishError: () => publishSchedule.reset(),
     onPublish: (onSuccess) =>
       publishSchedule.mutate(undefined, {
-        onSuccess,
+        onSuccess: () => {
+          notifySuccess(t.common.changesSaved);
+          onSuccess?.();
+        },
         onError: handleApiError,
       }),
     onReplaceGroups: (nextGroups) =>
-      replaceGroups.mutate(nextGroups, { onError: handleApiError }),
+      replaceGroups.mutate(nextGroups, {
+        onSuccess: () => notifySuccess(t.common.changesSaved),
+        onError: handleApiError,
+      }),
   };
 
   const overrideActions: MatchOverrideActions = {
@@ -161,7 +196,13 @@ export function useTournamentManagement(
     onOverride: (matchId, body, onSuccess) =>
       overrideMatch.mutate(
         { matchId, body },
-        { onSuccess, onError: handleApiError },
+        {
+          onSuccess: () => {
+            notifySuccess(t.common.changesSaved);
+            onSuccess?.();
+          },
+          onError: handleApiError,
+        },
       ),
   };
 
@@ -175,12 +216,21 @@ export function useTournamentManagement(
     onMarkNoShow: (registrationId, onSuccess) =>
       updateReg.mutate(
         { registrationId, patch: { status: 'NO_SHOW' } },
-        { onSuccess, onError: handleApiError },
+        {
+          onSuccess: () => {
+            notifySuccess(t.common.changesSaved);
+            onSuccess?.();
+          },
+          onError: handleApiError,
+        },
       ),
     onUpdateGroupOrder: (groupId, manualRankOrder) =>
       updateGroupOrder.mutate(
         { groupId, manualRankOrder },
-        { onError: handleApiError },
+        {
+          onSuccess: () => notifySuccess(t.common.changesSaved),
+          onError: handleApiError,
+        },
       ),
     override: overrideActions,
   };

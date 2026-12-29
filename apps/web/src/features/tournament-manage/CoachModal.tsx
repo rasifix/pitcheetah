@@ -28,6 +28,17 @@ export function CoachModal({
   const [eCoachEmail, setECoachEmail] = useState(reg.trainerEmail);
   const [eCoachPhone, setECoachPhone] = useState(reg.trainerPhone);
 
+  const isDirty =
+    eCoachName.trim() !== reg.trainerName ||
+    eCoachEmail.trim() !== reg.trainerEmail ||
+    eCoachPhone.trim() !== reg.trainerPhone;
+  const isValid =
+    eCoachName.trim().length >= 2 &&
+    isValidPersonName(eCoachName, FIELD_MAX_LENGTH.fullName) &&
+    isValidEmail(eCoachEmail) &&
+    eCoachPhone.trim().length >= 5 &&
+    isValidPhoneNumber(eCoachPhone, FIELD_MAX_LENGTH.phone);
+
   return (
     <Modal
       busy={busy}
@@ -38,19 +49,13 @@ export function CoachModal({
       footer={
         <>
           <Button variant="secondary" size="sm" disabled={busy} onClick={onClose}>
-            {t.actions.close}
+            {t.actions.cancel}
           </Button>
           <Button
             variant="primary"
             size="sm"
             loading={busy}
-            disabled={
-              eCoachName.trim().length < 2 ||
-              !isValidPersonName(eCoachName, FIELD_MAX_LENGTH.fullName) ||
-              !isValidEmail(eCoachEmail) ||
-              eCoachPhone.trim().length < 5 ||
-              !isValidPhoneNumber(eCoachPhone, FIELD_MAX_LENGTH.phone)
-            }
+            disabled={!isValid || !isDirty || busy}
             onClick={() =>
               onSave({
                 trainerName: eCoachName.trim(),

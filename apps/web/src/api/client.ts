@@ -485,7 +485,7 @@ export const organizerApi = {
       tournamentDays?: string[];
       dayStartTime?: string;
       dayEndTime?: string;
-      defaultEntryFeeChf?: number;
+      defaultEntryFeeChf?: number | null;
       regulations?: EventRegulations;
     },
   ) =>

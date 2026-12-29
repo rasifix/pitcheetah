@@ -197,7 +197,7 @@ All `/api/platform-admin/*` endpoints require an authenticated, email-verified u
 | `GET` | `/api/organizer/events` | List Events co-managed by current user (`UI-13`) |
 | `POST` | `/api/organizer/events` | Create new Private Event (`UC-02`, `UI-14a`, requires `canCreateEvents = true`) |
 | `GET` | `/api/organizer/events/{eventId}` | Full private Event Workspace detail (`UI-15`) |
-| `PATCH` | `/api/organizer/events/{eventId}` | Update Event basics, description, `defaultEntryFeeChf`, `tournamentDays`, daily window, association, or regulations |
+| `PATCH` | `/api/organizer/events/{eventId}` | Update Event basics, description, `defaultEntryFeeChf` (`0..200`, `null` clears it), `tournamentDays`, daily window, association, or regulations |
 | `DELETE` | `/api/organizer/events/{eventId}` | Permanently delete an unpublished `PRIVATE` draft Event and its draft Tournaments (`409 INVALID_STATE_TRANSITION` if published; `UC-02`) |
 | `PUT` | `/api/organizer/events/{eventId}/publication` | Publish Event or update/extend `registrationOpensAt` and `registrationClosesAt` (`UC-02`, requires `contactEmailVerified = true`; deadline may be extended even after passing while Event has not concluded; writes snapshots) |
 | `DELETE` | `/api/organizer/events/{eventId}/publication` | Revert Event to Private (`409` if `totalRegistrations > 0`, removes from snapshots) |

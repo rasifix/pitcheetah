@@ -206,12 +206,12 @@ export function AccountDeletionWorkspace({
       <Modal
         open={confirmOpen}
         title={t.accountDeletion.confirmTitle}
-        closeLabel={t.actions.back}
+        closeLabel={t.actions.close}
         onClose={() => { if (!createRequest.isPending) setConfirmOpen(false); }}
         busy={createRequest.isPending}
         footer={
           <div className={styles.modalActions}>
-            <Button variant="secondary" disabled={createRequest.isPending} onClick={() => setConfirmOpen(false)}>{t.actions.back}</Button>
+            <Button variant="secondary" disabled={createRequest.isPending} onClick={() => setConfirmOpen(false)}>{t.actions.cancel}</Button>
             <Button variant="danger" loading={createRequest.isPending} onClick={startDeletion}>{t.actions.deleteAccount}</Button>
           </div>
         }

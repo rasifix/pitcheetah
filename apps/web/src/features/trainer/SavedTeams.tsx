@@ -19,6 +19,7 @@ import {
   Select,
   Stack,
   Text,
+  useToast,
 } from '../../components/ui';
 import type { TrainerTeam, AuthUserDto } from '../../api/types';
 import { MasterSquadEditor } from './MasterSquadEditor';
@@ -33,6 +34,7 @@ export function SavedTeams({
   active: boolean;
 }) {
   const { t } = useI18n();
+  const { notifySuccess } = useToast();
   const createTeam = useCreateTrainerTeam();
   const [expandedTeamId, setExpandedTeamId] = useState<string | null>(null);
 
@@ -66,6 +68,7 @@ export function SavedTeams({
     }, { onSuccess: (created) => {
       setExpandedTeamId(created.id);
       setNewTeamOpen(false);
+      notifySuccess(t.common.changesSaved);
     } });
   };
 
@@ -118,7 +121,7 @@ export function SavedTeams({
               disabled={createTeam.isPending}
               onClick={() => setNewTeamOpen(false)}
             >
-              {t.actions.close}
+              {t.actions.cancel}
             </Button>
             <Button
               variant="primary"

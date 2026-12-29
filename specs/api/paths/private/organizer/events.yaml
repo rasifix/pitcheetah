@@ -43,7 +43,12 @@ paths:
                   items: { type: string, format: date }
                 dayStartTime: { type: string, pattern: '^\\d{2}:\\d{2}$' }
                 dayEndTime: { type: string, pattern: '^\\d{2}:\\d{2}$' }
-                defaultEntryFeeChf: { type: number, minimum: 0 }
+                defaultEntryFeeChf:
+                  type: number
+                  minimum: 0
+                  maximum: 200
+                  nullable: true
+                  description: Optional default entry fee in CHF (`0..200`); send `null` to clear an existing default entry fee.
                 regulations: { $ref: '../../../openapi.yaml#/components/schemas/EventRegulations' }
       responses:
         '200':
@@ -357,7 +362,7 @@ paths:
                   items: { type: string, format: date }
                 dayStartTime: { type: string, pattern: '^\\d{2}:\\d{2}$', default: '08:00' }
                 dayEndTime: { type: string, pattern: '^\\d{2}:\\d{2}$', default: '19:00' }
-                defaultEntryFeeChf: { type: number, minimum: 0 }
+                defaultEntryFeeChf: { type: number, minimum: 0, maximum: 200 }
       responses:
         '201':
           description: Private Event created

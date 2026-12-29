@@ -15,6 +15,8 @@ import {
 } from '@pitcheetah/shared/domain/validation';
 import { HttpApiError } from '../../api/client';
 import { useCreateEvent, useCurrentUser } from '../../api/queries';
+import { useToast } from '../../components/ui';
+import { useI18n } from '../../i18n/I18nContext';
 import { useDerivedRegionalAssociation } from '../../components/domain/useDerivedRegionalAssociation';
 import type { EventWizardDraft } from './types';
 
@@ -36,6 +38,8 @@ const BASE_DRAFT: Omit<EventWizardDraft, 'isRegionalAssociationDerived'> = {
 };
 
 export function useEventWizard() {
+  const { t } = useI18n();
+  const { notifySuccess } = useToast();
   const session = useCurrentUser();
   const { data: user, isLoading: userLoading } = session;
   const createEvent = useCreateEvent();
@@ -85,7 +89,11 @@ export function useEventWizard() {
       draft.tournamentDays.every(isValidIsoDate) &&
       isValidTime24(draft.dayStartTime) &&
       isValidTime24(draft.dayEndTime) &&
-      draft.dayStartTime < draft.dayEndTime,
+      draft.dayStartTime < draft.dayEndTime &&
+      (draft.entryFeeChf === undefined ||
+        (Number.isFinite(draft.entryFeeChf) &&
+          draft.entryFeeChf >= 0 &&
+          draft.entryFeeChf <= 200)),
   );
 
   const handleCreateEvent = async () => {
@@ -104,6 +112,7 @@ export function useEventWizard() {
         dayEndTime: draft.dayEndTime,
         defaultEntryFeeChf: draft.entryFeeChf,
       });
+      notifySuccess(t.common.changesSaved);
       navigate(`/organizer/events/${createdEvent.id}`);
     } catch (err) {
       setEventError(

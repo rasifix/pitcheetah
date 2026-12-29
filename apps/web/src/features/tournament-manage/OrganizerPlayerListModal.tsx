@@ -23,6 +23,7 @@ import {
   Modal,
   Stack,
   Text,
+  useToast,
 } from '../../components/ui';
 
 interface DraftPlayer {
@@ -55,6 +56,24 @@ function isDraftValid(p: DraftPlayer): boolean {
   );
 }
 
+function areDraftPlayersEqual(
+  rows: DraftPlayer[],
+  baseline: PrivatePlayer[],
+): boolean {
+  if (rows.length !== baseline.length) return false;
+  return rows.every((row, idx) => {
+    const orig = baseline[idx];
+    return (
+      orig !== undefined &&
+      row.id === orig.id &&
+      row.firstName.trim() === orig.firstName &&
+      row.lastName.trim() === orig.lastName &&
+      row.dateOfBirth === orig.dateOfBirth &&
+      Number(row.jerseyNumber) === orig.jerseyNumber
+    );
+  });
+}
+
 export function OrganizerPlayerListModal({
   eventId,
   tournament,
@@ -67,6 +86,7 @@ export function OrganizerPlayerListModal({
   onClose: () => void;
 }) {
   const { t } = useI18n();
+  const { notifySuccess } = useToast();
   const replacePlayers = useOrganizerReplaceRegistrationPlayers(
     eventId,
     tournament.id,
@@ -76,7 +96,8 @@ export function OrganizerPlayerListModal({
   );
 
   const allValid = rows.every(isDraftValid);
-  const canSave = allValid && !replacePlayers.isPending;
+  const isDirty = !areDraftPlayersEqual(rows, registration.players);
+  const canSave = allValid && isDirty && !replacePlayers.isPending;
 
   const updateRow = (
     idx: number,
@@ -117,7 +138,12 @@ export function OrganizerPlayerListModal({
     }));
     replacePlayers.mutate(
       { registrationId: registration.id, items },
-      { onSuccess: () => onClose() },
+      {
+        onSuccess: () => {
+          notifySuccess(t.trainerPortal.savedFeedback);
+          onClose();
+        },
+      },
     );
   };
 

@@ -12,6 +12,7 @@ import {
   Grid,
   Stack,
   Text,
+  useToast,
 } from '../../components/ui';
 import type { OrganizerEventDetailDto } from '../../api/types';
 import {
@@ -32,6 +33,7 @@ export function SettingsTab({
   setActionError: (message: string | null) => void;
 }) {
   const { t } = useI18n();
+  const { notifySuccess } = useToast();
   const updateEvent = useUpdateEvent(event.id);
   const [basicsDraft, setBasicsDraft] = useState<EventBasicsDraft>(() =>
     createEventBasicsDraft(event),
@@ -74,7 +76,13 @@ export function SettingsTab({
             onChange={(nextDays) =>
               updateEvent
                 .mutateAsync({ tournamentDays: nextDays })
-                .then(() => true, () => false)
+                .then(
+                  () => {
+                    notifySuccess(t.common.changesSaved);
+                    return true;
+                  },
+                  () => false,
+                )
             }
           />
         </CardBody>

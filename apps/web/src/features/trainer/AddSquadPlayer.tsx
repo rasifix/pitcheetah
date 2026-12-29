@@ -14,12 +14,14 @@ import {
   Inline,
   Stack,
   Text,
+  useToast,
 } from '../../components/ui';
 import type { TrainerTeam } from '../../api/types';
 import { PlayerFields, usePlayerFields } from './PlayerFields';
 
 export function AddSquadPlayer({ tm }: { tm: TrainerTeam }) {
   const { t } = useI18n();
+  const { notifySuccess } = useToast();
   const addPlayer = useAddSquadPlayer();
   const fields = usePlayerFields();
   const { playerFirstName, playerLastName, playerDob, playerJersey } = fields;
@@ -42,15 +44,23 @@ export function AddSquadPlayer({ tm }: { tm: TrainerTeam }) {
         return;
       }
       const nextJersey = Number.parseInt(playerJersey, 10) || currentCount + 1;
-      addPlayer.mutate({
-        teamId,
-        player: {
-          firstName: playerFirstName.trim(),
-          lastName: playerLastName.trim(),
-          dateOfBirth: playerDob.trim(),
-          jerseyNumber: nextJersey,
+      addPlayer.mutate(
+        {
+          teamId,
+          player: {
+            firstName: playerFirstName.trim(),
+            lastName: playerLastName.trim(),
+            dateOfBirth: playerDob.trim(),
+            jerseyNumber: nextJersey,
+          },
         },
-      }, { onSuccess: fields.clear });
+        {
+          onSuccess: () => {
+            fields.clear();
+            notifySuccess(t.common.changesSaved);
+          },
+        },
+      );
     };
   return (
     <form onSubmit={handleAddSquadPlayer(tm.id, tm.players.length)}>

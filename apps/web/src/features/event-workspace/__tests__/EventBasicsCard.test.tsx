@@ -9,6 +9,7 @@ import {
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '../../../i18n/I18nContext';
+import { ToastProvider } from '../../../components/ui';
 import type { OrganizerEventDetailDto } from '../../../api/types';
 import {
   createEventBasicsDraft,
@@ -74,7 +75,9 @@ function renderBasics(event: OrganizerEventDetailDto) {
   return render(
     <QueryClientProvider client={client}>
       <I18nProvider>
-        <Harness event={event} />
+        <ToastProvider>
+          <Harness event={event} />
+        </ToastProvider>
       </I18nProvider>
     </QueryClientProvider>,
   );
@@ -171,5 +174,36 @@ describe('EventBasicsCard SFV-Regionalverband derivation', () => {
     });
     fireEvent.change(assocSelect, { target: { value: 'SOFV' } });
     expect(assocSelect.value).toBe('SOFV');
+  });
+
+  it('caps defaultEntryFeeChf at 200 CHF, sends null when cleared, and shows a success notification', () => {
+    mutateSpy.mockImplementation((_payload, opts) => opts?.onSuccess?.());
+    renderBasics(makeEvent({ defaultEntryFeeChf: 120 }));
+
+    const feeInput = screen.getByLabelText(
+      /Standard-Turniereinsatz/i,
+    ) as HTMLInputElement;
+    const saveBtn = screen.getByRole('button', {
+      name: /Stammdaten speichern/i,
+    }) as HTMLButtonElement;
+
+    expect(saveBtn.disabled).toBe(true);
+
+    // Exceeding 200 CHF keeps Save disabled
+    fireEvent.change(feeInput, { target: { value: '201' } });
+    expect(saveBtn.disabled).toBe(true);
+
+    // Clearing the fee enables Save and sends defaultEntryFeeChf: null
+    fireEvent.change(feeInput, { target: { value: '' } });
+    expect(saveBtn.disabled).toBe(false);
+
+    fireEvent.click(saveBtn);
+    expect(mutateSpy).toHaveBeenCalledTimes(1);
+    expect(mutateSpy.mock.calls[0]?.[0]).toMatchObject({
+      defaultEntryFeeChf: null,
+    });
+    expect(screen.getByRole('status').textContent).toContain(
+      'Stammdaten gespeichert.',
+    );
   });
 });

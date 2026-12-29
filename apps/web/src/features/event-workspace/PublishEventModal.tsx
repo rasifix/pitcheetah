@@ -16,6 +16,7 @@ import {
   Stack,
   Tabs,
   Text,
+  useToast,
 } from '../../components/ui';
 import type { OrganizerEventDetailDto } from '../../api/types';
 
@@ -59,6 +60,7 @@ export function PublishEventModal({
   setActionError: (message: string | null) => void;
 }) {
   const { t } = useI18n();
+  const { notifySuccess } = useToast();
   const publishEvent = usePublishEvent(event.id);
   const registrationIsOpen = isRegistrationWindowOpen(event);
   const registrationHasStarted = Boolean(
@@ -73,16 +75,25 @@ export function PublishEventModal({
     event.registrationClosesAt,
     suggestedDeadlineDate(event.startDate),
   );
-  const [publishMode, setPublishMode] = useState<'now' | 'scheduled'>(
+  const initialPublishMode: 'now' | 'scheduled' =
     event.registrationOpensAt &&
-      Date.parse(event.registrationOpensAt) > Date.now()
+    Date.parse(event.registrationOpensAt) > Date.now()
       ? 'scheduled'
-      : 'now',
+      : 'now';
+  const [publishMode, setPublishMode] = useState<'now' | 'scheduled'>(
+    initialPublishMode,
   );
   const [openDate, setOpenDate] = useState(initialOpening.date);
   const [openTime, setOpenTime] = useState(initialOpening.time);
   const [closeDate, setCloseDate] = useState(initialClosing.date);
   const [closeTime, setCloseTime] = useState(initialClosing.time);
+
+  const isDirty =
+    publishMode !== initialPublishMode ||
+    openDate !== initialOpening.date ||
+    openTime !== initialOpening.time ||
+    closeDate !== initialClosing.date ||
+    closeTime !== initialClosing.time;
 
   const openAt =
     event.published && registrationHasStarted
@@ -105,7 +116,7 @@ export function PublishEventModal({
   );
 
   const handleConfirmPublish = () => {
-    if (!canPublish || !closeAt) return;
+    if (!canPublish || (event.published && !isDirty) || !closeAt) return;
     setActionError(null);
     const registrationOpensAt =
       event.published && registrationHasStarted
@@ -118,7 +129,12 @@ export function PublishEventModal({
         registrationOpensAt,
         registrationClosesAt: closeAt.toISOString(),
       },
-      { onSuccess: () => onClose() },
+      {
+        onSuccess: () => {
+          notifySuccess(t.common.changesSaved);
+          onClose();
+        },
+      },
     );
   };
 
@@ -141,13 +157,13 @@ export function PublishEventModal({
             disabled={publishEvent.isPending}
             onClick={onClose}
           >
-            {t.actions.close}
+            {t.actions.cancel}
           </Button>
           <Button
             variant="primary"
             size="sm"
             loading={publishEvent.isPending}
-            disabled={!canPublish}
+            disabled={!canPublish || (event.published && !isDirty)}
             onClick={handleConfirmPublish}
           >
             {event.published

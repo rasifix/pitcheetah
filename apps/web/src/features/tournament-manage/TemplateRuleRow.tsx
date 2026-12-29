@@ -39,6 +39,11 @@ export function TemplateRuleRow({
 
   const ruleKey = rule.ruleKey ?? '';
   const baseline = rule.templateBaseline;
+  const isDirty =
+    optionId !== (rule.selectedOptionId ?? '') ||
+    title.trim() !== rule.title ||
+    summary.trim() !== (rule.summary ?? '') ||
+    explanation.trim() !== rule.explanation;
 
   const openEditor = () => {
     setOptionId(rule.selectedOptionId ?? '');
@@ -236,7 +241,9 @@ export function TemplateRuleRow({
               <Button
                 variant="primary"
                 size="sm"
-                disabled={disabled || !title.trim() || !explanation.trim()}
+                disabled={
+                  disabled || !isDirty || !title.trim() || !explanation.trim()
+                }
                 onClick={handleSave}
               >
                 {re.saveRuleBtn}

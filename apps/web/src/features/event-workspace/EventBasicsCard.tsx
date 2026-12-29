@@ -31,6 +31,7 @@ import {
   Stack,
   Text,
   Textarea,
+  useToast,
 } from '../../components/ui';
 import type { OrganizerEventDetailDto } from '../../api/types';
 
@@ -76,6 +77,7 @@ export function EventBasicsCard({
   onChange: (patch: Partial<EventBasicsDraft>) => void;
 }) {
   const { t } = useI18n();
+  const { notifySuccess } = useToast();
   const updateEvent = useUpdateEvent(event.id);
   const [saved, setSaved] = useState(false);
   const {
@@ -104,7 +106,7 @@ export function EventBasicsCard({
     defaultEntryFee.trim() === '' ? undefined : Number(defaultEntryFee);
   const feeValid =
     parsedFee === undefined ||
-    (Number.isFinite(parsedFee) && parsedFee >= 0 && parsedFee <= 1000);
+    (Number.isFinite(parsedFee) && parsedFee >= 0 && parsedFee <= 200);
   const timesValid =
     isValidTime24(dayStartTime) &&
     isValidTime24(dayEndTime) &&
@@ -149,10 +151,17 @@ export function EventBasicsCard({
         contactEmail: contactEmail.trim(),
         dayStartTime,
         dayEndTime,
-        ...(parsedFee !== undefined ? { defaultEntryFeeChf: parsedFee } : {}),
+        ...(parsedFee !== event.defaultEntryFeeChf
+          ? { defaultEntryFeeChf: parsedFee ?? null }
+          : {}),
         description,
       },
-      { onSuccess: () => setSaved(true) },
+      {
+        onSuccess: () => {
+          setSaved(true);
+          notifySuccess(t.organizer.eventBasicsSaved);
+        },
+      },
     );
   };
 
@@ -225,7 +234,8 @@ export function EventBasicsCard({
                 label={t.organizer.defaultEntryFeeLabel}
                 type="number"
                 min={0}
-                max={1000}
+                max={200}
+                step={5}
                 value={defaultEntryFee}
                 onChange={(e) => updateField('defaultEntryFee', e.target.value)}
               />

@@ -125,6 +125,7 @@ export function EventDetailsStep({
               label={t.fields.entryFee}
               type="number"
               min={0}
+              max={200}
               step={5}
               value={draft.entryFeeChf ?? ''}
               onChange={(e) => {

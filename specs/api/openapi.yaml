@@ -996,7 +996,7 @@ components:
           items: { type: string, format: date }
         dayStartTime: { type: string }
         dayEndTime: { type: string }
-        defaultEntryFeeChf: { type: number }
+        defaultEntryFeeChf: { type: number, minimum: 0, maximum: 200 }
         published: { type: boolean }
         registrationOpensAt: { type: string, format: date-time }
         registrationClosesAt: { type: string, format: date-time }

@@ -1050,4 +1050,72 @@ describe('Events, Tournaments & Trainer Registrations API', () => {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  it('caps defaultEntryFeeChf at 200 CHF and clears it when PATCH receives null', async () => {
+    const org = await createVerifiedUser(app, emailService, db, {
+      firstName: 'Fee',
+      lastName: 'Organizer',
+      email: 'fee-org@example.ch',
+      password: 'bergsee-alpenhorn-2027-pass',
+    });
+
+    const tooHighCreate = await app.inject({
+      method: 'POST',
+      url: '/api/organizer/events',
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: {
+        name: 'Fee Cap Cup',
+        clubName: 'FC Test',
+        regionalAssociation: 'FVBJ',
+        venue: 'Sporthalle',
+        contactEmail: 'fee-org@example.ch',
+        tournamentDays: ['2027-06-12'],
+        defaultEntryFeeChf: 250,
+      },
+    });
+    expect(tooHighCreate.statusCode).toBe(400);
+
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/organizer/events',
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: {
+        name: 'Fee Cap Cup',
+        clubName: 'FC Test',
+        regionalAssociation: 'FVBJ',
+        venue: 'Sporthalle',
+        contactEmail: 'fee-org@example.ch',
+        tournamentDays: ['2027-06-12'],
+        defaultEntryFeeChf: 120,
+      },
+    });
+    expect(created.statusCode).toBe(201);
+    const eventId = created.json().id as string;
+    expect(created.json().defaultEntryFeeChf).toBe(120);
+
+    const tooHighPatch = await app.inject({
+      method: 'PATCH',
+      url: `/api/organizer/events/${eventId}`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { defaultEntryFeeChf: 201 },
+    });
+    expect(tooHighPatch.statusCode).toBe(400);
+
+    const cleared = await app.inject({
+      method: 'PATCH',
+      url: `/api/organizer/events/${eventId}`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { defaultEntryFeeChf: null },
+    });
+    expect(cleared.statusCode).toBe(200);
+    expect(cleared.json().defaultEntryFeeChf).toBeUndefined();
+
+    const reloaded = await app.inject({
+      method: 'GET',
+      url: `/api/organizer/events/${eventId}`,
+      headers: { cookie: org.cookie },
+    });
+    expect(reloaded.statusCode).toBe(200);
+    expect(reloaded.json().defaultEntryFeeChf).toBeUndefined();
+  });
 });

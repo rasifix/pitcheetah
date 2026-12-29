@@ -217,7 +217,7 @@ export const createEventBodySchema = z.object({
   tournamentDays: z.array(isoDateString).min(1).max(30),
   dayStartTime: hhmmString.default('08:00'),
   dayEndTime: hhmmString.default('19:00'),
-  defaultEntryFeeChf: z.number().min(0).max(5000).optional(),
+  defaultEntryFeeChf: z.number().min(0).max(200).optional(),
 });
 
 export const updateEventBodySchema = z.object({
@@ -230,7 +230,7 @@ export const updateEventBodySchema = z.object({
   tournamentDays: z.array(isoDateString).min(1).max(30).optional(),
   dayStartTime: hhmmString.optional(),
   dayEndTime: hhmmString.optional(),
-  defaultEntryFeeChf: z.number().min(0).max(5000).optional(),
+  defaultEntryFeeChf: z.number().min(0).max(200).nullable().optional(),
   regulations: eventRegulationsSchema.optional(),
 });
 

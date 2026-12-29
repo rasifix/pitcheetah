@@ -308,7 +308,7 @@ export async function registerOrganizerRoutes(
       if (body.dayStartTime !== undefined) patch.dayStartTime = body.dayStartTime;
       if (body.dayEndTime !== undefined) patch.dayEndTime = body.dayEndTime;
       if (body.defaultEntryFeeChf !== undefined) {
-        patch.defaultEntryFeeChf = body.defaultEntryFeeChf;
+        patch.defaultEntryFeeChf = body.defaultEntryFeeChf ?? undefined;
       }
       if (body.regulations !== undefined) patch.regulations = body.regulations;
 

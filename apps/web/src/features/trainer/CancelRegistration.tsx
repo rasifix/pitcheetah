@@ -35,11 +35,25 @@ export function CancelRegistration({ entry }: { entry: TrainerRegistrationEntryD
       <Modal open={open} busy={cancel.isPending} onClose={close}
         title={t.trainerPortal.cancelRegistration} closeLabel={t.actions.close}
         footer={
-          <Button variant="danger" loading={cancel.isPending}
-            disabled={needsAcceptance && !accepted}
-            onClick={() => cancel.mutate(accepted, { onSuccess: close })}>
-            {t.trainerPortal.cancelRegistration}
-          </Button>
+          <>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={cancel.isPending}
+              onClick={close}
+            >
+              {t.actions.cancel}
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              loading={cancel.isPending}
+              disabled={needsAcceptance && !accepted}
+              onClick={() => cancel.mutate(accepted, { onSuccess: close })}
+            >
+              {t.trainerPortal.cancelRegistration}
+            </Button>
+          </>
         }>
         <Stack gap={4}>
           <Text weight="bold">

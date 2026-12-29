@@ -2225,10 +2225,11 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
         .value,
     ).toBe('FC Gossau');
     await waitFor(() => {
-      expect(
-        (screen.getByLabelText(/SFV-Regionalverband/i) as HTMLSelectElement)
-          .value,
-      ).toBe('FVRZ');
+      const assocSelect = screen.getByLabelText(
+        /SFV-Regionalverband/i,
+      ) as HTMLSelectElement;
+      expect(assocSelect.value).toBe('FVRZ');
+      expect(assocSelect.disabled).toBe(true);
     });
     expect(
       (screen.getByLabelText(/Kontakt-E-Mail OK/i) as HTMLInputElement).value,
@@ -2236,9 +2237,6 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
 
     fireEvent.change(eventNameInput, {
       target: { value: 'Sommercup 2027' },
-    });
-    fireEvent.change(screen.getByLabelText(/SFV-Regionalverband/i), {
-      target: { value: 'FVBJ' },
     });
     fireEvent.change(screen.getByLabelText(/Ort \/ Halle \/ Sportplatz/i), {
       target: { value: 'Sportplatz Nord' },
@@ -2281,6 +2279,8 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     );
     expect(createReq?.body).toMatchObject({
       name: 'Sommercup 2027',
+      clubName: 'FC Gossau',
+      regionalAssociation: 'FVRZ',
       tournamentDays: [
         '2027-01-16',
         '2027-01-17',

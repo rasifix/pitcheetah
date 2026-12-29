@@ -2,11 +2,8 @@ import {
   DEFAULT_DAY_END_TIME,
   DEFAULT_DAY_START_TIME,
 } from '@pitcheetah/shared/domain/planner';
-import { SFV_REGIONAL_ASSOCIATIONS } from '@pitcheetah/shared/domain/sfv';
 import { FIELD_MAX_LENGTH } from '@pitcheetah/shared/domain/validation';
-import type { SfvRegionalAssociation } from '@pitcheetah/shared/domain/types';
-import { SwissClubAutocomplete } from '../../components/domain/SwissClubAutocomplete';
-import type { SwissClub } from '@pitcheetah/shared/domain/swissClubs';
+import { ClubRegionalAssociationFields } from '../../components/domain/ClubRegionalAssociationFields';
 import { useI18n } from '../../i18n/I18nContext';
 import { TournamentDaysEditor } from '../../components/domain/TournamentDaysEditor';
 import {
@@ -19,7 +16,6 @@ import {
   Grid,
   Inline,
   Input,
-  Select,
   Stack,
   Text,
   Textarea,
@@ -28,7 +24,9 @@ import type { EventWizardDraft } from './types';
 
 type Props = {
   draft: EventWizardDraft;
-  onChange: (patch: Partial<EventWizardDraft>) => void;
+  onChange: (
+    patch: Partial<Omit<EventWizardDraft, 'isRegionalAssociationDerived'>>,
+  ) => void;
   submitState: {
     error: string | null;
     busy: boolean;
@@ -70,51 +68,33 @@ export function EventDetailsStep({
             required
           />
           <Grid columns={2} gap={3}>
-            <SwissClubAutocomplete
-              label={t.organizer.clubName}
-              maxLength={FIELD_MAX_LENGTH.clubName}
-              value={draft.clubName}
-              onChange={(value) =>
-                onChange({ clubName: value, regionalAssociation: '' })
-              }
-              onSelect={(club: SwissClub) =>
-                onChange({
-                  clubName: club.name,
-                  regionalAssociation: club.regionalAssociation,
-                })
-              }
-              optionLabel={(club) =>
-                t.club.suggestionDetails
-                  .replace('{number}', club.sfvClubNumber)
-                  .replace(
-                    '{association}',
-                    t.regionalAssociations[club.regionalAssociation],
-                  )
-              }
+            <ClubRegionalAssociationFields
+              value={{
+                clubName: draft.clubName,
+                regionalAssociation: draft.regionalAssociation,
+                isDerived: draft.isRegionalAssociationDerived,
+              }}
+              handlers={{
+                onClubNameChange: (value) =>
+                  onChange({
+                    clubName: value,
+                    clubSfvNumber: undefined,
+                    selectedClub: undefined,
+                    regionalAssociation: '',
+                  }),
+                onClubSelect: (club) =>
+                  onChange({
+                    clubName: club.name,
+                    clubSfvNumber: club.sfvClubNumber,
+                    selectedClub: club,
+                    regionalAssociation: club.regionalAssociation,
+                  }),
+                onAssociationChange: (regionalAssociation) =>
+                  onChange({ regionalAssociation }),
+              }}
+              allowEmptyAssociation
               placeholder="SC Münchenbuchsee"
-              required
             />
-            <Select
-              label={t.organizer.regionalAssociation}
-              value={draft.regionalAssociation}
-              onChange={(e) =>
-                onChange({
-                  regionalAssociation: e.target.value as
-                    | SfvRegionalAssociation
-                    | '',
-                })
-              }
-              required
-            >
-              <option value="">
-                {t.organizer.regionalAssociationPlaceholder}
-              </option>
-              {SFV_REGIONAL_ASSOCIATIONS.map((assoc) => (
-                <option key={assoc} value={assoc}>
-                  {t.regionalAssociations[assoc]}
-                </option>
-              ))}
-            </Select>
           </Grid>
           <Input
             label={t.organizer.venue}

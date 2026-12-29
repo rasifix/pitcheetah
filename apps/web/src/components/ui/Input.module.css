@@ -39,6 +39,13 @@
   box-shadow: var(--focus-ring);
 }
 
+.control:disabled {
+  background-color: var(--color-surface-subtle);
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
 .controlError {
   border-color: var(--color-danger);
 }

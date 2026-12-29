@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   DEFAULT_DAY_END_TIME,
@@ -13,13 +13,16 @@ import {
   isValidIsoDate,
   isValidTime24,
 } from '@pitcheetah/shared/domain/validation';
-import type { SfvRegionalAssociation } from '@pitcheetah/shared/domain/types';
 import { HttpApiError } from '../../api/client';
 import { useCreateEvent, useCurrentUser } from '../../api/queries';
+import { useDerivedRegionalAssociation } from '../../components/domain/useDerivedRegionalAssociation';
 import type { EventWizardDraft } from './types';
-import { inferRegionalAssociation } from '@pitcheetah/shared/domain/swissClubs';
 
-const BASE_DRAFT: EventWizardDraft = {
+type EventWizardDraftOverrides = Partial<
+  Omit<EventWizardDraft, 'isRegionalAssociationDerived'>
+>;
+
+const BASE_DRAFT: Omit<EventWizardDraft, 'isRegionalAssociationDerived'> = {
   eventName: '',
   clubName: '',
   regionalAssociation: '',
@@ -38,47 +41,33 @@ export function useEventWizard() {
   const createEvent = useCreateEvent();
   const navigate = useNavigate();
 
-  const [overrides, setOverrides] = useState<Partial<EventWizardDraft>>({});
-  const [inferredClub, setInferredClub] = useState<{
-    key: string;
-    association?: SfvRegionalAssociation;
-  } | null>(null);
+  const [overrides, setOverrides] = useState<EventWizardDraftOverrides>({});
   const [eventError, setEventError] = useState<string | null>(null);
   const [verifyModalOpen, setVerifyModalOpen] = useState(false);
 
-  const clubKey = user?.defaultClubName
-    ? `${user.id}|${user.defaultClubName}|${user.defaultClubSfvClubNumber ?? ''}`
-    : '';
-
-  useEffect(() => {
-    if (!clubKey || !user?.defaultClubName) return;
-    let active = true;
-    void inferRegionalAssociation(
-      user.defaultClubName,
-      user.defaultClubSfvClubNumber,
-    ).then((association) => {
-      if (active) setInferredClub({ key: clubKey, association });
-    });
-    return () => {
-      active = false;
-    };
-  }, [clubKey, user?.defaultClubName, user?.defaultClubSfvClubNumber]);
-
-  const inferredAssociation =
-    clubKey && inferredClub?.key === clubKey
-      ? inferredClub.association
-      : undefined;
+  const effectiveClubName = overrides.clubName ?? user?.defaultClubName ?? '';
+  const effectiveClubSfvNumber =
+    overrides.clubName !== undefined
+      ? overrides.clubSfvNumber
+      : user?.defaultClubSfvClubNumber;
+  const derivedAssociation = useDerivedRegionalAssociation(
+    effectiveClubName,
+    effectiveClubSfvNumber,
+    overrides.selectedClub,
+  );
 
   const draft: EventWizardDraft = {
     ...BASE_DRAFT,
     contactEmail: user?.email ?? '',
-    clubName: user?.defaultClubName ?? '',
-    regionalAssociation:
-      overrides.clubName !== undefined ? '' : (inferredAssociation ?? ''),
+    clubName: effectiveClubName,
+    clubSfvNumber: effectiveClubSfvNumber,
     ...overrides,
+    regionalAssociation:
+      derivedAssociation ?? overrides.regionalAssociation ?? '',
+    isRegionalAssociationDerived: Boolean(derivedAssociation),
   };
 
-  const patchDraft = (patch: Partial<EventWizardDraft>) => {
+  const patchDraft = (patch: EventWizardDraftOverrides) => {
     setOverrides((current) => ({ ...current, ...patch }));
   };
 

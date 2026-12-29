@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { SFV_REGIONAL_ASSOCIATIONS } from '@pitcheetah/shared/domain/sfv';
 import {
   DEFAULT_DAY_END_TIME,
   DEFAULT_DAY_START_TIME,
 } from '@pitcheetah/shared/domain/planner';
+import type { SwissClub } from '@pitcheetah/shared/domain/swissClubs';
 import type { SfvRegionalAssociation } from '@pitcheetah/shared/domain/types';
 import {
   FIELD_MAX_LENGTH,
@@ -14,6 +14,8 @@ import {
 } from '@pitcheetah/shared/domain/validation';
 import { HttpApiError } from '../../api/client';
 import { useUpdateEvent } from '../../api/queries';
+import { ClubRegionalAssociationFields } from '../../components/domain/ClubRegionalAssociationFields';
+import { useDerivedRegionalAssociation } from '../../components/domain/useDerivedRegionalAssociation';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   Alert,
@@ -26,7 +28,6 @@ import {
   Grid,
   Inline,
   Input,
-  Select,
   Stack,
   Text,
   Textarea,
@@ -36,6 +37,7 @@ import type { OrganizerEventDetailDto } from '../../api/types';
 export interface EventBasicsDraft {
   name: string;
   clubName: string;
+  selectedClub?: SwissClub;
   regionalAssociation: SfvRegionalAssociation;
   venue: string;
   contactEmail: string;
@@ -79,6 +81,7 @@ export function EventBasicsCard({
   const {
     name,
     clubName,
+    selectedClub,
     regionalAssociation,
     venue,
     contactEmail,
@@ -87,6 +90,15 @@ export function EventBasicsCard({
     defaultEntryFee,
     description,
   } = draft;
+
+  const derivedAssociation = useDerivedRegionalAssociation(
+    clubName,
+    selectedClub?.sfvClubNumber,
+    selectedClub,
+  );
+  const effectiveRegionalAssociation =
+    derivedAssociation ?? regionalAssociation;
+  const isRegionalAssociationDerived = Boolean(derivedAssociation);
 
   const parsedFee =
     defaultEntryFee.trim() === '' ? undefined : Number(defaultEntryFee);
@@ -108,7 +120,7 @@ export function EventBasicsCard({
   const isDirty =
     name.trim() !== event.name ||
     clubName.trim() !== event.clubName ||
-    regionalAssociation !== event.regionalAssociation ||
+    effectiveRegionalAssociation !== event.regionalAssociation ||
     venue.trim() !== event.venue ||
     contactEmail.trim() !== event.contactEmail ||
     dayStartTime !== (event.dayStartTime ?? DEFAULT_DAY_START_TIME) ||
@@ -132,7 +144,7 @@ export function EventBasicsCard({
       {
         name: name.trim(),
         clubName: clubName.trim(),
-        regionalAssociation,
+        regionalAssociation: effectiveRegionalAssociation,
         venue: venue.trim(),
         contactEmail: contactEmail.trim(),
         dayStartTime,
@@ -170,35 +182,37 @@ export function EventBasicsCard({
                 required
               />
               <Input
-                label={t.organizer.clubName}
-                maxLength={FIELD_MAX_LENGTH.clubName}
-                value={clubName}
-                onChange={(e) => updateField('clubName', e.target.value)}
-                required
-              />
-              <Input
                 label={t.organizer.venue}
                 maxLength={FIELD_MAX_LENGTH.venue}
                 value={venue}
                 onChange={(e) => updateField('venue', e.target.value)}
                 required
               />
-              <Select
-                label={t.organizer.regionalAssociation}
-                value={regionalAssociation}
-                onChange={(e) =>
-                  updateField(
-                    'regionalAssociation',
-                    e.target.value as SfvRegionalAssociation,
-                  )
-                }
-              >
-                {SFV_REGIONAL_ASSOCIATIONS.map((assoc) => (
-                  <option key={assoc} value={assoc}>
-                    {t.regionalAssociations[assoc]}
-                  </option>
-                ))}
-              </Select>
+              <ClubRegionalAssociationFields
+                value={{
+                  clubName,
+                  regionalAssociation: effectiveRegionalAssociation,
+                  isDerived: isRegionalAssociationDerived,
+                }}
+                handlers={{
+                  onClubNameChange: (value) => {
+                    onChange({ clubName: value, selectedClub: undefined });
+                    if (saved) setSaved(false);
+                  },
+                  onClubSelect: (club) => {
+                    onChange({
+                      clubName: club.name,
+                      selectedClub: club,
+                      regionalAssociation: club.regionalAssociation,
+                    });
+                    if (saved) setSaved(false);
+                  },
+                  onAssociationChange: (value) => {
+                    if (!value) return;
+                    updateField('regionalAssociation', value);
+                  },
+                }}
+              />
               <Input
                 label={t.organizer.contactEmail}
                 type="email"

@@ -10,6 +10,7 @@ export const organizerDe = {
     clubName: 'Veranstaltender Verein',
     regionalAssociation: 'SFV-Regionalverband',
     regionalAssociationPlaceholder: '— Regionalverband wählen —',
+    regionalAssociationDerivedHint: 'Automatisch vom Verein abgeleitet.',
     venue: 'Ort / Halle / Sportplatz',
     contactEmail: 'Kontakt-E-Mail OK',
     eventDescription: 'Beschreibung des Anlasses (optional)',

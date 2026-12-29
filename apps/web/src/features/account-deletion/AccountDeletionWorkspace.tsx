@@ -94,25 +94,29 @@ export function AccountDeletionWorkspace({
       });
     };
     return (
-      <Container size="md"><Stack gap={5}>
-        <PageHeader eyebrow="Pitcheetah" title={t.actions.deleteAccount} subtitle={t.accountDeletion.subtitle} />
-        <Card><CardBody><Stack gap={3}>
-          <Text>{t.accountDeletion.acceptancePrompt}</Text>
-          <Button variant="primary" loading={acceptHandover.isPending} onClick={accept}>{t.accountDeletion.acceptButton}</Button>
-        </Stack></CardBody></Card>
-        {error && <Alert tone="danger">{error}</Alert>}
-        {feedback && <Alert tone="success">{feedback}</Alert>}
-      </Stack></Container>
+      <>
+        <PageHeader variant="banner" containerSize="md" eyebrow="Pitcheetah" title={t.actions.deleteAccount} subtitle={t.accountDeletion.subtitle} />
+        <Container size="md"><Stack gap={5}>
+          <Card><CardBody><Stack gap={3}>
+            <Text>{t.accountDeletion.acceptancePrompt}</Text>
+            <Button variant="primary" loading={acceptHandover.isPending} onClick={accept}>{t.accountDeletion.acceptButton}</Button>
+          </Stack></CardBody></Card>
+          {error && <Alert tone="danger">{error}</Alert>}
+          {feedback && <Alert tone="success">{feedback}</Alert>}
+        </Stack></Container>
+      </>
     );
   }
 
   const failedQuery = [impact, deletion].find((q) => failedRead(q));
   if (failedQuery) {
     return (
-      <Container size="md"><Stack gap={5}>
-        <PageHeader eyebrow="Pitcheetah" title={t.actions.deleteAccount} subtitle={t.accountDeletion.subtitle} />
-        <QueryFailure query={failedQuery} />
-      </Stack></Container>
+      <>
+        <PageHeader variant="banner" containerSize="md" eyebrow="Pitcheetah" title={t.actions.deleteAccount} subtitle={t.accountDeletion.subtitle} />
+        <Container size="md"><Stack gap={5}>
+          <QueryFailure query={failedQuery} />
+        </Stack></Container>
+      </>
     );
   }
   if (impact.isLoading || deletion.isLoading) return <QueryLoading />;
@@ -160,9 +164,10 @@ export function AccountDeletionWorkspace({
   };
 
   return (
-    <Container size="md"><Stack gap={5}>
-      <PageHeader eyebrow="Pitcheetah" title={t.actions.deleteAccount} subtitle={t.accountDeletion.subtitle} />
-      {error && !confirmOpen && <Alert tone="danger">{error}</Alert>}
+    <>
+      <PageHeader variant="banner" containerSize="md" eyebrow="Pitcheetah" title={t.actions.deleteAccount} subtitle={t.accountDeletion.subtitle} />
+      <Container size="md"><Stack gap={5}>
+        {error && !confirmOpen && <Alert tone="danger">{error}</Alert>}
       {feedback && <Alert tone="success">{feedback}</Alert>}
       {pending ? (
         <PendingDeletionCard
@@ -221,6 +226,7 @@ export function AccountDeletionWorkspace({
           {error && <Alert tone="danger">{error}</Alert>}
         </Stack>
       </Modal>
-    </Stack></Container>
+      </Stack></Container>
+    </>
   );
 }

@@ -37,13 +37,16 @@ export function EventWizardPage() {
   }
 
   return (
-    <Container size="sm">
-      <Stack gap={5}>
-        <PageHeader
-          back={{ to: "/organizer", label: t.organizer.dashboardTitle }}
-          eyebrow={t.organizer.dashboardEyebrow}
-          title={t.organizer.wizardTitle}
-        />
+    <>
+      <PageHeader
+        variant="banner"
+        containerSize="sm"
+        back={{ to: '/organizer', label: t.organizer.dashboardTitle }}
+        eyebrow={t.organizer.dashboardEyebrow}
+        title={t.organizer.wizardTitle}
+      />
+      <Container size="sm">
+        <Stack gap={5}>
 
         {!user.canCreateEvents ? (
           <Alert tone="warning">{t.platformAdmin.pilotAccessRequired}</Alert>
@@ -85,5 +88,6 @@ export function EventWizardPage() {
         />
       </Stack>
     </Container>
+    </>
   );
 }

@@ -66,7 +66,7 @@ function makeEvent(
 }
 
 describe('EventHeader', () => {
-  it('exposes Delete Draft on private events and Extend Deadline + Unpublish on published events', () => {
+  it('exposes Delete Draft on private events and status badge + Unpublish on published events without deadline controls in banner', () => {
     render(
       <MemoryRouter>
         <I18nProvider>
@@ -75,6 +75,7 @@ describe('EventHeader', () => {
       </MemoryRouter>,
     );
 
+    expect(screen.getByText('PRIVAT (ENTWURF)')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Entwurf löschen/i }));
     const delDialog = within(screen.getByRole('dialog'));
     fireEvent.click(delDialog.getByRole('button', { name: /Entwurf löschen/i }));
@@ -96,9 +97,11 @@ describe('EventHeader', () => {
       </MemoryRouter>,
     );
 
+    expect(screen.getByText('VERÖFFENTLICHT')).toBeTruthy();
     expect(
-      screen.getByRole('button', { name: /Anmeldefrist verlängern/i }),
-    ).toBeTruthy();
+      screen.queryByRole('button', { name: /Anmeldefrist/i }),
+    ).toBeNull();
+    expect(screen.queryByText(/Anmeldefrist:/i)).toBeNull();
     fireEvent.click(
       screen.getByRole('button', { name: /Auf Privat zurücksetzen/i }),
     );

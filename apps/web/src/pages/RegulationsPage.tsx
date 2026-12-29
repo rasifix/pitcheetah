@@ -12,15 +12,57 @@ export function RegulationsPage() {
   const eventQuery = useEventSnapshot(eventId);
   const event = eventQuery.data;
 
-  if (eventQuery.isLoading) return <Container size="md"><Text tone="muted">{t.regulations.loading}</Text></Container>;
+  if (eventQuery.isLoading) {
+    return (
+      <Container size="md">
+        <Text tone="muted">{t.regulations.loading}</Text>
+      </Container>
+    );
+  }
   if (failedRead(eventQuery, [404])) return <QueryFailure query={eventQuery} />;
 
-  if (!event) return <Container size="md"><PageHeader back={{ to: "/", label: t.common.backToDirectory }} title={t.common.eventNotFound} /><EmptyState title={t.common.eventNotFound} /></Container>;
+  if (!event) {
+    return (
+      <>
+        <PageHeader
+          variant="banner"
+          containerSize="md"
+          back={{ to: '/', label: t.common.backToDirectory }}
+          title={t.common.eventNotFound}
+        />
+        <Container size="md">
+          <EmptyState title={t.common.eventNotFound} />
+        </Container>
+      </>
+    );
+  }
 
-  return <Container size="md"><Stack gap={6}>
-    <PageHeader back={{ to: `/events/${event.id}`, label: t.common.backToEvent }} eyebrow={t.regulations.eyebrow} title={`${t.regulations.title} — ${event.name}`} subtitle={`${event.clubName} · ${event.venue} · ${formatEventDaysSummary(event, locale)}`} actions={<div data-no-print="true"><Button variant="primary" size="sm" onClick={() => window.print()}>{t.actions.printPdf}</Button></div>} />
-    <RegulationsOverview event={event} />
-    <TournamentRules tournaments={event.tournaments} />
-    <Text size="xs" tone="subtle">{t.event.contactLabel}: {event.contactEmail}</Text>
-  </Stack></Container>;
+  return (
+    <>
+      <PageHeader
+        variant="banner"
+        containerSize="md"
+        back={{ to: `/events/${event.id}`, label: t.common.backToEvent }}
+        eyebrow={t.regulations.eyebrow}
+        title={`${t.regulations.title} — ${event.name}`}
+        subtitle={`${event.clubName} · ${event.venue} · ${formatEventDaysSummary(event, locale)}`}
+        actions={
+          <div data-no-print="true">
+            <Button variant="primary" size="sm" onClick={() => window.print()}>
+              {t.actions.printPdf}
+            </Button>
+          </div>
+        }
+      />
+      <Container size="md">
+        <Stack gap={6}>
+          <RegulationsOverview event={event} />
+          <TournamentRules tournaments={event.tournaments} />
+          <Text size="xs" tone="subtle">
+            {t.event.contactLabel}: {event.contactEmail}
+          </Text>
+        </Stack>
+      </Container>
+    </>
+  );
 }

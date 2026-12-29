@@ -67,13 +67,17 @@ export function TeamRegistrationPage() {
 
   if (!event) {
     return (
-      <Container size="md">
+      <>
         <PageHeader
-          back={{ to: "/", label: t.common.backToDirectory }}
+          variant="banner"
+          containerSize="md"
+          back={{ to: '/', label: t.common.backToDirectory }}
           title={t.organizer.missingEvent}
         />
-        <EmptyState title={t.organizer.missingEvent} />
-      </Container>
+        <Container size="md">
+          <EmptyState title={t.organizer.missingEvent} />
+        </Container>
+      </>
     );
   }
 
@@ -93,14 +97,17 @@ export function TeamRegistrationPage() {
   );
 
   return (
-    <Container size="md">
-      <Stack gap={6}>
-        <PageHeader
-          back={{ to: `/events/${event.id}`, label: t.common.backToEvent }}
-          eyebrow={t.registration.eyebrow}
-          title={event.name}
-          subtitle={t.registration.subtitle}
-        />
+    <>
+      <PageHeader
+        variant="banner"
+        containerSize="md"
+        back={{ to: `/events/${event.id}`, label: t.common.backToEvent }}
+        eyebrow={t.registration.eyebrow}
+        title={event.name}
+        subtitle={t.registration.subtitle}
+      />
+      <Container size="md">
+        <Stack gap={6}>
 
         {!user ? (
           <Card>
@@ -145,5 +152,6 @@ export function TeamRegistrationPage() {
         )}
       </Stack>
     </Container>
+    </>
   );
 }

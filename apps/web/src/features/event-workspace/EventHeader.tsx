@@ -15,18 +15,7 @@ import {
 } from '../../components/ui';
 import type { OrganizerEventDetailDto } from '../../api/types';
 import { PublishEventModal } from './PublishEventModal';
-
-function formatLocalDateTime(iso: string): string {
-  const dt = new Date(iso);
-  if (Number.isNaN(dt.getTime())) return iso.replace('T', ' ').slice(0, 16);
-  return dt.toLocaleString('de-CH', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
+import styles from './EventHeader.module.css';
 
 export function EventHeader({
   event,
@@ -44,13 +33,6 @@ export function EventHeader({
   const [confirmUnpublish, setConfirmUnpublish] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const deadlinePassed = Boolean(
-    event.registrationClosesAt &&
-      Date.parse(event.registrationClosesAt) <= Date.now(),
-  );
-  const eventConcluded =
-    Boolean(event.endDate) &&
-    Date.parse(`${event.endDate}T23:59:59`) < Date.now();
   const knownRegistrations = event.tournaments.reduce(
     (sum, tour) =>
       sum +
@@ -64,52 +46,27 @@ export function EventHeader({
   return (
     <>
       <PageHeader
-        back={{ to: "/organizer", label: t.organizer.dashboardTitle }}
+        variant="banner"
+        containerSize="lg"
+        back={{ to: '/organizer', label: t.organizer.dashboardTitle }}
         eyebrow={`${event.clubName} · ${event.regionalAssociation}`}
         title={event.name}
         subtitle={`${event.venue} · ${formatEventDaysSummary(event, locale)}`}
-        meta={
-          <>
-            <Badge tone={event.published ? 'success' : 'warning'}>
-              {event.published
-                ? t.organizer.publishedBadge
-                : t.organizer.privateBadge}
-            </Badge>
-            {!event.contactEmailVerified && (
-              <Badge tone="warning">{t.organizer.unverifiedContact}</Badge>
-            )}
-            {event.published && event.registrationOpensAt && (
-              <Badge tone="neutral">
-                {t.fields.registrationOpensAt}:{' '}
-                {formatLocalDateTime(event.registrationOpensAt)}
-              </Badge>
-            )}
-            {event.published && event.registrationClosesAt ? (
-              <Badge tone={deadlinePassed ? 'warning' : 'neutral'}>
-                {t.fields.registrationClosesAt}:{' '}
-                {formatLocalDateTime(event.registrationClosesAt)}
-              </Badge>
-            ) : event.published ? (
-              <Badge tone="warning">{t.organizer.missingDeadlineBadge}</Badge>
-            ) : null}
-          </>
-        }
         actions={
-          <Inline gap={2} wrap>
-            {event.published ? (
-              <>
-                {!eventConcluded && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setPublishOpen(true)}
-                  >
-                    {deadlinePassed
-                      ? t.organizer.extendDeadlineBtn
-                      : t.organizer.editRegistrationWindowTitle}
-                  </Button>
-                )}
-                {canUnpublish && (
+          <div className={styles.headerSide}>
+            <Inline gap={2} wrap align="center">
+              <Badge tone={event.published ? 'success' : 'warning'}>
+                {event.published
+                  ? t.organizer.publishedBadge
+                  : t.organizer.privateBadge}
+              </Badge>
+              {!event.contactEmailVerified && (
+                <Badge tone="warning">{t.organizer.unverifiedContact}</Badge>
+              )}
+            </Inline>
+            <Inline gap={2} wrap>
+              {event.published ? (
+                canUnpublish && (
                   <Button
                     variant="ghost"
                     size="sm"
@@ -120,36 +77,36 @@ export function EventHeader({
                   >
                     {t.organizer.unpublishEventBtn}
                   </Button>
-                )}
-              </>
-            ) : (
-              <>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    deleteEvent.reset();
-                    setConfirmDelete(true);
-                  }}
-                >
-                  {t.organizer.deleteEventBtn}
-                </Button>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  disabled={!event.contactEmailVerified}
-                  title={
-                    !event.contactEmailVerified
-                      ? t.organizer.verifyBeforePublish
-                      : undefined
-                  }
-                  onClick={() => setPublishOpen(true)}
-                >
-                  {t.organizer.publishEventBtn}
-                </Button>
-              </>
-            )}
-          </Inline>
+                )
+              ) : (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      deleteEvent.reset();
+                      setConfirmDelete(true);
+                    }}
+                  >
+                    {t.organizer.deleteEventBtn}
+                  </Button>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    disabled={!event.contactEmailVerified}
+                    title={
+                      !event.contactEmailVerified
+                        ? t.organizer.verifyBeforePublish
+                        : undefined
+                    }
+                    onClick={() => setPublishOpen(true)}
+                  >
+                    {t.organizer.publishEventBtn}
+                  </Button>
+                </>
+              )}
+            </Inline>
+          </div>
         }
       />
 
@@ -166,14 +123,17 @@ export function EventHeader({
         open={confirmUnpublish}
         busy={unpublishEvent.isPending}
         title={t.organizer.unpublishEventConfirmTitle}
-        confirm={{ label: t.organizer.unpublishEventBtn, onConfirm: () => {
-          unpublishEvent.mutate(undefined, {
-            onSuccess: () => {
-              setConfirmUnpublish(false);
-              notifySuccess(t.common.changesSaved);
-            },
-          });
-        } }}
+        confirm={{
+          label: t.organizer.unpublishEventBtn,
+          onConfirm: () => {
+            unpublishEvent.mutate(undefined, {
+              onSuccess: () => {
+                setConfirmUnpublish(false);
+                notifySuccess(t.common.changesSaved);
+              },
+            });
+          },
+        }}
         cancelLabel={t.actions.cancel}
         error={
           unpublishEvent.error
@@ -193,15 +153,18 @@ export function EventHeader({
         open={confirmDelete}
         busy={deleteEvent.isPending}
         title={t.organizer.deleteEventConfirmTitle}
-        confirm={{ label: t.organizer.deleteEventBtn, onConfirm: () => {
-          deleteEvent.mutate(event.id, {
-            onSuccess: () => {
-              setConfirmDelete(false);
-              notifySuccess(t.common.changesSaved);
-              navigate('/organizer', { replace: true });
-            },
-          });
-        } }}
+        confirm={{
+          label: t.organizer.deleteEventBtn,
+          onConfirm: () => {
+            deleteEvent.mutate(event.id, {
+              onSuccess: () => {
+                setConfirmDelete(false);
+                notifySuccess(t.common.changesSaved);
+                navigate('/organizer', { replace: true });
+              },
+            });
+          },
+        }}
         cancelLabel={t.actions.cancel}
         error={
           deleteEvent.error

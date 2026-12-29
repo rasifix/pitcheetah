@@ -50,13 +50,20 @@ export function TournamentManagePage() {
 
   if (!event || !tournament) {
     return (
-      <Container size="lg">
+      <>
         <PageHeader
-          back={{ to: `/organizer/events/${eventId ?? ''}`, label: t.common.backToEvent }}
+          variant="banner"
+          containerSize="lg"
+          back={{
+            to: `/organizer/events/${eventId ?? ''}`,
+            label: t.common.backToEvent,
+          }}
           title={t.common.tournamentNotFound}
         />
-        <EmptyState title={t.common.tournamentNotFound} />
-      </Container>
+        <Container size="lg">
+          <EmptyState title={t.common.tournamentNotFound} />
+        </Container>
+      </>
     );
   }
 

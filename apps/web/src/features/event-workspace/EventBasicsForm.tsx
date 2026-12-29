@@ -12,7 +12,7 @@ import {
   isValidTime24,
 } from '@pitcheetah/shared/domain/validation';
 import { HttpApiError } from '../../api/client';
-import { useUpdateEvent } from '../../api/queries';
+import { usePublishEvent, useUpdateEvent } from '../../api/queries';
 import { ClubRegionalAssociationFields } from '../../components/domain/ClubRegionalAssociationFields';
 import { TournamentDaysEditor } from '../../components/domain/TournamentDaysEditor';
 import { useDerivedRegionalAssociation } from '../../components/domain/useDerivedRegionalAssociation';
@@ -34,6 +34,8 @@ import {
 } from '../../components/ui';
 import type { OrganizerEventDetailDto } from '../../api/types';
 import type { EventBasicsDraft } from './EventBasicsCard';
+import { evaluateRegistrationWindowDraft } from './registrationWindowModel';
+import { RegistrationWindowFields } from './RegistrationWindowFields';
 
 export function EventBasicsForm({
   event,
@@ -49,6 +51,7 @@ export function EventBasicsForm({
   const { t } = useI18n();
   const { notifySuccess } = useToast();
   const updateEvent = useUpdateEvent(event.id);
+  const publishEvent = usePublishEvent(event.id);
   const {
     name,
     clubName,
@@ -61,6 +64,7 @@ export function EventBasicsForm({
     tournamentDays,
     defaultEntryFee,
     description,
+    registrationWindow,
   } = draft;
 
   const derivedAssociation = useDerivedRegionalAssociation(
@@ -83,6 +87,7 @@ export function EventBasicsForm({
         .filter((d) => Boolean(d && d.trim())),
     ),
   );
+  const windowState = evaluateRegistrationWindowDraft(event, registrationWindow);
 
   const parsedFee =
     defaultEntryFee.trim() === '' ? undefined : Number(defaultEntryFee);
@@ -100,9 +105,10 @@ export function EventBasicsForm({
     isValidEmail(contactEmail) &&
     timesValid &&
     feeValid &&
-    normalizedDraftDays.length >= 1;
+    normalizedDraftDays.length >= 1 &&
+    windowState.valid;
 
-  const isDirty =
+  const basicsDirty =
     name.trim() !== event.name ||
     clubName.trim() !== event.clubName ||
     effectiveRegionalAssociation !== event.regionalAssociation ||
@@ -113,6 +119,9 @@ export function EventBasicsForm({
     daysChanged ||
     parsedFee !== event.defaultEntryFeeChf ||
     description !== (event.description ?? '');
+  const isDirty = basicsDirty || windowState.changed;
+  const isPending = updateEvent.isPending || publishEvent.isPending;
+  const activeError = updateEvent.error ?? publishEvent.error;
 
   const updateField = <K extends keyof EventBasicsDraft>(
     key: K,
@@ -122,28 +131,36 @@ export function EventBasicsForm({
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isValid || !isDirty) return;
-    updateEvent.mutate(
-      {
-        name: name.trim(),
-        clubName: clubName.trim(),
-        regionalAssociation: effectiveRegionalAssociation,
-        venue: venue.trim(),
-        contactEmail: contactEmail.trim(),
-        dayStartTime,
-        dayEndTime,
-        ...(daysChanged ? { tournamentDays: normalizedDraftDays } : {}),
-        ...(parsedFee !== event.defaultEntryFeeChf
-          ? { defaultEntryFeeChf: parsedFee ?? null }
-          : {}),
-        description,
-      },
-      {
+    const onAllSaved = () => {
+      notifySuccess(t.organizer.eventBasicsSaved);
+      onDone(true);
+    };
+    const basicsPayload = {
+      name: name.trim(),
+      clubName: clubName.trim(),
+      regionalAssociation: effectiveRegionalAssociation,
+      venue: venue.trim(),
+      contactEmail: contactEmail.trim(),
+      dayStartTime,
+      dayEndTime,
+      ...(daysChanged ? { tournamentDays: normalizedDraftDays } : {}),
+      ...(parsedFee !== event.defaultEntryFeeChf
+        ? { defaultEntryFeeChf: parsedFee ?? null }
+        : {}),
+      description,
+    };
+    if (basicsDirty && windowState.payload) {
+      const windowPayload = windowState.payload;
+      updateEvent.mutate(basicsPayload, {
         onSuccess: () => {
-          notifySuccess(t.organizer.eventBasicsSaved);
-          onDone(true);
+          publishEvent.mutate(windowPayload, { onSuccess: onAllSaved });
         },
-      },
-    );
+      });
+    } else if (basicsDirty) {
+      updateEvent.mutate(basicsPayload, { onSuccess: onAllSaved });
+    } else if (windowState.payload) {
+      publishEvent.mutate(windowState.payload, { onSuccess: onAllSaved });
+    }
   };
 
   return (
@@ -156,10 +173,10 @@ export function EventBasicsForm({
         </CardHeader>
         <CardBody>
           <Stack gap={4}>
-            {updateEvent.error && (
+            {activeError && (
               <Alert tone="danger">
-                {updateEvent.error instanceof HttpApiError
-                  ? updateEvent.error.message
+                {activeError instanceof HttpApiError
+                  ? activeError.message
                   : t.common.actionFailed}
               </Alert>
             )}
@@ -231,6 +248,19 @@ export function EventBasicsForm({
                 required
               />
             </Grid>
+            {windowState.editable && (
+              <RegistrationWindowFields
+                value={registrationWindow}
+                lockedOpening={windowState.registrationHasStarted}
+                invalidRange={!windowState.valid}
+                onChange={(patch) =>
+                  updateField('registrationWindow', {
+                    ...registrationWindow,
+                    ...patch,
+                  })
+                }
+              />
+            )}
             <TournamentDaysEditor
               days={normalizedDraftDays}
               lockedDates={lockedEventDates}
@@ -252,7 +282,7 @@ export function EventBasicsForm({
               type="button"
               variant="secondary"
               size="sm"
-              disabled={updateEvent.isPending}
+              disabled={isPending}
               onClick={() => onDone(false)}
             >
               {t.actions.cancel}
@@ -261,8 +291,8 @@ export function EventBasicsForm({
               type="submit"
               variant="primary"
               size="sm"
-              loading={updateEvent.isPending}
-              disabled={!isValid || !isDirty || updateEvent.isPending}
+              loading={isPending}
+              disabled={!isValid || !isDirty || isPending}
             >
               {t.actions.save}
             </Button>

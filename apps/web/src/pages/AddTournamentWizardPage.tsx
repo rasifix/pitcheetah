@@ -44,13 +44,17 @@ export function AddTournamentWizardPage() {
 
   if (!event) {
     return (
-      <Container size="md">
+      <>
         <PageHeader
-          back={{ to: "/organizer", label: t.organizer.dashboardTitle }}
+          variant="banner"
+          containerSize="md"
+          back={{ to: '/organizer', label: t.organizer.dashboardTitle }}
           title={t.common.eventNotFound}
         />
-        <EmptyState title={t.common.eventNotFound} />
-      </Container>
+        <Container size="md">
+          <EmptyState title={t.common.eventNotFound} />
+        </Container>
+      </>
     );
   }
 

@@ -97,14 +97,19 @@ export function TournamentWizard(props: TournamentWizardProps) {
     </CardFooter>
   );
 
+  const containerSize = currentStepId === 'review' ? 'md' : 'sm';
+
   return (
-    <Container size={currentStepId === 'review' ? 'md' : 'sm'}>
-      <Stack gap={5}>
-        <PageHeader
-          back={{ to: backTo, label: backLabel }}
-          eyebrow={eyebrow}
-          title={title}
-        />
+    <>
+      <PageHeader
+        variant="banner"
+        containerSize={containerSize}
+        back={{ to: backTo, label: backLabel }}
+        eyebrow={eyebrow}
+        title={title}
+      />
+      <Container size={containerSize}>
+        <Stack gap={5}>
 
         {addedInSessionCount > 0 && currentStepId === 'category' && (
           <Alert tone="success">
@@ -209,5 +214,6 @@ export function TournamentWizard(props: TournamentWizardProps) {
         )}
       </Stack>
     </Container>
+    </>
   );
 }

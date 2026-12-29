@@ -45,13 +45,17 @@ export function EventWorkspacePage() {
 
   if (!event) {
     return (
-      <Container size="lg">
+      <>
         <PageHeader
-          back={{ to: "/organizer", label: t.organizer.dashboardTitle }}
+          variant="banner"
+          containerSize="lg"
+          back={{ to: '/organizer', label: t.organizer.dashboardTitle }}
           title={t.organizer.missingEvent}
         />
-        <EmptyState title={t.organizer.missingEvent} />
-      </Container>
+        <Container size="lg">
+          <EmptyState title={t.organizer.missingEvent} />
+        </Container>
+      </>
     );
   }
 

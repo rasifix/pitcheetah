@@ -72,32 +72,39 @@ export function PublicEventPage() {
 
   if (!event) {
     return (
-      <Container size="md">
+      <>
         <PageHeader
-          back={{ to: "/", label: t.common.backToDirectory }}
+          variant="banner"
+          containerSize="md"
+          back={{ to: '/', label: t.common.backToDirectory }}
           title={t.common.eventNotFound}
         />
-        <EmptyState title={t.common.eventNotFound} />
-      </Container>
+        <Container size="md">
+          <EmptyState title={t.common.eventNotFound} />
+        </Container>
+      </>
     );
   }
 
   return (
-    <Container size="md">
-      <Stack gap={6}>
-        <PageHeader
-          back={{ to: "/", label: t.common.backToDirectory }}
-          eyebrow={`${event.clubName} · ${event.regionalAssociation}`}
-          title={event.name}
-          subtitle={`${event.venue} · ${formatEventDaysSummary(event, locale)}`}
-          actions={
-            <Link to={`/events/${event.id}/regulations`}>
-              <Button variant="secondary" size="sm">
-                {t.event.regulationsCta}
-              </Button>
-            </Link>
-          }
-        />
+    <>
+      <PageHeader
+        variant="banner"
+        containerSize="md"
+        back={{ to: '/', label: t.common.backToDirectory }}
+        eyebrow={`${event.clubName} · ${event.regionalAssociation}`}
+        title={event.name}
+        subtitle={`${event.venue} · ${formatEventDaysSummary(event, locale)}`}
+        actions={
+          <Link to={`/events/${event.id}/regulations`}>
+            <Button variant="secondary" size="sm">
+              {t.event.regulationsCta}
+            </Button>
+          </Link>
+        }
+      />
+      <Container size="md">
+        <Stack gap={6}>
 
         <Stack gap={4}>
           {event.description && event.description.trim() && (
@@ -135,5 +142,6 @@ export function PublicEventPage() {
         </Text>
       </Stack>
     </Container>
+    </>
   );
 }

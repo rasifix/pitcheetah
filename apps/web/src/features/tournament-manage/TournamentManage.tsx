@@ -78,51 +78,53 @@ export function TournamentManage({
     setSearchParams(params, { replace: true });
   };
   return (
-    <Container size="lg">
-      <Stack gap={5}>
-        <PageHeader
-          back={{ to: `/organizer/events/${event.id}`, label: event.name }}
-          eyebrow={event.name}
-          title={formatTournamentLabel(tournament, t)}
-          meta={
-            <>
-              <Badge tone="neutral">
-                {isTournamentScheduled(tournament)
-                  ? `${tournament.date} · ${tournament.startTime}`
-                  : t.organizer.wizard.startTimeOpenBadge}
+    <>
+      <PageHeader
+        variant="banner"
+        containerSize="lg"
+        back={{ to: `/organizer/events/${event.id}`, label: event.name }}
+        eyebrow={event.name}
+        title={formatTournamentLabel(tournament, t)}
+        meta={
+          <>
+            <Badge tone="neutral">
+              {isTournamentScheduled(tournament)
+                ? `${tournament.date} · ${tournament.startTime}`
+                : t.organizer.wizard.startTimeOpenBadge}
+            </Badge>
+            <Badge tone="neutral">
+              {tournament.confirmedTeamsCount} / {tournament.maxTeams}{' '}
+              {t.registrationStatuses.CONFIRMED}
+            </Badge>
+            {tournament.schedulePublished && (
+              <Badge tone="primary">
+                {t.organizer.schedulePublishedBadge}
               </Badge>
-              <Badge tone="neutral">
-                {tournament.confirmedTeamsCount} / {tournament.maxTeams}{' '}
-                {t.registrationStatuses.CONFIRMED}
-              </Badge>
-              {tournament.schedulePublished && (
-                <Badge tone="primary">
-                  {t.organizer.schedulePublishedBadge}
-                </Badge>
-              )}
-            </>
-          }
-          actions={
-            <Inline gap={2} wrap>
-              <Link
-                to={`/demo?eventId=${encodeURIComponent(event.id)}&tournamentId=${encodeURIComponent(tournament.id)}`}
-              >
+            )}
+          </>
+        }
+        actions={
+          <Inline gap={2} wrap>
+            <Link
+              to={`/demo?eventId=${encodeURIComponent(event.id)}&tournamentId=${encodeURIComponent(tournament.id)}`}
+            >
+              <Button variant="secondary" size="sm">
+                {t.demo.launchFromOrganizerBtn}
+              </Button>
+            </Link>
+            {tournament.schedulePublished && (
+              <Link to={`/tournaments/${tournament.id}`}>
                 <Button variant="secondary" size="sm">
-                  {t.demo.launchFromOrganizerBtn}
+                  {t.common.viewLive}
                 </Button>
               </Link>
-              {tournament.schedulePublished && (
-                <Link to={`/tournaments/${tournament.id}`}>
-                  <Button variant="secondary" size="sm">
-                    {t.common.viewLive}
-                  </Button>
-                </Link>
-              )}
-            </Inline>
-          }
-        />
-
-        {actionError && <Alert tone="danger">{actionError}</Alert>}
+            )}
+          </Inline>
+        }
+      />
+      <Container size="lg">
+        <Stack gap={5}>
+          {actionError && <Alert tone="danger">{actionError}</Alert>}
 
         <Tabs
           activeId={activeTab}
@@ -207,5 +209,6 @@ export function TournamentManage({
         )}
       </Stack>
     </Container>
+    </>
   );
 }

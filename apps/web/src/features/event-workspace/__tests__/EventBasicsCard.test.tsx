@@ -18,10 +18,16 @@ import {
 } from '../EventBasicsCard';
 
 const mutateSpy = vi.fn();
+const publishMutateSpy = vi.fn();
 
 vi.mock('../../../api/queries', () => ({
   useUpdateEvent: () => ({
     mutate: mutateSpy,
+    isPending: false,
+    error: null,
+  }),
+  usePublishEvent: () => ({
+    mutate: publishMutateSpy,
     isPending: false,
     error: null,
   }),
@@ -30,6 +36,7 @@ vi.mock('../../../api/queries', () => ({
 afterEach(() => {
   cleanup();
   mutateSpy.mockReset();
+  publishMutateSpy.mockReset();
 });
 
 function makeEvent(
@@ -257,6 +264,42 @@ describe('EventBasicsCard SFV-Regionalverband derivation', () => {
     expect(mutateSpy).toHaveBeenCalledTimes(1);
     expect(mutateSpy.mock.calls[0]?.[0]).toMatchObject({
       tournamentDays: ['2027-06-12', '2027-06-13'],
+    });
+  });
+
+  it('displays and edits Anmeldestart and Anmeldefrist inside Anlass-Stammdaten for published events', () => {
+    publishMutateSpy.mockImplementation((_payload, opts) => opts?.onSuccess?.());
+    renderBasics(
+      makeEvent({
+        published: true,
+        registrationOpensAt: '2026-01-01T08:00:00.000Z',
+        registrationClosesAt: '2027-06-10T18:00:00.000Z',
+      }),
+    );
+
+    expect(screen.getByText('Anmeldung ab')).toBeTruthy();
+    expect(screen.getByText('Anmeldung bis')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
+    // Opening already passed, so opening inputs are locked and deadline inputs are editable
+    expect(screen.queryByLabelText(/Anmeldestart · Datum/i)).toBeNull();
+    const closeDateInput = screen.getByLabelText(
+      /Anmeldefrist · Datum/i,
+    ) as HTMLInputElement;
+    const saveBtn = screen.getByRole('button', {
+      name: 'Speichern',
+    }) as HTMLButtonElement;
+    expect(saveBtn.disabled).toBe(true);
+
+    fireEvent.change(closeDateInput, { target: { value: '2027-06-11' } });
+    expect(saveBtn.disabled).toBe(false);
+
+    fireEvent.click(saveBtn);
+    expect(mutateSpy).not.toHaveBeenCalled();
+    expect(publishMutateSpy).toHaveBeenCalledTimes(1);
+    expect(publishMutateSpy.mock.calls[0]?.[0]).toMatchObject({
+      registrationOpensAt: '2026-01-01T08:00:00.000Z',
+      registrationClosesAt: expect.stringContaining('2027-06-11'),
     });
   });
 });

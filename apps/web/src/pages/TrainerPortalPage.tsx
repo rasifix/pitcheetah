@@ -51,13 +51,20 @@ export function TrainerPortalPage() {
 
   if (!user.emailVerified || !activeEntry) {
     return (
-      <Container size="lg">
+      <>
         <PageHeader
-          back={{ to: "/trainer/registrations", label: t.trainerWorkspace.tabRegistrations }}
+          variant="banner"
+          containerSize="lg"
+          back={{
+            to: '/trainer/registrations',
+            label: t.trainerWorkspace.tabRegistrations,
+          }}
           title={t.trainerPortal.title}
         />
-        <EmptyState title={t.trainerPortal.missingRegistration} />
-      </Container>
+        <Container size="lg">
+          <EmptyState title={t.trainerPortal.missingRegistration} />
+        </Container>
+      </>
     );
   }
   return (

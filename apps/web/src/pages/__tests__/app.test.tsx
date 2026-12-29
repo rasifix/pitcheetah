@@ -1392,7 +1392,7 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     ).toHaveLength(1);
   });
 
-  it('keeps the registration deadline control available until the deadline passes', async () => {
+  it('shows and edits the registration window in Anlass-Stammdaten rather than the event banner', async () => {
     state.currentUser = {
       id: 'u-org',
       firstName: 'Marc',
@@ -1407,20 +1407,20 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     event.published = true;
     event.registrationOpensAt = new Date(Date.now() + 60_000).toISOString();
     event.registrationClosesAt = new Date(Date.now() + 120_000).toISOString();
-    renderApp('/organizer/events/ev-1');
-    expect(await screen.findByRole('button', { name: 'Anmeldefrist bearbeiten' })).toBeTruthy();
+    renderApp('/organizer/events/ev-1?tab=settings');
+    expect(await screen.findByText('Anmeldung bis')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Anmeldefrist bearbeiten' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
+    expect(screen.getByLabelText(/Anmeldestart · Datum/i)).toBeTruthy();
+    expect(screen.getByLabelText(/Anmeldefrist · Datum/i)).toBeTruthy();
 
     cleanup();
     event.registrationOpensAt = new Date(Date.now() - 60_000).toISOString();
-    renderApp('/organizer/events/ev-1');
-    await screen.findByText('30. Buchsi-Cup 2027');
-    expect(screen.getByRole('button', { name: 'Anmeldefrist bearbeiten' })).toBeTruthy();
-
-    cleanup();
-    event.registrationClosesAt = new Date(Date.now() - 60_000).toISOString();
-    renderApp('/organizer/events/ev-1');
-    await screen.findByText('30. Buchsi-Cup 2027');
-    expect(screen.queryByRole('button', { name: 'Anmeldefrist bearbeiten' })).toBeNull();
+    renderApp('/organizer/events/ev-1?tab=settings');
+    await screen.findByText('Anmeldung bis');
+    fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
+    expect(screen.queryByLabelText(/Anmeldestart · Datum/i)).toBeNull();
+    expect(screen.getByLabelText(/Anmeldefrist · Datum/i)).toBeTruthy();
   });
 
   it.each([

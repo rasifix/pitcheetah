@@ -54,18 +54,23 @@ export function TrainerReceiptPage() {
 
   if (!receipt) {
     return (
-      <Container size="md">
-        <Stack gap={5}>
-          <PageHeader
-            back={{ to: `/trainer/registrations/${registrationId ?? ''}`, label: t.receipt.backToPortal }}
-            title={t.receipt.documentTitle}
-          />
+      <>
+        <PageHeader
+          variant="banner"
+          containerSize="md"
+          back={{
+            to: `/trainer/registrations/${registrationId ?? ''}`,
+            label: t.receipt.backToPortal,
+          }}
+          title={t.receipt.documentTitle}
+        />
+        <Container size="md">
           <EmptyState
             title={t.receipt.notAvailableTitle}
             description={t.receipt.notAvailableDesc}
           />
-        </Stack>
-      </Container>
+        </Container>
+      </>
     );
   }
 
@@ -109,37 +114,43 @@ export function TrainerReceiptPage() {
   };
 
   return (
-    <Container size="md">
-      <Stack gap={5}>
-        <div data-no-print="true">
-          <PageHeader
-            back={{ to: `/trainer/registrations/${registrationId ?? ''}`, label: t.receipt.backToPortal }}
-            eyebrow={data.eventName}
-            title={t.receipt.documentTitle}
-            subtitle={t.receipt.documentSubtitle}
-            actions={
-              <Inline gap={2} wrap>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => downloadReceiptPdf(data, pdfLabels)}
-                >
-                  {t.receipt.downloadPdfBtn}
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => window.print()}
-                >
-                  {t.actions.print}
-                </Button>
-              </Inline>
-            }
-          />
-        </div>
-
-        <ReceiptSheet data={data} />
-      </Stack>
-    </Container>
+    <>
+      <div data-no-print="true">
+        <PageHeader
+          variant="banner"
+          containerSize="md"
+          back={{
+            to: `/trainer/registrations/${registrationId ?? ''}`,
+            label: t.receipt.backToPortal,
+          }}
+          eyebrow={data.eventName}
+          title={t.receipt.documentTitle}
+          subtitle={t.receipt.documentSubtitle}
+          actions={
+            <Inline gap={2} wrap>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => downloadReceiptPdf(data, pdfLabels)}
+              >
+                {t.receipt.downloadPdfBtn}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => window.print()}
+              >
+                {t.actions.print}
+              </Button>
+            </Inline>
+          }
+        />
+      </div>
+      <Container size="md">
+        <Stack gap={5}>
+          <ReceiptSheet data={data} />
+        </Stack>
+      </Container>
+    </>
   );
 }

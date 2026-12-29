@@ -19,34 +19,10 @@ import {
   useToast,
 } from '../../components/ui';
 import type { OrganizerEventDetailDto } from '../../api/types';
-
-function localDateTimeParts(value?: string, fallbackDate = '') {
-  const date = value ? new Date(value) : null;
-  if (!date || Number.isNaN(date.getTime())) {
-    return { date: fallbackDate, time: '18:00' };
-  }
-  const pad = (part: number) => String(part).padStart(2, '0');
-  return {
-    date: `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
-    time: `${pad(date.getHours())}:${pad(date.getMinutes())}`,
-  };
-}
-
-function suggestedDeadlineDate(eventStartDate: string): string {
-  const eventDay = new Date(`${eventStartDate}T00:00:00`);
-  if (Number.isNaN(eventDay.getTime())) {
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    return localDateTimeParts(tomorrow.toISOString()).date;
-  }
-  eventDay.setDate(eventDay.getDate() - 1);
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  tomorrow.setHours(0, 0, 0, 0);
-  const suggested = eventDay > tomorrow ? eventDay : tomorrow;
-  const pad = (part: number) => String(part).padStart(2, '0');
-  return `${suggested.getFullYear()}-${pad(suggested.getMonth() + 1)}-${pad(suggested.getDate())}`;
-}
+import {
+  localDateTimeParts,
+  suggestedDeadlineDate,
+} from './registrationWindowModel';
 
 export function PublishEventModal({
   event,

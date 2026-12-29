@@ -51,13 +51,17 @@ export function PublicTournamentPage() {
 
   if (!snapshot) {
     return (
-      <Container size="md">
+      <>
         <PageHeader
-          back={{ to: "/", label: t.common.backToDirectory }}
+          variant="banner"
+          containerSize="md"
+          back={{ to: '/', label: t.common.backToDirectory }}
           title={t.common.tournamentNotFound}
         />
-        <EmptyState title={t.common.tournamentNotFound} />
-      </Container>
+        <Container size="md">
+          <EmptyState title={t.common.tournamentNotFound} />
+        </Container>
+      </>
     );
   }
 
@@ -124,47 +128,50 @@ function PublicTournamentContent({
   };
 
   return (
-    <Container size="md">
-      <Stack gap={4}>
-        <PageHeader
-          back={{ to: `/events/${event.id}`, label: t.common.backToEvent }}
-          eyebrow={event.name}
-          title={displayTitle}
-          subtitle={`${event.clubName} · ${event.venue}`}
-          actions={
-            canRegister ? (
-              <Link
-                className={styles.registrationButton}
-                to={`/events/${event.id}/register?tournament=${tournament.id}`}
-              >
-                {effectiveStatus === 'WAITLIST'
-                  ? t.publicTournament.registrationWaitlist
-                  : t.actions.registerTeam}
-              </Link>
-            ) : showClosedBadge ? (
-              <Badge tone="neutral">{t.common.closed}</Badge>
-            ) : undefined
-          }
-          meta={
-            <>
-              <Badge tone="neutral">{tournament.playersOnPitch}</Badge>
-              {effectiveStatus === 'LIVE' && (
-                <Badge tone="live">{t.common.live}</Badge>
-              )}
-              {effectiveStatus === 'FINISHED' && (
-                <Badge tone="neutral">{t.common.finished}</Badge>
-              )}
-              <Badge tone="neutral">
-                <FontAwesomeIcon icon={faClock} aria-hidden="true" />{' '}
-                {tournament.date} · {tournament.startTime}
-              </Badge>
-              <Badge tone="neutral">
-                <FontAwesomeIcon icon={faLocationDot} aria-hidden="true" />{' '}
-                {event.venue}
-              </Badge>
-            </>
-          }
-        />
+    <>
+      <PageHeader
+        variant="banner"
+        containerSize="md"
+        back={{ to: `/events/${event.id}`, label: t.common.backToEvent }}
+        eyebrow={event.name}
+        title={displayTitle}
+        subtitle={`${event.clubName} · ${event.venue}`}
+        actions={
+          canRegister ? (
+            <Link
+              className={styles.registrationButton}
+              to={`/events/${event.id}/register?tournament=${tournament.id}`}
+            >
+              {effectiveStatus === 'WAITLIST'
+                ? t.publicTournament.registrationWaitlist
+                : t.actions.registerTeam}
+            </Link>
+          ) : showClosedBadge ? (
+            <Badge tone="neutral">{t.common.closed}</Badge>
+          ) : undefined
+        }
+        meta={
+          <>
+            <Badge tone="neutral">{tournament.playersOnPitch}</Badge>
+            {effectiveStatus === 'LIVE' && (
+              <Badge tone="live">{t.common.live}</Badge>
+            )}
+            {effectiveStatus === 'FINISHED' && (
+              <Badge tone="neutral">{t.common.finished}</Badge>
+            )}
+            <Badge tone="neutral">
+              <FontAwesomeIcon icon={faClock} aria-hidden="true" />{' '}
+              {tournament.date} · {tournament.startTime}
+            </Badge>
+            <Badge tone="neutral">
+              <FontAwesomeIcon icon={faLocationDot} aria-hidden="true" />{' '}
+              {event.venue}
+            </Badge>
+          </>
+        }
+      />
+      <Container size="md">
+        <Stack gap={4}>
 
         {refreshNotice}
 
@@ -200,5 +207,6 @@ function PublicTournamentContent({
         </footer>
       </Stack>
     </Container>
+    </>
   );
 }

@@ -34,10 +34,11 @@ export function EventWorkspace({
     (tour) => !isTournamentScheduled(tour),
   ).length;
   return (
-    <Container size="lg">
-      <Stack gap={5}>
-        <EventHeader event={event} setActionError={setActionError} />
-        {actionError && <Alert tone="danger">{actionError}</Alert>}
+    <>
+      <EventHeader event={event} setActionError={setActionError} />
+      <Container size="lg">
+        <Stack gap={5}>
+          {actionError && <Alert tone="danger">{actionError}</Alert>}
         <ContactVerification event={event} />
         <Tabs
           activeId={tab}
@@ -90,5 +91,6 @@ export function EventWorkspace({
         />
       </Stack>
     </Container>
+    </>
   );
 }

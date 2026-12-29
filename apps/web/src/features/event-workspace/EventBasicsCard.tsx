@@ -22,6 +22,11 @@ import {
 } from '../../components/ui';
 import type { OrganizerEventDetailDto } from '../../api/types';
 import { EventBasicsForm } from './EventBasicsForm';
+import {
+  createRegistrationWindowDraft,
+  formatLocalDateTime,
+  type RegistrationWindowDraft,
+} from './registrationWindowModel';
 
 export interface EventBasicsDraft {
   name: string;
@@ -35,6 +40,7 @@ export interface EventBasicsDraft {
   tournamentDays: string[];
   defaultEntryFee: string;
   description: string;
+  registrationWindow: RegistrationWindowDraft;
 }
 
 export function createEventBasicsDraft(
@@ -54,6 +60,7 @@ export function createEventBasicsDraft(
         ? String(event.defaultEntryFeeChf)
         : '',
     description: event.description ?? '',
+    registrationWindow: createRegistrationWindowDraft(event),
   };
 }
 
@@ -109,8 +116,11 @@ export function EventBasicsCard({
       value: event.dayEndTime ?? DEFAULT_DAY_END_TIME,
     },
   ];
-
   const eventDays = getEventTournamentDays(event);
+  const deadlinePassed = Boolean(
+    event.registrationClosesAt &&
+      Date.parse(event.registrationClosesAt) <= Date.now(),
+  );
 
   return (
     <Card>
@@ -145,6 +155,39 @@ export function EventBasicsCard({
                 </Text>
               </Stack>
             ))}
+            {event.published && (
+              <>
+                <Stack gap={1}>
+                  <Text size="xs" weight="semibold" tone="muted">
+                    {t.fields.registrationOpensAt}
+                  </Text>
+                  <Text size="sm" weight="semibold" tabular>
+                    {event.registrationOpensAt
+                      ? formatLocalDateTime(event.registrationOpensAt)
+                      : '—'}
+                  </Text>
+                </Stack>
+                <Stack gap={1}>
+                  <Text size="xs" weight="semibold" tone="muted">
+                    {t.fields.registrationClosesAt}
+                  </Text>
+                  {event.registrationClosesAt ? (
+                    <Inline gap={2} wrap align="center">
+                      <Text size="sm" weight="semibold" tabular>
+                        {formatLocalDateTime(event.registrationClosesAt)}
+                      </Text>
+                      {deadlinePassed && (
+                        <Badge tone="warning">{t.common.closed}</Badge>
+                      )}
+                    </Inline>
+                  ) : (
+                    <Badge tone="warning">
+                      {t.organizer.missingDeadlineBadge}
+                    </Badge>
+                  )}
+                </Stack>
+              </>
+            )}
           </Grid>
           <Stack gap={2}>
             <Text size="xs" weight="semibold" tone="muted">

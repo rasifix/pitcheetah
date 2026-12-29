@@ -136,6 +136,8 @@ export const organizerDe = {
     publishNowOption: 'Anmeldung sofort öffnen',
     publishScheduledOption: 'Anmeldung später öffnen',
     publishTimeLabel: 'Uhrzeit (Ortszeit)',
+    publishOpenDateLabel: 'Anmeldestart · Datum',
+    publishOpenTimeLabel: 'Anmeldestart · Uhrzeit (Ortszeit)',
     publishCloseDateLabel: 'Anmeldefrist · Datum',
     publishCloseTimeLabel: 'Anmeldefrist · Uhrzeit (Ortszeit)',
     missingDeadlineBadge: 'Anmeldefrist fehlt (Anmeldung geschlossen)',

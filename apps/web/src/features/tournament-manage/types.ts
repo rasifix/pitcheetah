@@ -14,8 +14,9 @@ import type {
 } from '../../api/types';
 
 export type TournamentPatch = Partial<
-  Omit<CreateTournamentInput, 'sfvCategory'>
+  Omit<CreateTournamentInput, 'sfvCategory' | 'entryFeeChf'>
 > & {
+  entryFeeChf?: number | null;
   registrationOpen?: boolean;
 };
 

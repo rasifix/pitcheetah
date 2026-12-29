@@ -4,6 +4,7 @@ import {
   ALL_SFV_CATEGORIES,
   formatFullTeamName,
 } from '@pitcheetah/shared/domain/sfv';
+import type { SwissClub } from '@pitcheetah/shared/domain/swissClubs';
 import type { SfvCategory } from '@pitcheetah/shared/domain/types';
 import {
   FIELD_MAX_LENGTH,
@@ -11,6 +12,7 @@ import {
 } from '@pitcheetah/shared/domain/validation';
 import { HttpApiError } from '../../api/client';
 import { useDeleteTrainerTeam, useUpdateTrainerTeam } from '../../api/queries';
+import { SwissClubAutocomplete } from '../../components/domain/SwissClubAutocomplete';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   AccordionItem,
@@ -187,11 +189,20 @@ export function MasterSquadEditor({
                   : t.common.actionFailed}
               </Alert>
             )}
-            <Input
+            <SwissClubAutocomplete
               label={t.fields.club}
               maxLength={FIELD_MAX_LENGTH.clubName}
               value={clubName}
-              onChange={(e) => setClubName(e.target.value)}
+              onChange={setClubName}
+              onSelect={(club: SwissClub) => setClubName(club.name)}
+              optionLabel={(club) =>
+                t.club.suggestionDetails
+                  .replace('{number}', club.sfvClubNumber)
+                  .replace(
+                    '{association}',
+                    t.regionalAssociations[club.regionalAssociation],
+                  )
+              }
               required
             />
             <Input

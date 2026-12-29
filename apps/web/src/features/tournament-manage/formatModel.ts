@@ -69,10 +69,12 @@ export function buildFormatPatch(
     sfvCategory: _fixedCategory,
     date: _date,
     startTime: _startTime,
+    entryFeeChf,
     ...rest
   } = draft;
   return {
     ...rest,
+    entryFeeChf: entryFeeChf ?? null,
     customName: formatTournamentLabel(draft, t),
   };
 }
@@ -91,7 +93,9 @@ export function isFormatDraftValid(draft: TournamentDraft): boolean {
     draft.pauseMinutes >= 0 &&
     draft.pauseMinutes <= 15 &&
     (draft.entryFeeChf === undefined ||
-      (Number.isFinite(draft.entryFeeChf) && draft.entryFeeChf >= 0))
+      (Number.isFinite(draft.entryFeeChf) &&
+        draft.entryFeeChf >= 0 &&
+        draft.entryFeeChf <= 200))
   );
 }
 

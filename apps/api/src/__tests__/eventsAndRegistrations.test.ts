@@ -1117,5 +1117,63 @@ describe('Events, Tournaments & Trainer Registrations API', () => {
     });
     expect(reloaded.statusCode).toBe(200);
     expect(reloaded.json().defaultEntryFeeChf).toBeUndefined();
+
+    // Tournament entryFeeChf is also capped at 200 CHF and clearable via null
+    const baseTourPayload = {
+      customName: 'Junioren E · 2. Stärkeklasse',
+      sfvCategory: 'JUNIOREN_E',
+      strengthLevels: ['LEVEL_2'],
+      date: '2027-06-12',
+      startTime: '09:00',
+      maxTeams: 6,
+      groupCount: 1,
+      fieldCount: 2,
+      playersOnPitch: '5v5',
+      maxSquadSize: 9,
+      withReferee: true,
+      playingMode: 'GROUP_ONLY',
+      includeLowerPlacementGames: false,
+      playTimeMinutes: 10,
+      pauseMinutes: 2,
+      tiebreakers: ['POINTS', 'GOAL_DIFFERENCE', 'GOALS_SCORED'],
+      showScoresPublicly: true,
+      playerListRequired: true,
+      rules: createDefaultTournamentRules(BUILTIN_TEMPLATE_IDS.SFV_INDOOR_FUTSAL),
+    };
+
+    const tooHighTour = await app.inject({
+      method: 'POST',
+      url: `/api/organizer/events/${eventId}/tournaments`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { ...baseTourPayload, entryFeeChf: 201 },
+    });
+    expect(tooHighTour.statusCode).toBe(400);
+
+    const createdTour = await app.inject({
+      method: 'POST',
+      url: `/api/organizer/events/${eventId}/tournaments`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { ...baseTourPayload, entryFeeChf: 150 },
+    });
+    expect(createdTour.statusCode).toBe(201);
+    const tourId = createdTour.json().id as string;
+    expect(createdTour.json().entryFeeChf).toBe(150);
+
+    const tooHighTourPatch = await app.inject({
+      method: 'PATCH',
+      url: `/api/organizer/tournaments/${tourId}`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { entryFeeChf: 250 },
+    });
+    expect(tooHighTourPatch.statusCode).toBe(400);
+
+    const clearedTour = await app.inject({
+      method: 'PATCH',
+      url: `/api/organizer/tournaments/${tourId}`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { entryFeeChf: null },
+    });
+    expect(clearedTour.statusCode).toBe(200);
+    expect(clearedTour.json().entryFeeChf).toBeUndefined();
   });
 });

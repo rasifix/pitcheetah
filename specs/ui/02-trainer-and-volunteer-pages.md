@@ -26,7 +26,7 @@
      - `Closed` *(disabled)*
    - **"Add Team"** repeater allowing a coach or youth coordinator (*KiFu-Verantwortlicher*) to register **multiple teams** in one submission *(e.g., `FC Muster a`, `FC Muster b`, `FC Muster c`)*:
      - Tournament selector
-     - Quick-pick from saved teams (`UI-07b`) or manual entry: Club Name *(required; auto-filled from first team for convenience)* + Team Suffix *(optional, e.g., `orange`, `schwarz`, `a` — full team name is always `Club Name` + optional `Suffix`, e.g., `FC Muster orange`)*
+     - Quick-pick from saved teams (`UI-07b`) or manual entry: Club Name *(required; Swiss club directory autocomplete with manual entry allowed; auto-filled from first team for convenience)* + Team Suffix *(optional, e.g., `orange`, `schwarz`, `a` — full team name is always `Club Name` + optional `Suffix`, e.g., `FC Muster orange`)*
      - **Per-Team Responsible (Coach) Toggle**: Checked by default (*"Same as submitting person"*). When unchecked, reveals required **Coach Name**, **Coach Email**, and **Coach Phone Number** inputs for that specific team.
 4. **Regulations Acknowledgment & Submit**:
    - Link to read *Turnierreglement* (`UI-04`) + Submit Registration button.
@@ -87,7 +87,7 @@
    - Unauthenticated visits to `/trainer` redirect to the unified Sign-In page (`/login?redirect=/trainer`), which links directly to the unified Registration page (`/register`, preserving `?redirect=`) displaying side-by-side **Benefits for Trainers** and **Benefits for Organizers**.
    - Accessible from the public top navigation (`Trainer`) and triggered automatically when clicking **"Register Team"** while logged out.
 3. **Tab 1 — My Teams & Master Squads (*Meine Teams & Stammkader*)**:
-   - Create, edit, and delete reusable club teams: **Club Name**, optional **Team Suffix** *(e.g., `a`, `orange`)*, and **Official SFV Category** *(e.g., `Junioren D7`, `Junioren E`, `Juniorinnen FF-14`)*.
+   - Create, edit, and delete reusable club teams: **Club Name** *(Swiss club directory autocomplete with manual names allowed)*, optional **Team Suffix** *(e.g., `a`, `orange`)*, and **Official SFV Category** *(e.g., `Junioren D7`, `Junioren E`, `Juniorinnen FF-14`)*.
    - Maintain a full **Master Player Pool (*Stammkader*)** per team *(e.g. 20 players; no tournament squad cap)*: displays the squad read-only by default (with automatic SFV birth-year eligibility indicators and a warning banner whenever two or more players share the same jersey number), with an explicit **Edit Squad (*Stammkader bearbeiten*)** / **Done (*Fertig*)** toggle to reveal the inline Add Player form and per-row **Edit (*Bearbeiten*)** spotlight editing (First Name, Last Name, Date of Birth, default Jersey Number) and **Remove** actions.
    - These prepared teams power:
      - **Default multi-category filtering** on the Public Tournament Directory (`UI-01`)

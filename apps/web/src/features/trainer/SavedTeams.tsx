@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { ALL_SFV_CATEGORIES } from '@pitcheetah/shared/domain/sfv';
+import type { SwissClub } from '@pitcheetah/shared/domain/swissClubs';
 import {
   FIELD_MAX_LENGTH,
   isValidClubOrTeamName,
 } from '@pitcheetah/shared/domain/validation';
 import type { SfvCategory } from '@pitcheetah/shared/domain/types';
 import { useCreateTrainerTeam } from '../../api/queries';
+import { SwissClubAutocomplete } from '../../components/domain/SwissClubAutocomplete';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   Accordion,
@@ -140,11 +142,20 @@ export function SavedTeams({
         <form onSubmit={handleCreateTeam}>
           {createTeam.error && <Alert tone="danger">{createTeam.error.message}</Alert>}
           <Stack gap={3}>
-            <Input
+            <SwissClubAutocomplete
               label={t.fields.club}
               maxLength={FIELD_MAX_LENGTH.clubName}
               value={newClubName}
-              onChange={(e) => setNewClubName(e.target.value)}
+              onChange={setNewClubName}
+              onSelect={(club: SwissClub) => setNewClubName(club.name)}
+              optionLabel={(club) =>
+                t.club.suggestionDetails
+                  .replace('{number}', club.sfvClubNumber)
+                  .replace(
+                    '{association}',
+                    t.regionalAssociations[club.regionalAssociation],
+                  )
+              }
               placeholder="FC Belp"
               required
             />

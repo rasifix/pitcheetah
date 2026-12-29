@@ -588,7 +588,6 @@ export const organizerApi = {
         | 'playersOnPitch'
         | 'maxSquadSize'
         | 'withReferee'
-        | 'entryFeeChf'
         | 'playingMode'
         | 'includeLowerPlacementGames'
         | 'playTimeMinutes'
@@ -599,7 +598,7 @@ export const organizerApi = {
         | 'registrationOpen'
         | 'rules'
       >
-    >,
+    > & { entryFeeChf?: number | null },
   ) =>
     apiRequest<OrganizerTournamentDto>(
       `/api/organizer/tournaments/${tournamentId}`,

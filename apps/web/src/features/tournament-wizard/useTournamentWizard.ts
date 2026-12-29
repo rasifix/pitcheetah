@@ -172,7 +172,11 @@ export function useTournamentWizard({
     draft.playTimeMinutes >= 5 &&
     draft.playTimeMinutes <= 45 &&
     draft.pauseMinutes >= 0 &&
-    draft.maxSquadSize >= 1;
+    draft.maxSquadSize >= 1 &&
+    (draft.entryFeeChf === undefined ||
+      (Number.isFinite(draft.entryFeeChf) &&
+        draft.entryFeeChf >= 0 &&
+        draft.entryFeeChf <= 200));
 
   const goNext = () => {
     if (currentFlowIndex + 1 < flowSteps.length) {

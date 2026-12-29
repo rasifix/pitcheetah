@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { formatFullTeamName } from '@pitcheetah/shared/domain/sfv';
+import type { SwissClub } from '@pitcheetah/shared/domain/swissClubs';
 import {
   FIELD_MAX_LENGTH,
   isValidClubOrTeamName,
@@ -7,6 +8,7 @@ import {
   isValidPersonName,
   isValidPhoneNumber,
 } from '@pitcheetah/shared/domain/validation';
+import { SwissClubAutocomplete } from '../../components/domain/SwissClubAutocomplete';
 import { useI18n } from '../../i18n/I18nContext';
 import {
   Alert,
@@ -96,11 +98,20 @@ export function ManualRegistrationModal({
       {manualAdd.error && <Alert tone="danger">{manualAdd.error}</Alert>}
       <Stack gap={3}>
         <Grid columns={2} gap={3}>
-          <Input
+          <SwissClubAutocomplete
             label={t.fields.club}
             maxLength={FIELD_MAX_LENGTH.clubName}
             value={mClubName}
-            onChange={(e) => setMClubName(e.target.value)}
+            onChange={setMClubName}
+            onSelect={(club: SwissClub) => setMClubName(club.name)}
+            optionLabel={(club) =>
+              t.club.suggestionDetails
+                .replace('{number}', club.sfvClubNumber)
+                .replace(
+                  '{association}',
+                  t.regionalAssociations[club.regionalAssociation],
+                )
+            }
             placeholder="FC Muster"
             required
           />

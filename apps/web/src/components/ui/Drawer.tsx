@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
-import { Button } from './Button';
 import styles from './Drawer.module.css';
 
 export interface DrawerProps {
@@ -51,9 +50,15 @@ export function Drawer({
             <h2 className={styles.title}>{title}</h2>
             {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
           </div>
-          <Button variant="ghost" size="sm" onClick={onClose}>
-            {closeLabel}
-          </Button>
+          <button
+            type="button"
+            className={styles.closeBtn}
+            aria-label={closeLabel}
+            title={closeLabel}
+            onClick={onClose}
+          >
+            <span aria-hidden="true">×</span>
+          </button>
         </div>
         <div className={styles.body}>{children}</div>
       </div>

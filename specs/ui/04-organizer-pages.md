@@ -136,7 +136,7 @@
 - **Purpose**: Review incoming trainer registrations, advance teams through `Pending → Confirmed → Paid`, manage the waitlist, manually add teams, and process cancellations.
 
 ### Layout & Elements
-1. **Header**: Tournament SFV Category & Strength Level(s), Capacity progress (`6 / 8 Confirmed/Paid · 2 Pending · 1 Waitlisted`), **"+ Add Team Manually"** button (`UC-09`), Registration Open/Closed toggle.
+1. **Header**: Tournament SFV Category & Strength Level(s), Capacity progress (`6 / 8 Confirmed/Paid · 2 Pending · 1 Waitlisted`), **"+ Add Team Manually"** button (`UC-09`, using Swiss club directory autocomplete with manual names allowed), Registration Open/Closed toggle.
 2. **Status Tabs**: `Active (Default)` | `Pending` | `Confirmed` | `Paid` | `Waitlisted` | **`Cancelled` (*Annulliert*)**.
    - **Default Filtering**: `CANCELLED` registrations are **excluded by default** from the active list (`Active`) and capacity counts so Organizers stay focused on active teams. Cancelled teams remain permanently inspectable in the dedicated **`Cancelled` (*Annulliert*)** tab (showing cancellation timestamp and applicable cancellation fee/percentage when trainer-cancelled).
 3. **Registrations List**:

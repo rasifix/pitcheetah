@@ -409,6 +409,41 @@ describe('FormatTab', () => {
     expect(screen.getByRole('button', { name: 'Bearbeiten' })).toBeTruthy();
   });
 
+  it('caps entryFeeChf at 200 CHF and sends null when cleared on Turnierformat', () => {
+    const tournament = makeTournament({ entryFeeChf: 120 });
+    const updateMutate = makeSuccessUpdateMock();
+
+    render(
+      <I18nProvider>
+        <FormatTab
+          tournament={tournament}
+          hasStarted={false}
+          isUpdating={false}
+          onUpdateTournament={updateMutate}
+          ruleTemplates={[]}
+        />
+      </I18nProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
+    const feeInput = screen.getByLabelText(/Turniereinsatz/i) as HTMLInputElement;
+    const saveBtn = screen.getByRole('button', {
+      name: 'Speichern',
+    }) as HTMLButtonElement;
+
+    fireEvent.change(feeInput, { target: { value: '201' } });
+    expect(saveBtn.disabled).toBe(true);
+
+    fireEvent.change(feeInput, { target: { value: '' } });
+    expect(saveBtn.disabled).toBe(false);
+
+    fireEvent.click(saveBtn);
+    expect(updateMutate).toHaveBeenCalledTimes(1);
+    expect(updateMutate.mock.calls[0]?.[0]).toMatchObject({
+      entryFeeChf: null,
+    });
+  });
+
   it('asks for confirmation on Speichern before switching Regel-Vorlage when rule overrides exist', () => {
     const tournament = makeTournament({
       rules: {

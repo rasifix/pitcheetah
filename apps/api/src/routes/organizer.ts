@@ -1044,8 +1044,12 @@ export async function registerOrganizerRoutes(
         };
       }
 
+      const { entryFeeChf, ...restBody } = body;
       const patch: Partial<Omit<TournamentDoc, '_id'>> = {
-        ...body,
+        ...restBody,
+        ...(entryFeeChf !== undefined
+          ? { entryFeeChf: entryFeeChf ?? undefined }
+          : {}),
         updatedAt: new Date().toISOString(),
       };
       if (!tour.schedulePublished && structuralChange) {

@@ -1670,7 +1670,7 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     }
     if (action === 'team') {
       fireEvent.change(dialog.getByPlaceholderText('FC Belp'), { target: { value: 'FC Test' } });
-      fireEvent.change(dialog.getByRole('combobox'), { target: { value: 'JUNIOREN_E' } });
+      fireEvent.change(dialog.getByLabelText(/SFV-Kategorie/i), { target: { value: 'JUNIOREN_E' } });
     }
     expect(dialog.getByRole('button', { name: 'Abbrechen' })).toBeTruthy();
     const save = dialog.getByRole('button', { name: scenario.save });

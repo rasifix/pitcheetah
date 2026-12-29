@@ -1,7 +1,9 @@
 import { formatFullTeamName } from '@pitcheetah/shared/domain/sfv';
+import type { SwissClub } from '@pitcheetah/shared/domain/swissClubs';
 import { FIELD_MAX_LENGTH } from '@pitcheetah/shared/domain/validation';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatTournamentLabel } from '../../components/domain/formatHelpers';
+import { SwissClubAutocomplete } from '../../components/domain/SwissClubAutocomplete';
 import {
   Alert,
   Badge,
@@ -119,11 +121,20 @@ export function TeamRow({
               })}
             </Select>
 
-            <Input
+            <SwissClubAutocomplete
               label={t.fields.club}
               maxLength={FIELD_MAX_LENGTH.clubName}
               value={row.clubName}
-              onChange={(e) => onChange({ clubName: e.target.value })}
+              onChange={(clubName) => onChange({ clubName })}
+              onSelect={(club: SwissClub) => onChange({ clubName: club.name })}
+              optionLabel={(club) =>
+                t.club.suggestionDetails
+                  .replace('{number}', club.sfvClubNumber)
+                  .replace(
+                    '{association}',
+                    t.regionalAssociations[club.regionalAssociation],
+                  )
+              }
               placeholder="FC Muster"
               required
             />

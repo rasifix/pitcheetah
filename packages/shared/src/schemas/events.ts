@@ -265,7 +265,7 @@ export const createTournamentBodySchema = z.object({
   playersOnPitch: playingFormatSchema,
   maxSquadSize: z.number().int().min(4).max(30),
   withReferee: z.boolean(),
-  entryFeeChf: z.number().min(0).max(5000).optional(),
+  entryFeeChf: z.number().min(0).max(200).optional(),
   playingMode: playingModeSchema,
   includeLowerPlacementGames: z.boolean(),
   playTimeMinutes: z.number().int().min(5).max(45),
@@ -277,8 +277,9 @@ export const createTournamentBodySchema = z.object({
 });
 
 export const updateTournamentBodySchema = createTournamentBodySchema
-  .omit({ sfvCategory: true })
+  .omit({ sfvCategory: true, entryFeeChf: true })
   .partial()
   .extend({
+    entryFeeChf: z.number().min(0).max(200).nullable().optional(),
     registrationOpen: z.boolean().optional(),
   });

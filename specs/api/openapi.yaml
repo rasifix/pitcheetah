@@ -873,7 +873,7 @@ components:
         playersOnPitch: { $ref: '#/components/schemas/PlayingFormat' }
         maxSquadSize: { type: integer, minimum: 4, maximum: 30 }
         withReferee: { type: boolean }
-        entryFeeChf: { type: number, minimum: 0 }
+        entryFeeChf: { type: number, minimum: 0, maximum: 200 }
         playingMode: { $ref: '#/components/schemas/PlayingMode' }
         includeLowerPlacementGames: { type: boolean }
         playTimeMinutes: { type: integer, minimum: 5, maximum: 45 }
@@ -901,7 +901,12 @@ components:
         playersOnPitch: { $ref: '#/components/schemas/PlayingFormat' }
         maxSquadSize: { type: integer, minimum: 4, maximum: 30 }
         withReferee: { type: boolean }
-        entryFeeChf: { type: number, minimum: 0 }
+        entryFeeChf:
+          type: number
+          minimum: 0
+          maximum: 200
+          nullable: true
+          description: Optional entry fee in CHF (`0..200`); send `null` to clear an existing entry fee.
         playingMode: { $ref: '#/components/schemas/PlayingMode' }
         includeLowerPlacementGames: { type: boolean }
         playTimeMinutes: { type: integer, minimum: 5, maximum: 45 }

@@ -1,5 +1,11 @@
 # API & Snapshot Specification — Pitcheetah MVP
 
+## Approved v18 security changes
+
+- Production purge requests require Google OIDC with a valid signature, issuer, expiry, configured audience and verified scheduler service account. Reject static credentials with 401. Only development and test may accept a shared secret.
+- Account login performs password verification for both unknown accounts and wrong passwords and returns the same 401. Signup and recovery response contracts are unchanged.
+- Production requires configured Brevo credentials. Exclude sensitive request details and provider responses from logs. New verification, reset and invitation links carry tokens in URL fragments. The web app consumes them in memory and removes them from the URL, including older query links. API token submissions remain in JSON bodies.
+
 ## Approved v17 security changes
 
 - Account and desk session changes invalidate private browser state across tabs.

@@ -69,6 +69,7 @@
 | `UC-02` | All Affected Team Coaches | Event/Tournament cancellation & refund notice | **Deferred — Release 2** |
 | `UC-15` | All Confirmed Team Coaches | Automatic broadcast email when match schedule is published | **Deferred — Release 2** |
 | `UC-29` | Event Organizer | Admin-triggered account recovery email | **Deferred — Release 2** |
-| `UC-23` | Volunteer / Support Staff | Direct shift assignment details + private personal shift link | **Deferred — Release 3+** |
-| `UC-24` | Volunteer / Support Staff | Shift self-signup confirmation + private personal shift link | **Deferred — Release 3+** |
+| `UC-23` | Volunteer / Support Staff | Direct shift assignment details + `.ics` calendar attachment + private personal link to acknowledge (`UI-09`) | **Deferred — Release 3+** |
+| `UC-24` | Volunteer / Support Staff | Guest self-signup email verification link (30-min hold) & shift confirmation with `.ics` attachment + private personal link (`UI-09`) | **Deferred — Release 3+** |
+| `UC-22` / `UC-25` | Affected Volunteer(s) | Optional Organizer-confirmed email when a shift's time/arrival/location is edited, a shift is deleted, or a volunteer is removed | **Deferred — Release 3+** |
 | `UC-30` | Participating Team Coaches & Volunteers | Organizer-triggered post-event feedback survey invitation link | **Deferred — Release 3+** |

@@ -25,7 +25,7 @@ export async function verifyGoogleOidcJwt(
   token: string,
   options: {
     audience: string;
-    expectedServiceAccount?: string;
+    expectedServiceAccount: string;
     keyOrJwks?: OidcVerifyKey;
   },
 ): Promise<boolean> {
@@ -33,20 +33,13 @@ export async function verifyGoogleOidcJwt(
     const keySource = options.keyOrJwks ?? googleJwks;
     const { payload } = await jwtVerify(token, keySource as never, {
       issuer: GOOGLE_OIDC_ISSUERS,
+      algorithms: ['RS256'],
+      requiredClaims: ['exp', 'email', 'email_verified'],
       audience: options.audience,
     });
 
-    if (options.expectedServiceAccount) {
-      const email =
-        typeof payload.email === 'string' ? payload.email.toLowerCase() : '';
-      if (
-        payload.email_verified !== true ||
-        email !== options.expectedServiceAccount.toLowerCase()
-      ) {
-        return false;
-      }
-    }
-    return true;
+    return payload.email_verified === true && typeof payload.email === 'string' &&
+      payload.email.toLowerCase() === options.expectedServiceAccount.toLowerCase();
   } catch {
     return false;
   }
@@ -57,13 +50,13 @@ async function isAuthorizedInternalJob(
   deps: RouteDeps,
 ): Promise<boolean> {
   if (!bearer) return false;
-  if (isMatchingSecret(bearer, deps.config.INTERNAL_JOB_SECRET)) {
+  if (deps.config.NODE_ENV !== 'production' && isMatchingSecret(bearer, deps.config.INTERNAL_JOB_SECRET)) {
     return true;
   }
   if (deps.verifyInternalOidcToken) {
     return deps.verifyInternalOidcToken(bearer);
   }
-  if (deps.config.INTERNAL_JOB_OIDC_AUDIENCE) {
+  if (deps.config.INTERNAL_JOB_OIDC_AUDIENCE && deps.config.INTERNAL_JOB_OIDC_SERVICE_ACCOUNT) {
     return verifyGoogleOidcJwt(bearer, {
       audience: deps.config.INTERNAL_JOB_OIDC_AUDIENCE,
       expectedServiceAccount: deps.config.INTERNAL_JOB_OIDC_SERVICE_ACCOUNT,

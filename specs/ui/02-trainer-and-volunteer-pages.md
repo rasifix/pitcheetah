@@ -107,27 +107,33 @@
 
 - **Linked Use Cases**: `UC-24`
 - **Primary Device**: Mobile & Desktop
-- **Access**: Public Event shift-signup link *(no account required)*.
-- **Purpose**: Let parents and club supporters quickly claim open Event-wide shifts across the tournament weekend.
+- **Access**: **Unlisted Event shift-signup link** backed by a rotatable cryptographic `shiftSignupToken` *(never linked from public `UI-02`; shared directly by Organizer with host-club parents/members; works even when the Event is still `PRIVATE` as long as `shiftSignupOpen = true`; no account required)*.
+- **Purpose**: Let host-club parents and club supporters quickly claim one or more open Event-wide shifts across the tournament weekend.
 
 ### Layout & Elements
-1. **Header**: Event Name, Dates, Venue, Organizer Contact Email.
-2. **Shift Filter**: Filter by **Date** *(e.g., Saturday / Sunday)* and **Role / Category** *(Kiosk, Setup, Teardown, etc.)*.
-3. **Open Shift Cards** *(only shifts marked `Open for parent self-signup` are shown; `Organizer-assigned only` shifts are hidden)*:
-   - Role / Category badge
-   - Date, **Start–End Time**, and **Arrival Time** *(highlighted clearly)*
-   - Location / short instructions
-   - Remaining slots indicator: e.g., `2 of 4 spots left` *(or `Full` badge when 0 left)*
-   - **"Sign Up"** button opens an inline/modal form:
-     - **Full Name** *(required)*
-     - **Email** *(required)*
-     - Prominent notice: *"Note: Shifts cannot be cancelled online. If you can no longer attend, please contact the organizer directly."*
-     - **Confirm Signup** button.
-4. **Confirmation Screen**:
-   - Displays shift details + arrival time + confirmation that a **private personal shift link** has been emailed, with a direct link to `UI-09`.
+1. **Header**: Event Name, Dates, Venue, Organizer Contact Email. *(If signed in with a verified Pitcheetah account, pre-fills Name/Email/Phone and notes that signup confirms immediately without extra email click.)*
+2. **Filters**: Filter by **Date** *(e.g., Saturday / Sunday)* and optional **Category** *(`Spielbetrieb`, `Festwirtschaft`, `Logistik`, `Sonstiges`)*.
+3. **Shift Task (*Aufgabe*) Cards** *(only tasks marked `OPEN_SELF_SIGNUP` are shown; `ORGANIZER_ASSIGNED_ONLY` tasks are hidden)*:
+   - Task Title & Category badge, Location, shared Instructions, and optional **Shift Contact (*Ressortleiter*)**
+   - List of time slots (**Shifts / *Schichten***) under the task, each showing:
+     - Date, **Start–End Time**, **Arrival Time** *(highlighted clearly)*, optional shift-specific note
+     - **Anonymous remaining capacity only**: e.g., `2 of 4 spots left` *(or `Full` badge when 0 left — **never exposes other volunteers' names**)*
+     - Multi-select toggle/checkbox to claim **one or more shifts** in a single submission
+4. **Signup Form** *(for selected shift(s))*:
+   - **Full Name** *(required)*
+   - **Email** *(required)*
+   - **Phone Number** *(optional)*
+   - **Child's / Club Team Affiliation** *(optional — e.g., "Junioren E1")*
+   - **Time-Overlap Warning**: If selected shifts overlap with each other or with existing assignments for the same email, shows a prominent warning while still allowing override *(e.g., a family registering two people under one email)*.
+   - Prominent notice: *"Note: Shifts cannot be cancelled online. If you can no longer attend, please contact the organizer or shift contact directly."*
+   - **Confirm Signup** button.
+5. **Confirmation / Pending Verification Screen**:
+   - **Zero-account guest**: Confirms a **30-minute temporary hold** (`PENDING_VERIFICATION`) and prompts the volunteer to click the verification link emailed via Brevo to permanently lock their slot(s) and unlock `UI-09` (with `.ics` calendar file).
+   - **Signed-in verified user**: Immediately confirms (`CONFIRMED`), displays shift details + arrival time + `.ics` download + direct link to `UI-09`, and surfaces the shift(s) in their Pitcheetah account.
 
 ### Key States
-- **Race-Condition / Slot Just Filled**: Inline alert *"Sorry, the last spot for this shift was just taken"* and auto-refreshes open shift counts.
+- **Race-Condition / Slot Just Filled**: Inline alert *"Sorry, the last spot for this shift was just taken"* and auto-refreshes remaining open counts.
+- **Signup Closed or Rotated Token**: Friendly notice that shift signup is currently closed or the link is no longer active, with Organizer contact info.
 
 ---
 
@@ -137,21 +143,24 @@
 
 - **Linked Use Cases**: `UC-25`
 - **Primary Device**: Smartphone
-- **Access**: Private random personal link *(from email; zero login required)*.
-- **Purpose**: Give every assigned volunteer, adult-team helper, parent, or referee one clear bookmark showing exactly when and where they need to be.
+- **Access**: Private random personal link (`personalAccessToken` from email; zero login required) **or** via the signed-in Pitcheetah account view for verified accounts matching the assignment email.
+- **Purpose**: Give every assigned volunteer, adult-team helper, parent, or referee one clear, strictly read-only bookmark showing exactly when and where they need to be.
 
 ### Layout & Elements
 1. **Header**: Event Name, Volunteer's Name, Venue, Organizer Contact Email.
 2. **My Assigned Shifts List** *(sorted chronologically)*:
    - Each Shift Card prominently shows:
-     - **Role / Category** *(e.g., `Referee`, `Kiosk`, `Setup`)*
+     - **Task (*Aufgabe*)** & Category badge *(e.g., `Schiedsrichter`, `Festwirtschaft / Kiosk`, `Grill`)*
+     - **Status badge**: `Assigned (Please Confirm)` *(with a one-click **"Confirm Shift"** button → `CONFIRMED`)* or `Confirmed`
      - **Date**
      - **Arrival Time** *(visually emphasized: "Be there by 08:30")*
      - **Shift Time** *(e.g., `09:00 – 12:00`)*
-     - **Location & Instructions**
+     - **Location & Instructions** *(plus any shift-specific note)*
+     - **Shift Contact (*Ressortleiter*)** *(name + phone/email if configured; otherwise Organizer contact)*
      - **Linked Tournament Info** *(if linked, e.g., for Referees: `D7 2. Stärkeklasse — 2 Fields` + link to `UI-03` live schedule; note that referees coordinate field rotation among themselves)*
+     - **Download Calendar (`.ics`)** button *(also attached to confirmation/assignment emails)*
 3. **Change / Cancellation Notice**:
-   - Clear informational footer: *"Need to change or cancel a shift? Contact the organizer at `[organizer email]`."*
-   - **No self-cancel or withdraw button** *(enforced by business rule)*.
+   - Clear informational footer: *"Need to change or cancel a shift? Contact `[Shift Contact or Organizer email]`."*
+   - **Strictly read-only**: **no self-cancel/withdraw button** and **no replacement-request form** *(enforced by business rule)*.
 
 - **Per-Team Registration Isolation**: When one account submits several teams, each registration is shown and edited by its own registration ID. Tournament category, schedule, status, player list and coach details come from that registration's linked tournament and team. Changing one registration cannot overwrite another registration's tournament details.

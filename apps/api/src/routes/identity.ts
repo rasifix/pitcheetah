@@ -32,6 +32,8 @@ import { issueVerificationToken } from '../services/domainSync.js';
 import type { RouteDeps } from '../services/domainSync.js';
 import { buildPasswordResetEmail } from '../services/email.js';
 
+// Same scrypt format and derived key length as real accounts. Never grants access.
+const DUMMY_PASSWORD_HASH = `scrypt$${'0'.repeat(32)}$${'0'.repeat(128)}`;
 const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000; // 1 hour
 
 async function grantOrganizerAccess(deps: RouteDeps, user: UserDoc, invite: OrganizerInvitationDoc) {
@@ -331,15 +333,8 @@ export async function registerIdentityRoutes(
     const body = parseWithSchema(createSessionBodySchema, request.body);
     await limitAuthentication(deps, request.ip, 'account', body.email);
     const user = await deps.db.users.findByEmail(body.email);
-    if (!user) {
-      throw new ApiError(
-        401,
-        'INVALID_CREDENTIALS',
-        'E-Mail oder Passwort ungültig.',
-      );
-    }
-    const valid = await verifyPassword(body.password, user.passwordHash);
-    if (!valid) {
+    const valid = await verifyPassword(body.password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
+    if (!user || !valid) {
       throw new ApiError(
         401,
         'INVALID_CREDENTIALS',

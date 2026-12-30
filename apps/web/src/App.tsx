@@ -62,7 +62,7 @@ const createSessionClient = () => new QueryClient({
   },
 });
 
-import { buildAuthPath } from './features/auth';
+import { buildAuthPath, EmailLinkBoundary } from './features/auth';
 
 function OrganizerLoginRedirect() {
   const [searchParams] = useSearchParams();
@@ -201,11 +201,13 @@ export function App() {
 
   return (
     <BrowserRouter>
-      <QueryClientProvider client={session.client} key={session.generation}>
-        <I18nProvider>
-          <AppRoutes />
-        </I18nProvider>
-      </QueryClientProvider>
+      <EmailLinkBoundary>
+        <QueryClientProvider client={session.client} key={session.generation}>
+          <I18nProvider>
+            <AppRoutes />
+          </I18nProvider>
+        </QueryClientProvider>
+      </EmailLinkBoundary>
     </BrowserRouter>
   );
 }

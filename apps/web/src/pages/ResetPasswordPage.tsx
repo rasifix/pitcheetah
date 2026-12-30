@@ -1,8 +1,6 @@
-import { useSearchParams } from 'react-router-dom';
-import { ResetPasswordForm } from '../features/auth';
+import { ResetPasswordForm, useEmailLinkToken } from '../features/auth';
 
 export function ResetPasswordPage() {
-  const [searchParams] = useSearchParams();
-  const token = searchParams.get('token')?.trim() ?? '';
+  const token = useEmailLinkToken();
   return <ResetPasswordForm token={token} />;
 }

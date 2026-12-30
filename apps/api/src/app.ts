@@ -44,6 +44,7 @@ export interface BuildAppOptions {
   verifyInternalOidcToken?: (token: string) => Promise<boolean>;
   serveLocalSnapshots?: boolean;
   logger?: boolean;
+  logStream?: { write(message: string): void };
 }
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -53,8 +54,14 @@ export async function buildApp(
 ): Promise<FastifyInstance> {
   const enableLogger = opts.logger ?? opts.config.NODE_ENV !== 'test';
   const app = Fastify({
+    logController: new Fastify.LogController({ disableRequestLogging: true }),
     logger: enableLogger
       ? {
+          ...(opts.logStream ? { stream: opts.logStream } : {}),
+          serializers: {
+            req: (request) => ({ method: request.method }),
+            err: () => ({ type: 'Error', message: 'Redacted', stack: '' }),
+          },
           redact: {
             paths: [
               'req.headers.authorization',
@@ -66,6 +73,17 @@ export async function buildApp(
         }
       : false,
     trustProxy: opts.config.TRUST_PROXY_HOPS ? (_address, hop) => hop < opts.config.TRUST_PROXY_HOPS : false,
+  });
+
+  // Use registered route templates. Raw request paths and error messages
+  // can contain addresses, identifiers, credentials or provider responses.
+  app.addHook('onResponse', async (request, reply) => {
+    request.log.info({
+      method: request.method,
+      route: request.routeOptions.url ?? 'unmatched',
+      statusCode: reply.statusCode,
+      responseTime: reply.elapsedTime,
+    }, 'Request completed');
   });
 
   await app.register(helmet, {
@@ -107,7 +125,7 @@ export async function buildApp(
   });
 
   // Uniform API error envelope
-  app.setErrorHandler((err, _request, reply) => {
+  app.setErrorHandler((err, request, reply) => {
     if (err instanceof RateLimitError) reply.header('Retry-After', String(err.retryAfter));
     if (err instanceof ApiError) {
       return reply.code(err.statusCode).send(err.toEnvelope());
@@ -117,7 +135,7 @@ export async function buildApp(
         ? (err as { statusCode: number }).statusCode
         : 500;
     if (statusCode >= 500) {
-      app.log.error(err);
+      request.log.error({ statusCode, route: request.routeOptions.url }, 'Request failed');
     }
     return reply.code(statusCode).send({
       error: {
@@ -146,7 +164,7 @@ export async function buildApp(
     (opts.config.NODE_ENV === 'test'
       ? new NoopPasswordBreachChecker()
       : new HibpPasswordBreachChecker({
-          onError: (err) => app.log.warn({ err }, 'HIBP breach check skipped'),
+          onError: () => app.log.warn('HIBP breach check skipped'),
         }));
 
   const deps = {

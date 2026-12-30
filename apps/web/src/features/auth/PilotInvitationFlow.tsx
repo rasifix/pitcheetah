@@ -98,7 +98,7 @@ export function PilotInvitationFlow({ token }: { token: string }) {
               ) : (
                 <div>
                   <Link
-                    to={`/register?pilotInvitationToken=${encodeURIComponent(token)}&redirect=%2Forganizer`}
+                    to="/register?redirect=%2Fpilot-invitations"
                   >
                     {t.actions.signUp}
                   </Link>
@@ -106,7 +106,7 @@ export function PilotInvitationFlow({ token }: { token: string }) {
                     <>
                       {' · '}
                       <Link
-                        to={`/login?redirect=${encodeURIComponent(`/pilot-invitations?token=${encodeURIComponent(token)}`)}`}
+                        to="/login?redirect=%2Fpilot-invitations"
                       >
                         {t.actions.signIn}
                       </Link>

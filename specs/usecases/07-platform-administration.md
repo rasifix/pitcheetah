@@ -77,7 +77,7 @@
 - **Trigger**: The user requests deletion of their account from Profile / Account settings (`UI-24`).
 - **Main Success Scenario**:
   1. System calculates active handover requirements:
-     - **Excluded from blocking deletion**: **`CANCELLED`** Tournaments, **`FINISHED`** Tournaments, and **`CANCELLED`** team registrations never require handover.
+     - **Excluded from blocking deletion**: **`CANCELLED`** Tournaments, **`FINISHED`** Tournaments, **`CANCELLED`** team registrations, and *(Release 3+)* **Volunteer shift assignments** never require handover.
      - **Empty sole-organizer `PRIVATE` draft Events** (0 Tournaments) are **auto-deleted** with the account and do not require handover.
      - Any remaining active (non-cancelled, non-finished) Organizer role (where the user is the sole Organizer of the Event) or active non-cancelled Trainer registration requires nominating a successor email.
   2. The user reviews the consequences, enters any required successor email(s), and submits the request. While handovers are pending, the account stays active.

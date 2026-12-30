@@ -1,8 +1,6 @@
-import { useSearchParams } from 'react-router-dom';
-import { PilotInvitationFlow } from '../features/auth';
+import { PilotInvitationFlow, useEmailLinkToken } from '../features/auth';
 
 export function PilotInvitationPage() {
-  const [params] = useSearchParams();
-  const token = params.get('token') ?? '';
+  const token = useEmailLinkToken();
   return <PilotInvitationFlow token={token} />;
 }

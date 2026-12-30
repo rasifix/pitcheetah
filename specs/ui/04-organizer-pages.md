@@ -101,7 +101,7 @@
    - **Co-Organizers**: List of verified Organizers (with remove action; guard: cannot remove last Organizer), list of **Pending Invitations** (with revoke action — invited email receives no access until accepted), and invite-by-email form (`UC-05`). Opening the invitation email counts as email verification; invitees without an existing account are required to create one before gaining access.
    - **Event Contact Email Verification**: Displays verified status badge; if `contactEmail` differs from any verified Event Organizer's email, shows a resend-verification button and blocks publishing until verified.
    - **Shared Desk Login (`UC-06`)**: Display/copy Event Desk Login credentials, one-click **"Generate / Rotate Password"** button.
-   - **Share Links & QR**: Copyable Public Event Link, *(Deferred — Release 3+)* Public Shift Signup Link, per-Tournament Live Links, TV Display Links, and printable QR Codes.
+   - **Share Links & QR**: Copyable Public Event Link, *(Deferred — Release 3+)* Unlisted Volunteer Shift Signup Link *(with Rotate Token + Open/Closed toggle, available even on `PRIVATE` drafts)*, per-Tournament Live Links, TV Display Links, and printable QR Codes.
 
 ---
 
@@ -111,21 +111,25 @@
 
 - **Linked Use Cases**: `UC-22`, `UC-23`, `UC-25`
 - **Primary Device**: Desktop / Laptop
-- **Purpose**: Plan and staff all volunteer shifts across the entire Event weekend (independent of individual Tournaments).
+- **Access**: Event Organizers only *(equal permissions; available even while Event is `PRIVATE` draft)*.
+- **Purpose**: Plan and staff all volunteer **Tasks (*Aufgaben*)** and **Shifts (*Schichten*)** across the entire Event weekend (independent of individual Tournaments).
 
 ### Layout & Elements
-1. **Top Bar**: Coverage summary (`e.g., 22 / 28 slots filled`), filter by Date / Role / Unfilled Only, **"+ Create Shift"** button, **"Copy Parent Self-Signup Link"** (`UI-08`) button.
-2. **Shift Schedule View** *(grouped by Date, chronological)*:
-   - Each Shift Row/Card shows:
-     - Role / Category *(Referee, Speaker, Setup, Teardown, Kiosk, Custom)*
-     - **Arrival Time** & **Start–End Time**, Location / Instructions
-     - Assignment Mode badge: `Open Self-Signup` vs. `Organizer-Assigned Only`
-     - Optional linked Tournament badge *(e.g., `Referees → D7 2. Stärkeklasse`)*
-     - Capacity meter *(e.g., `2 / 3 filled`)* + list of assigned volunteers *(Name, Email, source: Assigned vs. Self-Signed)*.
-3. **Actions per Shift**:
-   - **"+ Assign Volunteer"** modal *(Name + Email → assigns immediately and triggers personal-link email, `UC-23`)*
-   - **Remove / Reassign Volunteer** *(with confirmation — only Organizers can remove volunteers since self-cancellation is disabled)*
-   - **Edit / Delete Shift** *(with warning if volunteers are already assigned)*.
+1. **Top Bar & Sharing Controls**:
+   - Coverage summary (`e.g., 22 / 28 slots filled · 18 Confirmed · 4 Assigned · 0 Pending Hold`)
+   - View toggle (**By Task / *Aufgabe*** vs. **Chronological by Day**) + filters by Date / Category / Unfilled Only
+   - **"+ Create Task"** button *(Swiss club presets: Schiedsrichter, Festwirtschaft/Kiosk, Grill, Aufbau, Abbau, Turnierleitung/Speaker, Parkplatz, Sanität, or custom; optional grouping category, location/instructions, optional Shift Contact / Ressortleiter, assignment mode, default arrival offset)*
+   - **Unlisted Signup Link Bar**: **Open / Closed** toggle, **"Copy Unlisted Signup Link"** (`UI-08`), and **"Rotate Link"** button
+   - **Exports & Privacy**: **"Print PDF"** *(wall/matchday binder)*, **"Export CSV"** *(*Helferpflicht* tracking)*, and **"Purge Volunteer Data"** manual retention action.
+2. **Task & Shift Schedule View**:
+   - Each **Task (*Aufgabe*)** header displays Title, Category tag, Assignment Mode badge (`Open Self-Signup` vs. `Organizer-Assigned Only`), shared Location/Instructions, optional **Shift Contact (*Ressortleiter*)**, and **"+ Add Shift"** / **"Create Time-Block Series"** *(e.g., `08:00–17:00` every `3h` → auto-generates consecutive shifts with arrival time from offset)* actions.
+   - Each **Shift (*Schicht*)** row under a Task shows:
+     - Date, **Arrival Time** & **Start–End Time**, optional shift-specific note, optional linked Tournament badge *(e.g., `Referees → D7 2. Stärkeklasse`)*
+     - Capacity meter *(e.g., `2 / 3 filled`)* + list of volunteers *(Name, Email, optional Phone, optional Club/Child Team, source: Assigned vs. Self-Signed, and status badge: `Pending 30m` | `Assigned` | `Confirmed`)*.
+3. **Actions per Shift / Assignment**:
+   - **"+ Assign Volunteer"** modal *(Name, Email, optional Phone, optional Club/Child Team → immediately locks slot as `ASSIGNED` with no expiry and emails details + `.ics` + `UI-09` link, `UC-23`)*
+   - **Remove / Reassign Volunteer** *(with confirmation & **"Notify affected volunteer by email"** checkbox, checked by default — only Organizers can remove volunteers since self-cancellation is disabled)*
+   - **Edit / Delete Task or Shift** *(prompts **"Notify affected volunteers by email"** checked by default whenever time, arrival, location, or deletion impacts assigned volunteers)*.
 
 ---
 

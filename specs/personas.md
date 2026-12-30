@@ -13,7 +13,7 @@
    - **Event Organizers & Team Coaches / Trainers**: **Mandatory Unified Pitcheetah Account** *(single email + password login per person; can both manage teams/master squads as a Trainer and organize Events as an Organizer — **MVP**; Pilot Event creation additionally requires an accepted Platform Admin invitation)*. Anonymous guest registration links and Magic Links are **not** used in MVP.
    - **Scorekeeper / Speaker**: Event-scoped shared desk login on an organizer-provided laptop *(not tied to a personal user account — **MVP**)*.
    - **Platform Admins *(Pilot Access Slice)***: Global platform-level role on an authenticated account; can coexist with Event-scoped Organizer and Trainer roles.
-   - **Volunteers / Support Staff *(Deferred — Release 3+)***: No account required *(name + email + private personal link)*.
+   - **Volunteers / Support Staff *(Deferred — Release 3+)***: Zero-account by default *(Name + Email + optional Phone + optional Child/Club Team, with email verification hold on guest self-signup and a private personal link)*; signed-in verified Pitcheetah users also see their email-matched shifts in their account.
 
 ---
 
@@ -30,7 +30,7 @@
   - Generate groups & schedules, move teams between groups before kickoff, and publish public links/QR codes (`UC-13` – `UC-15`).
   - Generate/rotate the Event-scoped shared desk login (`UC-06`).
   - Exercise full matchday authority: enter/override results, manually resolve unbreakable group ties, and record team no-shows/forfeits (`UC-17` – `UC-20`).
-  - *(Deferred — Release 3+)* Build and manage the Event-wide shift plan, assign volunteers/referees directly, and handle removals/reassignments (`UC-22`, `UC-23`, `UC-25`).
+  - *(Deferred — Release 3+)* Build and manage the Event-wide 2-level shift plan (*Aufgaben* → *Schichten*), configure optional *Ressortleiter* shift contacts, share/rotate the unlisted parent signup link (including on `PRIVATE` draft Events), assign volunteers/referees directly, export printable PDF/CSV shift rosters, and handle removals/reassignments (`UC-22`, `UC-23`, `UC-25`).
 - **Privacy & Control**: Sole owner of private minors' player data (including Date of Birth). Controls per-tournament public visibility of scores/standings and whether player lists are mandatory or not requested.
 
 ---
@@ -69,15 +69,15 @@
 ---
 
 ### 5. Volunteer / Support Staff *(Deferred — Release 3+)*
-*(Includes Referees, Setup/Teardown Helpers, Kiosk/Catering Staff, and other Event Helpers — out of scope for Pilot MVP)*
-- **Identity & Access**: **No account required** — identified by Name + Email and given a **private random personal link** (`UC-23`, `UC-24`, `UC-25`).
+*(Includes Referees, Setup/Teardown Helpers, Kiosk/Catering Staff, Grill, Parking, First Aid, and other Event Helpers — out of scope for Pilot MVP)*
+- **Identity & Access**: **Zero-account by default** — identified by Name + Email *(plus optional Phone and optional Child's/Club Team)* and given a **private random personal link** (`UC-23`, `UC-24`, `UC-25`). Guest self-signup requires clicking a Brevo email verification link within 30 minutes to lock the slot; signed-in verified Pitcheetah users confirm immediately and can also view their email-matched shifts inside their Pitcheetah account.
 - **Context**:
-  - **Assigned volunteers**: e.g., active adult team players drafted by the Organizer, or **Referees** assigned as a pool to a tournament *(who self-organize individual pitch coverage among themselves)*.
-  - **Self-signup volunteers**: e.g., parents picking an open kiosk or setup shift.
+  - **Assigned volunteers**: e.g., active adult team players drafted by the Organizer, or **Referees** assigned as a pool to a tournament *(who self-organize individual pitch coverage among themselves)* — slot is held immediately (`ASSIGNED`, never expires) and acknowledged via their personal link (`CONFIRMED`).
+  - **Self-signup volunteers**: e.g., parents picking one or more open kiosk, grill, or setup shifts via the Organizer's **unlisted share link** (`UI-08`).
 - **Goals & Responsibilities**:
   - Claim open self-signup shifts across the Event weekend (`UC-24`).
-  - View personal shift details (role, date, arrival time, start/end time, location, instructions, and linked tournament if applicable) via their private link (`UC-25`).
-- **Constraints & Privacy Boundary**: Cannot self-cancel or withdraw from a shift (must contact the Organizer). Sees only open self-signup shifts and their own assigned shift details.
+  - View personal shift details (task/role, date, arrival time, start/end time, location, instructions, optional *Ressortleiter* shift contact, linked tournament if applicable, and `.ics` calendar download) via their read-only private link (`UC-25`).
+- **Constraints & Privacy Boundary**: Cannot self-cancel, withdraw, or self-transfer a shift (must contact the Organizer or Shift Contact). Sees only anonymous remaining slot counts on the unlisted signup page (`UI-08` — never other volunteers' names) and their own assigned shift details (`UI-09`). Volunteer assignments never block Account Deletion (`UC-33`).
 
 ---
 

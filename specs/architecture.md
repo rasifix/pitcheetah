@@ -59,7 +59,7 @@ flowchart TB
 | **Container Registry** | **Artifact Registry** (`europe-west6`) | **CHF 0** (< 0.5 GB free tier) | [Tracked cleanup policy](../infra/artifact-registry-cleanup-policy.json): keep the newest 3 versions per image package; delete older versions after a 1-day grace period |
 | **Secrets** | **GCP Secret Manager** (3–4 secrets) | **CHF 0** (6 active secret versions free) | Keep active versions pruned |
 | **Transactional Email** | **Brevo** (existing account, REST API v3) | **CHF 0** (300 emails/day free) | Use native Node 22 `fetch` (zero heavy SDK) |
-| **CI/CD** | **GitHub Actions** | **CHF 0** (2,000 min/month free) | Single build job + OIDC Workload Identity Federation |
+| **CI/CD** | **GitHub Actions** | **CHF 0** (2,000 min/month free) | Separate verify, build and OIDC deployment jobs |
 
 > **Pilot Budget Alert**: Configure a **GCP Billing Budget Alert** for CHF 20/month with notifications at 50%, 75%, 90%, and 100% of the budget. Budget notifications are not a spending cap. Cap each Cloud Run service at `--max=2` and keep `--min=0`.
 
@@ -221,7 +221,7 @@ Called via native `fetch('https://api.brevo.com/v3/smtp/email', ...)` with `api-
    - Run `packages/shared` unit tests, `apps/api` integration tests (against GitHub Actions MongoDB service container), and `apps/web` Vitest + TypeScript + Vite build.
 2. **`deploy.yml` (on push to `main`)**:
    - This is the only path that deploys application code. Production deployment is not run manually from a developer workstation.
-   - Authenticate to GCP via **Workload Identity Federation (OIDC)** *(zero long-lived JSON keys)*, restricted to this repository and the `main` branch.
+   - Authenticate to GCP via **Workload Identity Federation (OIDC)** *(zero long-lived JSON keys)*, restricted to the production deployment workflow and environment on the `main` branch of this repository.
    - Build & push `apps/api` Docker image to Artifact Registry (`europe-west6`) → deploy to Cloud Run (`--region=europe-west6 --min=0 --max=2 --memory=512Mi`).
    - Build `apps/web` with production `VITE_SNAPSHOT_BASE_URL` → deploy to Firebase Hosting (`firebase deploy --only hosting`).
 
@@ -365,3 +365,11 @@ Keep drag state and move/swap calculations in the board hook. The board renders 
 Replace the private query and mutation cache when the shared session changes. Cancel old requests, discard mounted private state across tabs and prevent late results from repopulating the next session. Session notifications carry no credentials or personal data. A verification-only refresh must preserve the active session.
 
 Use atomic database claims bound to the current token, target, address, status and validity period. Recheck the destination address when applying verification. Apply shared, expiring quotas to account and desk authentication and user-triggered security emails. Store only keyed digests of quota keys. Limit forwarded address trust to configured ingress hops and return HTTP 429 with Retry-After.
+
+## Production and development boundaries
+
+Production requires Brevo configuration and a configured Cloud Scheduler OIDC audience and service account. The production purge accepts only that verified identity. Exclude credentials, raw URLs, email contents and provider error bodies from application logs. Account sign-in checks a dummy password hash when an address is unknown. Keep email link tokens in memory only, strip them from navigation history immediately and support previously issued links.
+
+Firebase Hosting prevents framing, MIME sniffing, referrer disclosure and unneeded camera, microphone and location access. Validate a report-only Content Security Policy against web assets, fonts, snapshots and all display modes before enforcing it. Keep local MongoDB, Mailpit and the development API on loopback by default. Use separate local database credentials. Cloud Run listens on all container interfaces.
+
+Run verification and builds without cloud identity permissions. Only the protected production deployment job can request OIDC credentials. Ship validated artifacts, pin actions to commit hashes and pin the deployment tools. Restrict cloud trust to the production workflow on the main branch of the intended repository and its production environment.

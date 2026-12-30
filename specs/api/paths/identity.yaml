@@ -365,6 +365,7 @@ paths:
     post:
       tags: [Identity & Sessions]
       summary: Create an authenticated Unified Account session (UC-01)
+      description: Perform equivalent password verification work for unknown accounts and wrong passwords. Both return the same 401 INVALID_CREDENTIALS response.
       requestBody:
         required: true
         content:

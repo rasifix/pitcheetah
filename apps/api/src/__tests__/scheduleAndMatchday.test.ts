@@ -829,32 +829,26 @@ describe('Schedule, Matchday Desk, Public Snapshots & Retention Purge API', () =
     expect((await db.events.findById(futureEventId))?.playerListsPurgedAt).toBeUndefined();
   });
 
-  it('rejects default INTERNAL_JOB_SECRET in production and verifies Cloud Scheduler OIDC JWTs', async () => {
-    expect(() =>
-      loadConfig({
-        NODE_ENV: 'production',
-        SESSION_SECRET: 'prod-session-secret-explicitly-set-32bytes',
-      }),
-    ).toThrow(/INTERNAL_JOB_SECRET/);
-
-    expect(() =>
-      loadConfig({
-        NODE_ENV: 'production',
-        SESSION_SECRET: 'prod-session-secret-explicitly-set-32bytes',
-        INTERNAL_JOB_SECRET: 'prod-internal-job-secret-configured',
-      }),
-    ).not.toThrow();
-
+  it('requires production mail and OIDC settings and only accepts the scheduler identity', async () => {
     const { publicKey, privateKey } = await generateKeyPair('RS256');
     const audience = 'https://pitcheetah-api.example.run.app';
     const serviceAccount = 'scheduler@pitcheetah.iam.gserviceaccount.com';
+    const production = {
+      NODE_ENV: 'production', DB_DRIVER: 'memory',
+      SESSION_SECRET: 'prod-session-secret-explicitly-set-32bytes',
+      INTERNAL_JOB_SECRET: JOB_SECRET,
+      BREVO_API_KEY: 'test-key',
+      INTERNAL_JOB_OIDC_AUDIENCE: audience,
+      INTERNAL_JOB_OIDC_SERVICE_ACCOUNT: serviceAccount,
+    };
+    for (const key of ['INTERNAL_JOB_OIDC_AUDIENCE', 'INTERNAL_JOB_OIDC_SERVICE_ACCOUNT', 'BREVO_API_KEY']) {
+      expect(() => loadConfig({ ...production, [key]: undefined })).toThrow(key);
+    }
+    expect(() => loadConfig({ ...production, BREVO_API_KEY: '  ' })).toThrow('BREVO_API_KEY');
+    expect(() => loadConfig({ ...production, INTERNAL_JOB_SECRET: undefined })).not.toThrow();
 
     const oidcApp = await buildApp({
-      config: loadConfig({
-        NODE_ENV: 'test',
-        DB_DRIVER: 'memory',
-        INTERNAL_JOB_SECRET: JOB_SECRET,
-      }),
+      config: loadConfig(production),
       db,
       emailService,
       snapshotStore,
@@ -868,6 +862,19 @@ describe('Schedule, Matchday Desk, Public Snapshots & Retention Purge API', () =
     });
 
     try {
+      const wrongIdentity = await new SignJWT({ email: 'other@example.com', email_verified: true })
+        .setProtectedHeader({ alg: 'RS256' }).setIssuer('https://accounts.google.com')
+        .setAudience(audience).setExpirationTime('5m').sign(privateKey);
+      const missingExpiry = await new SignJWT({ email: serviceAccount, email_verified: true })
+        .setProtectedHeader({ alg: 'RS256' }).setIssuer('https://accounts.google.com')
+        .setAudience(audience).sign(privateKey);
+      for (const bearer of [JOB_SECRET, wrongIdentity, missingExpiry]) {
+        const denied = await oidcApp.inject({
+          method: 'POST', url: '/api/internal/player-list-purges',
+          headers: { authorization: `Bearer ${bearer}` },
+        });
+        expect(denied.statusCode).toBe(401);
+      }
       const validJwt = await new SignJWT({
         email: serviceAccount,
         email_verified: true,

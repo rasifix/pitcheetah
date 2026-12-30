@@ -1,3 +1,4 @@
+import { readEmailToken } from './EmailLinkBoundary';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import type { EmailVerificationPurpose } from '@pitcheetah/shared';
@@ -24,7 +25,7 @@ export interface VerifyEmailModalProps {
 
 /**
  * Accepts either a raw verification token/code OR a full pasted verification URL
- * (extracting the `token` query parameter automatically).
+ * (accepting fragments and previously issued query links).
  */
 export function extractVerificationToken(rawInput: string): string {
   const trimmed = rawInput.trim();
@@ -34,10 +35,10 @@ export function extractVerificationToken(rawInput: string): string {
       const parsed = new URL(
         trimmed.startsWith('http') ? trimmed : `https://pitcheetah.local/${trimmed.replace(/^\/+/, '')}`,
       );
-      const tokenParam = parsed.searchParams.get('token');
+      const tokenParam = readEmailToken(parsed);
       if (tokenParam) return tokenParam.trim();
     } catch {
-      const match = trimmed.match(/[?&]token=([^&\s]+)/);
+      const match = trimmed.match(/[?#&]token=([^&\s]+)/);
       if (match?.[1]) return decodeURIComponent(match[1]).trim();
     }
   }

@@ -12,9 +12,74 @@ concurrency:
   group: pitcheetah-production-deploy
   cancel-in-progress: false
 
+env:
+  API_IMAGE: europe-west6-docker.pkg.dev/pitcheetah/pitcheetah/api:${{ github.sha }}
+
 jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+      - run: npm run lint
+      - run: npm test
+
+  build:
+    needs: verify
+    runs-on: ubuntu-latest
+    outputs:
+      checksum: ${{ steps.bundle.outputs.checksum }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+      - name: Build the production web app and API
+        env:
+          VITE_SNAPSHOT_BASE_URL: https://storage.googleapis.com/pitcheetah-public-snapshots-pitcheetah/snapshots
+        run: npm run build
+
+      - name: Package the release
+        id: bundle
+        run: |
+          docker build -f apps/api/Dockerfile -t "$API_IMAGE" .
+          docker save "$API_IMAGE" -o "$RUNNER_TEMP/api.tar"
+          tar -czf "$RUNNER_TEMP/release.tar.gz" apps/web/dist -C "$RUNNER_TEMP" api.tar
+          echo "checksum=$(sha256sum "$RUNNER_TEMP/release.tar.gz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload release
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: production-${{ github.sha }}
+          path: ${{ runner.temp }}/release.tar.gz
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+
   deploy:
-    name: Verify and deploy production
+    needs: build
+    if: github.repository == 'rasifix/pitcheetah' && github.ref == 'refs/heads/main'
+    environment: production
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -22,7 +87,6 @@ jobs:
     env:
       GCP_PROJECT_ID: pitcheetah
       GCP_REGION: europe-west6
-      ARTIFACT_REPOSITORY: pitcheetah
       API_SERVICE: pitcheetah-api
       API_RUNTIME_SERVICE_ACCOUNT: api-runtime@pitcheetah.iam.gserviceaccount.com
       SNAPSHOT_BUCKET: pitcheetah-public-snapshots-pitcheetah
@@ -35,56 +99,63 @@ jobs:
 
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 22
-          cache: npm
+          package-manager-cache: false
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Download this run's release
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: production-${{ github.sha }}
+          path: ${{ runner.temp }}
 
-      - name: Lint
-        run: npm run lint
-
-      - name: Test
-        run: npm test
-
-      - name: Build
-        run: npm run build
+      - name: Verify the release and Firebase CLI
+        env:
+          RELEASE_SHA256: ${{ needs.build.outputs.checksum }}
+        run: |
+          [[ "$RELEASE_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          echo "$RELEASE_SHA256  $RUNNER_TEMP/release.tar.gz" | sha256sum --check -
+          tar -xzf "$RUNNER_TEMP/release.tar.gz"
+          test -s apps/web/dist/index.html
+          docker load -i api.tar
+          docker image inspect "$API_IMAGE" >/dev/null
+          curl -fsSL --retry 3 https://github.com/firebase/firebase-tools/releases/download/v16.0.1/firebase-tools-linux -o "$RUNNER_TEMP/firebase"
+          echo "78207532fd321d63dece43cb0a226fb21bb507af6981f4d26b58eb1577e0d4cf  $RUNNER_TEMP/firebase" | sha256sum --check -
+          chmod 700 "$RUNNER_TEMP/firebase"
 
       - name: Authenticate to Google Cloud with GitHub OIDC
-        id: auth
-        uses: google-github-actions/auth@v3
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
         with:
           project_id: ${{ env.GCP_PROJECT_ID }}
           workload_identity_provider: ${{ env.GCP_WIF_PROVIDER }}
           service_account: ${{ env.GCP_DEPLOY_SERVICE_ACCOUNT }}
 
       - name: Set up gcloud
-        uses: google-github-actions/setup-gcloud@v3
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
         with:
+          version: '596.0.2'
           project_id: ${{ env.GCP_PROJECT_ID }}
 
       - name: Configure Docker for Artifact Registry
         run: gcloud auth configure-docker europe-west6-docker.pkg.dev --quiet
 
-      - name: Build and push API image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: apps/api/Dockerfile
-          push: true
-          tags: europe-west6-docker.pkg.dev/pitcheetah/pitcheetah/api:${{ github.sha }}
+      - name: Push prebuilt API image
+        run: docker push "$API_IMAGE"
 
       - name: Ensure Firestore indexes are ready
         run: node scripts/ensure-firestore-indexes.mjs
 
+      # Roll out the reader for fragment links before the API starts sending them.
+      - name: Deploy prebuilt web app to Firebase Hosting
+        run: '"$RUNNER_TEMP/firebase" deploy --only hosting --project "$GCP_PROJECT_ID" --non-interactive'
+
       - name: Deploy API to Cloud Run
-        env:
-          API_IMAGE: europe-west6-docker.pkg.dev/pitcheetah/pitcheetah/api:${{ github.sha }}
         run: |
           gcloud run deploy "$API_SERVICE" \
             --project="$GCP_PROJECT_ID" \
@@ -99,16 +170,6 @@ jobs:
             --timeout=60s \
             --ingress=all \
             --allow-unauthenticated \
-            --set-env-vars="^|^NODE_ENV=production|TRUST_PROXY_HOPS=1|DB_DRIVER=mongo|MONGODB_URI=$FIRESTORE_MONGODB_URI|MONGODB_DB=pitcheetah|APP_BASE_URL=$FIREBASE_SITE_URL|SNAPSHOT_STORAGE=gcs|SNAPSHOT_GCS_BUCKET=$SNAPSHOT_BUCKET|BREVO_SENDER_EMAIL=noreply@pitcheetah.ch|BREVO_SENDER_NAME=Pitcheetah|INTERNAL_JOB_OIDC_AUDIENCE=$PURGE_OIDC_AUDIENCE|INTERNAL_JOB_OIDC_SERVICE_ACCOUNT=$PURGE_OIDC_SERVICE_ACCOUNT" \
-            --set-secrets="SESSION_SECRET=session-secret:latest,INTERNAL_JOB_SECRET=internal-job-secret:latest,BREVO_API_KEY=brevo-api-key:latest" \
+            --set-env-vars="^|^NODE_ENV=production|HOST=0.0.0.0|TRUST_PROXY_HOPS=1|DB_DRIVER=mongo|MONGODB_URI=$FIRESTORE_MONGODB_URI|MONGODB_DB=pitcheetah|APP_BASE_URL=$FIREBASE_SITE_URL|SNAPSHOT_STORAGE=gcs|SNAPSHOT_GCS_BUCKET=$SNAPSHOT_BUCKET|BREVO_SENDER_EMAIL=noreply@pitcheetah.ch|BREVO_SENDER_NAME=Pitcheetah|INTERNAL_JOB_OIDC_AUDIENCE=$PURGE_OIDC_AUDIENCE|INTERNAL_JOB_OIDC_SERVICE_ACCOUNT=$PURGE_OIDC_SERVICE_ACCOUNT" \
+            --set-secrets="SESSION_SECRET=session-secret:latest,BREVO_API_KEY=brevo-api-key:latest" \
             --quiet
-
-      - name: Build and deploy Firebase Hosting
-        env:
-          VITE_SNAPSHOT_BASE_URL: https://storage.googleapis.com/pitcheetah-public-snapshots-pitcheetah/snapshots
-        run: |
-          npm run build:web
-          npx --yes firebase-tools@16.0.1 deploy \
-            --only hosting \
-            --project "$GCP_PROJECT_ID" \
-            --non-interactive

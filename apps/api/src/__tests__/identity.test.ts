@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
+import * as security from '../lib/security.js';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config.js';
 import type { EventDoc, RegistrationDoc } from '../db/types.js';
@@ -95,6 +96,50 @@ describe('Pitcheetah API — Phase 1 Identity, Sessions & Mandatory Email Verifi
 
   afterEach(async () => {
     await app.close();
+  });
+
+  it('logs only the route template and status for failed requests', async () => {
+    const entries: string[] = [];
+    const logged = await buildApp({
+      config: loadConfig({ NODE_ENV: 'test' }), db, emailService, logger: true,
+      logStream: { write: (line) => { entries.push(line); } },
+    });
+    logged.get('/api/fixture/:id', async () => { throw new Error('private-provider-data'); });
+    try {
+      const result = await logged.inject({
+        method: 'GET', url: '/api/fixture/private-path?token=private-token',
+        headers: { authorization: 'Bearer private-bearer', cookie: '__session=private-cookie' },
+      });
+      expect(result.statusCode).toBe(500);
+      await logged.inject({ method: 'GET', url: '/unknown/private-path?token=private-token' });
+      expect(entries.join('')).toContain('/api/fixture/:id');
+      expect(entries.join('')).not.toContain('private-');
+    } finally {
+      await logged.close();
+    }
+  });
+
+  it('runs one password check for each unknown and invalid sign-in', async () => {
+    const email = 'coach@example.ch';
+    await app.inject({
+      method: 'POST', url: '/api/users', headers: CSRF,
+      payload: { firstName: 'Reto', lastName: 'Coach', email, password: 'turnierleitung am samstag' },
+    });
+    const check = vi.spyOn(security, 'verifyPassword');
+    const login = (address: string) => app.inject({
+      method: 'POST', url: '/api/sessions', headers: CSRF, payload: { email: address, password: 'incorrect' },
+    });
+    try {
+      const unknown = await login('missing@example.ch');
+      const known = await login(email);
+      expect(unknown.statusCode).toBe(401);
+      expect(known.statusCode).toBe(401);
+      expect(unknown.json()).toEqual(known.json());
+      expect(check).toHaveBeenCalledTimes(2);
+      for (const [, hash] of check.mock.calls) expect(hash).toMatch(/^scrypt\$[a-f0-9]{32}\$[a-f0-9]{128}$/);
+    } finally {
+      check.mockRestore();
+    }
   });
 
   it('serves GET /api/health with Cache-Control: private, no-store', async () => {

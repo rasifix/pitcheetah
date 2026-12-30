@@ -1,8 +1,6 @@
-import { useSearchParams } from 'react-router-dom';
-import { EmailVerificationFlow } from '../features/auth';
+import { EmailVerificationFlow, useEmailLinkToken } from '../features/auth';
 
 export function VerifyEmailPage() {
-  const [searchParams] = useSearchParams();
-  const token = searchParams.get('token')?.trim() ?? '';
+  const token = useEmailLinkToken();
   return <EmailVerificationFlow token={token} />;
 }

@@ -1,3 +1,4 @@
+export { EmailLinkBoundary, useEmailLinkToken } from './EmailLinkBoundary';
 export { AccountBenefits } from './AccountBenefits';
 export { DeskLoginForm } from './DeskLoginForm';
 export { EmailVerificationFlow } from './EmailVerificationFlow';

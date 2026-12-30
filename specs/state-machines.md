@@ -202,10 +202,43 @@ stateDiagram-v2
 
 ---
 
-## 4. System-Wide Cross-Cutting Invariants
+## 4. Volunteer Shift Assignment State Machine *(Deferred — Release 3+)*
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING_VERIFICATION : Guest self-signup (UC-24)\n[30-min hold, slot reserved]
+    [*] --> CONFIRMED : Signed-in verified user self-signup (UC-24)\n[immediate, slot reserved]
+    [*] --> ASSIGNED : Organizer direct assignment (UC-23)\n[no expiry, slot reserved]
+
+    PENDING_VERIFICATION --> CONFIRMED : Volunteer clicks email\nverification link [before expiresAt]
+    PENDING_VERIFICATION --> [*] : Hold expires after 30 min\n(slot automatically freed)
+    PENDING_VERIFICATION --> [*] : Organizer removes / deletes shift
+
+    ASSIGNED --> CONFIRMED : Volunteer clicks acknowledge\nlink on UI-09
+    ASSIGNED --> [*] : Organizer removes / reassigns / deletes shift
+
+    CONFIRMED --> [*] : Organizer removes / reassigns / deletes shift
+```
+
+### Transition Table & Capacity Rules (`ShiftAssignment`)
+
+| From | To | Allowed Actors | Guard / Precondition | Side Effects |
+|---|---|---|---|---|
+| `[*]` | **`PENDING_VERIFICATION`** | Guest Volunteer (`UC-24`) | `shiftSignupOpen`, task is `OPEN_SELF_SIGNUP`, active holds + assigned + confirmed `< headcountNeeded` | Temporarily reserves slot for **30 minutes** (`expiresAt = now + 30m`); sends Brevo email verification link. |
+| `[*]` | **`CONFIRMED`** | Signed-in verified Pitcheetah User (`UC-24`) | `shiftSignupOpen`, task is `OPEN_SELF_SIGNUP`, capacity available | Immediately locks slot; sends confirmation email with `.ics` attachment + private personal shift link (`UI-09`) and surfaces shift in user's account. |
+| `[*]` | **`ASSIGNED`** | **Event Organizer only** (`UC-23`) | Capacity available | Immediately locks slot (**never expires**); sends assignment email with `.ics` attachment + private personal link (`UI-09`) to acknowledge. |
+| `PENDING_VERIFICATION` | **`CONFIRMED`** | Guest Volunteer (`UC-24`) | Valid unused verification token & `now <= expiresAt` | Converts temporary hold to permanent slot; sends confirmation / unlocks `UI-09` (with `.ics` download). |
+| `PENDING_VERIFICATION` | `[*]` *(Expired)* | System | `now > expiresAt` | Releases slot immediately for other volunteers. |
+| `ASSIGNED` | **`CONFIRMED`** | Volunteer (`UC-25`) | Valid `personalAccessToken` (or matching verified Pitcheetah account) | Marks shift as acknowledged for Organizer visibility in `UI-16`. |
+| `PENDING_VERIFICATION` / `ASSIGNED` / `CONFIRMED` | `[*]` *(Removed)* | **Event Organizer only** (`UC-25`) | Organizer confirms removal or shift deletion | Frees slot; prompts Organizer to notify affected volunteer(s) by email *(checked by default)*. Volunteer self-cancellation is **strictly forbidden**. |
+
+---
+
+## 5. System-Wide Cross-Cutting Invariants
 
 1. **No Silent Unpublishing with Registered Teams**: Once at least one team has registered in an Event, `PUBLISHED → PRIVATE` is blocked; cancelling the Event must happen explicitly via `→ CANCELLED` with automated coach notifications.
 2. **No Paid Teams on Waitlist**: `PAID → WAITLISTED` is strictly prohibited. All financial unwinds flow explicitly through `CANCELLED` + `refundRequired` / `refundProcessed`.
 3. **Post-Kickoff Lock**: Once the first match starts (`hasStarted === true`), trainers can no longer edit player lists, change the responsible coach, or self-cancel; matchday absences are handled via `NO_SHOW` / Forfeit by the Organizer.
-4. **Child Privacy Invariant**: Player Dates of Birth are never exposed to Public pages, TV Displays, or the Speaker Console. All Event data, including player lists, is permanently purged 3 months after Event completion (player lists may be manually purged sooner by an Organizer).
+4. **Child Privacy Invariant**: Player Dates of Birth are never exposed to Public pages, TV Displays, or the Speaker Console. All Event data, including player lists *(and Release 3+ volunteer shift data)*, is permanently purged 3 months after Event completion (player lists—and in Release 3+, volunteer data—may be manually purged sooner by an Organizer).
 5. **Mandatory Team Responsible Coach**: Every `TeamRegistration` in every state must carry a valid Team Responsible Coach with **Name, Email, and Phone Number**.
+6. **Volunteer Privacy & No Self-Cancel *(Deferred — Release 3+)***: Unlisted open-shift pages (`UI-08`) display only anonymous slot counts (never other volunteers' names). Volunteers cannot cancel or withdraw online; only Event Organizers can remove or reassign volunteer slots.

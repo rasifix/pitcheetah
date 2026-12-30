@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Pitcheetah MVP API & Public Snapshot Contracts
-  version: 0.5.0-v17-review
+  version: 0.5.0-v18-review
   description: |
     Resource-oriented REST API (strictly noun-only URIs, standard HTTP methods/statuses)
     and Public Static Snapshot JSON specification for the Pitcheetah Pilot MVP.

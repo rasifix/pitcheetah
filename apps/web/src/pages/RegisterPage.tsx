@@ -3,6 +3,7 @@ import { useCurrentUser } from '../api/queries';
 import {
   buildAuthPath,
   RegisterForm,
+  useEmailLinkToken,
   resolveSafeRedirect,
 } from '../features/auth';
 
@@ -10,8 +11,7 @@ export function RegisterPage() {
   const { data: user, isLoading } = useCurrentUser();
   const [searchParams] = useSearchParams();
   const rawRedirect = searchParams.get('redirect');
-  const pilotInvitationToken =
-    searchParams.get('pilotInvitationToken') ?? undefined;
+  const pilotInvitationToken = useEmailLinkToken() || undefined;
   const redirectTo = resolveSafeRedirect(rawRedirect, '/trainer');
   const loginHref = buildAuthPath('/login', rawRedirect);
 
@@ -21,7 +21,7 @@ export function RegisterPage() {
 
   return (
     <RegisterForm
-      redirectTo={redirectTo}
+      redirectTo={pilotInvitationToken ? '/organizer' : redirectTo}
       loginHref={loginHref}
       pilotInvitationToken={pilotInvitationToken}
     />

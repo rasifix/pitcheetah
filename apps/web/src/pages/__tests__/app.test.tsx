@@ -15,6 +15,7 @@ import {
   createDefaultTournamentRules,
 } from '@pitcheetah/shared/domain/regulations';
 import { AUTH_SYNC_STORAGE_KEY, queryKeys } from '../../api/queries';
+import { EmailLinkBoundary } from '../../features/auth';
 import { App, AppRoutes } from '../../App';
 import { I18nProvider } from '../../i18n/I18nContext';
 import type {
@@ -979,7 +980,7 @@ function renderApp(
       <QueryClientProvider client={queryClient}>
         <I18nProvider>
           <MemoryRouter initialEntries={[initialEntry]}>
-            <AppRoutes />
+            <EmailLinkBoundary><AppRoutes /></EmailLinkBoundary>
           </MemoryRouter>
         </I18nProvider>
       </QueryClientProvider>
@@ -1554,11 +1555,44 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
       'PATCH', '/api/desk/tournaments/tour-live/rounds/0');
   });
 
+  it('keeps a pilot token in memory across sign-in without exposing it in links or history', async () => {
+    const token = 'pilot-invitation-fixture';
+    const email = 'pilot@club.ch';
+    state.intercept = (method, url) => {
+      if (method === 'POST' && url === '/api/pilot-invitation-previews') {
+        return Promise.resolve(jsonResponse({ email, accountExists: true, expiresAt: '2030-01-01' }));
+      }
+    };
+    window.history.replaceState(null, '', '/pilot-invitations#token=' + token);
+    try {
+      render(<StrictMode><App /></StrictMode>);
+      await screen.findByText(email);
+      expect(window.location.href).not.toContain(token);
+      expect(JSON.stringify(history.state)).not.toContain(token);
+      const main = within(screen.getByRole('main'));
+      for (const link of main.getAllByRole('link')) {
+        expect(link.getAttribute('href')).not.toContain(token);
+      }
+      fireEvent.click(main.getByRole('link', { name: 'Anmelden' }));
+      fireEvent.change(await screen.findByLabelText(/E-Mail/i), { target: { value: email } });
+      fireEvent.change(screen.getByLabelText(/Passwort/i), { target: { value: 'example-password' } });
+      fireEvent.click(within(screen.getByRole('main')).getByRole('button', { name: 'Anmelden' }));
+      await screen.findByRole('button', { name: 'Piloteinladung annehmen' });
+      expect(window.location.href).not.toContain(token);
+      const previews = state.requests.filter((r) => r.url === '/api/pilot-invitation-previews');
+      expect(previews.at(-1)?.body).toEqual({ token });
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
   it('keeps the reset confirmation after replacing the session and removes the token from the URL', async () => {
     window.history.replaceState(null, '', '/reset-password?token=example-verification-token');
     try {
       render(<StrictMode><App /></StrictMode>);
       fireEvent.change(await screen.findByLabelText(/Neues Passwort/), { target: { value: 'Abendspiel im Winter 2027!' } });
+      expect(window.location.search).toBe('');
+      expect(JSON.stringify(history.state)).not.toContain('example-verification-token');
       fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
       await screen.findByText('Passwort aktualisiert');
       expect(window.location.search).toBe('');
@@ -2307,7 +2341,7 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     const codeInput = await screen.findByLabelText(/Bestätigungscode oder -link/i);
     fireEvent.change(codeInput, {
       target: {
-        value: 'http://localhost:5173/verify-email?token=valid-verify-token',
+        value: 'http://localhost:5173/verify-email#token=valid-verify-token',
       },
     });
     await rejectDelayedAction(within(screen.getByRole('dialog')).getByRole('button', { name: /Bestätigungs-E-Mail erneut senden/i }), 'POST', '/api/email-verification-requests');
@@ -2995,7 +3029,7 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
           <I18nProvider>
             <MemoryRouter initialEntries={['/tournaments/tour-live']}>
               <NavHarness />
-              <AppRoutes />
+              <EmailLinkBoundary><AppRoutes /></EmailLinkBoundary>
             </MemoryRouter>
           </I18nProvider>
         </QueryClientProvider>

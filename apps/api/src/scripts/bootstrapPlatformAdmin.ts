@@ -20,13 +20,13 @@ async function main() {
       _id: generateId('pada'), actorType: 'BOOTSTRAP_JOB', action: 'FIRST_PLATFORM_ADMIN_BOOTSTRAPPED',
       targetUserId: updated._id, createdAt: new Date().toISOString(),
     });
-    console.info(`Bootstrapped initial Platform Admin: ${updated.email}`);
+    console.info('Bootstrapped initial Platform Admin.');
   } finally {
     await db.close();
   }
 }
 
 main().catch((error: unknown) => {
-  console.error('Platform Admin bootstrap failed:', error);
+  console.error('Platform Admin bootstrap failed:', error instanceof Error ? error.name : 'Unknown error');
   process.exitCode = 1;
 });

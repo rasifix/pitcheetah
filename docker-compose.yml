@@ -4,17 +4,22 @@ services:
     container_name: pitcheetah-mongo
     restart: unless-stopped
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: local_admin
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:?Set a unique local admin password}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?Set a separate local app password}
     volumes:
-      - pitcheetah_mongo_data:/data/db
+      - ./scripts/init-local-mongo.js:/docker-entrypoint-initdb.d/10-app.js:ro
+      - pitcheetah_mongo_auth_data:/data/db
 
   mailpit:
     image: axllent/mailpit:latest
     container_name: pitcheetah-mailpit
     restart: unless-stopped
     ports:
-      - "1025:1025"
-      - "8025:8025"
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
 
 volumes:
-  pitcheetah_mongo_data:
+  pitcheetah_mongo_auth_data:

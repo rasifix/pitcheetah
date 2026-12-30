@@ -13,23 +13,28 @@ erDiagram
     EVENT ||--o| SHARED_DESK_LOGIN : "has (0..1)"
     EVENT ||--o| EVENT_REGULATIONS : "defines shared rules"
     EVENT ||--o{ TOURNAMENT : "contains (1..N sequential)"
-    EVENT ||--o{ SHIFT : "schedules across weekend"
+    EVENT ||--o| EVENT_SHIFT_CONFIG : "unlisted signup token & open/closed (Rel. 3+)"
+    EVENT ||--o{ SHIFT_TASK : "defines volunteer tasks / Aufgaben (Rel. 3+)"
 
     TOURNAMENT ||--o| TOURNAMENT_RULES : "defines category rules"
     TOURNAMENT ||--o{ TEAM_REGISTRATION : "receives"
     TOURNAMENT ||--o{ GROUP : "organizes teams into"
     TOURNAMENT ||--o{ MATCH : "schedules"
-    TOURNAMENT ||--o{ SHIFT : "optionally linked (e.g. referees)"
+    TOURNAMENT ||--o{ SHIFT : "optionally linked (e.g. referees, Rel. 3+)"
 
     TEAM_REGISTRATION ||--o{ PLAYER : "private list when mandatory (within 3-month Event retention)"
     GROUP ||--o{ TEAM_REGISTRATION : "contains"
-    SHIFT ||--o{ SHIFT_ASSIGNMENT : "filled by volunteers"
+    SHIFT_TASK ||--o{ SHIFT : "splits into time slots / Schichten (Rel. 3+)"
+    SHIFT ||--o{ SHIFT_ASSIGNMENT : "filled by volunteers (Rel. 3+)"
 ```
 
 ### Core Entity Boundaries
 - **Event**: Independent top-level entity *(no permanent Club Admin hierarchy)*. Owns Name, Organizing Club Name, **SFV Regional Association (*Regionalverband*)**, Organizer Contact Email, optional **Event Description** *(multi-line public info about venue, surface, catering, parking, or highlights)*, **Tournament Days** *(1..N discrete calendar dates — contiguous weekend days or non-contiguous multi-weekend dates, from which `startDate` and `endDate` are derived as earliest and latest day)*, optional Daily Operating Window *(default `08:00` – `19:00` for day-slot planning)*, Publish State, Co-Organizers, Event-level Regulations, Shared Desk Login, Tournaments, and *(Deferred — Release 3+)* Event-wide Shifts.
 - **Tournament**: Belongs to one Event. Runs sequentially *(no overlapping tournaments within the same Event in v1)*. Owns SFV Category, Strength Level, Date & Start Time *(may be left open initially during Event creation and assigned later via the Event Day Planner)*, Capacity, Groups, Numbered Fields, Players on Pitch, Max Squad Size, Entry Fee (informational), Officiating mode (with/without referee), Playing Mode, Play Time & Pause, Tiebreaker Order, Visibility/Privacy Toggles, and Tournament-level Rules. *(The backend model retains a `customName` field populated automatically from SFV Category and Strength Level(s); the UI does not expose or display custom tournament names.)*
-- **Shift *(Deferred — Release 3+)***: Scoped to the **Event** (not owned by a Tournament), with an optional reference to a Tournament *(e.g., assigning a pool of referees to a specific age-group tournament)*.
+- **EventShiftConfig *(Deferred — Release 3+)***: Event-level shift signup settings (`shiftSignupToken` cryptographic unlisted share token, rotatable by Organizer; `shiftSignupOpen` boolean toggle). Available even while the Event is still `PRIVATE` (draft).
+- **ShiftTask (*Aufgabe*, *Deferred — Release 3+*)**: Scoped to the **Event** (no separate *Bereich* CRUD entity). Defines shared role metadata across all its time slots: `title` *(Swiss club role presets: Schiedsrichter, Festwirtschaft / Kiosk, Grill, Aufbau, Abbau, Turnierleitung / Speaker, Parkplatz, Sanität, or custom role)*, optional lightweight grouping `category` *(`Spielbetrieb` | `Festwirtschaft` | `Logistik` | `Sonstiges`)*, `location` & `instructions`, optional `contact` *(*Ressortleiter*: name, optional phone/email)*, `assignmentMode` *(`OPEN_SELF_SIGNUP` | `ORGANIZER_ASSIGNED_ONLY`)*, and optional `defaultArrivalOffsetMinutes`.
+- **Shift (*Schicht*, *Deferred — Release 3+*)**: Belongs to one `ShiftTask` under an Event. Holds concrete time & capacity (`date`, `startTime`, `endTime`, `arrivalTime`, `headcountNeeded`), optional `note` *(shift-specific override)*, and an optional reference to a `Tournament` *(e.g., assigning a pool of referees to a specific age-group tournament)*. Organizers can create individual shifts or generate consecutive time-block series under a task.
+- **ShiftAssignment *(Deferred — Release 3+)***: Links a volunteer (`volunteerName`, `volunteerEmail`, optional `volunteerPhone`, optional `clubTeamAffiliation`) to a `Shift` with `source` *(`SELF_SIGNUP` | `ORGANIZER_ASSIGNED`)*, lifecycle `status` *(`PENDING_VERIFICATION` | `ASSIGNED` | `CONFIRMED`)*, optional `expiresAt` *(30-minute hold for guest self-signup)*, and a per-Event `personalAccessToken` reused across all shifts for the same email within that Event.
 
 ---
 
@@ -267,16 +272,18 @@ Core registration states: **`PENDING` (*Ausstehend*) → `CONFIRMED` (*Bestätig
 2. **Private by Default**: When collected, player lists *(First Name, Last Name, Date of Birth, Jersey Number)* are **strictly private to Event Organizers** (and the submitting Trainer for their own team only).
 3. **Zero Public Exposure**: Player data **never** appears on public Tournament pages (`UC-26`), public directories (`UC-07`), or TV Displays (`UC-27`).
 4. **Speaker Visibility**: Whenever a Tournament has player lists (`playerListRequired === true`), the **Speaker** may always view **First Name, Last Name, and Jersey Number** for PA announcements—**never Date of Birth**.
-5. **Automatic Event Data Purge**: All data belonging to a completed Event, including its Tournaments, registrations, player lists, schedules, results, and public snapshots, is **automatically and permanently deleted 3 months after the Event's completion**. Data belonging to an individually cancelled Tournament is deleted 3 months after that Tournament is cancelled, even if its parent Event or other Tournaments remain active. The purge applies to historical Event data even when an Organizer account remains active. Any narrowly scoped legal or evidentiary retention exception must be documented, access-restricted, and reviewed before product release.
-6. **Manual Immediate Purge**: Event Organizers also have an explicit action to **permanently delete Event player lists immediately** after the Event concludes.
+5. **Automatic Event Data Purge**: All data belonging to a completed Event, including its Tournaments, registrations, player lists, schedules, results, public snapshots, and *(Release 3+)* volunteer shift tasks/assignments, is **automatically and permanently deleted 3 months after the Event's completion**. Data belonging to an individually cancelled Tournament is deleted 3 months after that Tournament is cancelled, even if its parent Event or other Tournaments remain active. The purge applies to historical Event data even when an Organizer account remains active. Any narrowly scoped legal or evidentiary retention exception must be documented, access-restricted, and reviewed before product release.
+6. **Manual Immediate Purge**: Event Organizers also have an explicit action to **permanently delete Event player lists immediately** after the Event concludes *(and in Release 3+, an analogous manual purge action for Event volunteer shift data)*.
+7. **Volunteer Shift Privacy *(Deferred — Release 3+)***: Volunteer personal data (`volunteerName`, `volunteerEmail`, optional `volunteerPhone`, optional `clubTeamAffiliation`) is strictly private to Event Organizers and never exposed on public snapshots, the unlisted signup page (`UI-08`, which shows anonymous remaining slot counts only), or Venue TV views.
 
 ### Account Deletion and Role Handover
 
 - A user can request deletion of their account. Successors for every active Event Organizer and Trainer role requiring handover are nominated as part of the request. Every nominated successor must explicitly accept the handover before deletion can proceed.
 - Until all required handovers are accepted, the account remains active and usable; neither deactivation nor deletion occurs. Once all handovers are confirmed, account deactivation and deletion are completed together, blocking login, new registrations, and Event organization. If no handover is required, deletion can complete immediately after the user confirms.
-- **Exclusions (`CANCELLED` & `FINISHED`)**:
+- **Exclusions (`CANCELLED`, `FINISHED` & Volunteer Shifts)**:
   - Neither **`CANCELLED`** nor **`FINISHED`** Tournaments create a handover requirement for Organizers or Trainers.
   - **`CANCELLED`** team registrations never create a Trainer handover requirement, even inside an active Tournament.
+  - *(Release 3+)* **Volunteer shift assignments** never block account deletion or require handover; assignments remain Event-scoped until removed by an Event Organizer or deleted by the 3-month Event purge.
   - If an Organizer's Event contains only `CANCELLED` and/or `FINISHED` Tournaments, no Organizer handover is required for that Event.
   - If an Event is a `PRIVATE` draft with **0 Tournaments** and the deleting user is its sole Organizer, that empty private draft Event is **automatically deleted** together with the account (no handover required, no orphan Event left behind).
   - Any role still needed by an active (non-cancelled, non-finished) Tournament requires handover (when the user is the sole Organizer of that Event, or holds an active non-cancelled Trainer registration).

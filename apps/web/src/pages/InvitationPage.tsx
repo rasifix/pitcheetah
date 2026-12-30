@@ -1,8 +1,6 @@
-import { useSearchParams } from 'react-router-dom';
-import { OrganizerInvitationFlow } from '../features/auth';
+import { OrganizerInvitationFlow, useEmailLinkToken } from '../features/auth';
 
 export function InvitationPage() {
-  const [searchParams] = useSearchParams();
-  const token = searchParams.get('token')?.trim() ?? '';
+  const token = useEmailLinkToken();
   return <OrganizerInvitationFlow token={token} />;
 }

@@ -27,7 +27,7 @@ async function main() {
         senderEmail: config.BREVO_SENDER_EMAIL,
         senderName: config.BREVO_SENDER_NAME,
       })
-    : new MemoryEmailService(true);
+    : new MemoryEmailService(config.NODE_ENV === 'development' && config.DEV_LOG_EMAILS === 'true');
 
   let snapshotStore: SnapshotStore;
   if (config.SNAPSHOT_STORAGE === 'gcs') {
@@ -82,7 +82,8 @@ async function main() {
   await app.listen({ port: config.PORT, host: config.HOST });
 }
 
-main().catch((err) => {
-  console.error('Failed to start @pitcheetah/api:', err);
+main().catch((err: unknown) => {
+  // Validation and connection errors may include credentials or full URLs.
+  console.error('Failed to start @pitcheetah/api', err instanceof Error ? err.name : 'Unknown error');
   process.exit(1);
 });

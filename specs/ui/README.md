@@ -52,12 +52,12 @@ flowchart TD
     DIR["UI-01: Public Tournament Directory (MVP)"] --> EVPUB["UI-02: Public Event Overview (MVP)"]
     EVPUB --> LIVE["UI-03: Public Live Tournament (MVP)"]
     EVPUB --> REG["UI-06: Team Registration — Unified Account (MVP)"]
-    EVPUB -.->|"Release 3+"| SHIFT_PUB["UI-08: Open Volunteer Shifts (Release 3+)"]
     LIVE --> RULES["UI-04: Turnierreglement & PDF (MVP)"]
     LIVE -.->|"TV URL"| TV["UI-05: Venue TV Display (MVP)"]
 
     REG --> COACH_WS["UI-07b: Coach Workspace & Master Squads (MVP)"]
     COACH_WS --> TRAINER["UI-07: Team Management, Player List & Receipt (MVP)"]
+    EV_SHIFTS -.->|"Unlisted Link (Rel. 3+)"| SHIFT_PUB["UI-08: Open Volunteer Shifts (Release 3+)"]
     SHIFT_PUB -.->|"Private Link (Rel. 3+)"| VOL["UI-09: Volunteer Personal Shift Page (Release 3+)"]
 
     DESK_LOGIN["UI-10: Shared Desk Login (MVP)"] --> SCORE["UI-11: Scorekeeper View (MVP)"]
@@ -92,7 +92,7 @@ flowchart TD
 | `UI-06` | Team Registration *(Authenticated Unified Account)* | Trainer | `UC-08` | **MVP** |
 | `UI-07` | Team Management, Player List & Receipt View | Trainer | `UC-08`, `UC-11`, `UC-12b` | **MVP** |
 | `UI-07b` | Coach Workspace — Saved Teams, Master Squads & Registrations | Trainer | `UC-08`, `UC-11`, `UC-12b` | **MVP** |
-| `UI-08` | Open Volunteer Shift Signup Page | Volunteer | `UC-24` | **Deferred — Release 3+** |
+| `UI-08` | Unlisted Open Volunteer Shift Signup Page | Volunteer | `UC-24` | **Deferred — Release 3+** |
 | `UI-09` | Volunteer Personal Shift Page | Volunteer | `UC-25` | **Deferred — Release 3+** |
 | `UI-10` | Shared Desk Login & Event Hub | Scorekeeper, Speaker | `UC-16` | **MVP** |
 | `UI-11` | Scorekeeper View | Scorekeeper | `UC-17`, `UC-18` | **MVP** |

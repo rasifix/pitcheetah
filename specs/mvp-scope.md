@@ -98,7 +98,7 @@ To keep the MVP lean, reliable on matchday, and fast to build without compromisi
 
 | Feature | MVP | Deferred Release | Notes |
 |---|:---:|:---:|---|
-| Shift plan creation, direct assignment & parent self-signup (`UI-08`, `UI-09`, `UI-16`) | No | **Release 3+** | Explicitly deferred beyond initial tournament pilot |
+| 2-level Shift Task (*Aufgabe*) & Shift (*Schicht*) plan, direct assignment, unlisted parent self-signup, `.ics` & PDF/CSV exports (`UI-08`, `UI-09`, `UI-16`) | No | **Release 3+** | Explicitly deferred beyond initial tournament pilot |
 
 ### Area F — Public Live & Venue TV Views (`UC-26` – `UC-27`)
 

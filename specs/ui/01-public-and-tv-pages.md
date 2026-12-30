@@ -45,7 +45,7 @@
 
 ## `UI-02`: Public Event Overview
 
-- **Linked Use Cases**: `UC-07`, `UC-04`, `UC-08`, `UC-24`
+- **Linked Use Cases**: `UC-07`, `UC-04`, `UC-08`
 - **Primary Device**: Mobile & Desktop
 - **Purpose**: Landing hub for a tournament weekend showing all its age-group Tournaments and key actions.
 
@@ -58,7 +58,7 @@
      - **Schedule, Rules & Standings** → `UI-03` *(available immediately for every Tournament in a published Event, displaying placeholder matches until all `maxTeams` places are assigned)*
 3. **Secondary Event Links**:
    - **Tournament Regulations (*Turnierreglement*) & PDF** → `UI-04`
-   - **Volunteer / Helper Shifts** → `UI-08` ***(Deferred — Release 3+)*** *(shown only if Event has open self-signup shifts)*
+   - *(Note: Volunteer shift self-signup `UI-08` in Release 3+ is intentionally **not** linked on `UI-02`; Organizers share its unlisted link privately with host-club members.)*
 
 ---
 

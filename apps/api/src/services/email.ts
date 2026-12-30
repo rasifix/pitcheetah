@@ -46,13 +46,13 @@ export class BrevoEmailService implements EmailService {
         textContent: mail.textContent,
         htmlContent: mail.htmlContent,
       }),
+    }).catch(() => {
+      throw new Error('Brevo email dispatch failed (network error).');
     });
 
     if (!response.ok) {
-      const errText = await response.text().catch(() => '');
-      throw new Error(
-        `Brevo email dispatch failed (${response.status}): ${errText}`,
-      );
+      await response.body?.cancel().catch(() => undefined);
+      throw new Error(`Brevo email dispatch failed (HTTP ${response.status}).`);
     }
   }
 }
@@ -96,7 +96,7 @@ export function buildVerificationEmail(opts: {
   recipientName?: string;
   contextName?: string;
 }): OutgoingEmail {
-  const link = `${opts.appBaseUrl.replace(/\/$/, '')}/verify-email?token=${encodeURIComponent(opts.token)}`;
+  const link = `${opts.appBaseUrl.replace(/\/$/, '')}/verify-email#token=${encodeURIComponent(opts.token)}`;
   const safeLink = escapeHtml(link);
   const safeToken = escapeHtml(opts.token);
 
@@ -142,7 +142,7 @@ export function buildPilotInvitationEmail(opts: {
   token: string;
   expiresAt: string;
 }): OutgoingEmail {
-  const link = `${opts.appBaseUrl.replace(/\/$/, '')}/pilot-invitations?token=${encodeURIComponent(opts.token)}`;
+  const link = `${opts.appBaseUrl.replace(/\/$/, '')}/pilot-invitations#token=${encodeURIComponent(opts.token)}`;
   const expiry = new Date(opts.expiresAt).toLocaleString('de-CH', { timeZone: 'Europe/Zurich' });
   return {
     to: opts.to,
@@ -159,7 +159,7 @@ export function buildPasswordResetEmail(opts: {
   token: string;
   recipientName: string;
 }): OutgoingEmail {
-  const link = `${opts.appBaseUrl.replace(/\/$/, '')}/reset-password?token=${encodeURIComponent(opts.token)}`;
+  const link = `${opts.appBaseUrl.replace(/\/$/, '')}/reset-password#token=${encodeURIComponent(opts.token)}`;
   return {
     to: opts.to,
     subject: 'Pitcheetah — Passwort zurücksetzen',
@@ -177,7 +177,7 @@ export function buildCoOrganizerInvitationEmail(opts: {
   clubName: string;
   inviterName: string;
 }): OutgoingEmail {
-  const link = `${opts.appBaseUrl.replace(/\/$/, '')}/invitations?token=${encodeURIComponent(opts.token)}`;
+  const link = `${opts.appBaseUrl.replace(/\/$/, '')}/invitations#token=${encodeURIComponent(opts.token)}`;
   return {
     to: opts.to,
     subject: sanitizeSubject(

@@ -1,16 +1,15 @@
-import { Fragment } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Container } from './Layout';
 import styles from './PageHeader.module.css';
 
-export interface PageHeaderBackLink {
-  to: string;
+export interface PageHeaderBreadcrumb {
   label: string;
+  to?: string;
 }
 
 export interface PageHeaderProps {
-  back?: PageHeaderBackLink | PageHeaderBackLink[];
+  breadcrumbs?: PageHeaderBreadcrumb[];
   eyebrow?: string;
   title: string;
   subtitle?: string;
@@ -21,7 +20,7 @@ export interface PageHeaderProps {
 }
 
 export function PageHeader({
-  back,
+  breadcrumbs,
   eyebrow,
   title,
   subtitle,
@@ -30,13 +29,13 @@ export function PageHeader({
   variant = 'default',
   containerSize = 'lg',
 }: PageHeaderProps) {
-  const backLinks = Array.isArray(back) ? back : back ? [back] : [];
+  const trail = (breadcrumbs ?? []).filter((item) => item.label.trim().length > 0);
   const normalizedEyebrow = eyebrow?.trim();
-  const lastBackLabel = backLinks[backLinks.length - 1]?.label.trim();
-  const showEyebrowAfterBack = Boolean(
-    normalizedEyebrow && normalizedEyebrow !== lastBackLabel,
-  );
-  const hasEyebrowLine = backLinks.length > 0 || Boolean(normalizedEyebrow);
+  const lastTrailLabel = trail[trail.length - 1]?.label.trim();
+  const items: PageHeaderBreadcrumb[] =
+    trail.length > 0 && normalizedEyebrow && normalizedEyebrow !== lastTrailLabel
+      ? [...trail, { label: normalizedEyebrow }]
+      : trail;
 
   const header = (
     <header
@@ -48,44 +47,47 @@ export function PageHeader({
     >
       <div className={styles.row}>
         <div>
-          {hasEyebrowLine && (
-            <div className={styles.eyebrow}>
-              {backLinks.map((link, index) => (
-                <Fragment key={`${link.to}-${link.label}`}>
-                  {index > 0 && (
-                    <span className={styles.eyebrowSep} aria-hidden="true">
-                      /
-                    </span>
-                  )}
-                  <Link to={link.to} className={styles.backLink}>
-                    {index === 0 && (
-                      <svg
-                        width="12"
-                        height="12"
-                        viewBox="0 0 16 16"
-                        fill="none"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M10 3.5L5.5 8L10 12.5"
-                          stroke="currentColor"
-                          strokeWidth="2.2"
-                          strokeLinecap="square"
-                        />
-                      </svg>
-                    )}
-                    <span>{link.label}</span>
-                  </Link>
-                </Fragment>
-              ))}
-              {backLinks.length > 0 && showEyebrowAfterBack && (
-                <span className={styles.eyebrowSep} aria-hidden="true">
-                  /
-                </span>
-              )}
-              {(backLinks.length === 0 || showEyebrowAfterBack) &&
-                normalizedEyebrow && <span>{normalizedEyebrow}</span>}
-            </div>
+          {items.length > 0 ? (
+            <nav className={styles.breadcrumbNav} aria-label="Breadcrumb">
+              <ol className={styles.breadcrumbList}>
+                {items.map((item, index) => {
+                  const isLast = index === items.length - 1;
+                  const isLink = Boolean(item.to);
+                  return (
+                    <li
+                      key={`${item.to ?? 'current'}-${item.label}-${index}`}
+                      className={
+                        isLink
+                          ? `${styles.breadcrumbItem} ${styles.breadcrumbItemLink}`
+                          : styles.breadcrumbItem
+                      }
+                    >
+                      {index > 0 && (
+                        <span className={styles.eyebrowSep} aria-hidden="true">
+                          /
+                        </span>
+                      )}
+                      {item.to ? (
+                        <Link to={item.to} className={styles.breadcrumbLink}>
+                          {item.label}
+                        </Link>
+                      ) : (
+                        <span
+                          className={styles.breadcrumbCurrent}
+                          aria-current={isLast ? 'page' : undefined}
+                        >
+                          {item.label}
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            </nav>
+          ) : (
+            normalizedEyebrow && (
+              <div className={styles.eyebrow}>{normalizedEyebrow}</div>
+            )
           )}
           <h1 className={styles.title}>{title}</h1>
           {subtitle && <p className={styles.subtitle}>{subtitle}</p>}

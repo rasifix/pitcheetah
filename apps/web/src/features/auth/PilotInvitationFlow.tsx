@@ -48,7 +48,10 @@ export function PilotInvitationFlow({ token }: { token: string }) {
     <Container size="md">
       <Stack gap={4}>
         <PageHeader
-          eyebrow="Pitcheetah"
+          breadcrumbs={[
+            { to: '/', label: t.common.allTournaments },
+            { label: t.platformAdmin.pilotInvitationTitle },
+          ]}
           title={t.platformAdmin.pilotInvitationTitle}
           subtitle={t.platformAdmin.createEventAccess}
         />

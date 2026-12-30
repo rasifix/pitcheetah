@@ -137,7 +137,6 @@ export const trainerDe = {
   receipt: {
     downloadPdfBtn: 'Quittung herunterladen (PDF)',
     openReceiptBtn: 'Quittung (PDF)',
-    backToPortal: 'Zurück zur Team-Verwaltung',
     availableAfterTournamentNote:
       'Quittung: Sobald das Turnier abgeschlossen ist, kannst du hier die offizielle Quittung als PDF für den Vereinskassier herunterladen.',
     notAvailableTitle: 'Quittung nicht verfügbar',

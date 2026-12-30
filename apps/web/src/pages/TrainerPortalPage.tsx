@@ -55,10 +55,12 @@ export function TrainerPortalPage() {
         <PageHeader
           variant="banner"
           containerSize="lg"
-          back={{
-            to: '/trainer/registrations',
-            label: t.trainerWorkspace.tabRegistrations,
-          }}
+          breadcrumbs={[
+            {
+              to: '/trainer/registrations',
+              label: t.trainerWorkspace.tabRegistrations,
+            },
+          ]}
           title={t.trainerPortal.title}
         />
         <Container size="lg">

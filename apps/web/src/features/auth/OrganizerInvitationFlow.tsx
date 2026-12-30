@@ -108,7 +108,10 @@ export function OrganizerInvitationFlow({ token }: { token: string }) {
     <Container size="sm">
       <Stack gap={6}>
         <PageHeader
-          back={{ to: "/", label: "Zur Turnierübersicht" }}
+          breadcrumbs={[
+            { to: '/', label: t.common.allTournaments },
+            { label: t.auth.invitationBreadcrumb },
+          ]}
           title="Co-Organisator-Einladung"
           subtitle="Öffnen und Annehmen dieses Links bestätigt automatisch deine E-Mail-Adresse."
         />
@@ -146,7 +149,7 @@ export function OrganizerInvitationFlow({ token }: { token: string }) {
                       {t.actions.retry}
                     </Button>
                     <Link to="/">
-                      <Button variant="secondary">Zur Turnierübersicht</Button>
+                      <Button variant="secondary">{t.common.allTournaments}</Button>
                     </Link>
                   </Inline>
                 </Stack>

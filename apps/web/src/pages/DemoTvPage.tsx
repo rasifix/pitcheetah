@@ -10,7 +10,7 @@ export function DemoTvPage() {
   return (
     <TvDisplayView
       snapshot={tvSnapshot}
-      exit={{ to: '/demo', label: t.demo.backToHub }}
+      exit={{ to: '/demo', label: t.demo.navHub }}
       qrUrl={`${window.location.origin}/demo`}
       extras={{
         topBar: <Badge tone="warning">{t.demo.tvDemoBadge}</Badge>,

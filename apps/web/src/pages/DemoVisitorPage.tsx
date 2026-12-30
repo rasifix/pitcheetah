@@ -25,8 +25,10 @@ export function DemoVisitorPage() {
     <Container size="md">
       <Stack gap={4}>
         <PageHeader
-          back={{ to: "/demo", label: t.demo.backToHub }}
-          eyebrow={t.demo.visitorEyebrow}
+          breadcrumbs={[
+            { to: '/demo', label: t.demo.navHub },
+            { label: t.demo.navVisitor },
+          ]}
           title={formatTournamentLabel(state.tournament, t)}
           subtitle={`${state.event.name} · ${state.event.clubName} · ${state.event.venue}`}
           meta={<Badge tone="live">{t.common.live}</Badge>}

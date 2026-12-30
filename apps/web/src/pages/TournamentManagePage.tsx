@@ -54,10 +54,13 @@ export function TournamentManagePage() {
         <PageHeader
           variant="banner"
           containerSize="lg"
-          back={{
-            to: `/organizer/events/${eventId ?? ''}`,
-            label: t.common.backToEvent,
-          }}
+          breadcrumbs={[
+            { to: '/organizer', label: t.organizer.dashboardTitle },
+            {
+              to: `/organizer/events/${eventId ?? ''}`,
+              label: t.fields.event,
+            },
+          ]}
           title={t.common.tournamentNotFound}
         />
         <Container size="lg">

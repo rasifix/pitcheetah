@@ -72,9 +72,10 @@ export function SpeakerPage() {
   return (
     <SpeakerView
       navigation={{
-        eventName: event.name,
-        backTo: '/desk',
-        backLabel: event.name,
+        breadcrumbs: [
+          { to: '/desk', label: event.name },
+          { label: t.desk.speakerLabel },
+        ],
         scorekeeperTo: `/desk/${activeTournament.id}/scorekeeper`,
       }}
       deskData={deskData}

@@ -46,7 +46,7 @@
 
 ### Layout & Elements
 1. **Header (`PageHeader`, full-width light green `banner` variant aligned to `lg` container width, matching `UI-07b`)**:
-   - **Eyebrow Breadcrumb**: Clickable **`‹ My Registrations` (*Meine Anmeldungen*)** link back to `/trainer/registrations` followed by the **Event Name** on the same compact eyebrow line (no separate top back-link row pushing the title down).
+   - **Eyebrow Breadcrumb**: Clickable **`My Registrations` (*Meine Anmeldungen*)** link to `/trainer/registrations` followed by `/` and the **Event Name** on the same compact breadcrumb line (no separate top back-link row pushing the title down).
    - **Title & Subtitle**: **Team Name** as the page title, with **SFV Category, Date, and Start Time** in the subtitle.
    - **Status & Actions**: **Registration Status badge** (`Pending (Ausstehend)` | `Waitlisted (Warteliste)` | `Confirmed (Bestätigt)` | `Paid (Bezahlt)` | `Cancelled (Annulliert)`) at the top-right of the header banner, with actions below it for **Public Live Schedule / Standings (`UI-03`)** (once published) and **`Cancel` (*Annullieren*)** (for non-cancelled registrations before kickoff).
 2. **Receipt & Cancellation Confirmation**:

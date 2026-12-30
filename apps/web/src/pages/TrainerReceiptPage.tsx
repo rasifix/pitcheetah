@@ -58,10 +58,17 @@ export function TrainerReceiptPage() {
         <PageHeader
           variant="banner"
           containerSize="md"
-          back={{
-            to: `/trainer/registrations/${registrationId ?? ''}`,
-            label: t.receipt.backToPortal,
-          }}
+          breadcrumbs={[
+            {
+              to: '/trainer/registrations',
+              label: t.trainerWorkspace.tabRegistrations,
+            },
+            {
+              to: `/trainer/registrations/${registrationId ?? ''}`,
+              label: regQuery.data?.registration.teamName ?? t.trainerPortal.title,
+            },
+            { label: t.receipt.documentTitle },
+          ]}
           title={t.receipt.documentTitle}
         />
         <Container size="md">
@@ -119,11 +126,17 @@ export function TrainerReceiptPage() {
         <PageHeader
           variant="banner"
           containerSize="md"
-          back={{
-            to: `/trainer/registrations/${registrationId ?? ''}`,
-            label: t.receipt.backToPortal,
-          }}
-          eyebrow={data.eventName}
+          breadcrumbs={[
+            {
+              to: '/trainer/registrations',
+              label: t.trainerWorkspace.tabRegistrations,
+            },
+            {
+              to: `/trainer/registrations/${registrationId ?? ''}`,
+              label: data.teamName,
+            },
+            { label: t.receipt.documentTitle },
+          ]}
           title={t.receipt.documentTitle}
           subtitle={t.receipt.documentSubtitle}
           actions={

@@ -1,6 +1,10 @@
 export const accountDe = {
   auth: {
     eyebrow: 'Pitcheetah-Konto',
+    loginBreadcrumb: 'Anmeldung',
+    registerBreadcrumb: 'Registrierung',
+    resetPasswordBreadcrumb: 'Passwort zurücksetzen',
+    invitationBreadcrumb: 'Einladung',
     loginSubtitle:
       'Ein Konto für Trainer und Organisatoren — Turniere verwalten, Teams anmelden und Kader pflegen.',
     registerSubtitle:
@@ -101,7 +105,6 @@ export const accountDe = {
       'Bitte bestätige zuerst deine E-Mail-Adresse ({email}), bevor du einen neuen Anlass anlegst.',
     pageTitle: 'E-Mail-Bestätigung',
     pageSubtitle: 'Bestätigung deiner E-Mail-Adresse für Pitcheetah.',
-    backToDirectory: 'Zur Turnierübersicht',
     missingTokenTitle: 'Kein Bestätigungstoken gefunden',
     missingTokenBody:
       'Bitte öffne den vollständigen Link aus deiner Bestätigungs-E-Mail.',

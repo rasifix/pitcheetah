@@ -50,7 +50,11 @@ export function ResetPasswordForm({ token }: { token: string }) {
     <Container size="sm">
       <Stack gap={6}>
         <PageHeader
-          back={{ to: "/login", label: "Zur Anmeldung" }}
+          breadcrumbs={[
+            { to: '/', label: t.common.allTournaments },
+            { to: '/login', label: t.auth.loginBreadcrumb },
+            { label: t.auth.resetPasswordBreadcrumb },
+          ]}
           title="Neues Passwort festlegen"
           subtitle="Vergib ein neues Passwort für dein Pitcheetah-Konto."
         />

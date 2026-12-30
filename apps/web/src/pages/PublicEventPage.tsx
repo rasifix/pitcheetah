@@ -76,7 +76,7 @@ export function PublicEventPage() {
         <PageHeader
           variant="banner"
           containerSize="md"
-          back={{ to: '/', label: t.common.backToDirectory }}
+          breadcrumbs={[{ to: '/', label: t.common.allTournaments }]}
           title={t.common.eventNotFound}
         />
         <Container size="md">
@@ -91,8 +91,10 @@ export function PublicEventPage() {
       <PageHeader
         variant="banner"
         containerSize="md"
-        back={{ to: '/', label: t.common.backToDirectory }}
-        eyebrow={`${event.clubName} · ${event.regionalAssociation}`}
+        breadcrumbs={[
+          { to: '/', label: t.common.allTournaments },
+          { label: `${event.clubName} · ${event.regionalAssociation}` },
+        ]}
         title={event.name}
         subtitle={`${event.venue} · ${formatEventDaysSummary(event, locale)}`}
         actions={

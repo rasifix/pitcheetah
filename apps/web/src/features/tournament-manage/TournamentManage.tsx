@@ -82,8 +82,10 @@ export function TournamentManage({
       <PageHeader
         variant="banner"
         containerSize="lg"
-        back={{ to: `/organizer/events/${event.id}`, label: event.name }}
-        eyebrow={event.name}
+        breadcrumbs={[
+          { to: '/organizer', label: t.organizer.dashboardTitle },
+          { to: `/organizer/events/${event.id}`, label: event.name },
+        ]}
         title={formatTournamentLabel(tournament, t)}
         meta={
           <>

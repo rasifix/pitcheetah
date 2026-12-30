@@ -72,7 +72,15 @@ export function LoginForm({
     <Container size="sm">
       <Stack gap={6}>
         <PageHeader
-          eyebrow={t.auth.eyebrow}
+          breadcrumbs={[
+            { to: '/', label: t.common.allTournaments },
+            {
+              label:
+                mode === 'forgot'
+                  ? t.auth.resetPasswordBreadcrumb
+                  : t.auth.loginBreadcrumb,
+            },
+          ]}
           title={mode === 'forgot' ? t.auth.forgotPasswordTitle : t.actions.signIn}
           subtitle={
             mode === 'forgot' ? t.auth.forgotPasswordSubtitle : t.auth.loginSubtitle

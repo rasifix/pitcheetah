@@ -55,7 +55,7 @@ export function PublicTournamentPage() {
         <PageHeader
           variant="banner"
           containerSize="md"
-          back={{ to: '/', label: t.common.backToDirectory }}
+          breadcrumbs={[{ to: '/', label: t.common.allTournaments }]}
           title={t.common.tournamentNotFound}
         />
         <Container size="md">
@@ -131,8 +131,8 @@ function PublicTournamentContent({
       <PageHeader
         variant="banner"
         containerSize="md"
-        back={[
-          { to: '/', label: t.common.allEvents },
+        breadcrumbs={[
+          { to: '/', label: t.common.allTournaments },
           { to: `/events/${event.id}`, label: event.name },
         ]}
         title={displayTitle}

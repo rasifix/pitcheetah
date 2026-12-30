@@ -27,7 +27,7 @@ export function RegulationsPage() {
         <PageHeader
           variant="banner"
           containerSize="md"
-          back={{ to: '/', label: t.common.backToDirectory }}
+          breadcrumbs={[{ to: '/', label: t.common.allTournaments }]}
           title={t.common.eventNotFound}
         />
         <Container size="md">
@@ -42,8 +42,11 @@ export function RegulationsPage() {
       <PageHeader
         variant="banner"
         containerSize="md"
-        back={{ to: `/events/${event.id}`, label: t.common.backToEvent }}
-        eyebrow={t.regulations.eyebrow}
+        breadcrumbs={[
+          { to: '/', label: t.common.allTournaments },
+          { to: `/events/${event.id}`, label: event.name },
+          { label: t.regulations.eyebrow },
+        ]}
         title={`${t.regulations.title} — ${event.name}`}
         subtitle={`${event.clubName} · ${event.venue} · ${formatEventDaysSummary(event, locale)}`}
         actions={

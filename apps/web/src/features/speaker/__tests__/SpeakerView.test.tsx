@@ -225,9 +225,10 @@ function renderSpeaker(
       <I18nProvider>
         <SpeakerView
           navigation={{
-            eventName: 'Buchsicup 2026',
-            backTo: '/desk',
-            backLabel: 'Buchsicup 2026',
+            breadcrumbs: [
+              { to: '/desk', label: 'Buchsicup 2026' },
+              { label: 'Speaker' },
+            ],
             scorekeeperTo: '/desk/t-1/scorekeeper',
           }}
           deskData={deskData}

@@ -19,7 +19,7 @@
    - Upon sign-in, navigates directly to the **Desk Event Hub (`/desk`)**.
 2. **Desk Event Hub (`/desk`)**:
    - Displays Event Name, Club, Dates, and each published Tournament with direct **Scorekeeper (Write)** and **Speaker (Read-Only)** buttons.
-   - Serves as the clean return destination when pressing the chevron-left back button from `UI-11` or `UI-12` *(never leaking back into the Public Area)*.
+   - Serves as the clean return destination from the breadcrumb in `UI-11` or `UI-12` *(never leaking back into the Public Area)*.
 3. **Error State**: Clear invalid/revoked credential message if Organizer rotated the shared desk password (`UC-06`).
 
 ---
@@ -32,8 +32,8 @@
 
 ### Layout & Elements
 1. **Compact Desk Top Bar**:
-   - **Back button (chevron left)** navigating back to the **Desk Event Hub (`/desk`)**
-   - Event Name + active Tournament title & SFV badge *(no tournament dropdown switcher)*
+   - **Breadcrumb** linking the **Event Name** to the **Desk Event Hub (`/desk`)** followed by `/ Resultatdienst`
+   - Active Tournament title & SFV badge *(no tournament dropdown switcher)*
    - Secondary button: **View Standings** *(neatly tucked away in a slide-over drawer)*
    - Mode switch button: **Speaker View (Read-Only)** (`UI-12`).
 2. **Current Round Action Strip**:
@@ -66,8 +66,8 @@
 
 ### Layout & Elements
 1. **Compact Desk Top Bar**:
-   - **Back button (chevron left)** navigating back to the **Desk Event Hub (`/desk`)**
-   - Event Name + active Tournament title & SFV badge *(no tournament dropdown switcher)*
+   - **Breadcrumb** linking the **Event Name** to the **Desk Event Hub (`/desk`)** followed by `/ Speaker`
+   - Active Tournament title & SFV badge *(no tournament dropdown switcher)*
    - **`READ-ONLY · SPEAKER`** stamp + switcher to Scorekeeper (`UI-11`).
 2. **Sticky Speaker Console Bar (Round Status & Tablet Quick-Access)**:
    - Displays current Round progress & kickoff time *(e.g., `Round 2 / 6 · 09:15`)* alongside live/finished match count (or tournament-finished status).

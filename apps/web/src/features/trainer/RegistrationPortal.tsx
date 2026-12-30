@@ -50,11 +50,13 @@ export function RegistrationPortal({
       <PageHeader
         variant="banner"
         containerSize="lg"
-        back={{
-          to: '/trainer/registrations',
-          label: t.trainerWorkspace.tabRegistrations,
-        }}
-        eyebrow={event.name}
+        breadcrumbs={[
+          {
+            to: '/trainer/registrations',
+            label: t.trainerWorkspace.tabRegistrations,
+          },
+          { label: event.name },
+        ]}
         title={registration.teamName}
         subtitle={scheduleSubtitle}
         actions={

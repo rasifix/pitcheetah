@@ -41,8 +41,10 @@ export function EventWizardPage() {
       <PageHeader
         variant="banner"
         containerSize="sm"
-        back={{ to: '/organizer', label: t.organizer.dashboardTitle }}
-        eyebrow={t.organizer.dashboardEyebrow}
+        breadcrumbs={[
+          { to: '/organizer', label: t.organizer.dashboardTitle },
+          { label: t.organizer.newEventBreadcrumb },
+        ]}
         title={t.organizer.wizardTitle}
       />
       <Container size="sm">

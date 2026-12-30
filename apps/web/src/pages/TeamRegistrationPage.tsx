@@ -71,7 +71,7 @@ export function TeamRegistrationPage() {
         <PageHeader
           variant="banner"
           containerSize="md"
-          back={{ to: '/', label: t.common.backToDirectory }}
+          breadcrumbs={[{ to: '/', label: t.common.allTournaments }]}
           title={t.organizer.missingEvent}
         />
         <Container size="md">
@@ -101,8 +101,11 @@ export function TeamRegistrationPage() {
       <PageHeader
         variant="banner"
         containerSize="md"
-        back={{ to: `/events/${event.id}`, label: t.common.backToEvent }}
-        eyebrow={t.registration.eyebrow}
+        breadcrumbs={[
+          { to: '/', label: t.common.allTournaments },
+          { to: `/events/${event.id}`, label: event.name },
+          { label: t.registration.eyebrow },
+        ]}
         title={event.name}
         subtitle={t.registration.subtitle}
       />

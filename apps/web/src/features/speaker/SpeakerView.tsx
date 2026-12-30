@@ -17,6 +17,7 @@ import {
   Container,
   Inline,
   PageHeader,
+  type PageHeaderBreadcrumb,
   Stack,
   Tabs,
   Text,
@@ -35,9 +36,7 @@ import {
 import styles from './SpeakerView.module.css';
 
 export interface SpeakerNavigation {
-  eventName: string;
-  backTo: string;
-  backLabel: string;
+  breadcrumbs: PageHeaderBreadcrumb[];
   scorekeeperTo: string;
 }
 
@@ -56,7 +55,7 @@ export function SpeakerView({
   rosterStatusNode,
   refreshNotice,
 }: SpeakerViewProps) {
-  const { eventName, backTo, backLabel, scorekeeperTo } = navigation;
+  const { breadcrumbs, scorekeeperTo } = navigation;
   const { t } = useI18n();
   const activeTournament = deskData.tournament;
 
@@ -142,8 +141,7 @@ export function SpeakerView({
     <Container size="lg">
       <Stack gap={5}>
         <PageHeader
-          back={{ to: backTo, label: backLabel }}
-          eyebrow={eventName}
+          breadcrumbs={breadcrumbs}
           title={formatTournamentLabel(activeTournament, t)}
           meta={<Badge tone="warning">{t.desk.speakerBadge}</Badge>}
           actions={

@@ -2868,11 +2868,16 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     expect(registerLink.getAttribute('href')).toBe(
       '/events/ev-1/register?tournament=tour-open',
     );
+    const breadcrumb = within(main).getByRole('navigation', {
+      name: 'Breadcrumb',
+    });
     expect(
-      within(main).getByRole('link', { name: 'Alle Anlässe' }).getAttribute('href'),
+      within(breadcrumb)
+        .getByRole('link', { name: 'Alle Turniere' })
+        .getAttribute('href'),
     ).toBe('/');
     expect(
-      within(main)
+      within(breadcrumb)
         .getByRole('link', { name: '30. Buchsi-Cup 2027' })
         .getAttribute('href'),
     ).toBe('/events/ev-1');

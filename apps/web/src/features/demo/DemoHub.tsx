@@ -85,8 +85,10 @@ export function DemoHub({
     <Container size="lg">
       <Stack gap={6}>
         <PageHeader
-          back={{ to: "/", label: t.common.backToDirectory }}
-          eyebrow={t.demo.hubEyebrow}
+          breadcrumbs={[
+            { to: '/', label: t.common.allTournaments },
+            { label: t.demo.modeLabel },
+          ]}
           title={t.demo.hubTitle}
           subtitle={t.demo.hubSubtitle}
           actions={

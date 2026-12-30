@@ -16,9 +16,10 @@ export function DemoScorekeeperPage() {
   return (
     <ScorekeeperView
       navigation={{
-        eventName: state.event.name,
-        backTo: '/demo',
-        backLabel: t.demo.backToHub,
+        breadcrumbs: [
+          { to: '/demo', label: t.demo.navHub },
+          { label: state.event.name },
+        ],
         speakerTo: '/demo/speaker',
       }}
       deskData={deskView}

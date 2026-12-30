@@ -10,6 +10,7 @@ import type {
 } from '@pitcheetah/shared/domain/types';
 import type { TournamentTimeGuidelines } from '@pitcheetah/shared/domain/schedule';
 import type { CreateTournamentInput } from '../../api/types';
+import type { PageHeaderBreadcrumb } from '../../components/ui';
 import type { FieldChange } from './wizardReducer';
 
 export type TournamentStepId =
@@ -46,9 +47,7 @@ export type TournamentTemplateSource = Pick<
 >;
 
 export interface TournamentWizardHeader {
-  backTo: string;
-  backLabel: string;
-  eyebrow: string;
+  breadcrumbs: PageHeaderBreadcrumb[];
   title: string;
 }
 

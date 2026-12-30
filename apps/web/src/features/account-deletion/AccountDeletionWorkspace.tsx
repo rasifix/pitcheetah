@@ -95,7 +95,16 @@ export function AccountDeletionWorkspace({
     };
     return (
       <>
-        <PageHeader variant="banner" containerSize="md" eyebrow="Pitcheetah" title={t.actions.deleteAccount} subtitle={t.accountDeletion.subtitle} />
+        <PageHeader
+          variant="banner"
+          containerSize="md"
+          breadcrumbs={[
+            { to: '/profile', label: t.profile.title },
+            { label: t.actions.deleteAccount },
+          ]}
+          title={t.actions.deleteAccount}
+          subtitle={t.accountDeletion.subtitle}
+        />
         <Container size="md"><Stack gap={5}>
           <Card><CardBody><Stack gap={3}>
             <Text>{t.accountDeletion.acceptancePrompt}</Text>
@@ -112,7 +121,16 @@ export function AccountDeletionWorkspace({
   if (failedQuery) {
     return (
       <>
-        <PageHeader variant="banner" containerSize="md" eyebrow="Pitcheetah" title={t.actions.deleteAccount} subtitle={t.accountDeletion.subtitle} />
+        <PageHeader
+          variant="banner"
+          containerSize="md"
+          breadcrumbs={[
+            { to: '/profile', label: t.profile.title },
+            { label: t.actions.deleteAccount },
+          ]}
+          title={t.actions.deleteAccount}
+          subtitle={t.accountDeletion.subtitle}
+        />
         <Container size="md"><Stack gap={5}>
           <QueryFailure query={failedQuery} />
         </Stack></Container>
@@ -165,7 +183,16 @@ export function AccountDeletionWorkspace({
 
   return (
     <>
-      <PageHeader variant="banner" containerSize="md" eyebrow="Pitcheetah" title={t.actions.deleteAccount} subtitle={t.accountDeletion.subtitle} />
+      <PageHeader
+        variant="banner"
+        containerSize="md"
+        breadcrumbs={[
+          { to: '/profile', label: t.profile.title },
+          { label: t.actions.deleteAccount },
+        ]}
+        title={t.actions.deleteAccount}
+        subtitle={t.accountDeletion.subtitle}
+      />
       <Container size="md"><Stack gap={5}>
         {error && !confirmOpen && <Alert tone="danger">{error}</Alert>}
       {feedback && <Alert tone="success">{feedback}</Alert>}

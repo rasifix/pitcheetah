@@ -72,7 +72,7 @@ export const publicDe = {
     loserOf: 'Verlierer {match}',
   },
   regulations: {
-    eyebrow: 'Offizielles Dokument',
+    eyebrow: 'Turnierreglement',
     title: 'Ablauf und Turnierreglement',
     loading: 'Turnierreglement wird geladen…',
     sectionOverview: 'Ablauf Turnier (Übersicht)',
@@ -119,6 +119,8 @@ export const publicDe = {
     passwordLabel: 'Desk-Passwort',
     modeScorekeeper: 'Resultatdienst (Schreiben)',
     modeSpeaker: 'Speaker / Ansager (Nur Lesen)',
+    scorekeeperLabel: 'Resultatdienst',
+    speakerLabel: 'Speaker',
     invalidCredentials: 'Anlass-Code oder Desk-Passwort ungültig.',
     scorekeeperBadge: 'RESULTATDIENST',
     speakerBadge: 'NUR LESEN · SPEAKER',
@@ -178,10 +180,9 @@ export const publicDe = {
     navSpeaker: 'Speaker',
     navTv: 'Hallen-TV',
     navVisitor: 'Besucheransicht',
+    modeLabel: 'Demo-Modus',
     resetBtn: 'Demo zurücksetzen',
     exitDemo: 'Demo verlassen',
-    backToHub: 'Zur Demo-Übersicht',
-    hubEyebrow: 'Lokale Vorschau · Keine Datenbank-Änderungen',
     hubTitle: 'Live-Modi im Demo-Modus testen',
     hubSubtitle:
       'Teste Resultatdienst, Speaker-Konsole und Hallen-TV jederzeit — mit dem Beispielturnier oder einer lokalen Kopie deines eigenen Turniers.',
@@ -201,7 +202,6 @@ export const publicDe = {
       'Vollbild-Hallenanzeige mit Live-Spielen, Vorschau und automatischem Tabellen-Wechsel.',
     visitorDesc:
       'Öffentliche Turnierseite für Eltern und Fans mit Spielplan, Teamfilter und Rangliste.',
-    visitorEyebrow: 'Öffentliche Besucheransicht · lokal im Demo-Modus',
     sourceHeading: 'Datenquelle wählen',
     sampleCardTitle: 'Standard-Beispielturnier (8 Teams)',
     sampleCardDesc:

@@ -14,6 +14,7 @@ import {
   Container,
   Inline,
   PageHeader,
+  type PageHeaderBreadcrumb,
   Stack,
 } from '../../components/ui';
 import { useI18n } from '../../i18n/I18nContext';
@@ -28,9 +29,7 @@ import type { ScorekeeperMatchUpdateInput } from './types';
 export type { ScorekeeperMatchUpdateInput };
 
 export interface ScorekeeperNavigation {
-  eventName: string;
-  backTo: string;
-  backLabel: string;
+  breadcrumbs: PageHeaderBreadcrumb[];
   speakerTo: string;
 }
 
@@ -62,7 +61,7 @@ export function ScorekeeperView({
   mutationState,
   actions,
 }: ScorekeeperViewProps) {
-  const { eventName, backTo, backLabel, speakerTo } = navigation;
+  const { breadcrumbs, speakerTo } = navigation;
   const { serverError, pendingRoundStatus, pendingMatchUpdate } = mutationState;
   const { onStartRound, onCompleteRound, onUpdateMatch } = actions;
   const { t } = useI18n();
@@ -130,8 +129,7 @@ export function ScorekeeperView({
     <Container size="lg">
       <Stack gap={5}>
         <PageHeader
-          back={{ to: backTo, label: backLabel }}
-          eyebrow={eventName}
+          breadcrumbs={breadcrumbs}
           title={tournamentLabel}
           meta={<Badge tone="primary">{t.desk.scorekeeperBadge}</Badge>}
           actions={

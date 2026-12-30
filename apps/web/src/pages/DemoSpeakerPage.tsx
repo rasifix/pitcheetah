@@ -9,9 +9,10 @@ export function DemoSpeakerPage() {
   return (
     <SpeakerView
       navigation={{
-        eventName: state.event.name,
-        backTo: '/demo',
-        backLabel: t.demo.backToHub,
+        breadcrumbs: [
+          { to: '/demo', label: t.demo.navHub },
+          { label: state.event.name },
+        ],
         scorekeeperTo: '/demo/scorekeeper',
       }}
       deskData={deskView}

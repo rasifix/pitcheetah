@@ -48,8 +48,10 @@ export function EventHeader({
       <PageHeader
         variant="banner"
         containerSize="lg"
-        back={{ to: '/organizer', label: t.organizer.dashboardTitle }}
-        eyebrow={`${event.clubName} · ${event.regionalAssociation}`}
+        breadcrumbs={[
+          { to: '/organizer', label: t.organizer.dashboardTitle },
+          { label: `${event.clubName} · ${event.regionalAssociation}` },
+        ]}
         title={event.name}
         subtitle={`${event.venue} · ${formatEventDaysSummary(event, locale)}`}
         actions={

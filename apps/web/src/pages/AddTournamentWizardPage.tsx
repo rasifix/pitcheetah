@@ -48,7 +48,7 @@ export function AddTournamentWizardPage() {
         <PageHeader
           variant="banner"
           containerSize="md"
-          back={{ to: '/organizer', label: t.organizer.dashboardTitle }}
+          breadcrumbs={[{ to: '/organizer', label: t.organizer.dashboardTitle }]}
           title={t.common.eventNotFound}
         />
         <Container size="md">

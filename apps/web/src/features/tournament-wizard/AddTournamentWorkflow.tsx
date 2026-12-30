@@ -22,9 +22,11 @@ export function AddTournamentWorkflow({
   return (
     <TournamentWizard
       header={{
-        backTo: `/organizer/events/${event.id}`,
-        backLabel: event.name,
-        eyebrow: event.name,
+        breadcrumbs: [
+          { to: '/organizer', label: t.organizer.dashboardTitle },
+          { to: `/organizer/events/${event.id}`, label: event.name },
+          { label: t.organizer.newTournamentBreadcrumb },
+        ],
         title: t.organizer.addTournamentTitle,
       }}
       context={{

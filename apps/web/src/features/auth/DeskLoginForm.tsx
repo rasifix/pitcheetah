@@ -45,7 +45,10 @@ export function DeskLoginForm() {
     <Container size="sm">
       <Stack gap={6}>
         <PageHeader
-          back={{ to: "/", label: t.common.backToDirectory }}
+          breadcrumbs={[
+            { to: '/', label: t.common.allTournaments },
+            { label: t.nav.desk },
+          ]}
           title={t.desk.loginTitle}
           subtitle={t.desk.loginSubtitle}
         />

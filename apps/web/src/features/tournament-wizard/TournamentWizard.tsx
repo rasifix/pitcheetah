@@ -23,7 +23,7 @@ import { PlayTimeStep } from './PlayTimeStep';
 import { ReviewStep } from './ReviewStep';
 
 export function TournamentWizard(props: TournamentWizardProps) {
-  const { backTo, backLabel, eyebrow, title } = props.header;
+  const { breadcrumbs, title } = props.header;
   const model = useTournamentWizard(props);
   const {
     currentStepId,
@@ -104,8 +104,7 @@ export function TournamentWizard(props: TournamentWizardProps) {
       <PageHeader
         variant="banner"
         containerSize={containerSize}
-        back={{ to: backTo, label: backLabel }}
-        eyebrow={eyebrow}
+        breadcrumbs={breadcrumbs}
         title={title}
       />
       <Container size={containerSize}>

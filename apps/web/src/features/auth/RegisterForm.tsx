@@ -95,7 +95,10 @@ export function RegisterForm({
     <Container size="md">
       <Stack gap={6}>
         <PageHeader
-          eyebrow={t.auth.eyebrow}
+          breadcrumbs={[
+            { to: '/', label: t.common.allTournaments },
+            { label: t.auth.registerBreadcrumb },
+          ]}
           title={t.actions.signUp}
           subtitle={t.auth.registerSubtitle}
         />

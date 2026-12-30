@@ -49,7 +49,7 @@ export function EventWorkspacePage() {
         <PageHeader
           variant="banner"
           containerSize="lg"
-          back={{ to: '/organizer', label: t.organizer.dashboardTitle }}
+          breadcrumbs={[{ to: '/organizer', label: t.organizer.dashboardTitle }]}
           title={t.organizer.missingEvent}
         />
         <Container size="lg">

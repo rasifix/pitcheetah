@@ -48,7 +48,10 @@ export function EmailVerificationFlow({ token }: { token: string }) {
     <Container size="sm">
       <Stack gap={6}>
         <PageHeader
-          back={{ to: '/', label: ev.backToDirectory }}
+          breadcrumbs={[
+            { to: '/', label: t.common.allTournaments },
+            { label: ev.pageTitle },
+          ]}
           title={ev.pageTitle}
           subtitle={ev.pageSubtitle}
         />
@@ -89,7 +92,7 @@ export function EmailVerificationFlow({ token }: { token: string }) {
                       </Link>
                     )}
                     <Link to="/">
-                      <Button variant="ghost">{ev.backToDirectory}</Button>
+                      <Button variant="ghost">{t.common.allTournaments}</Button>
                     </Link>
                   </Inline>
                 </>
@@ -105,7 +108,7 @@ export function EmailVerificationFlow({ token }: { token: string }) {
                       <Button variant="secondary">{t.auth.goToLoginLink}</Button>
                     </Link>
                     <Link to="/">
-                      <Button variant="ghost">{ev.backToDirectory}</Button>
+                      <Button variant="ghost">{t.common.allTournaments}</Button>
                     </Link>
                   </Inline>
                 </>

@@ -76,7 +76,7 @@
 
 ### Layout & Elements
 1. **Tournament Header**:
-   - Breadcrumb trail linking both to the public directory (**All Events** / *Alle Anlässe* → `UI-01`) and the parent Event (**Event Name** → `UI-02`) *(German `DE` only in MVP; additional languages **Deferred — Release 2+**)*.
+   - Breadcrumb trail linking both to the public directory (**All Tournaments** / *Alle Turniere* → `UI-01`) and the parent Event (**Event Name** → `UI-02`) *(German `DE` only in MVP; additional languages **Deferred — Release 2+**)*.
    - Prominent SFV Category & Strength Level(s) title, Organizing Club & Venue subtitle, and metadata badges for Playing Format, Tournament Date / Start Time, and Venue. Custom tournament names are never shown in the UI.
    - Compact **Register** (*Anmelden*, or *Für Warteliste anmelden* when waitlisted) banner button (`sm` primary button matching other banner actions) linking to `UI-06` while the Event deadline has not passed and Tournament registration is open or on the waitlist; at/after the Event deadline, show that registration is closed even if the Tournament toggle remains open.
 2. **Primary View Switcher (single flat tab bar — no nested tabs)**:

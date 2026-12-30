@@ -75,9 +75,10 @@ export function ScorekeeperWorkspace({ tournamentId }: { tournamentId?: string }
   return (
     <ScorekeeperView
       navigation={{
-        eventName: event.name,
-        backTo: '/desk',
-        backLabel: event.name,
+        breadcrumbs: [
+          { to: '/desk', label: event.name },
+          { label: t.desk.scorekeeperLabel },
+        ],
         speakerTo: `/desk/${deskData.tournament.id}/speaker`,
       }}
       deskData={deskData}

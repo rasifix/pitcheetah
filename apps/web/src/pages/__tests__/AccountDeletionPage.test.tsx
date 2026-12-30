@@ -78,6 +78,18 @@ function renderPage() {
 }
 
 describe('AccountDeletionPage (B-11)', () => {
+  it('renders a breadcrumb linking back to Profile', () => {
+    renderPage();
+
+    const breadcrumb = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    const profileLink = breadcrumb.querySelector('a');
+    expect(profileLink?.textContent).toBe('Profil');
+    expect(profileLink?.getAttribute('href')).toBe('/profile');
+    expect(
+      breadcrumb.querySelector('[aria-current="page"]')?.textContent,
+    ).toBe('Konto löschen');
+  });
+
   it('blocks rendering the deletion form when impact query fails', () => {
     mocks.impact = {
       data: undefined,

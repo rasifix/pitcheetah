@@ -1,6 +1,6 @@
 # UI Specifications — Event Organizer Workspace (`UI-13` – `UI-20`)
 
-> **Release Status**: **MVP** *(aligned with [mvp-scope.md](../mvp-scope.md); `UI-16` Shift Plan is **Deferred — Release 3+**, and formal Event/Tournament Cancellation & Refund Tracking are **Deferred — Release 2**)*  
+> **Release Status**: **MVP** *(aligned with [mvp-scope.md](../mvp-scope.md); formal Event/Tournament Cancellation, Refund Tracking & `UC-30` Feedback Survey tab are **Deferred — Release 2**, and `UI-16` Shift Plan is **Deferred — Release 3+**)*  
 > **Access Model**: Requires authenticated **Unified Pitcheetah Account** *(email + password)*. All co-organizers assigned to an Event have equal full access to `UI-15` – `UI-20`.
 
 ---
@@ -54,7 +54,7 @@
 
 ## `UI-15`: Event Workspace — Overview, Regulations & Settings
 
-- **Linked Use Cases**: `UC-02`, `UC-04`, `UC-05`, `UC-06`, `UC-15`
+- **Linked Use Cases**: `UC-02`, `UC-04`, `UC-05`, `UC-06`, `UC-15` *(and `UC-30` Feedback Survey in Release 2)*
 - **Primary Device**: Desktop / Laptop
 - **Purpose**: Central hub for managing an entire tournament weekend.
 
@@ -63,6 +63,7 @@
 - **Registrations** *(Event-wide review queue; groups all teams by Tournament, shows pending counts and submission order, and lets Organizers select and confirm multiple pending teams across the Event in one batch. Capacity is evaluated per Tournament; rejected teams remain visible with a reason.)*
 - **Day Planner (Drag & Drop)** *(proportional day-slot planner allowing Organizers to assign/rearrange Tournaments across Event days while unlocked and jump directly to each Tournament's Format tab; displays the Event's daily time window read-only)*
 - **Activity Log (*Ereignisliste*)** *(reverse-chronological, filterable feed of Event & Tournament activities: registrations received, waitlist placements, confirmations sent, payments recorded, trainer/organizer cancellations, player list updates, schedule/event publications, registration window updates, and co-organizer invitations — showing inline whenever an action-triggered email was dispatched)*
+- **Feedback Survey** (`UC-30`) ***(Deferred — Release 2)*** *(draft & preview anytime; one-shot send to deduplicated verified assigned Team Coaches once all non-cancelled Tournaments are `FINISHED`; 14-day auto-close or manual close; aggregated debrief summary with per-tournament breakdown, printable PDF, CSV export & manual purge)*
 - **Event Shift Plan** (`UI-16`) ***(Deferred — Release 3+)***
 - **Event Regulations** *(Event-level *Turnierreglement* editor)*
 - **Settings** *(Event Basics incl. Daily Available Time Window, Tournament Days & Regional Association; Co-Organizers; Shared Desk Login)*

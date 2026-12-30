@@ -234,11 +234,32 @@ stateDiagram-v2
 
 ---
 
-## 5. System-Wide Cross-Cutting Invariants
+## 5. Post-Tournament Feedback Survey State Machine *(Deferred — Release 2)*
+
+```mermaid
+stateDiagram-v2
+    [*] --> DRAFT : Organizer configures & previews survey\n(allowed anytime before send)
+    DRAFT --> OPEN : Organizer clicks 'Send Survey' (one-shot)\n[all non-cancelled Tournaments are FINISHED\n& >= 1 eligible coach]
+    OPEN --> CLOSED : Auto-closes 14 days after sentAt\nOR Organizer closes manually early
+    CLOSED --> [*] : Purged at +3 months with Event\n(or manual Organizer purge)
+```
+
+### Transition Rules (`EventSurvey` — `UC-30`)
+
+| From | To | Allowed Actors | Guard / Precondition | Side Effects |
+|---|---|---|---|---|
+| `[*]` | **`DRAFT`** | Event Organizer | Event exists | Saves toggleable default questions + 0..3 custom questions (`RATING_1_5` or `TEXT`); live mobile preview available anytime. |
+| `DRAFT` | **`OPEN`** | Event Organizer | **All non-cancelled Tournaments are `FINISHED`** & `>= 1` eligible verified assigned Team Coach (`CONFIRMED`/`PAID`, non-`NO_SHOW`) | Strictly **one-shot send**: generates 1 single-use `SurveyInvitation` per unique coach email, emails personalized links via Brevo, locks question schema, sets `closesAt = sentAt + 14 days`. No reminder or re-send action exists. |
+| `OPEN` | **`CLOSED`** | System / Event Organizer | `now >= closesAt` OR Organizer manually closes | Blocks further submissions; aggregated debrief summary & PDF/CSV exports remain accessible until Event retention purge (or manual purge). |
+
+---
+
+## 6. System-Wide Cross-Cutting Invariants
 
 1. **No Silent Unpublishing with Registered Teams**: Once at least one team has registered in an Event, `PUBLISHED → PRIVATE` is blocked; cancelling the Event must happen explicitly via `→ CANCELLED` with automated coach notifications.
 2. **No Paid Teams on Waitlist**: `PAID → WAITLISTED` is strictly prohibited. All financial unwinds flow explicitly through `CANCELLED` + `refundRequired` / `refundProcessed`.
 3. **Post-Kickoff Lock**: Once the first match starts (`hasStarted === true`), trainers can no longer edit player lists, change the responsible coach, or self-cancel; matchday absences are handled via `NO_SHOW` / Forfeit by the Organizer.
-4. **Child Privacy Invariant**: Player Dates of Birth are never exposed to Public pages, TV Displays, or the Speaker Console. All Event data, including player lists *(and Release 3+ volunteer shift data)*, is permanently purged 3 months after Event completion (player lists—and in Release 3+, volunteer data—may be manually purged sooner by an Organizer).
+4. **Child Privacy Invariant**: Player Dates of Birth are never exposed to Public pages, TV Displays, or the Speaker Console. All Event data, including player lists *(Release 2 survey data and Release 3+ volunteer shift data)*, is permanently purged 3 months after Event completion (player lists, survey responses, and volunteer data may be manually purged sooner by an Organizer).
 5. **Mandatory Team Responsible Coach**: Every `TeamRegistration` in every state must carry a valid Team Responsible Coach with **Name, Email, and Phone Number**.
 6. **Volunteer Privacy & No Self-Cancel *(Deferred — Release 3+)***: Unlisted open-shift pages (`UI-08`) display only anonymous slot counts (never other volunteers' names). Volunteers cannot cancel or withdraw online; only Event Organizers can remove or reassign volunteer slots.
+7. **Decoupled Survey Anonymity *(Deferred — Release 2+)***: `SurveyResponse` records never store `invitationId`, `registrationId`, `userId`, or `email`; anonymity is preserved by architecture unless the respondent explicitly fills in the optional follow-up contact field.

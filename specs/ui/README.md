@@ -8,9 +8,9 @@
 | Surface | Document | Pages | Target Release |
 |---|---|---|---|
 | **Public & Venue TV** | [01-public-and-tv-pages.md](./01-public-and-tv-pages.md) | `UI-01` – `UI-05` | **MVP** *(Auto-polling 10–15 s; `DE` only in MVP; WebSockets/SSE & additional languages → Release 2)* |
-| **Trainer & Volunteer Portals** | [02-trainer-and-volunteer-pages.md](./02-trainer-and-volunteer-pages.md) | `UI-06` – `UI-09` | **Trainer (`UI-06`, `UI-07`, `UI-07b`): MVP** *(Unified Account mandatory; trainer self-cancel in MVP)* · **Volunteer (`UI-08`, `UI-09`): Deferred — Release 3+** |
+| **Trainer & Volunteer Portals** | [02-trainer-and-volunteer-pages.md](./02-trainer-and-volunteer-pages.md) | `UI-06` – `UI-09` | **Trainer (`UI-06`, `UI-07`, `UI-07b`): MVP** · **Trainer Feedback Survey (`UI-07c`): Deferred — Release 2** · **Volunteer (`UI-08`, `UI-09`): Deferred — Release 3+** |
 | **Matchday Desk (Laptop)** | [03-matchday-desk-pages.md](./03-matchday-desk-pages.md) | `UI-10` – `UI-12` | **MVP** |
-| **Event Organizer Workspace** | [04-organizer-pages.md](./04-organizer-pages.md) | `UI-13` – `UI-20` | **MVP** *(except `UI-16` Shift Plan → Release 3+; Event/Tournament cancellation & refund tracking → Release 2)* |
+| **Event Organizer Workspace** | [04-organizer-pages.md](./04-organizer-pages.md) | `UI-13` – `UI-20` | **MVP** *(except Event/Tournament cancellation, refund tracking & `UC-30` Feedback Survey tab → Release 2; `UI-16` Shift Plan → Release 3+)* |
 | **Platform Administration & Account Governance** | [05-platform-admin-pages.md](./05-platform-admin-pages.md) | `UI-21` – `UI-24` | **Pilot access (`UI-21`–`UI-22`) & Account Deletion (`UI-24`): MVP**; moderation (`UI-23`) → Release 2 |
 
 ---
@@ -66,6 +66,7 @@ flowchart TD
 
     ORG_AUTH["UI-13: Unified Auth & My Events (MVP)"] --> WIZ["UI-14: Event & Tournament Wizards (MVP)"]
     ORG_AUTH --> EV_WS["UI-15: Event Workspace, Planner & Settings (MVP)"]
+    EV_WS -.->|"One-Shot Email (Rel. 2)"| SURVEY["UI-07c: Trainer Feedback Survey (Release 2)"]
     EV_WS -.->|"Release 3+"| EV_SHIFTS["UI-16: Event Shift Plan Manager (Release 3+)"]
     EV_WS --> T_REG["UI-17: Registrations & Waitlist (MVP)"]
     EV_WS --> T_PL["UI-18: Private Player Lists (MVP)"]
@@ -92,6 +93,7 @@ flowchart TD
 | `UI-06` | Team Registration *(Authenticated Unified Account)* | Trainer | `UC-08` | **MVP** |
 | `UI-07` | Team Management, Player List & Receipt View | Trainer | `UC-08`, `UC-11`, `UC-12b` | **MVP** |
 | `UI-07b` | Coach Workspace — Saved Teams, Master Squads & Registrations | Trainer | `UC-08`, `UC-11`, `UC-12b` | **MVP** |
+| `UI-07c` | Post-Tournament Trainer Feedback Survey | Trainer | `UC-30` | **Deferred — Release 2** |
 | `UI-08` | Unlisted Open Volunteer Shift Signup Page | Volunteer | `UC-24` | **Deferred — Release 3+** |
 | `UI-09` | Volunteer Personal Shift Page | Volunteer | `UC-25` | **Deferred — Release 3+** |
 | `UI-10` | Shared Desk Login & Event Hub | Scorekeeper, Speaker | `UC-16` | **MVP** |
@@ -100,7 +102,7 @@ flowchart TD
 | `UI-12b` | Client-Side Live Demo Mode (Hub, Scorekeeper, Speaker, TV) | Event Organizer, Scorekeeper, Speaker | `UC-17`, `UC-21`, `UC-27` | **MVP** |
 | `UI-13` | Unified Auth & My Events Dashboard | Event Organizer | `UC-01`, `UC-02` | **MVP** |
 | `UI-14` | Guided Event & Tournament Creation Wizards | Event Organizer | `UC-02`, `UC-03`, `UC-04` | **MVP** |
-| `UI-15` | Event Workspace — Overview, Day Planner, Activity Log, Regulations & Settings | Event Organizer | `UC-02`, `UC-04`, `UC-05`, `UC-06`, `UC-15` | **MVP** *(Event cancellation → Release 2)* |
+| `UI-15` | Event Workspace — Overview, Day Planner, Activity Log, Regulations, Feedback Survey & Settings | Event Organizer | `UC-02`, `UC-04`, `UC-05`, `UC-06`, `UC-15`, `UC-30` | **MVP** *(Event cancellation & `UC-30` Feedback Survey → Release 2)* |
 | `UI-16` | Event-Wide Shift Plan Manager | Event Organizer | `UC-22`, `UC-23`, `UC-25` | **Deferred — Release 3+** |
 | `UI-17` | Tournament — Registrations, Waitlist & Entry Fee | Event Organizer | `UC-09`, `UC-10` | **MVP** *(Tournament cancel & refund flags → Release 2)* |
 | `UI-18` | Tournament — Private Player Lists & Age Check | Event Organizer | `UC-12` | **MVP** |

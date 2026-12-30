@@ -2,6 +2,7 @@
 
 > **Release Status** *(aligned with [mvp-scope.md](../mvp-scope.md))*:
 > - **Trainer Flows (`UI-06`, `UI-07`, `UI-07b`)**: **MVP** — requires a **mandatory Unified Pitcheetah Account** *(anonymous guest registration tokens `/manage/:token` and passwordless Magic Links `/my-registrations` are dropped for MVP; trainer self-cancellation is in MVP)*.
+> - **Post-Tournament Trainer Feedback Survey (`UI-07c`)**: **Deferred — Release 2** *(email-only single-use link; zero login required)*.
 > - **Volunteer Flows (`UI-08`, `UI-09`)**: **Deferred — Release 3+** *(out of scope for Pilot MVP)*.
 
 ---
@@ -98,6 +99,30 @@
      - **Default multi-category filtering** on the Public Tournament Directory (`UI-01`)
      - **One-click player selection** when submitting tournament player lists (`UI-07`)
      - **Prefilled team registration** (`UI-06`).
+
+---
+
+## `UI-07c`: Post-Tournament Trainer Feedback Survey *(Deferred — Release 2)*
+
+> **Release Status**: **Deferred — Release 2** *(Out of scope for Pilot MVP)*
+
+- **Linked Use Cases**: `UC-30`
+- **Primary Device**: Smartphone
+- **Access**: Personalized single-use email link (`SurveyInvitation` token; zero login required).
+- **Purpose**: Let participating Team Coaches submit quick (~30-second), genuinely anonymous post-event feedback right after a tournament weekend.
+
+### Layout & Elements
+1. **Header**: Event Name, Organizing Club, Dates, and clear privacy note (*"Your feedback is submitted anonymously — your link only ensures one response per coach."*).
+2. **Tournament Context** *(shown only when the coach led teams in > 1 finished Tournament; auto-tagged silently when 1 Tournament)*:
+   - Multi-select checkboxes listing the finished Tournament(s) they coached in.
+3. **Questionnaire Body**:
+   - **Overall Satisfaction** (`1–5` stars — **only required question**)
+   - Enabled default `1–5` star ratings *(Communication & Registration, Match Schedule & Waiting Times, Playing Format & Fields, Refereeing / Fair Play, Catering / Hospitality)*
+   - Enabled **Return Next Year?** selector (`Ja` / `Vielleicht` / `Nein`)
+   - Enabled optional free-text fields (*"What went well?"* & *"What can we improve next year?"*)
+   - Up to **3 Organizer custom questions** (`1–5` stars or optional text)
+   - Optional opt-in **"Leave name/email for follow-up"** collapsible section *(blank by default)*.
+4. **Confirmation State**: Thank-you screen confirming submission; reopening the single-use link shows *"Feedback already submitted — thank you!"*; opening after the 14-day window (or manual close) shows *"This survey is now closed."*
 
 ---
 

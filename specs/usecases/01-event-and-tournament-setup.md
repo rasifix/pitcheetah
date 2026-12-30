@@ -158,24 +158,41 @@
 
 ---
 
-## `UC-30`: Post-Tournament Feedback Survey *(Trainers & Volunteers — Deferred — Release 3+)*
+## `UC-30`: Post-Tournament Feedback Survey *(Trainers — Deferred — Release 2; Volunteer Track → Release 3+)*
 
-> **Release Status**: **Deferred — Release 3+** *(Out of scope for Pilot MVP; Trainer feedback can be enabled independently, and Volunteer feedback connects seamlessly once Area E shift planning is live.)*
+> **Release Status**: **Deferred — Release 2** for participating **Trainers** *(independent of Area E Shift Planning; an optional Volunteer feedback track may be added in **Release 3+** once Area E is live)*.
 
-- **Primary Actors**: Event Organizer *(triggers survey & reviews results)*, Team Coach / Trainer *(primary respondent)*, Volunteer / Support Staff *(secondary respondent, once Area E is active)*
-- **Preconditions**: Event (or individual Tournament) has finished.
-- **Trigger**: After the tournament weekend, the Event Organizer initiates a post-tournament feedback survey to gather structured input for the club's OK debrief and next year's edition.
+- **Primary Actors**: Event Organizer *(configures, triggers one-shot send & reviews debrief)*, Team Coach / Trainer *(respondent)*
+- **Preconditions**: Event exists (`UC-02`). Drafting and previewing the questionnaire are permitted anytime; **sending** requires **all non-cancelled Tournaments in the Event to be `FINISHED`** and at least one eligible participating Team Coach.
+- **Trigger**: After the tournament weekend concludes, the Event Organizer triggers the one-shot post-tournament feedback survey in `UI-15` to gather structured input for the club's OK debrief and next year's edition.
 - **Main Success Scenario**:
-  1. In the Event Workspace (`UI-15`), the Organizer reviews a concise, pre-built feedback template (optionally toggling questions or adding custom free-text prompts) and selects the target audience:
-     - **Participating Team Coaches / Trainers** *(primary — teams with `CONFIRMED`/`PAID` status)*
-     - **Event Volunteers / Support Staff** *(optional, once Area E shift planning is available — referees, kiosk, setup/teardown, speakers)*
-  2. Organizer triggers **"Send Feedback Survey"** (one-click action-triggered email via Brevo with a direct mobile-friendly survey link, plus an optional shareable link/QR code for on-site completion).
-  3. Recipient opens the short survey on their phone (zero-friction single-use/scoped link; optional anonymous submission) and rates key areas:
-     - **Trainer track**: Overall satisfaction, communication & registration, match schedule & waiting times, playing format & fields, refereeing / fair play, catering / hospitality, likelihood to return next year, and optional free-text comments.
-     - **Volunteer track**: Shift briefing & arrival clarity, workload & breaks, on-site coordination, helper hospitality, willingness to help again, and optional free-text comments.
-  4. Organizer views an **Aggregated Feedback Summary** inside the Event Workspace showing response rate, average scores overall and broken down by Tournament / SFV Category (for Trainers) or Shift Role (for Volunteers), plus free-text comments for the OK debrief.
+  1. In the Event Workspace (`UI-15` → **Feedback Survey** tab), the Organizer reviews and optionally customizes the pre-built Trainer questionnaire template (`DRAFT` — editable and previewable anytime before sending):
+     - **Default questions** *(all toggleable except Overall Satisfaction, which is always enabled and required)*:
+       1. **Overall satisfaction** (`1–5` stars — **only required field**, enabling ~30-second mobile completion)
+       2. **Communication & registration** (`1–5` stars, optional)
+       3. **Match schedule & waiting times** (`1–5` stars, optional)
+       4. **Playing format & fields** (`1–5` stars, optional)
+       5. **Refereeing / fair play** (`1–5` stars, optional)
+       6. **Catering / hospitality (*Festwirtschaft*)** (`1–5` stars, optional)
+       7. **Would you participate again next year?** (`Ja` / `Vielleicht` / `Nein`, optional)
+       8. **Two optional free-text prompts**: *"What went well?"* and *"What can we improve next year?"*
+     - **Custom questions**: Organizer may add up to **3 custom questions** (each either `1–5` star rating or free text).
+  2. Once all non-cancelled Tournaments in the Event are `FINISHED`, the Organizer clicks **"Send Survey"** (`DRAFT → OPEN`).
+  3. System collects all **verified assigned Team Coaches (`trainerEmail`)** across participating registrations (`CONFIRMED` or `PAID`, strictly excluding `NO_SHOW` and `CANCELLED`), **deduplicates by email** so each person receives **exactly 1 email** across the Event, generates a single-use `SurveyInvitation` token per recipient (recording their `eligibleTournamentIds[]`), dispatches the Brevo invitation emails, locks the question schema, and sets **`closesAt = sentAt + 14 days`**.
+  4. Recipient opens their personalized single-use mobile link (`UI-07c`, zero login required):
+     - If they coached in multiple Tournaments, they can select which Tournament(s) they are rating; if only 1 Tournament, it is tagged automatically.
+     - They complete the ratings/comments (only Overall Satisfaction is required) and may optionally enter a **Name / Email for follow-up**.
+     - On submit, the system marks the `SurveyInvitation` as `submitted = true` and writes a **decoupled `SurveyResponse`** containing zero reference to `invitationId`, `registrationId`, `userId`, or `email`.
+  5. Organizer views the **Aggregated Feedback Summary** inside `UI-15`, showing:
+     - Overall response rate (`submitted / invitedCount`), average ratings, and return-intent breakdown (`Ja` / `Vielleicht` / `Nein`)
+     - **Per-tournament averages & free-text comments** *(always shown, even for small tournaments)*
+     - Opt-in follow-up contact entries (when left by respondents)
+     - **Printable PDF Debrief Report** and **CSV Export** for the OK debrief meeting.
+  6. Survey closes automatically **14 days** after `sentAt` (`OPEN → CLOSED`), or earlier if the Organizer closes it manually.
 - **Business Rules**:
-  - Surveys are strictly **Event-scoped** and never collect or expose any player/minor personal data.
-  - Each recipient can submit once per invitation link to keep summary metrics accurate.
-  - Individual responses may be submitted anonymously (defaulting to anonymous free-text / ratings unless the respondent chooses to leave their name for follow-up).
-- **Postconditions**: Event Organizers have structured quantitative and qualitative feedback from visiting coaches and club volunteers to improve future tournament editions.
+  - **Email-only personalized single-use links** — no public/open QR link and no reminder/re-send button (strictly one-shot send).
+  - **True anonymity by architecture**: `SurveyResponse` never links back to `SurveyInvitation`, `TeamRegistration`, or `User`.
+  - **Zero minor data**: Surveys are strictly Event-scoped and never collect or expose any player/minor personal data.
+  - **Retention**: All survey invitations and responses are automatically deleted **+3 months after Event completion** alongside all other Event data, with an optional **manual purge** action for Organizers.
+  - *(Future — Release 3+)* Once Area E Shift Planning is active, an optional Volunteer track (briefing clarity, workload & breaks, on-site coordination, helper hospitality, willingness to help again, broken down by Shift Task) can be added as a second audience.
+- **Postconditions**: Event Organizers have structured quantitative and qualitative debrief insights (exportable as PDF/CSV before the 3-month Event purge) to improve future tournament editions.

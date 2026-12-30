@@ -10,8 +10,8 @@
 ```mermaid
 flowchart LR
     MVP["MVP — Pilot Release<br/>(1–3 Swiss Clubs, DE)<br/>Areas A, B, C, D, F + G Pilot Access Slice<br/>Unified Account · Invitations · Auto-Polling"]
-    R2["Release 2 — Swiss Public Beta<br/>DE + FR + EN<br/>Event/Tournament Cancellation & Refunds<br/>WebSocket/SSE Live Push · Platform Moderation"]
-    R3["Release 3+ — Full Club Operations<br/>Event-Wide Shift & Volunteer Planning (E)<br/>Post-Tournament Feedback Survey (Trainers & Volunteers)<br/>Schedule Publication Emails & Extras"]
+    R2["Release 2 — Swiss Public Beta<br/>DE + FR + EN<br/>Event/Tournament Cancellation & Refunds<br/>Post-Tournament Feedback Survey (Trainers)<br/>WebSocket/SSE Live Push · Platform Moderation"]
+    R3["Release 3+ — Full Club Operations<br/>Event-Wide Shift & Volunteer Planning (E)<br/>Volunteer Feedback Track · Schedule Emails & Extras"]
 
     MVP --> R2 --> R3
 ```
@@ -55,7 +55,7 @@ To keep the MVP lean, reliable on matchday, and fast to build without compromisi
 | Event-scoped Shared Desk Login (`UC-06`) | **Yes** | — | Event Code + rotatable Desk Password |
 | Event Activity Log (*Ereignisliste*) | **Yes** | — | Chronological filterable audit log in Organizer Workspace |
 | Formal Event / Tournament Cancellation with mass email & refund tracking | No | **Release 2** | Handled manually by OK during pilot if needed |
-| Post-Tournament Feedback Survey for Trainers & Volunteers (`UC-30`) | No | **Release 3+** | Short post-event questionnaire (primarily for participating Trainers; extendable to Volunteers once Area E ships), with aggregated OK debrief summary |
+| Post-Tournament Feedback Survey for Trainers (`UC-30`) | No | **Release 2** | One-shot Event-wide survey for verified assigned Team Coaches once all non-cancelled Tournaments finish, with anonymous decoupled responses, per-tournament breakdown, and PDF/CSV debrief export *(optional Volunteer track → Release 3+)* |
 
 ### Area B — Public Directory, Team Registration & Player Lists (`UC-07` – `UC-12`)
 

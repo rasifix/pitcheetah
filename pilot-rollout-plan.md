@@ -1,6 +1,6 @@
 # Pitcheetah Pilot-Rollout-Plan
 
-**Stand:** 24. Dezember 2026
+**Stand:** 30. Dezember 2026
 **Ziel:** Ein kontrollierter Pilot mit eingeladenen Turnierverantwortlichen, dauerhaft gespeicherten Daten und möglichst geringen, transparenten Cloud-Kosten.
 
 ## Statuslegende
@@ -36,16 +36,11 @@
 
 ## Aktueller Projektstand
 
-- 🟡 Die App hat bereits Einladungen für **Co-Organisatoren eines bestehenden Events**. Das ist nicht dasselbe wie die erforderliche Pilot-Einladung, die jemandem erstmals das Erstellen von Events erlaubt.
-- ✅ Pilot-Einladungs- und Platform-Admin-Flüsse sind implementiert; Lint, Test und Build sind erfolgreich. Produktive GCP-Einrichtung steht noch aus.
-- 🟡 Die API unterstützt MongoDB über `DB_DRIVER=mongo`; lokale Beispielkonfiguration verwendet jedoch `DB_DRIVER=memory`. Die Verbindung und Kompatibilität mit der gewählten Firestore-MongoDB-Datenbank müssen in einer GCP-Umgebung nachgewiesen werden.
-- 🟡 Snapshots können lokal oder in GCS gespeichert werden. Die lokale Beispielkonfiguration ist nicht für Produktion gedacht; Bucket, IAM und Produktionskonfiguration sind noch einzurichten.
-- ⬜ Es ist noch nicht bestätigt, dass alle öffentlichen Ansichten ausschließlich Snapshots oder andere cachebare öffentliche Daten verwenden. Das muss vor dem Pilot geprüft werden.
-- ⬜ Hosting und Deployment des Web-Frontends, Domain, TLS, CI/CD und Rollback-Verfahren sind noch festzulegen beziehungsweise zu verifizieren.
-- ⬜ Datenschutzunterlagen, Nutzungsbedingungen und operative Zuständigkeiten sind noch zu erstellen und zu prüfen.
-- ⬜ Eine nutzerinitiierte Kontolöschung mit bestätigter Rollenübergabe vor der gemeinsamen Deaktivierung und Löschung ist noch nicht umgesetzt.
-- ⬜ Die bisherige 7-Tage-Spielerlistenlöschung im Produkt muss auf die neue 3-Monats-Frist und vollständige Eventdatenlöschung umgestellt werden.
-- ✅ Pilotzugangs-APIs und Admin-Oberfläche sind implementiert. Der API-Vertrag wurde vom Nutzer freigegeben. Der Bootstrap-Befehl wurde für den initialen Betreiber ausgeführt.
+- ✅ Pilot-Einladungs-, Platform-Admin- und Kontolöschungsflüsse (inkl. bestätigter Rollenübergabe und 3-Monats-Eventdatenlöschung) sind implementiert; Lint, Test und Build sind erfolgreich.
+- ✅ Cloud Run (`pitcheetah-api`, `europe-west6`, `min=0`, `max=2`), Firestore Enterprise (MongoDB Compatibility, `europe-west6`, Delete Protection + tägliche/wöchentliche Backups), GCS-Snapshot-Bucket (`pitcheetah-public-snapshots-pitcheetah`), Firebase Hosting (`https://pitcheetah.web.app`), Secrets (inkl. Brevo API Key), Cloud Scheduler (`pitcheetah-daily-retention-purge`, OIDC) sowie Cloud Monitoring Dashboard und 5 Alarmregeln sind produktiv eingerichtet und verifiziert.
+- ✅ Öffentliche Seiten (`https://pitcheetah.web.app`) laden statische GCS-Snapshots (`VITE_SNAPSHOT_BASE_URL`); `Cache-Control: public, max-age=5, stale-while-revalidate=10`, `ETag`/`304` und `404` bei fehlendem Snapshot sind verifiziert (Multipart-Upload-Fix in `GcsSnapshotStore` nachgezogen).
+- 🟡 Erste automatische Firestore-Backups entstehen innert 24 h über die neu aktivierten Backup-Schedules; praktischer Restore-Test gegen eine temporäre Ziel-Datenbank folgt sobald das erste Backup vorliegt.
+- ⬜ Datenschutzunterlagen, Nutzungsbedingungen (Placeholder entfernen & Rechtsprüfung) und Pilot-Betriebsvorbereitung (Pilotvereine, End-to-End-Probe, Supportkontakt) stehen noch aus.
 
 ## Rollout-Phasen und Abnahmekriterien
 
@@ -79,36 +74,33 @@
 ### 3. Öffentliche Daten und Datenbankzugriffe
 
 - ✅ Öffentliche Verzeichnisse, Events, Turniere, Spielpläne, Resultate und TV-Ansichten auf ihre Datenquellen geprüft; öffentliche Ansichten nutzen Snapshot-Queries.
-- 🟡 Öffentliche Seiten laden publizierte Snapshots. Für Produktion muss `VITE_SNAPSHOT_BASE_URL` beim Web-Build auf den direkten GCS-Snapshot-Prefix zeigen; diese Produktionskonfiguration steht noch aus.
+- ✅ Öffentliche Seiten laden publizierte Snapshots. Der Web-Build in `.github/workflows/deploy.yml` setzt `VITE_SNAPSHOT_BASE_URL=https://storage.googleapis.com/pitcheetah-public-snapshots-pitcheetah/snapshots` (live im Bundle auf `https://pitcheetah.web.app` bestätigt).
 - ✅ Öffentliche Seitenaufrufe lesen Snapshot-Dateien und lösen keine regulären Event-/Turnier-DB-Abfragen aus.
 - ✅ Alle öffentlichen Snapshot-Projektionen verwenden explizite Feld-Allowlisten für Events, Turnierregeln, Teams, Gruppen, Matches und Match-Slots. Regressionstests weisen gespeicherte Zusatzfelder und Geburtsdaten als nicht öffentlich nach.
-- 🟡 Cache-Control und ETag/304-Verhalten sind für alle drei lokalen Snapshot-Routen geprüft. Snapshot-Aktualisierungspfade wurden auditiert; manuelle Turnier-Anmeldungen aktualisieren nun ebenfalls den veröffentlichten Turnier-Snapshot. GCS-Verhalten muss in der Produktionsumgebung noch bestätigt werden.
-- ⬜ DB-Abfragen für Organizer- und Traineransichten zählen und gegebenenfalls bündeln oder kurzzeitig cachen.
-- 🟡 Fehlender Snapshot liefert `404 NOT_FOUND`. Veraltete Snapshots, fehlgeschlagene Aktualisierung und temporäre GCS-Ausfälle müssen noch in einer geeigneten Umgebung geprüft werden.
+- ✅ Cache-Control (`public, max-age=5, stale-while-revalidate=10`), `ETag`/`304 Not Modified` und `404` bei fehlendem Snapshot sind sowohl lokal als auch direkt gegen den GCS-Bucket geprüft (`GcsSnapshotStore.putJson` nutzt GCS `uploadType=multipart`, damit `cacheControl` als Objektmetadatum gespeichert wird).
+- ⬜ DB-Abfragen für Organizer- und Traineransichten bei Bedarf unter Last zählen und gegebenenfalls bündeln oder kurzzeitig cachen.
 
 **Abnahme:** Ein Last- beziehungsweise Browser-Test mit vielen anonymen Abrufen erhöht die Datenbank-Read-Metriken nicht proportional zur Besucherzahl. Datenschutztests bestätigen, dass private Spielerdaten nicht in öffentlichen Projektionen auftauchen.
 
 ### 4. GCP-Produktionsumgebung und Kostenkontrolle
 
-- ✅ GCP-Projekt `pitcheetah`, Billing-Konto `Pitcheetah Billing` und Region `europe-west6` sind festgelegt; die benötigten GCP-APIs wurden aktiviert. Firebase ist dem Projekt hinzugefügt, die Hosting-Site `pitcheetah.web.app` besteht.
-- 🟡 Firestore Enterprise mit aktiviertem MongoDB-kompatiblem Datenzugriff besteht in `europe-west6`; Produktionsverbindung, IAM und Secret Manager müssen noch eingerichtet und geprüft werden.
-- ⬜ Cloud Run API auf request-based Abrechnung und Skalierung auf null setzen; keine Mindestinstanzen konfigurieren.
-- ⬜ Cloud Run per GitHub-Actions-Deployment mit `min=0` und `max=2` konfigurieren. Das Maximum begrenzt Kapazität, ist aber keine harte Kostengrenze und kann die Verfügbarkeit bei Lastspitzen einschränken.
-- ✅ Dedizierter GCS-Bucket `pitcheetah-public-snapshots-pitcheetah` in `europe-west6` ist öffentlich lesbar und für Browser-GET/HEAD konfiguriert; API-Runtime kann Objekte verwalten. Der Bucket ist für öffentliche Snapshotdaten vorgesehen.
-- ⬜ Für Firestore tägliche Read-/Write-Units und dokumentierte Nutzung beobachten; Monitoring-Metriken enthalten unter anderem `api/billable_read_units` und `api/billable_write_units`.
-- ⬜ Cloud Monitoring Dashboard und Alarme für Cloud Run Request-Anzahl, Instanzen, Laufzeit, Fehler/Latenz sowie Firestore Read-/Write-Units einrichten.
+- ✅ GCP-Projekt `pitcheetah`, Billing-Konto `Pitcheetah Billing` und Region `europe-west6` sind festgelegt; die benötigten GCP-APIs wurden aktiviert. Firebase Hosting (`https://pitcheetah.web.app`) ist aktiv.
+- ✅ Firestore Enterprise mit aktiviertem MongoDB-kompatiblem Datenzugriff besteht in `europe-west6`, ist produktiv über `MONGODB-OIDC` (`api-runtime@pitcheetah.iam.gserviceaccount.com`) angebunden (`GET /api/health` → `{"status":"ok","db":"connected"}`), und hat `DELETE_PROTECTION_ENABLED`.
+- ✅ Cloud Run API (`pitcheetah-api`, `europe-west6`) läuft mit request-based Abrechnung, Skalierung auf null (`min=0`), Instanzlimit `max=2`, `1 vCPU`, `512Mi` RAM und Secrets aus dem Secret Manager (`session-secret`, `internal-job-secret`, `brevo-api-key`).
+- ✅ Dedizierter GCS-Bucket `pitcheetah-public-snapshots-pitcheetah` in `europe-west6` ist öffentlich lesbar, CORS-konfiguriert (`GET`/`HEAD`) und wird durch die API-Runtime beschrieben.
+- ✅ Cloud Scheduler Job `pitcheetah-daily-retention-purge` (`0 3 * * *` `Europe/Zurich`) ruft täglich `POST /api/internal/player-list-purges` per OIDC (`scheduler-purge@pitcheetah.iam.gserviceaccount.com`) auf; manueller Testlauf ergab HTTP `201`.
+- ✅ Cloud Monitoring Dashboard `Pitcheetah Pilot — Operations & Cost Control` (`infra/monitoring-dashboard.json`) sowie 5 Alarmregeln (`infra/monitoring-alerts/*.json`: Cloud Run 5xx, p95-Latenz > 5 s, Max-Instances-Limit, Firestore High Billable Read Units, Daily Retention Purge Job Error) sind aktiv und mit dem E-Mail-Benachrichtigungskanal verbunden.
 - ✅ Projektbezogenes monatliches Billing-Budget von 20 CHF mit Benachrichtigungen bei 50 %, 75 %, 90 % und 100 % angelegt. Budgetwarnungen stoppen die Ausgaben nicht; Abrechnungsdaten können verzögert eintreffen.
-- 🟡 GitHub Actions ist der ausschliessliche Weg für Produktions-Deployments. OIDC ist auf `rasifix/pitcheetah` und `main` beschränkt; Deployer- und Runtime-Service-Accounts sowie deren Berechtigungen sind eingerichtet. Workflow und `min=0`/`max=2` sind lokal vorbereitet; Brevo-Key und erster CI/CD-Deploy stehen noch aus.
-- ⬜ Kosten für GCS, Netzwerk, Logs, Builds/Artifact Registry und Firestore-Backups gesondert berücksichtigen.
-- ⬜ Backup- und Wiederherstellungsziel festlegen, Backup-Kosten prüfen und Wiederherstellung praktisch testen.
-- ⬜ Cloud Run-Logs auf notwendige Inhalte und angemessene Aufbewahrung begrenzen; keine Passwörter, Tokens oder unnötigen Spielerdaten protokollieren.
+- ✅ GitHub Actions (`.github/workflows/deploy.yml`) deployt bei Push auf `main` via OIDC (`github-deployer@pitcheetah.iam.gserviceaccount.com`) sowohl Cloud Run (inkl. Firestore-Index-Prüfung) als auch Firebase Hosting; Artifact Registry Cleanup Policy behält die 3 neuesten Images.
+- 🟡 Firestore Backup-Schedules sind aktiv (täglich mit 7 Tagen Aufbewahrung + wöchentlich sonntags mit 4 Wochen Aufbewahrung). Praktischer Restore-Test in eine temporäre Datenbank (`gcloud firestore databases restore`) steht noch aus, sobald das erste automatische Backup innert 24 h vorliegt.
+- ✅ Cloud Logging `_Default`-Bucket nutzt 30 Tage Aufbewahrung; Fastify-Logger redigiert `authorization`, `cookie` und `set-cookie` und protokolliert keine Passwörter, Tokens oder Spielerdaten.
 
 **Abnahme:** Keine ungewollten Mindestinstanzen; Instanzmaximum und Budgetalarme aktiv; DB- und API-Metriken sichtbar; Backup aus einer Sicherung erfolgreich wiederhergestellt; Kostenstellen im Billing nachvollziehbar.
 
 ### 5. Datenschutz, Bedingungen und Betrieb
 
 - ⬜ Dateninventar erstellen: Konten, Coaches, Spielerlisten inklusive Geburtsdaten, Registrierungen, Turnierdaten, Logs und Snapshotdaten.
-- ✅ Trainer-Kader und Eventdaten sind mit getrennten Zwecken und Löschregeln dokumentiert. Trainer-Kader werden beim Kontolöschen entfernt; Eventdaten werden drei Monate nach Eventabschluss bereinigt. Produktions-Scheduler und Löschlauf müssen noch eingerichtet und überwacht werden.
+- ✅ Trainer-Kader und Eventdaten sind mit getrennten Zwecken und Löschregeln dokumentiert. Trainer-Kader werden beim Kontolöschen entfernt; Eventdaten werden drei Monate nach Eventabschluss bereinigt. Produktions-Scheduler (`pitcheetah-daily-retention-purge`) und Failure-Alarm sind eingerichtet und verifiziert.
 - ⬜ Datenschutzhinweis erklärt, dass Spielerdaten nie per E-Mail versendet werden und Speaker/Scorekeeper im Turnierkontext ausschliesslich Spielerdaten ohne Geburtsdatum sehen.
 - ✅ Kontolöschung als Produktanforderung dokumentiert: bestätigte Übergabe sämtlicher Organizer-/Trainer-Rollen zuerst; bis dahin bleibt das Konto aktiv. Danach werden Deaktivierung und Löschung gemeinsam vollzogen und alle gespeicherten Trainer-Kader entfernt.
 - ✅ Eventdaten-Aufbewahrung von drei Monaten nach Eventabschluss dokumentiert und im API-Löschlauf umgesetzt. Kontolöschung entfernt historische Turnierdaten nicht zwingend vor Ablauf dieser Frist; allfällige notwendige Restaufbewahrung ist zu begründen, zu beschränken und rechtlich zu prüfen.
@@ -140,7 +132,7 @@
 - ✅ Nach allen bestätigten Übergaben werden Rollen übertragen und das Konto gelöscht. Ein Support-/Eskalationspfad für fehlenden oder ablehnenden Nachfolger bleibt festzulegen.
 - ✅ Rollenübergaben übertragen Organisatorzugriff und relevante Registrierungsbezüge; Spielerdaten werden nur im Ziel-Eventkontext verarbeitet.
 - ✅ Einzelnes Trainer-Kader wird beim Löschen sofort entfernt; Kontolöschung entfernt sämtliche gespeicherten Kaderdaten des Trainers.
-- ✅ API-Löschlauf entfernt drei Monate nach Eventabschluss sämtliche Eventdaten inklusive Spielerlisten, Registrierungen, Spielpläne, Resultate und Snapshots. Individuell annullierte Turniere werden drei Monate nach Annullierung gelöscht. Produktions-Scheduler muss noch eingerichtet werden.
+- ✅ API-Löschlauf entfernt drei Monate nach Eventabschluss sämtliche Eventdaten inklusive Spielerlisten, Registrierungen, Spielpläne, Resultate und Snapshots. Individuell annullierte Turniere werden drei Monate nach Annullierung gelöscht. Produktions-Scheduler (`pitcheetah-daily-retention-purge`) ist eingerichtet und per OIDC verifiziert.
 - ⬜ Historische Turnierdaten bei Kontolöschung nicht zwingend sofort löschen; bis zum geplanten Purge personenbezogene Bezüge entfernen/einschränken, soweit möglich und rechtlich zulässig. Prüfen und dokumentieren, welche Konto-, Session-, Einladung- und Nachweisdaten gelöscht, anonymisiert oder befristet aufbewahrt werden.
 - ⬜ Review mit Schweizer Datenschutzrecht klären, ob zwingende Rollenübergabe die Bearbeitungsfrist eines konkreten Löschbegehrens begrenzen muss und welche Ausnahmen für gesetzliche Pflichten/Ansprüche gelten.
 
@@ -158,11 +150,11 @@
 
 ## Vor Pilotstart verbindliche Freigabepunkte
 
-1. ⬜ Einladungsberechtigung ist serverseitig umgesetzt und geprüft.
-2. ⬜ API- und Produktspezifikationen sind aktualisiert; API-Änderungen haben die vorgeschriebene Nutzerfreigabe erhalten.
-3. ⬜ Öffentliche Datenpfade verwenden geprüfte, datenschutzkonforme Snapshots.
-4. ⬜ Cloud Run, Firestore und GCS sind produktiv konfiguriert und beobachtbar.
-5. ⬜ Budgetalarme, Instanzlimit und Backup-/Restore-Verfahren sind aktiv beziehungsweise getestet.
+1. ✅ Einladungsberechtigung ist serverseitig umgesetzt und geprüft.
+2. ✅ API- und Produktspezifikationen sind aktualisiert; API-Änderungen haben die vorgeschriebene Nutzerfreigabe erhalten.
+3. ✅ Öffentliche Datenpfade verwenden geprüfte, datenschutzkonforme Snapshots (inkl. GCS `Cache-Control` und `ETag`/`304`).
+4. ✅ Cloud Run, Firestore, GCS, Cloud Scheduler (OIDC-Löschlauf) und Cloud Monitoring (Dashboard + 5 Alarme) sind produktiv konfiguriert und beobachtbar.
+5. 🟡 Budgetalarme, Instanzlimit, Delete Protection und Firestore-Backup-Schedules sind aktiv; praktischer Restore-Test folgt sobald das erste geplante Backup vorliegt.
 6. ⬜ Datenschutzerklärung und Nutzungsbedingungen sind geprüft und veröffentlicht.
 7. ⬜ Pilotgruppe, Supportkontakt und Eskalationsweg sind festgelegt.
 

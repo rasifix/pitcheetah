@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import type { FastifyInstance } from 'fastify';
@@ -112,15 +112,28 @@ export class GcsSnapshotStore implements SnapshotStore {
   async putJson(key: string, json: string): Promise<void> {
     const token = await this.getAccessToken();
     const objectName = `snapshots/${key.replace(/^\/+/, '')}`;
-    const url = `https://storage.googleapis.com/upload/storage/v1/b/${encodeURIComponent(this.bucket)}/o?uploadType=media&name=${encodeURIComponent(objectName)}`;
+    const boundary = `pitcheetah_${randomUUID().replaceAll('-', '')}`;
+    const metadata = JSON.stringify({
+      name: objectName,
+      contentType: 'application/json; charset=utf-8',
+      cacheControl: SNAPSHOT_CACHE_CONTROL,
+    });
+    const multipartBody =
+      `--${boundary}\r\n` +
+      `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+      `${metadata}\r\n` +
+      `--${boundary}\r\n` +
+      `Content-Type: application/json; charset=utf-8\r\n\r\n` +
+      `${json}\r\n` +
+      `--${boundary}--\r\n`;
+    const url = `https://storage.googleapis.com/upload/storage/v1/b/${encodeURIComponent(this.bucket)}/o?uploadType=multipart`;
     const res = await fetch(url, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json; charset=utf-8',
-        'Cache-Control': SNAPSHOT_CACHE_CONTROL,
+        'Content-Type': `multipart/related; boundary=${boundary}`,
       },
-      body: json,
+      body: multipartBody,
     });
     if (!res.ok) {
       const txt = await res.text().catch(() => '');

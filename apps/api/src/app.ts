@@ -50,8 +50,20 @@ const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 export async function buildApp(
   opts: BuildAppOptions,
 ): Promise<FastifyInstance> {
+  const enableLogger = opts.logger ?? opts.config.NODE_ENV !== 'test';
   const app = Fastify({
-    logger: opts.logger ?? opts.config.NODE_ENV !== 'test',
+    logger: enableLogger
+      ? {
+          redact: {
+            paths: [
+              'req.headers.authorization',
+              'req.headers.cookie',
+              'res.headers["set-cookie"]',
+            ],
+            remove: true,
+          },
+        }
+      : false,
     trustProxy: true,
   });
 

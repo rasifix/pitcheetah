@@ -1,0 +1,36 @@
+{
+  "displayName": "Pitcheetah — Cloud Run 5xx Server Errors",
+  "documentation": {
+    "content": "pitcheetah-api returned 5 or more 5xx responses within 5 minutes. Check Cloud Run logs in europe-west6.",
+    "mimeType": "text/markdown"
+  },
+  "combiner": "OR",
+  "enabled": true,
+  "notificationChannels": [
+    "projects/pitcheetah/notificationChannels/17606338644405686169"
+  ],
+  "conditions": [
+    {
+      "displayName": "Cloud Run 5xx count >= 5 in 5m",
+      "conditionThreshold": {
+        "filter": "metric.type=\"run.googleapis.com/request_count\" resource.type=\"cloud_run_revision\" resource.label.\"service_name\"=\"pitcheetah-api\" metric.label.\"response_code_class\"=\"5xx\"",
+        "aggregations": [
+          {
+            "alignmentPeriod": "300s",
+            "perSeriesAligner": "ALIGN_SUM",
+            "crossSeriesReducer": "REDUCE_SUM"
+          }
+        ],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 4,
+        "duration": "0s",
+        "trigger": {
+          "count": 1
+        }
+      }
+    }
+  ],
+  "alertStrategy": {
+    "autoClose": "86400s"
+  }
+}

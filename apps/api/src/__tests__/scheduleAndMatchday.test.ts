@@ -17,6 +17,7 @@ import {
 import { verifyGoogleOidcJwt } from '../routes/internal.js';
 import { MemoryEmailService } from '../services/email.js';
 import {
+  GcsSnapshotStore,
   MemorySnapshotStore,
   SNAPSHOT_CACHE_CONTROL,
 } from '../services/snapshots.js';
@@ -1069,5 +1070,38 @@ describe('Schedule, Matchday Desk, Public Snapshots & Retention Purge API', () =
     });
     expect(lockedFormat.statusCode).toBe(409);
     expect(lockedFormat.json().error.code).toBe('INVALID_STATE_TRANSITION');
+  });
+
+  it('uploads GCS snapshots as multipart/related so Cache-Control metadata is persisted on GCS', async () => {
+    const originalFetch = globalThis.fetch;
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      calls.push({ url, init });
+      if (url.includes('metadata.google.internal')) {
+        return new Response(JSON.stringify({ access_token: 'test-token' }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ name: 'snapshots/directory.json' }), { status: 200 });
+    }) as typeof fetch;
+
+    try {
+      const store = new GcsSnapshotStore('pitcheetah-public-snapshots-pitcheetah');
+      await store.putJson('directory.json', '{"items":[]}');
+
+      expect(calls).toHaveLength(2);
+      const uploadCall = calls[1];
+      expect(uploadCall.url).toBe(
+        'https://storage.googleapis.com/upload/storage/v1/b/pitcheetah-public-snapshots-pitcheetah/o?uploadType=multipart',
+      );
+      const headers = uploadCall.init?.headers as Record<string, string>;
+      expect(headers.Authorization).toBe('Bearer test-token');
+      expect(headers['Content-Type']).toMatch(/^multipart\/related; boundary=pitcheetah_/);
+      const body = String(uploadCall.init?.body ?? '');
+      expect(body).toContain('"name":"snapshots/directory.json"');
+      expect(body).toContain(`"cacheControl":"${SNAPSHOT_CACHE_CONTROL}"`);
+      expect(body).toContain('{"items":[]}');
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 });

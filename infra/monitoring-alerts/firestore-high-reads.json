@@ -1,0 +1,36 @@
+{
+  "displayName": "Pitcheetah — Firestore High Billable Read Units",
+  "documentation": {
+    "content": "Firestore billable read units exceeded 10,000 in 5 minutes. Verify public pages are loading static GCS snapshots and check API routes for unexpected query loops.",
+    "mimeType": "text/markdown"
+  },
+  "combiner": "OR",
+  "enabled": true,
+  "notificationChannels": [
+    "projects/pitcheetah/notificationChannels/17606338644405686169"
+  ],
+  "conditions": [
+    {
+      "displayName": "Firestore billable read units > 10000 in 5m",
+      "conditionThreshold": {
+        "filter": "metric.type=\"firestore.googleapis.com/api/billable_read_units\" resource.type=\"firestore.googleapis.com/Database\"",
+        "aggregations": [
+          {
+            "alignmentPeriod": "300s",
+            "perSeriesAligner": "ALIGN_SUM",
+            "crossSeriesReducer": "REDUCE_SUM"
+          }
+        ],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 10000,
+        "duration": "0s",
+        "trigger": {
+          "count": 1
+        }
+      }
+    }
+  ],
+  "alertStrategy": {
+    "autoClose": "86400s"
+  }
+}

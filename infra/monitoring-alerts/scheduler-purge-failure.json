@@ -1,0 +1,26 @@
+{
+  "displayName": "Pitcheetah — Daily Retention Purge Job Failed",
+  "documentation": {
+    "content": "Cloud Scheduler job pitcheetah-daily-retention-purge logged an ERROR while invoking POST /api/internal/player-list-purges. Check Cloud Scheduler and Cloud Run logs in europe-west6.",
+    "mimeType": "text/markdown"
+  },
+  "combiner": "OR",
+  "enabled": true,
+  "notificationChannels": [
+    "projects/pitcheetah/notificationChannels/17606338644405686169"
+  ],
+  "conditions": [
+    {
+      "displayName": "Cloud Scheduler purge job error log",
+      "conditionMatchedLog": {
+        "filter": "resource.type=\"cloud_scheduler_job\" AND resource.labels.job_id=\"pitcheetah-daily-retention-purge\" AND severity>=ERROR"
+      }
+    }
+  ],
+  "alertStrategy": {
+    "notificationRateLimit": {
+      "period": "3600s"
+    },
+    "autoClose": "86400s"
+  }
+}

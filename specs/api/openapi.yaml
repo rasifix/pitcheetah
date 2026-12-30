@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Pitcheetah MVP API & Public Snapshot Contracts
-  version: 0.5.0-v13-review
+  version: 0.5.0-v17-review
   description: |
     Resource-oriented REST API (strictly noun-only URIs, standard HTTP methods/statuses)
     and Public Static Snapshot JSON specification for the Pitcheetah Pilot MVP.
@@ -179,7 +179,7 @@ components:
       type: apiKey
       in: cookie
       name: __session
-      description: HttpOnly Secure SameSite=Lax JWT cookie (required cookie name for Firebase Hosting Cloud Run rewrites).
+      description: HttpOnly Secure SameSite=Lax JWT cookie (required cookie name for Firebase Hosting Cloud Run rewrites). Account sessions are revocable and checked on every authenticated request.
     cloudSchedulerOidc:
       type: http
       scheme: bearer
@@ -213,7 +213,11 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/ApiError' }
     RateLimitedError:
-      description: Too many requests
+      description: Too many requests (RATE_LIMITED)
+      headers:
+        Retry-After:
+          description: Seconds before retry
+          schema: { type: integer, minimum: 1 }
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ApiError' }
@@ -489,6 +493,7 @@ components:
         cancellationFeeChf: { type: number, minimum: 0 }
         players:
           type: array
+          description: Always empty when collection is disabled or Event player lists have been purged.
           items: { $ref: '#/components/schemas/PrivatePlayer' }
 
     TrainerRegistrationEntry:
@@ -1100,7 +1105,7 @@ components:
 
     PublicEventSnapshot:
       type: object
-      required: [generatedAt, id, name, clubName, regionalAssociation, venue, contactEmail, startDate, endDate, tournamentDays, registrationOpensAt, registrationClosesAt, regulations, tournaments]
+      required: [generatedAt, id, name, clubName, regionalAssociation, venue, startDate, endDate, tournamentDays, registrationOpensAt, registrationClosesAt, regulations, tournaments]
       properties:
         generatedAt: { type: string, format: date-time }
         id: { type: string }

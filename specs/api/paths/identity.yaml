@@ -52,6 +52,7 @@ paths:
                   minLength: 16
                   description: Optional single-use, unexpired pilot invitation token; must match email. Marks emailVerified=true, grants canCreateEvents=true, and does not grant Platform Admin or existing Event access.
       responses:
+        '429': { $ref: '../openapi.yaml#/components/responses/RateLimitedError' }
         '201':
           description: User created & signed in
           headers:
@@ -180,7 +181,7 @@ paths:
         An Organizer role is included only when this account is the sole remaining Organizer on an Event that
         has at least one non-cancelled, non-finished Tournament. Trainer roles are grouped by Event and included
         only when the user has at least one non-cancelled registration on a non-cancelled, non-finished Tournament
-        in that Event.
+        in that Event. Email-based roles require both a verified account and a verified matching coach address.
       security: [{ sessionCookie: [] }]
       responses:
         '200':
@@ -201,6 +202,7 @@ paths:
       tags: [Identity & Sessions]
       summary: Request account deletion with successor assignments (UC-33)
       description: |
+        Apply the same ownership checks as the impact view, including during cleanup. Unverified accounts may delete their own profiles.
         The current account remains active while any required handover is pending. The server recomputes the complete
         required assignment set and rejects omissions or extra scopes. A nominated successor must be another existing,
         email-verified account; the nominated successor receives an email notice with a link to sign in and review the handover.
@@ -221,6 +223,7 @@ paths:
                   type: array
                   items: { $ref: '../openapi.yaml#/components/schemas/AccountDeletionHandoverAssignmentInput' }
       responses:
+        '429': { $ref: '../openapi.yaml#/components/responses/RateLimitedError' }
         '201':
           description: Deletion request created; account remains active until all handovers are accepted
           content:
@@ -301,6 +304,7 @@ paths:
               properties:
                 successorEmail: { type: string, format: email }
       responses:
+        '429': { $ref: '../openapi.yaml#/components/responses/RateLimitedError' }
         '200':
           description: Updated handover assignment
           content:
@@ -321,6 +325,7 @@ paths:
       tags: [Identity & Sessions]
       summary: Accept an account-deletion role handover (UC-33)
       description: |
+        Recheck owner eligibility before transfer. Email-derived coach roles require both account and coach verification.
         Requires an authenticated, email-verified account matching the nominated successor email. The accepted role
         is transferred only after all required handovers are accepted. When the final required handover is accepted,
         the requesting account (plus any empty sole-organizer PRIVATE draft Events with 0 Tournaments) is deleted as part of
@@ -387,7 +392,7 @@ paths:
       tags: [Identity & Sessions]
       summary: Delete the current Unified Account session
       responses:
-        '204': { description: Session cleared }
+        '204': { description: Current user session revoked and cookie cleared }
 
   /api/email-verification-requests:
     post:
@@ -423,7 +428,7 @@ paths:
     post:
       tags: [Identity & Sessions]
       summary: Confirm an email verification token (account, Event contactEmail, or distinct Team Coach email)
-      description: Token is passed in the JSON body (never in URL path/query) to prevent leakage in HTTP logs.
+      description: Single-use JSON body token. Only the current token for this target and email can be claimed. A changed address cannot be verified by an earlier link.
       requestBody:
         required: true
         content:
@@ -481,7 +486,7 @@ paths:
     post:
       tags: [Identity & Sessions]
       summary: Accept a Co-Organizer invitation as an existing signed-in user (UC-05)
-      description: Requires an authenticated session whose email matches the invitation email. Opening & accepting the invitation verifies the user's email (emailVerified=true) and grants Event Organizer access.
+      description: Requires an authenticated session whose email matches the invitation email. Only a successful atomic claim of the current unexpired pending invitation verifies the user's email (emailVerified=true) and grants Event Organizer access.
       security: [{ sessionCookie: [] }]
       requestBody:
         required: true
@@ -521,6 +526,7 @@ paths:
               properties:
                 email: { type: string, format: email }
       responses:
+        '429': { $ref: '../openapi.yaml#/components/responses/RateLimitedError' }
         '202':
           description: Accepted (neutral response prevents email enumeration)
           content:
@@ -553,7 +559,7 @@ paths:
                     Rejects trivial patterns, personal context, and passwords found in Have I Been Pwned (k-anonymity breach check, fail-open).
       responses:
         '201':
-          description: Password updated
+          description: Password updated, reset token consumed once and all prior account sessions revoked
           content:
             application/json:
               schema:

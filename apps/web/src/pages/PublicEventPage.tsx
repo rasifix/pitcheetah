@@ -139,9 +139,11 @@ export function PublicEventPage() {
           />
         </Stack>
 
-        <Text size="xs" tone="subtle">
-          {t.event.contactLabel}: {event.contactEmail}
-        </Text>
+        {event.contactEmail && (
+          <Text size="xs" tone="subtle">
+            {t.event.contactLabel}: {event.contactEmail}
+          </Text>
+        )}
       </Stack>
     </Container>
     </>

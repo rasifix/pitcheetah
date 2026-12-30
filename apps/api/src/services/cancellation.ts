@@ -49,7 +49,7 @@ export async function cancelRegistration(
   }
 
   const cancellation = updated.cancellation!;
-  const result = { registration: toRegistrationDto(updated), chargePercent: cancellation.chargePercent };
+  const result = { registration: toRegistrationDto(updated, event, tour), chargePercent: cancellation.chargePercent };
   if (cancellation.notified) return result;
 
   await syncTournamentFromRegistrations(deps.db, event, tour);

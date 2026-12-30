@@ -136,6 +136,7 @@ Required MongoDB-compatible indexes are provisioned by the GitHub Actions deploy
 | `activity_logs` | **Event Activity Log (*Ereignisliste*)** (`_id`, `eventId`, `tournamentId`, `type`, `detail`, `emailSentTo`, `actionLink`, `createdAt`) | `{ eventId: 1, createdAt: -1 }` |
 
 ### Child Privacy Guarantee in Data Modeling
+- Close roster writes before clearing an Event or disabling collection. Change the write revision on affected registrations, including empty rosters, so that writes authorized under the previous policy cannot complete afterward. Retry interrupted operations without exposing players.
 - Private `players[]` (containing `dateOfBirth`) live **exclusively** in the `registrations` collection — never copied into `tournaments` or `events`.
 - **Speaker API** (`GET /api/desk/tournaments/:id/rosters`) explicitly projects `{ jerseyNumber, firstName, lastName }` and **strips `dateOfBirth`** at the query/DTO layer.
 - **Public Snapshot Publisher** never reads `players[]` at all.
@@ -154,6 +155,7 @@ Required MongoDB-compatible indexes are provisioned by the GitHub Actions deploy
 | `snapshots/tournaments/{tournamentId}.json` | `UI-03` Public Tournament Detail & Live, `UI-05` Venue TV Display | API startup backfill for all published Events (generates and persists a `maxTeams` placeholder schedule first if missing), parent Event publication or registration window update, Tournament details/rules/registration state or team assignments changed, schedule generated/published, group assignment updated, match started/scored/finished, round advanced, tie resolved, forfeit recorded, or `showScoresPublicly` toggled |
 
 ### Snapshot Contract & Privacy Rules
+- Removal succeeds only after storage confirms deletion or absence. Retain enough state to retry incomplete cleanup and refresh affected indexes even after a partial failure. Report errors to the caller and avoid counting failed deletions.
 - **Write-Triggered Publication**: Inside the Fastify route handler (immediately after the MongoDB write succeeds), `publishTournamentSnapshot(tournamentId)` / `publishEventAndDirectorySnapshots(eventId)` computes the clean JSON using `@pitcheetah/shared` (`computeGroupStandings`, `computeFinalTournamentStandings`, etc.) and uploads it to GCS with:
   - `Content-Type: application/json; charset=utf-8`
   - `Cache-Control: public, max-age=5, stale-while-revalidate=10`
@@ -170,7 +172,8 @@ Required MongoDB-compatible indexes are provisioned by the GitHub Actions deploy
 
 - **Unified Account Session**:
   - Passwords hashed with Node.js built-in `crypto.scrypt` + random 16-byte salt (zero native C++ build dependencies).
-  - Signed JWT (HMAC-SHA256 via `jose`, 7-day rolling expiry) stored in cookie **`__session`** with `HttpOnly; Secure; SameSite=Lax; Path=/`.
+  - Signed JWT (HMAC-SHA256 via `jose`, 7-day maximum lifetime) stored in cookie **`__session`** with `HttpOnly; Secure; SameSite=Lax; Path=/`.
+  - Validate revocable account sessions on every authenticated route including organizer access to the desk. Logout revokes the current user session. Password reset atomically consumes the valid reset token, changes the password and invalidates all previous account sessions. Reject legacy sessions without revocation support on rollout. Store up to 32 active random session IDs per account. Creating a session must still match the password hash checked during authentication.
   - All `/api/**` responses include `Cache-Control: private, no-store` so Firebase Hosting never caches authenticated API responses.
 - **Shared Desk Session**:
   - `POST /api/desk-sessions` validates `eventCode` + `password` against `events.sharedDesk`.
@@ -214,7 +217,7 @@ Called via native `fetch('https://api.brevo.com/v3/smtp/email', ...)` with `api-
 ## 9. CI/CD Pipeline (GitHub Actions)
 
 1. **`ci.yml` (on every Pull Request)**:
-   - Node 22 + `npm ci`
+   - Node 22 + `npm ci`. Use patched, Node 22-compatible MongoDB and Zod releases and test tooling. Check the full lockfile and production dependencies for high and critical advisories.
    - Run `packages/shared` unit tests, `apps/api` integration tests (against GitHub Actions MongoDB service container), and `apps/web` Vitest + TypeScript + Vite build.
 2. **`deploy.yml` (on push to `main`)**:
    - This is the only path that deploys application code. Production deployment is not run manually from a developer workstation.
@@ -356,3 +359,9 @@ Keep event snapshot loading and not-found handling in the Regulations page. Extr
 ### Group assignment board
 
 Keep drag state and move/swap calculations in the board hook. The board renders assigned and unassigned teams and delegates changes through `onMoveTeam` and `onSwapTeams`. Preserve within-group ordering, cross-group swapping, unassigning, locked behavior, and same-club warnings.
+
+## Session isolation and abuse controls
+
+Replace the private query and mutation cache when the shared session changes. Cancel old requests, discard mounted private state across tabs and prevent late results from repopulating the next session. Session notifications carry no credentials or personal data. A verification-only refresh must preserve the active session.
+
+Use atomic database claims bound to the current token, target, address, status and validity period. Recheck the destination address when applying verification. Apply shared, expiring quotas to account and desk authentication and user-triggered security emails. Store only keyed digests of quota keys. Limit forwarded address trust to configured ingress hops and return HTTP 429 with Retry-After.

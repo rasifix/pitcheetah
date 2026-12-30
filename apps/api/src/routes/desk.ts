@@ -1,3 +1,4 @@
+import { limitAuthentication } from '../lib/rateLimits.js';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
   buildTournamentRounds,
@@ -10,6 +11,8 @@ import {
   isActiveConfirmedRegistration,
   isMatchDone,
 } from '@pitcheetah/shared';
+import { rosterEnabled } from '../services/rosters.js';
+import { requireActiveAccount } from './identity.js';
 import type { Tournament } from '@pitcheetah/shared';
 import type { EventDoc, TournamentDoc } from '../db/types.js';
 import { ApiError, parseWithSchema } from '../lib/errors.js';
@@ -64,8 +67,8 @@ async function requireDeskEvent(
   }
 
   // Verified Event Organizer may also operate Matchday Desk directly
-  const user = await deps.db.users.findById(session.sub);
-  if (!user || !user.emailVerified) {
+  const user = await requireActiveAccount(session, deps);
+  if (!user.emailVerified) {
     throw new ApiError(401, 'UNAUTHORIZED', 'Anmeldung erforderlich.');
   }
   if (!expectedEventId) {
@@ -102,6 +105,7 @@ export async function registerDeskRoutes(
   // POST /api/desk-sessions (UC-16)
   app.post('/api/desk-sessions', async (request, reply) => {
     const body = parseWithSchema(createDeskSessionBodySchema, request.body);
+    await limitAuthentication(deps, request.ip, 'desk', body.eventCode);
     const event = await deps.db.events.findByDeskCode(body.eventCode);
     if (!event) {
       throw new ApiError(
@@ -386,9 +390,9 @@ export async function registerDeskRoutes(
       if (!tour) {
         throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
       }
-      await requireDeskEvent(request, deps, tour.eventId);
+      const event = await requireDeskEvent(request, deps, tour.eventId);
 
-      if (!tour.playerListRequired) {
+      if (!rosterEnabled(event, tour)) {
         return { playerListRequired: false, items: [] };
       }
 

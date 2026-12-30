@@ -98,7 +98,7 @@ export interface PublicEventSnapshotDto {
   regionalAssociation: SfvRegionalAssociation;
   venue: string;
   description?: string;
-  contactEmail: string;
+  contactEmail?: string;
   startDate: string;
   endDate: string;
   tournamentDays: string[];

@@ -1,3 +1,4 @@
+import { verifiedContact } from '../db/types.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
@@ -154,10 +155,13 @@ export class GcsSnapshotStore implements SnapshotStore {
     const token = await this.getAccessToken();
     const objectName = `snapshots/${key.replace(/^\/+/, '')}`;
     const url = `https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(this.bucket)}/o/${encodeURIComponent(objectName)}`;
-    await fetch(url, {
+    const response = await fetch(url, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${token}` },
     });
+    if (response.status !== 204 && response.status !== 404) {
+      throw new Error(`GCS snapshot deletion failed (${response.status})`);
+    }
   }
 }
 
@@ -251,6 +255,7 @@ export function buildPublicEventSnapshotPayload(
   tournaments: TournamentDoc[],
   ruleTemplates: RuleTemplateService = getDefaultRuleTemplateService(),
 ) {
+  const contactEmail = verifiedContact(event);
   return {
     generatedAt: new Date().toISOString(),
     id: event._id,
@@ -259,7 +264,7 @@ export function buildPublicEventSnapshotPayload(
     regionalAssociation: event.regionalAssociation,
     venue: event.venue,
     ...(event.description ? { description: event.description } : {}),
-    contactEmail: event.contactEmail,
+    ...(contactEmail ? { contactEmail } : {}),
     startDate: event.startDate,
     endDate: event.endDate,
     tournamentDays: event.tournamentDays,
@@ -491,6 +496,10 @@ export class PitcheetahSnapshotPublisher implements SnapshotPublisher {
       this.store.putJson(`events/${event._id}.json`, JSON.stringify(payload)),
       ...tours.map((tour) => this.publishTournament(tour._id)),
     ]);
+    // A concurrent unpublish may have deleted the object while the upload was pending.
+    if (!(await this.db.events.findById(eventId))?.published) {
+      await this.store.delete(`events/${eventId}.json`);
+    }
   }
 
   async publishTournament(tournamentId: string): Promise<void> {
@@ -513,6 +522,10 @@ export class PitcheetahSnapshotPublisher implements SnapshotPublisher {
       `tournaments/${tour._id}.json`,
       JSON.stringify(payload),
     );
+    if (!(await this.db.events.findById(tour.eventId))?.published ||
+        !(await this.db.tournaments.findById(tournamentId))) {
+      await this.removeTournament(tournamentId);
+    }
   }
 
   async removeEvent(eventId: string): Promise<void> {

@@ -15,6 +15,7 @@ import type {
 import { MatchOverrideCard } from '../MatchOverrideCard';
 import { MatchdayTab } from '../MatchdayTab';
 import { TournamentManage } from '../TournamentManage';
+import type { MatchdayTabActions } from '../types';
 
 afterEach(() => {
   cleanup();
@@ -119,10 +120,10 @@ function makeReg(overrides: Partial<ApiRegistrationDto>): ApiRegistrationDto {
 
 function makeMatchdayActions(
   overrides: {
-    onMarkNoShow?: ReturnType<typeof vi.fn>;
-    onOverride?: ReturnType<typeof vi.fn>;
+    onMarkNoShow?: MatchdayTabActions['onMarkNoShow'];
+    onOverride?: MatchdayTabActions['override']['onOverride'];
   } = {},
-) {
+): MatchdayTabActions {
   return {
     isMarkingNoShow: false,
     isUpdatingGroupOrder: false,

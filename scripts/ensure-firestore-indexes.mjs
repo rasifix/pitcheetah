@@ -7,6 +7,7 @@ const indexes = [
   { collection: 'users', fields: [['resetTokenHash', 1]], density: 'sparse-any' },
   { collection: 'users', fields: [['createdAt', -1], ['_id', 1]] },
   { collection: 'users', fields: [['platformAdmin', 1], ['name', 1]] },
+  { collection: 'rate_limits', fields: [['expiresAt', 1]] },
   { collection: 'email_verifications', fields: [['tokenHash', 1]], unique: true },
   { collection: 'email_verifications', fields: [['purpose', 1], ['targetId', 1]] },
   { collection: 'organizer_invitations', fields: [['tokenHash', 1]], unique: true },

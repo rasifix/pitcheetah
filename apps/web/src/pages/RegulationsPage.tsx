@@ -61,9 +61,11 @@ export function RegulationsPage() {
         <Stack gap={6}>
           <RegulationsOverview event={event} />
           <TournamentRules tournaments={event.tournaments} />
-          <Text size="xs" tone="subtle">
-            {t.event.contactLabel}: {event.contactEmail}
-          </Text>
+          {event.contactEmail && (
+            <Text size="xs" tone="subtle">
+              {t.event.contactLabel}: {event.contactEmail}
+            </Text>
+          )}
         </Stack>
       </Container>
     </>

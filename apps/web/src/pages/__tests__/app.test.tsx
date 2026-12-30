@@ -14,8 +14,8 @@ import {
   BUILTIN_TEMPLATE_IDS,
   createDefaultTournamentRules,
 } from '@pitcheetah/shared/domain/regulations';
-import { queryKeys } from '../../api/queries';
-import { AppRoutes } from '../../App';
+import { AUTH_SYNC_STORAGE_KEY, queryKeys } from '../../api/queries';
+import { App, AppRoutes } from '../../App';
 import { I18nProvider } from '../../i18n/I18nContext';
 import type {
   ApiRegistrationDto,
@@ -1552,6 +1552,67 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     renderApp('/desk/tour-live/scorekeeper');
     await rejectDelayedAction(await screen.findByRole('button', { name: 'Alle Spiele starten' }),
       'PATCH', '/api/desk/tournaments/tour-live/rounds/0');
+  });
+
+  it('keeps the reset confirmation after replacing the session and removes the token from the URL', async () => {
+    window.history.replaceState(null, '', '/reset-password?token=example-verification-token');
+    try {
+      render(<StrictMode><App /></StrictMode>);
+      fireEvent.change(await screen.findByLabelText(/Neues Passwort/), { target: { value: 'Abendspiel im Winter 2027!' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+      await screen.findByText('Passwort aktualisiert');
+      expect(window.location.search).toBe('');
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
+  it('drops all fresh private caches and outstanding queries when switching to the desk', async () => {
+    signInTrainer();
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+    const oldKeys = [
+      queryKeys.accountDeletionRequest, queryKeys.trainerTeams, queryKeys.organizerEvents,
+      ['platform-admin', 'users'], queryKeys.deskRosters('old'),
+    ];
+    for (const key of oldKeys) client.setQueryData(key, 'private');
+    client.setQueryData(queryKeys.me, state.currentUser);
+    let resolve!: (data: string) => void;
+    const delayed = client.fetchQuery({
+      queryKey: queryKeys.trainerRegistration('late'),
+      queryFn: () => new Promise<string>((done) => { resolve = done; }),
+    }).catch(() => undefined);
+    renderApp('/desk/login', client);
+    fireEvent.change(await screen.findByLabelText('Anlass-Code'), { target: { value: 'BUCHSI27' } });
+    fireEvent.change(screen.getByLabelText('Desk-Passwort'), { target: { value: 'Test' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Anmelden' }));
+    await screen.findByRole('button', { name: /Turnierleitung/ });
+    resolve('late private response');
+    await delayed;
+    for (const key of oldKeys) expect(client.getQueryData(key)).toBeUndefined();
+    expect(client.getQueryData(queryKeys.trainerRegistration('late'))).toBeUndefined();
+    expect(client.getQueryData(queryKeys.me)).toBeNull();
+    expect(client.getMutationCache().getAll()).toHaveLength(0);
+    expect(localStorage.getItem(AUTH_SYNC_STORAGE_KEY)).not.toContain('BUCHSI27');
+  });
+
+  it('remounts the active trainer workspace for a different account in another tab', async () => {
+    signInTrainer();
+    window.history.replaceState(null, '', '/trainer/teams');
+    try {
+      render(<StrictMode><App /></StrictMode>);
+      await screen.findByTestId('trainer-team-squad-tt-1');
+      state.currentUser = { ...state.currentUser!, id: 'new-owner', email: 'new@example.ch' };
+      state.trainerTeams = [];
+      const before = state.requests.filter((r) => r.url === '/api/trainer/teams').length;
+      fireEvent(window, new StorageEvent('storage', {
+        key: AUTH_SYNC_STORAGE_KEY,
+        newValue: JSON.stringify({ type: 'SESSION', tab: 'other', id: 'switch' }),
+      }));
+      await waitFor(() => expect(state.requests.filter((r) => r.url === '/api/trainer/teams').length).toBeGreaterThan(before));
+      expect(screen.queryByTestId('trainer-team-squad-tt-1')).toBeNull();
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
   });
 
   it('keeps the desk login and logout actions retryable', async () => {

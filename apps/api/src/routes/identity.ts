@@ -1,4 +1,5 @@
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { limitAuthentication, reserveSecurityEmail } from '../lib/rateLimits.js';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
   confirmEmailVerificationBodySchema,
   createEmailVerificationRequestBodySchema,
@@ -11,7 +12,8 @@ import {
   invitationTokenBodySchema,
   updateUserProfileBodySchema,
 } from '@pitcheetah/shared';
-import type { UserDoc } from '../db/types.js';
+import type { UserSessionPayload } from '../lib/security.js';
+import type { OrganizerInvitationDoc, UserDoc } from '../db/types.js';
 import { toAuthUserDto } from '../db/types.js';
 import { ApiError, parseWithSchema } from '../lib/errors.js';
 import {
@@ -32,6 +34,26 @@ import { buildPasswordResetEmail } from '../services/email.js';
 
 const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000; // 1 hour
 
+async function grantOrganizerAccess(deps: RouteDeps, user: UserDoc, invite: OrganizerInvitationDoc) {
+  if (!await deps.db.users.verifyEmail(user._id, invite.email, new Date().toISOString())) {
+    throw new ApiError(409, 'INVITATION_EMAIL_MISMATCH', 'Diese Einladung gehört zu einer anderen Adresse.');
+  }
+  await deps.db.events.addOrganizer(invite.eventId, user._id, invite.email);
+}
+
+async function issueUserSession(reply: FastifyReply, deps: RouteDeps, user: UserDoc) {
+  const sid = generateOpaqueToken();
+  const jwt = await signSessionToken(
+    { typ: 'user', sub: user._id, email: user.email, sid },
+    deps.config.SESSION_SECRET,
+  );
+  // A reset during password verification must also invalidate this sign-in.
+  if (!await deps.db.users.addSession(user._id, user.passwordHash, sid)) {
+    throw new ApiError(401, 'INVALID_CREDENTIALS', 'E-Mail oder Passwort ungültig.');
+  }
+  setSessionCookie(reply, jwt, deps.config.NODE_ENV === 'production');
+}
+
 export async function requireUserSession(
   request: FastifyRequest,
   deps: RouteDeps,
@@ -47,9 +69,13 @@ export async function requireUserSession(
   if (!session || session.typ !== 'user') {
     throw new ApiError(401, 'UNAUTHORIZED', 'Ungültige oder abgelaufene Sitzung.');
   }
+  return requireActiveAccount(session, deps);
+}
+
+export async function requireActiveAccount(session: UserSessionPayload, deps: RouteDeps): Promise<UserDoc> {
   const user = await deps.db.users.findById(session.sub);
-  if (!user) {
-    throw new ApiError(401, 'UNAUTHORIZED', 'Benutzerkonto nicht gefunden.');
+  if (!user?.sessionIds?.includes(session.sid)) {
+    throw new ApiError(401, 'UNAUTHORIZED', 'Ungültige oder abgelaufene Sitzung.');
   }
   return user;
 }
@@ -91,6 +117,7 @@ export async function registerIdentityRoutes(
   // POST /api/users — Create Unified Pitcheetah Account (UC-01)
   app.post('/api/users', async (request, reply) => {
     const body = parseWithSchema(createUserBodySchema, request.body);
+    await limitAuthentication(deps, request.ip, 'signup', body.email);
     const existing = await deps.db.users.findByEmail(body.email);
     if (existing) {
       throw new ApiError(
@@ -110,7 +137,7 @@ export async function registerIdentityRoutes(
 
     const nowIso = new Date().toISOString();
     let acceptedEventId: string | undefined;
-    let invitationIdToAccept: string | undefined;
+    let invitationToAccept: OrganizerInvitationDoc | undefined;
     let pilotInvitationIdToAccept: string | undefined;
 
     if (body.invitationToken) {
@@ -136,7 +163,7 @@ export async function registerIdentityRoutes(
         );
       }
       acceptedEventId = invitation.eventId;
-      invitationIdToAccept = invitation._id;
+      invitationToAccept = invitation;
     }
 
     if (body.pilotInvitationToken) {
@@ -156,8 +183,6 @@ export async function registerIdentityRoutes(
       pilotInvitationIdToAccept = pilotInvitation._id;
     }
 
-    // Opening & redeeming an invitation email proves ownership of the address
-    const emailVerified = Boolean(invitationIdToAccept);
     const userId = generateId('usr');
     const passwordHash = await hashPassword(body.password);
 
@@ -174,7 +199,7 @@ export async function registerIdentityRoutes(
       ...(body.defaultClubSfvClubNumber
         ? { defaultClubSfvClubNumber: body.defaultClubSfvClubNumber }
         : {}),
-      emailVerified,
+      emailVerified: false,
       platformAdmin: false,
       canCreateEvents: false,
       savedTeams: [],
@@ -182,10 +207,11 @@ export async function registerIdentityRoutes(
       updatedAt: nowIso,
     };
 
+    if (!invitationToAccept && !pilotInvitationIdToAccept) await reserveSecurityEmail(deps, newUser.email);
     await deps.db.users.insert(newUser);
 
     if (pilotInvitationIdToAccept) {
-      const accepted = await deps.db.pilotInvitations.accept(pilotInvitationIdToAccept, newUser.email, nowIso);
+      const accepted = await deps.db.pilotInvitations.accept(pilotInvitationIdToAccept, newUser.email, new Date().toISOString());
       if (!accepted) {
         await deps.db.users.delete(userId);
         throw new ApiError(409, 'INVITATION_EXPIRED_OR_USED', 'Diese Einladung ist ungültig, abgelaufen oder wurde bereits eingelöst.');
@@ -198,12 +224,13 @@ export async function registerIdentityRoutes(
       });
     }
 
-    if (invitationIdToAccept && acceptedEventId) {
-      await deps.db.organizerInvitations.markAccepted(
-        invitationIdToAccept,
-        nowIso,
-      );
-      await deps.db.events.addOrganizer(acceptedEventId, userId, newUser.email);
+    if (invitationToAccept && acceptedEventId) {
+      if (!await deps.db.organizerInvitations.claim(invitationToAccept, new Date().toISOString())) {
+        await deps.db.users.delete(userId);
+        throw new ApiError(409, 'INVITATION_EXPIRED_OR_USED', 'Diese Einladung ist nicht mehr gültig.');
+      }
+      await grantOrganizerAccess(deps, newUser, invitationToAccept);
+      newUser.emailVerified = true;
     } else if (!pilotInvitationIdToAccept) {
       await issueVerificationToken(deps, {
         purpose: 'ACCOUNT',
@@ -213,11 +240,7 @@ export async function registerIdentityRoutes(
       });
     }
 
-    const jwt = await signSessionToken(
-      { typ: 'user', sub: newUser._id, email: newUser.email },
-      deps.config.SESSION_SECRET,
-    );
-    setSessionCookie(reply, jwt, isProd);
+    await issueUserSession(reply, deps, newUser);
     reply.header('Location', '/api/users/me');
 
     return reply.code(201).send({
@@ -306,6 +329,7 @@ export async function registerIdentityRoutes(
   // POST /api/sessions — Sign in (UC-01)
   app.post('/api/sessions', async (request, reply) => {
     const body = parseWithSchema(createSessionBodySchema, request.body);
+    await limitAuthentication(deps, request.ip, 'account', body.email);
     const user = await deps.db.users.findByEmail(body.email);
     if (!user) {
       throw new ApiError(
@@ -323,17 +347,18 @@ export async function registerIdentityRoutes(
       );
     }
 
-    const jwt = await signSessionToken(
-      { typ: 'user', sub: user._id, email: user.email },
-      deps.config.SESSION_SECRET,
-    );
-    setSessionCookie(reply, jwt, isProd);
+    await issueUserSession(reply, deps, user);
     reply.header('Location', '/api/sessions/current');
     return reply.code(201).send(toAuthUserDto(user));
   });
 
   // DELETE /api/sessions/current — Sign out
-  app.delete('/api/sessions/current', async (_request, reply) => {
+  app.delete('/api/sessions/current', async (request, reply) => {
+    const token = request.cookies[SESSION_COOKIE_NAME];
+    const session = token && await verifySessionToken(token, deps.config.SESSION_SECRET);
+    if (session && session.typ === 'user') {
+      await deps.db.users.revokeSession(session.sub, session.sid);
+    }
     clearSessionCookie(reply, isProd);
     return reply.code(204).send();
   });
@@ -348,6 +373,7 @@ export async function registerIdentityRoutes(
 
     if (body.purpose === 'ACCOUNT') {
       if (!user.emailVerified) {
+        await reserveSecurityEmail(deps, user.email);
         await issueVerificationToken(deps, {
           purpose: 'ACCOUNT',
           targetId: user._id,
@@ -367,6 +393,7 @@ export async function registerIdentityRoutes(
         throw new ApiError(403, 'FORBIDDEN', 'Kein Zugriff auf diesen Anlass.');
       }
       if (!event.contactEmailVerified) {
+        await reserveSecurityEmail(deps, event.contactEmail);
         await issueVerificationToken(deps, {
           purpose: 'EVENT_CONTACT',
           targetId: event._id,
@@ -393,6 +420,7 @@ export async function registerIdentityRoutes(
         );
       }
       if (!reg.trainerEmailVerified) {
+        await reserveSecurityEmail(deps, reg.trainerEmail);
         await issueVerificationToken(deps, {
           purpose: 'TEAM_COACH',
           targetId: reg._id,
@@ -414,32 +442,22 @@ export async function registerIdentityRoutes(
     const verification = await deps.db.emailVerifications.findByTokenHash(
       hashToken(body.token),
     );
-    if (
-      !verification ||
-      verification.verifiedAt ||
-      Date.parse(verification.expiresAt) < Date.now()
-    ) {
-      throw new ApiError(
-        400,
-        'VALIDATION_ERROR',
-        'Der Bestätigungslink ist ungültig oder abgelaufen.',
-      );
-    }
-
     const nowIso = new Date().toISOString();
-    await deps.db.emailVerifications.markVerified(verification._id, nowIso);
+    const invalid = new ApiError(400, 'VALIDATION_ERROR', 'Der Bestätigungslink ist ungültig oder abgelaufen.');
+    if (!verification || !await deps.db.emailVerifications.claim(verification, nowIso)) throw invalid;
 
-    if (verification.purpose === 'ACCOUNT') {
-      await deps.db.users.update(verification.targetId, {
-        emailVerified: true,
-        updatedAt: nowIso,
-      });
-    } else if (verification.purpose === 'EVENT_CONTACT') {
-      await deps.db.events.markContactEmailVerified(verification.targetId);
-    } else if (verification.purpose === 'TEAM_COACH') {
-      await deps.db.registrations.markTrainerEmailVerified(
-        verification.targetId,
-      );
+    const { purpose, targetId, email } = verification;
+    if (purpose === 'ACCOUNT') {
+      if (!await deps.db.users.verifyEmail(targetId, email, nowIso)) throw invalid;
+    } else if (purpose === 'EVENT_CONTACT') {
+      const event = await deps.db.events.markContactEmailVerified(targetId, email);
+      if (!event) throw invalid;
+      if (event.published) {
+        await deps.snapshots.publishEvent(event._id);
+        await deps.db.events.update(event._id, { snapshotSyncPending: undefined });
+      }
+    } else if (!await deps.db.registrations.markTrainerEmailVerified(targetId, email)) {
+      throw invalid;
     }
 
     return reply.code(201).send({
@@ -455,6 +473,7 @@ export async function registerIdentityRoutes(
       createPasswordResetRequestBodySchema,
       request.body,
     );
+    await limitAuthentication(deps, request.ip, 'reset', body.email);
     const user = await deps.db.users.findByEmail(body.email);
     if (user) {
       const rawToken = generateOpaqueToken();
@@ -518,13 +537,12 @@ export async function registerIdentityRoutes(
     }
 
     const passwordHash = await hashPassword(body.newPassword);
-    await deps.db.users.update(user._id, {
-      passwordHash,
-      emailVerified: true, // Redeeming a reset email also verifies email ownership
-      resetTokenHash: undefined,
-      resetExpiresAt: undefined,
-      updatedAt: new Date().toISOString(),
-    });
+    const changed = await deps.db.users.resetPassword(
+      user._id, hashToken(body.token), passwordHash, new Date().toISOString(),
+    );
+    if (!changed) {
+      throw new ApiError(400, 'VALIDATION_ERROR', 'Der Passwort-Reset-Link ist ungültig oder abgelaufen.');
+    }
 
     return reply.code(201).send({ updated: true });
   });
@@ -591,15 +609,10 @@ export async function registerIdentityRoutes(
       throw new ApiError(404, 'NOT_FOUND', 'Anlass nicht gefunden.');
     }
 
-    const nowIso = new Date().toISOString();
-    if (!user.emailVerified) {
-      await deps.db.users.update(user._id, {
-        emailVerified: true,
-        updatedAt: nowIso,
-      });
+    if (!await deps.db.organizerInvitations.claim(invitation, new Date().toISOString())) {
+      throw new ApiError(409, 'INVITATION_EXPIRED_OR_USED', 'Diese Einladung ist nicht mehr gültig.');
     }
-    await deps.db.organizerInvitations.markAccepted(invitation._id, nowIso);
-    await deps.db.events.addOrganizer(event._id, user._id, user.email);
+    await grantOrganizerAccess(deps, user, invitation);
 
     return reply.code(201).send({
       eventId: event._id,

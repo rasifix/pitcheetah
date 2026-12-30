@@ -1,7 +1,9 @@
+import { pruneObsoleteHandovers } from './accountDeletion.js';
 import { timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { getCancelledTournamentPurgeDate, getEventDataPurgeDate } from '@pitcheetah/shared';
+import { purgeEventPlayers } from '../services/rosters.js';
 import { ApiError } from '../lib/errors.js';
 import type { RouteDeps } from '../services/domainSync.js';
 
@@ -89,57 +91,81 @@ export async function registerInternalRoutes(
     const todayIso = now.toISOString().slice(0, 10);
     const executedAt = now.toISOString();
 
+    await deps.db.rateLimits.purgeExpired(executedAt);
     const events = await deps.db.events.listAll();
     let eventsPurged = 0;
     let tournamentsPurged = 0;
     let registrationsDeleted = 0;
     let snapshotsDeleted = 0;
-    let snapshotsChanged = false;
+    const failures: unknown[] = [];
 
     for (const ev of events) {
-      const purgeDate = getEventDataPurgeDate(ev.endDate);
-      if (purgeDate && purgeDate <= todayIso) {
-        const eventTournaments = await deps.db.tournaments.listByEventId(ev._id);
-        const eventRegs = await deps.db.registrations.listByEventId(ev._id);
-        await deps.snapshots.removeEvent(ev._id);
-        for (const reg of eventRegs) {
-          await deps.db.emailVerifications.deleteForTarget('TEAM_COACH', reg._id);
+      try {
+        const purgeDate = getEventDataPurgeDate(ev.endDate);
+        if (ev.retentionPurgePending || (purgeDate && purgeDate <= todayIso)) {
+          await deps.db.events.update(ev._id, { published: false, retentionPurgePending: true });
+          const eventTournaments = await deps.db.tournaments.listByEventId(ev._id);
+          const eventRegs = await deps.db.registrations.listByEventId(ev._id);
+          await deps.snapshots.removeEvent(ev._id);
+          for (const reg of eventRegs) {
+            await deps.db.emailVerifications.deleteForTarget('TEAM_COACH', reg._id);
+          }
+          registrationsDeleted += await deps.db.registrations.deleteByEventId(ev._id);
+          await deps.db.activityLogs.deleteByEventId(ev._id);
+          await deps.db.organizerInvitations.deleteByEventId(ev._id);
+          await deps.db.emailVerifications.deleteForTarget('EVENT_CONTACT', ev._id);
+          for (const tournament of eventTournaments) await deps.db.tournaments.delete(tournament._id);
+          await deps.db.events.delete(ev._id);
+          eventsPurged++;
+          tournamentsPurged += eventTournaments.length;
+          snapshotsDeleted += eventTournaments.length + (ev.published ? 1 : 0);
+          continue;
         }
-        registrationsDeleted += await deps.db.registrations.deleteByEventId(ev._id);
-        await deps.db.activityLogs.deleteByEventId(ev._id);
-        await deps.db.organizerInvitations.deleteByEventId(ev._id);
-        await deps.db.emailVerifications.deleteForTarget('EVENT_CONTACT', ev._id);
-        for (const tournament of eventTournaments) await deps.db.tournaments.delete(tournament._id);
-        await deps.db.events.delete(ev._id);
-        eventsPurged++;
-        tournamentsPurged += eventTournaments.length;
-        snapshotsDeleted += eventTournaments.length + (ev.published ? 1 : 0);
-        snapshotsChanged = true;
-        continue;
-      }
 
-      const eventTournaments = await deps.db.tournaments.listByEventId(ev._id);
-      for (const tournament of eventTournaments) {
-        if (tournament.registrationStatus !== 'CANCELLED') continue;
-        const cancellationDate = tournament.cancelledAt ?? tournament.updatedAt;
-        const tournamentPurgeDate = getCancelledTournamentPurgeDate(cancellationDate);
-        if (!tournamentPurgeDate || tournamentPurgeDate > todayIso) continue;
-        await deps.snapshots.removeTournament(tournament._id);
-        const tourRegs = await deps.db.registrations.listByTournamentId(tournament._id);
-        for (const reg of tourRegs) {
-          await deps.db.emailVerifications.deleteForTarget('TEAM_COACH', reg._id);
+        let syncEvent = ev.snapshotSyncPending;
+        if (ev.playerListsPurgePending) await purgeEventPlayers(deps.db, ev._id);
+        const eventTournaments = await deps.db.tournaments.listByEventId(ev._id);
+        for (const tournament of eventTournaments) {
+          if (tournament.registrationStatus !== 'CANCELLED') continue;
+          const cancellationDate = tournament.cancelledAt ?? tournament.updatedAt;
+          const tournamentPurgeDate = getCancelledTournamentPurgeDate(cancellationDate);
+          if (!tournamentPurgeDate || tournamentPurgeDate > todayIso) continue;
+          await deps.snapshots.removeTournament(tournament._id);
+          const tourRegs = await deps.db.registrations.listByTournamentId(tournament._id);
+          for (const reg of tourRegs) {
+            await deps.db.emailVerifications.deleteForTarget('TEAM_COACH', reg._id);
+          }
+          registrationsDeleted += await deps.db.registrations.deleteByTournamentId(tournament._id);
+          await deps.db.activityLogs.deleteByTournamentId(tournament._id);
+          if (ev.published && !syncEvent) {
+            await deps.db.events.update(ev._id, { snapshotSyncPending: true });
+            syncEvent = true;
+          }
+          await deps.db.tournaments.delete(tournament._id);
+          tournamentsPurged++;
+          snapshotsDeleted++;
         }
-        registrationsDeleted += await deps.db.registrations.deleteByTournamentId(tournament._id);
-        await deps.db.activityLogs.deleteByTournamentId(tournament._id);
-        await deps.db.tournaments.delete(tournament._id);
-        tournamentsPurged++;
-        snapshotsDeleted++;
-        snapshotsChanged = true;
-        if (ev.published) await deps.snapshots.publishEvent(ev._id);
+        if (syncEvent) {
+          // publishEvent removes snapshots for private events and rebuilds published parents.
+          await deps.snapshots.publishEvent(ev._id);
+          await deps.db.events.update(ev._id, { snapshotSyncPending: undefined });
+        }
+      } catch (error) {
+        // Continue independent events but never acknowledge a partial purge.
+        failures.push(error);
       }
     }
 
-    if (snapshotsChanged) await deps.snapshots.publishDirectory();
+    try {
+      await pruneObsoleteHandovers(deps, executedAt);
+    } catch (error) {
+      failures.push(error);
+    }
+
+    // A previous invocation may have deleted the last source record before
+    // its directory upload failed. Retrying must repair that index too.
+    await deps.snapshots.publishDirectory();
+    if (failures.length) throw new AggregateError(failures, 'Retention purge incomplete');
 
     return reply.code(201).send({
       executedAt,

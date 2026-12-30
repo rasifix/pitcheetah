@@ -27,6 +27,7 @@ paths:
     get:
       tags: [Public Snapshots]
       summary: Public Event Overview & Regulations Snapshot (UI-02, UI-04 — zero auth, zero DB read)
+      description: contactEmail is the last verified contact. Omit it if no verified value exists.
       responses:
         '200':
           description: Event snapshot

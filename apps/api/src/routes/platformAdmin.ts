@@ -1,5 +1,7 @@
+import { reserveSecurityEmail } from '../lib/rateLimits.js';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { PilotInvitationDoc, PlatformAdminAuditDoc, UserDoc } from '../db/types.js';
+import { isVerifiedCoach } from '../db/types.js';
 import { ApiError } from '../lib/errors.js';
 import { generateId, generateOpaqueToken, hashToken } from '../lib/security.js';
 import type { RouteDeps } from '../services/domainSync.js';
@@ -32,7 +34,7 @@ function mergeTrainerRelationship(
 
 async function accountView(deps: RouteDeps, users: UserDoc[]) {
   const userIds = users.map((user) => user._id);
-  const emails = users.map((user) => user.email);
+  const emails = users.filter((user) => user.emailVerified).map((user) => user.email);
   const [events, registrations] = await Promise.all([
     deps.db.events.listByOrganizerUserIds(userIds),
     deps.db.registrations.listRoleRefsForUsers(userIds, emails),
@@ -47,7 +49,7 @@ async function accountView(deps: RouteDeps, users: UserDoc[]) {
     const eventRoleMap = new Map(roles.map((role) => [role.eventId, role]));
     for (const reg of registrations) {
       const isSubmitter = reg.submitterUserId === user._id;
-      const isCoach = reg.trainerEmailVerified && reg.trainerEmail.trim().toLowerCase() === user.email;
+      const isCoach = isVerifiedCoach(user, reg);
       if (!isSubmitter && !isCoach) continue;
       const event = eventsById.get(reg.eventId) ?? await deps.db.events.findById(reg.eventId);
       if (!event) continue;
@@ -126,6 +128,7 @@ export async function registerPlatformAdminRoutes(app: FastifyInstance, deps: Ro
     if (!Number.isInteger(days) || days < 1 || days > 30) throw new ApiError(400, 'VALIDATION_ERROR', 'Die Gültigkeit muss zwischen 1 und 30 Tagen liegen.');
     const pending = await deps.db.pilotInvitations.findPendingByEmail(email);
     if (pending && Date.parse(pending.expiresAt) > Date.now()) throw new ApiError(409, 'INVITATION_ALREADY_PENDING', 'Für diese E-Mail-Adresse gibt es bereits eine offene Einladung.');
+    await reserveSecurityEmail(deps, email);
     const token = generateOpaqueToken();
     const nowIso = new Date().toISOString();
     const invitation: PilotInvitationDoc = {

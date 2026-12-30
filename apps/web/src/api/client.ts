@@ -78,6 +78,13 @@ const SNAPSHOT_BASE_URL = (
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
+let sessionReads = new AbortController();
+
+export function cancelSessionReads() {
+  sessionReads.abort();
+  sessionReads = new AbortController();
+}
+
 export async function apiRequest<T>(
   path: string,
   options: {
@@ -99,6 +106,7 @@ export async function apiRequest<T>(
   const response = await fetch(path, {
     method,
     credentials: 'include',
+    signal: method === 'GET' ? sessionReads.signal : undefined,
     headers,
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
   });

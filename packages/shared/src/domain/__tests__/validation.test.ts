@@ -10,10 +10,17 @@ import {
   isValidTime24,
 } from '../validation.js';
 import { createUserBodySchema } from '../../schemas/auth.js';
-import { createEventBodySchema } from '../../schemas/events.js';
+import { createEventBodySchema, updateTournamentBodySchema } from '../../schemas/events.js';
 import { createTrainerTeamBodySchema } from '../../schemas/registrations.js';
 
 describe('shared form format validators', () => {
+  it('keeps omitted schedule fields out of tournament visibility patches', () => {
+    const patch = { showScoresPublicly: false };
+    expect(updateTournamentBodySchema.parse(patch)).toStrictEqual(patch);
+    const unscheduled = { date: '', startTime: '' };
+    expect(updateTournamentBodySchema.parse(unscheduled)).toStrictEqual(unscheduled);
+  });
+
   it('validates email format', () => {
     expect(isValidEmail('sandra.moser@fcbelp.ch')).toBe(true);
     expect(isValidEmail(' ok+1@sc-buchsi.co.uk ')).toBe(true);

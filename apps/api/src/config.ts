@@ -15,6 +15,7 @@ const envSchema = z.object({
   BREVO_API_KEY: z.string().optional(),
   BREVO_SENDER_EMAIL: z.string().email().default('noreply@pitcheetah.ch'),
   BREVO_SENDER_NAME: z.string().default('Pitcheetah'),
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
   RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(120),
   SNAPSHOT_STORAGE: z.enum(['memory', 'local', 'gcs']).default('memory'),
   SNAPSHOT_LOCAL_DIR: z.string().default('./data/snapshots'),

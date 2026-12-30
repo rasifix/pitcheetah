@@ -19,6 +19,7 @@ const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
 export interface UserSessionPayload {
   typ: 'user';
+  sid: string;
   sub: string;
   email: string;
 }
@@ -83,10 +84,11 @@ export async function verifySessionToken(
     const { payload } = await jwtVerify(token, key, { algorithms: ['HS256'] });
     if (
       payload.typ === 'user' &&
+      typeof payload.sid === 'string' &&
       typeof payload.sub === 'string' &&
       typeof payload.email === 'string'
     ) {
-      return { typ: 'user', sub: payload.sub, email: payload.email };
+      return { typ: 'user', sid: payload.sid, sub: payload.sub, email: payload.email };
     }
     if (
       payload.typ === 'desk' &&

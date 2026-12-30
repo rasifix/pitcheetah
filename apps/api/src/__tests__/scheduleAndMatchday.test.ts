@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { generateKeyPair, SignJWT } from 'jose';
 import {
@@ -17,6 +17,7 @@ import {
 import { verifyGoogleOidcJwt } from '../routes/internal.js';
 import { MemoryEmailService } from '../services/email.js';
 import {
+  PitcheetahSnapshotPublisher,
   GcsSnapshotStore,
   MemorySnapshotStore,
   SNAPSHOT_CACHE_CONTROL,
@@ -795,6 +796,17 @@ describe('Schedule, Matchday Desk, Public Snapshots & Retention Purge API', () =
     });
     expect(unauth.statusCode).toBe(401);
 
+    vi.spyOn(snapshotStore, 'delete').mockRejectedValueOnce(new Error('storage unavailable'));
+    const failed = await app.inject({
+      method: 'POST', url: '/api/internal/player-list-purges',
+      headers: { authorization: `Bearer ${JOB_SECRET}` },
+    });
+    expect(failed.statusCode).toBe(500);
+    expect((await db.events.findById(oldEventId))?.retentionPurgePending).toBe(true);
+    expect(await db.registrations.findById('reg_old')).not.toBeNull();
+    // The unrelated cancelled tournament was still purged.
+    expect(await db.tournaments.findById('tour_cancelled_old')).toBeNull();
+
     // Valid Cloud Scheduler / internal bearer succeeds (no CSRF header needed!)
     const runRes = await app.inject({
       method: 'POST',
@@ -804,8 +816,8 @@ describe('Schedule, Matchday Desk, Public Snapshots & Retention Purge API', () =
     expect(runRes.statusCode).toBe(201);
     expect(runRes.json()).toMatchObject({
       eventsPurged: 1,
-      tournamentsPurged: 1,
-      registrationsDeleted: 2,
+      tournamentsPurged: 0,
+      registrationsDeleted: 1,
     });
 
     expect(await db.registrations.findById('reg_old')).toBeNull();
@@ -1070,6 +1082,61 @@ describe('Schedule, Matchday Desk, Public Snapshots & Retention Purge API', () =
     });
     expect(lockedFormat.statusCode).toBe(409);
     expect(lockedFormat.json().error.code).toBe('INVALID_STATE_TRANSITION');
+  });
+
+  it('accepts deleted or absent GCS objects and propagates storage failures', async () => {
+    const store = new GcsSnapshotStore('test');
+    const fetch = vi.spyOn(globalThis, 'fetch');
+    try {
+      for (const status of [204, 404, 403, 503]) {
+        fetch.mockResolvedValueOnce(Response.json({ access_token: 'test' }))
+          .mockResolvedValueOnce(new Response(null, { status }));
+        const removal = store.delete('events/test.json');
+        if (status === 204 || status === 404) await expect(removal).resolves.toBeUndefined();
+        else await expect(removal).rejects.toThrow(String(status));
+      }
+    } finally {
+      fetch.mockRestore();
+    }
+  });
+
+  it('retries interrupted unpublishing and directory refresh even with no expired events', async () => {
+    const org = await createVerifiedOrganizer(app, emailService, db, 'organizer@example.ch');
+    const created = await app.inject({
+      method: 'POST', url: '/api/organizer/events', headers: { ...CSRF, cookie: org.cookie },
+      payload: { name: 'Pilot Cup', clubName: 'FC Test', regionalAssociation: 'FVBJ', venue: 'Halle',
+        contactEmail: 'organizer@example.ch', tournamentDays: ['2099-01-01'] },
+    });
+    const id = created.json().id;
+    const key = `events/${id}.json`;
+    await db.events.update(id, { published: true });
+    const publisher = new PitcheetahSnapshotPublisher(db, snapshotStore);
+    await publisher.publishEvent(id);
+    await publisher.publishDirectory();
+    vi.spyOn(snapshotStore, 'delete').mockRejectedValueOnce(new Error('unavailable'));
+    const unpublish = () => app.inject({
+      method: 'DELETE', url: `/api/organizer/events/${id}/publication`, headers: { ...CSRF, cookie: org.cookie },
+    });
+    expect((await unpublish()).statusCode).toBe(500);
+    expect((await db.events.findById(id))?.snapshotSyncPending).toBe(true);
+    expect(snapshotStore.objects.has(key)).toBe(true);
+    const retry = () => app.inject({
+      method: 'POST', url: '/api/internal/player-list-purges', headers: { authorization: `Bearer ${JOB_SECRET}` },
+    });
+    vi.spyOn(snapshotStore, 'putJson').mockRejectedValueOnce(new Error('directory unavailable'));
+    expect((await retry()).statusCode).toBe(500);
+    expect(snapshotStore.objects.has(key)).toBe(false);
+    expect((await retry()).statusCode).toBe(201);
+    expect(snapshotStore.objects.get('directory.json')).not.toContain(id);
+
+    await db.events.update(id, { published: true });
+    const put = snapshotStore.putJson.bind(snapshotStore);
+    vi.spyOn(snapshotStore, 'putJson').mockImplementationOnce(async (name, payload) => {
+      expect((await unpublish()).statusCode).toBe(204);
+      await put(name, payload);
+    });
+    await publisher.publishEvent(id);
+    expect(snapshotStore.objects.has(key)).toBe(false);
   });
 
   it('uploads GCS snapshots as multipart/related so Cache-Control metadata is persisted on GCS', async () => {

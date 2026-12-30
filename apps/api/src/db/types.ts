@@ -19,6 +19,8 @@ import type {
   TrainerTeam,
 } from '@pitcheetah/shared';
 
+export const MAX_USER_SESSIONS = 32;
+
 export interface UserDoc {
   _id: string;
   email: string; // normalized lowercase
@@ -32,6 +34,7 @@ export interface UserDoc {
   emailVerified: boolean;
   platformAdmin?: boolean;
   canCreateEvents?: boolean;
+  sessionIds?: string[];
   resetTokenHash?: string;
   resetExpiresAt?: string;
   savedTeams: TrainerTeam[];
@@ -119,6 +122,7 @@ export interface EventDoc {
   description?: string;
   contactEmail: string;
   contactEmailVerified: boolean;
+  lastVerifiedContactEmail?: string;
   tournamentDays: string[];
   startDate: string;
   endDate: string;
@@ -126,6 +130,8 @@ export interface EventDoc {
   dayEndTime: string;
   defaultEntryFeeChf?: number;
   published: boolean;
+  snapshotSyncPending?: boolean;
+  retentionPurgePending?: boolean;
   registrationOpensAt?: string;
   registrationClosesAt?: string;
   organizerUserIds: string[];
@@ -133,8 +139,15 @@ export interface EventDoc {
   sharedDesk: SharedDeskDoc;
   regulations: EventRegulations;
   playerListsPurgedAt?: string;
+  playerListsPurgePending?: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export type EventEditGuard = Pick<EventDoc, 'endDate' | 'contactEmail' | 'contactEmailVerified'>;
+
+export function verifiedContact(event: EventDoc) {
+  return event.contactEmailVerified ? event.contactEmail : event.lastVerifiedContactEmail;
 }
 
 export interface PublicTeamRef {
@@ -169,6 +182,7 @@ export interface TournamentDoc {
   tiebreakers: TiebreakerCriterion[];
   showScoresPublicly: boolean;
   playerListRequired: boolean;
+  rosterClosingId?: string;
   schedulePublished: boolean;
   registrationOpen: boolean;
   registrationStatus: RegistrationStatus;
@@ -181,6 +195,9 @@ export interface TournamentDoc {
   createdAt: string;
   updatedAt: string;
 }
+
+export type RegistrationGuard = Pick<RegistrationDoc, 'status' | 'trainerEmail'> &
+  Partial<Pick<RegistrationDoc, 'trainerEmailVerified' | 'submitterUserId' | 'rosterRevision'>>;
 
 export interface RegistrationDoc {
   _id: string;
@@ -204,8 +221,14 @@ export interface RegistrationDoc {
     notified?: boolean;
   };
   players: PrivatePlayer[];
+  rosterRevision?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export function isVerifiedCoach(user: UserDoc, reg: RegistrationRoleRef): boolean {
+  return user.emailVerified && reg.trainerEmailVerified &&
+    reg.trainerEmail.trim().toLowerCase() === user.email.toLowerCase();
 }
 
 export type RegistrationRoleRef = Pick<
@@ -262,11 +285,20 @@ export interface ApiDatabase {
   ping(): Promise<boolean>;
   close(): Promise<void>;
 
+  rateLimits: {
+    increment(key: string, expiresAt: string, count: number): Promise<number>;
+    purgeExpired(now: string): Promise<void>;
+  };
+
   users: {
     findById(id: string): Promise<UserDoc | null>;
     findByIds(ids: string[]): Promise<UserDoc[]>;
     findByEmail(email: string): Promise<UserDoc | null>;
     findByResetTokenHash(tokenHash: string): Promise<UserDoc | null>;
+    verifyEmail(id: string, email: string, now: string): Promise<boolean>;
+    addSession(id: string, passwordHash: string, sessionId: string): Promise<boolean>;
+    revokeSession(id: string, sessionId: string): Promise<void>;
+    resetPassword(id: string, tokenHash: string, passwordHash: string, now: string): Promise<boolean>;
     listPage(search: string | undefined, limit: number, offset: number): Promise<UserDoc[]>;
     findPlatformAdmins(): Promise<UserDoc[]>;
     assignPlatformAdmin(id: string): Promise<UserDoc | null>;
@@ -281,8 +313,8 @@ export interface ApiDatabase {
   emailVerifications: {
     insert(doc: EmailVerificationDoc): Promise<void>;
     findByTokenHash(tokenHash: string): Promise<EmailVerificationDoc | null>;
-    markVerified(id: string, verifiedAt: string): Promise<void>;
-    deleteUnverifiedForTarget(
+    claim(doc: EmailVerificationDoc, verifiedAt: string): Promise<boolean>;
+    deleteLegacyUnverifiedForTarget(
       purpose: EmailVerificationPurpose,
       targetId: string,
     ): Promise<void>;
@@ -298,8 +330,9 @@ export interface ApiDatabase {
       eventId: string,
       email: string,
     ): Promise<OrganizerInvitationDoc | null>;
-    markAccepted(id: string, acceptedAt: string): Promise<void>;
-    markRevoked(id: string): Promise<void>;
+    claim(doc: OrganizerInvitationDoc, acceptedAt: string): Promise<boolean>;
+    markRevoked(doc: OrganizerInvitationDoc): Promise<boolean>;
+    issue(doc: OrganizerInvitationDoc, previous?: OrganizerInvitationDoc): Promise<boolean>;
     deleteByEventId(eventId: string): Promise<number>;
   };
 
@@ -318,6 +351,8 @@ export interface ApiDatabase {
   };
 
   accountDeletionRequests: {
+    listAll(): Promise<AccountDeletionRequestDoc[]>;
+    prune(request: AccountDeletionRequestDoc, remaining: AccountDeletionHandoverDoc[], now: string): Promise<boolean>;
     insert(doc: AccountDeletionRequestDoc): Promise<void>;
     findById(id: string): Promise<AccountDeletionRequestDoc | null>;
     findByUserId(userId: string): Promise<AccountDeletionRequestDoc | null>;
@@ -349,6 +384,7 @@ export interface ApiDatabase {
     update(
       eventId: string,
       patch: Partial<Omit<EventDoc, '_id'>>,
+      expected?: EventEditGuard,
     ): Promise<EventDoc | null>;
     addOrganizer(
       eventId: string,
@@ -360,7 +396,7 @@ export interface ApiDatabase {
       userId: string,
       email: string,
     ): Promise<void>;
-    markContactEmailVerified(eventId: string): Promise<void>;
+    markContactEmailVerified(eventId: string, email: string): Promise<EventDoc | null>;
   };
 
   tournaments: {
@@ -370,6 +406,7 @@ export interface ApiDatabase {
     update(
       tournamentId: string,
       patch: Partial<Omit<TournamentDoc, '_id'>>,
+      expectedClosingId?: string,
     ): Promise<TournamentDoc | null>;
     delete(tournamentId: string): Promise<void>;
   };
@@ -379,17 +416,18 @@ export interface ApiDatabase {
     findById(registrationId: string): Promise<RegistrationDoc | null>;
     listByTournamentId(tournamentId: string): Promise<RegistrationDoc[]>;
     listByEventId(eventId: string): Promise<RegistrationDoc[]>;
-    listForUser(userId: string, email: string): Promise<RegistrationDoc[]>;
+    listForUser(userId: string, verifiedEmail?: string): Promise<RegistrationDoc[]>;
     listRoleRefsForUsers(userIds: string[], emails: string[]): Promise<RegistrationRoleRef[]>;
     countByEventId(eventId: string): Promise<number>;
     countByTournamentId(tournamentId: string): Promise<number>;
     update(
       registrationId: string,
       patch: Partial<Omit<RegistrationDoc, '_id'>>,
-      expected?: Pick<RegistrationDoc, 'status' | 'trainerEmail'>,
+      expected?: RegistrationGuard,
     ): Promise<RegistrationDoc | null>;
-    markTrainerEmailVerified(registrationId: string): Promise<void>;
-    clearPlayersForEvent(eventId: string): Promise<number>;
+    markTrainerEmailVerified(registrationId: string, email: string): Promise<boolean>;
+    invalidateRosterWrites(tournamentId: string, revision: string): Promise<void>;
+    clearPlayersForEvent(eventId: string, revision: string): Promise<void>;
     deleteByEventId(eventId: string): Promise<number>;
     deleteByTournamentId(tournamentId: string): Promise<number>;
   };

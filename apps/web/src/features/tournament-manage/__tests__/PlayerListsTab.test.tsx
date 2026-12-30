@@ -157,7 +157,7 @@ describe('PlayerListsTab', () => {
       ],
     };
 
-    render(
+    const { rerender } = render(
       <I18nProvider>
         <ToastProvider>
           <PlayerListsTab
@@ -234,6 +234,23 @@ describe('PlayerListsTab', () => {
     fireEvent.click(card.getByRole('button', { name: 'Fertig' }));
     expect(card.queryByLabelText('Vorname')).toBeNull();
     expect(card.queryByRole('button', { name: 'Entfernen' })).toBeNull();
+
+    // Even a stale registration prop must not display children after a purge.
+    rerender(
+      <I18nProvider>
+        <ToastProvider>
+          <PlayerListsTab
+            event={{ ...makeEvent(tournament), playerListsPurgedAt: '2027-06-13T14:30:00Z' }}
+            tournament={tournament}
+            registrations={[reg]}
+            purge={idlePurge}
+          />
+        </ToastProvider>
+      </I18nProvider>,
+    );
+    expect(screen.getByText(/Spielerlisten gelöscht am 2027-06-13/)).toBeTruthy();
+    expect(screen.queryByText('Lina Moser')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Spielerlisten jetzt/ })).toBeNull();
   });
 
   it('hides the Spielerlisten tab in TournamentManage when playerListRequired is false', () => {

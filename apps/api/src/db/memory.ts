@@ -5,14 +5,17 @@ import type {
   ApiDatabase,
   EmailVerificationDoc,
   EventDoc,
+  EventEditGuard,
   OrganizerInvitationDoc,
   PilotInvitationDoc,
   PlatformAdminAuditDoc,
   RegistrationDoc,
+  RegistrationGuard,
   RegistrationRoleRef,
   TournamentDoc,
   UserDoc,
 } from './types.js';
+import { MAX_USER_SESSIONS } from './types.js';
 
 function applyPatch<T extends object>(
   existing: T,
@@ -47,6 +50,20 @@ export class InMemoryDatabase implements ApiDatabase {
     // nothing to close
   }
 
+  private readonly counters = new Map<string, { count: number; expiresAt: string }>();
+  rateLimits = {
+    increment: async (key: string, expiresAt: string, count: number) => {
+      const total = (this.counters.get(key)?.count ?? 0) + count;
+      this.counters.set(key, { count: total, expiresAt });
+      return total;
+    },
+    purgeExpired: async (now: string) => {
+      for (const [key, bucket] of this.counters) {
+        if (bucket.expiresAt <= now) this.counters.delete(key);
+      }
+    },
+  };
+
   users = {
     findById: async (id: string) => {
       const found = this.userStore.get(id);
@@ -72,6 +89,30 @@ export class InMemoryDatabase implements ApiDatabase {
         if (user.resetTokenHash === tokenHash) return structuredClone(user);
       }
       return null;
+    },
+    verifyEmail: async (id: string, email: string, now: string) => {
+      const user = this.userStore.get(id);
+      if (!user || user.email !== email) return false;
+      Object.assign(user, { emailVerified: true, updatedAt: now });
+      return true;
+    },
+    addSession: async (id: string, passwordHash: string, sessionId: string) => {
+      const user = this.userStore.get(id);
+      if (!user || user.passwordHash !== passwordHash) return false;
+      user.sessionIds = [...(user.sessionIds ?? []), sessionId].slice(-MAX_USER_SESSIONS);
+      return true;
+    },
+    revokeSession: async (id: string, sessionId: string) => {
+      const user = this.userStore.get(id);
+      if (user?.sessionIds) user.sessionIds = user.sessionIds.filter((sid) => sid !== sessionId);
+    },
+    resetPassword: async (id: string, tokenHash: string, passwordHash: string, now: string) => {
+      const user = this.userStore.get(id);
+      if (!user || user.resetTokenHash !== tokenHash || !user.resetExpiresAt || user.resetExpiresAt <= now) return false;
+      Object.assign(user, { passwordHash, emailVerified: true, sessionIds: [], updatedAt: now });
+      delete user.resetTokenHash;
+      delete user.resetExpiresAt;
+      return true;
     },
     listPage: async (search: string | undefined, limit: number, offset: number) => {
       const q = search?.trim().toLowerCase();
@@ -121,16 +162,21 @@ export class InMemoryDatabase implements ApiDatabase {
       }
       return null;
     },
-    markVerified: async (id: string, verifiedAt: string) => {
-      const doc = this.verificationStore.get(id);
-      if (doc) doc.verifiedAt = verifiedAt;
+    claim: async (expected: EmailVerificationDoc, verifiedAt: string) => {
+      const doc = this.verificationStore.get(expected._id);
+      if (!doc || doc.verifiedAt || doc.tokenHash !== expected.tokenHash ||
+          doc.email !== expected.email || doc.purpose !== expected.purpose ||
+          doc.targetId !== expected.targetId || doc.expiresAt <= verifiedAt) return false;
+      doc.verifiedAt = verifiedAt;
+      return true;
     },
-    deleteUnverifiedForTarget: async (
+    deleteLegacyUnverifiedForTarget: async (
       purpose: EmailVerificationPurpose,
       targetId: string,
     ) => {
       for (const [id, doc] of this.verificationStore.entries()) {
         if (
+          id !== `evf_${purpose}_${targetId}` &&
           doc.purpose === purpose &&
           doc.targetId === targetId &&
           !doc.verifiedAt
@@ -178,16 +224,26 @@ export class InMemoryDatabase implements ApiDatabase {
       }
       return null;
     },
-    markAccepted: async (id: string, acceptedAt: string) => {
-      const doc = this.invitationStore.get(id);
-      if (doc) {
-        doc.status = 'ACCEPTED';
-        doc.acceptedAt = acceptedAt;
-      }
+    issue: async (doc: OrganizerInvitationDoc, previous?: OrganizerInvitationDoc) => {
+      const current = this.invitationStore.get(doc._id);
+      if (current?.tokenHash !== previous?.tokenHash || current?.status !== previous?.status) return false;
+      this.invitationStore.set(doc._id, structuredClone(doc));
+      return true;
     },
-    markRevoked: async (id: string) => {
-      const doc = this.invitationStore.get(id);
-      if (doc) doc.status = 'REVOKED';
+    claim: async (expected: OrganizerInvitationDoc, acceptedAt: string) => {
+      const doc = this.invitationStore.get(expected._id);
+      if (!doc || doc.status !== 'PENDING' || doc.email !== expected.email ||
+          doc.eventId !== expected.eventId || doc.tokenHash !== expected.tokenHash ||
+          doc.expiresAt <= acceptedAt) return false;
+      doc.status = 'ACCEPTED';
+      doc.acceptedAt = acceptedAt;
+      return true;
+    },
+    markRevoked: async (expected: OrganizerInvitationDoc) => {
+      const doc = this.invitationStore.get(expected._id);
+      if (!doc || doc.status !== 'PENDING' || doc.tokenHash !== expected.tokenHash) return false;
+      doc.status = 'REVOKED';
+      return true;
     },
     deleteByEventId: async (eventId: string) => {
       let deleted = 0;
@@ -250,6 +306,18 @@ export class InMemoryDatabase implements ApiDatabase {
   };
 
   accountDeletionRequests = {
+    listAll: async () => structuredClone([...this.accountDeletionRequestStore.values()]),
+    prune: async (request: AccountDeletionRequestDoc, remaining: AccountDeletionRequestDoc['handovers'], now: string) => {
+      const current = this.accountDeletionRequestStore.get(request._id);
+      if (!current || JSON.stringify(current.handovers) !== JSON.stringify(request.handovers)) return false;
+      if (remaining.some((h) => h.status === 'PENDING')) {
+        current.handovers = structuredClone(remaining);
+        current.updatedAt = now;
+      } else {
+        this.accountDeletionRequestStore.delete(request._id);
+      }
+      return true;
+    },
     insert: async (doc: AccountDeletionRequestDoc) => {
       for (const existing of this.accountDeletionRequestStore.values()) {
         if (existing.userId === doc.userId) {
@@ -334,9 +402,16 @@ export class InMemoryDatabase implements ApiDatabase {
       Array.from(this.eventStore.values())
         .filter((ev) => !ev.playerListsPurgedAt)
         .map((ev) => structuredClone(ev)),
-    update: async (eventId: string, patch: Partial<Omit<EventDoc, '_id'>>) => {
+    update: async (
+      eventId: string,
+      patch: Partial<Omit<EventDoc, '_id'>>,
+      expected?: EventEditGuard,
+    ) => {
       const existing = this.eventStore.get(eventId);
       if (!existing) return null;
+      if (expected && (existing.retentionPurgePending || existing.endDate !== expected.endDate ||
+        existing.contactEmail !== expected.contactEmail ||
+        existing.contactEmailVerified !== expected.contactEmailVerified)) return null;
       const next = applyPatch(existing, patch);
       this.eventStore.set(eventId, structuredClone(next));
       return structuredClone(next);
@@ -359,9 +434,13 @@ export class InMemoryDatabase implements ApiDatabase {
       ev.organizerUserIds = ev.organizerUserIds.filter((id) => id !== userId);
       ev.organizerEmails = ev.organizerEmails.filter((e) => e !== norm);
     },
-    markContactEmailVerified: async (eventId: string) => {
+    markContactEmailVerified: async (eventId: string, email: string) => {
       const ev = this.eventStore.get(eventId);
-      if (ev) ev.contactEmailVerified = true;
+      if (!ev || ev.contactEmail !== email) return null;
+      ev.contactEmailVerified = true;
+      delete ev.lastVerifiedContactEmail;
+      ev.snapshotSyncPending = true;
+      return structuredClone(ev);
     },
   };
 
@@ -385,9 +464,10 @@ export class InMemoryDatabase implements ApiDatabase {
     update: async (
       tournamentId: string,
       patch: Partial<Omit<TournamentDoc, '_id'>>,
+      expectedClosingId?: string,
     ) => {
       const existing = this.tournamentStore.get(tournamentId);
-      if (!existing) return null;
+      if (!existing || (expectedClosingId && existing.rosterClosingId !== expectedClosingId)) return null;
       const next = applyPatch(existing, patch.registrationStatus === 'CANCELLED' && existing.registrationStatus !== 'CANCELLED' && !patch.cancelledAt
         ? { ...patch, cancelledAt: new Date().toISOString() }
         : patch);
@@ -417,8 +497,8 @@ export class InMemoryDatabase implements ApiDatabase {
         .filter((r) => r.eventId === eventId)
         .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
         .map((r) => structuredClone(r)),
-    listForUser: async (userId: string, email: string) => {
-      const norm = email.trim().toLowerCase();
+    listForUser: async (userId: string, verifiedEmail?: string) => {
+      const norm = verifiedEmail?.trim().toLowerCase();
       return Array.from(this.registrationStore.values())
         .filter((r) => r.submitterUserId === userId || (r.trainerEmailVerified && r.trainerEmail === norm))
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -448,29 +528,35 @@ export class InMemoryDatabase implements ApiDatabase {
     update: async (
       registrationId: string,
       patch: Partial<Omit<RegistrationDoc, '_id'>>,
-      expected?: Pick<RegistrationDoc, 'status' | 'trainerEmail'>,
+      expected?: RegistrationGuard,
     ) => {
       const existing = this.registrationStore.get(registrationId);
       if (!existing) return null;
-      if (expected && (existing.status !== expected.status ||
-          existing.trainerEmail !== expected.trainerEmail)) return null;
+      if (expected && Object.entries(expected).some(
+        ([key, value]) => existing[key as keyof RegistrationGuard] !== value,
+      )) return null;
       const next = applyPatch(existing, patch);
       this.registrationStore.set(registrationId, structuredClone(next));
       return structuredClone(next);
     },
-    markTrainerEmailVerified: async (registrationId: string) => {
+    markTrainerEmailVerified: async (registrationId: string, email: string) => {
       const reg = this.registrationStore.get(registrationId);
-      if (reg) reg.trainerEmailVerified = true;
+      if (!reg || reg.trainerEmail !== email) return false;
+      reg.trainerEmailVerified = true;
+      return true;
     },
-    clearPlayersForEvent: async (eventId: string) => {
-      let cleared = 0;
+    invalidateRosterWrites: async (tournamentId: string, revision: string) => {
       for (const reg of this.registrationStore.values()) {
-        if (reg.eventId === eventId && reg.players.length > 0) {
+        if (reg.tournamentId === tournamentId) reg.rosterRevision = revision;
+      }
+    },
+    clearPlayersForEvent: async (eventId: string, revision: string) => {
+      for (const reg of this.registrationStore.values()) {
+        if (reg.eventId === eventId) {
           reg.players = [];
-          cleared++;
+          reg.rosterRevision = revision;
         }
       }
-      return cleared;
     },
     deleteByEventId: async (eventId: string) => {
       let deleted = 0;

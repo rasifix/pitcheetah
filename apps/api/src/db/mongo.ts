@@ -1,4 +1,4 @@
-import { MongoClient } from 'mongodb';
+import { MongoClient, MongoServerError } from 'mongodb';
 import type { Collection, Db } from 'mongodb';
 import type { EmailVerificationPurpose } from '@pitcheetah/shared';
 import type {
@@ -7,14 +7,17 @@ import type {
   ApiDatabase,
   EmailVerificationDoc,
   EventDoc,
+  EventEditGuard,
   OrganizerInvitationDoc,
   PilotInvitationDoc,
   PlatformAdminAuditDoc,
   RegistrationDoc,
+  RegistrationGuard,
   RegistrationRoleRef,
   TournamentDoc,
   UserDoc,
 } from './types.js';
+import { MAX_USER_SESSIONS } from './types.js';
 
 function buildMongoUpdate<T extends object>(patch: Partial<T>) {
   const setFields: Record<string, unknown> = {};
@@ -85,6 +88,21 @@ export class MongoDatabase implements ApiDatabase {
     await this.client.close();
   }
 
+  rateLimits = {
+    increment: async (_id: string, expiresAt: string, count: number) => {
+      const buckets = this.db.collection<{ _id: string; expiresAt: string; count: number }>('rate_limits');
+      const bucket = await buckets.findOneAndUpdate(
+        { _id }, { $inc: { count }, $setOnInsert: { expiresAt } },
+        { upsert: true, returnDocument: 'after' },
+      );
+      if (!bucket) throw new Error('Cannot allocate rate limit bucket');
+      return bucket.count;
+    },
+    purgeExpired: async (now: string) => {
+      await this.db.collection('rate_limits').deleteMany({ expiresAt: { $lte: now } });
+    },
+  };
+
   users = {
     findById: async (id: string) => this.usersCol.findOne({ _id: id }),
     findByIds: async (ids: string[]) =>
@@ -95,6 +113,28 @@ export class MongoDatabase implements ApiDatabase {
       this.usersCol.findOne({ email: email.trim().toLowerCase() }),
     findByResetTokenHash: async (tokenHash: string) =>
       this.usersCol.findOne({ resetTokenHash: tokenHash }),
+    verifyEmail: async (id: string, email: string, now: string) =>
+      (await this.usersCol.updateOne({ _id: id, email }, { $set: { emailVerified: true, updatedAt: now } })).matchedCount === 1,
+    addSession: async (id: string, passwordHash: string, sessionId: string) => {
+      const result = await this.usersCol.updateOne(
+        { _id: id, passwordHash },
+        { $push: { sessionIds: { $each: [sessionId], $slice: -MAX_USER_SESSIONS } } },
+      );
+      return result.matchedCount === 1;
+    },
+    revokeSession: async (id: string, sessionId: string) => {
+      await this.usersCol.updateOne({ _id: id }, { $pull: { sessionIds: sessionId } });
+    },
+    resetPassword: async (id: string, tokenHash: string, passwordHash: string, now: string) => {
+      const result = await this.usersCol.updateOne(
+        { _id: id, resetTokenHash: tokenHash, resetExpiresAt: { $gt: now } },
+        {
+          $set: { passwordHash, emailVerified: true, sessionIds: [], updatedAt: now },
+          $unset: { resetTokenHash: '', resetExpiresAt: '' },
+        },
+      );
+      return result.matchedCount === 1;
+    },
     listPage: async (search: string | undefined, limit: number, offset: number) => {
       const q = search?.trim();
       const escaped = q?.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -130,23 +170,23 @@ export class MongoDatabase implements ApiDatabase {
 
   emailVerifications = {
     insert: async (doc: EmailVerificationDoc) => {
-      await this.verificationsCol.insertOne(doc);
+      await this.verificationsCol.replaceOne({ _id: doc._id }, doc, { upsert: true });
     },
     findByTokenHash: async (tokenHash: string) =>
       this.verificationsCol.findOne({ tokenHash }),
-    markVerified: async (id: string, verifiedAt: string) => {
-      await this.verificationsCol.updateOne(
-        { _id: id },
+    claim: async ({ _id, tokenHash, targetId, purpose, email }: EmailVerificationDoc, verifiedAt: string) =>
+      (await this.verificationsCol.updateOne(
+        { _id, tokenHash, targetId, purpose, email, verifiedAt: { $exists: false }, expiresAt: { $gt: verifiedAt } },
         { $set: { verifiedAt } },
-      );
-    },
-    deleteUnverifiedForTarget: async (
+      )).modifiedCount === 1,
+    deleteLegacyUnverifiedForTarget: async (
       purpose: EmailVerificationPurpose,
       targetId: string,
     ) => {
       await this.verificationsCol.deleteMany({
         purpose,
         targetId,
+        _id: { $ne: `evf_${purpose}_${targetId}` },
         verifiedAt: { $exists: false },
       });
     },
@@ -173,18 +213,30 @@ export class MongoDatabase implements ApiDatabase {
         email: email.trim().toLowerCase(),
         status: 'PENDING',
       }),
-    markAccepted: async (id: string, acceptedAt: string) => {
-      await this.invitationsCol.updateOne(
-        { _id: id },
+    issue: async (doc: OrganizerInvitationDoc, previous?: OrganizerInvitationDoc) => {
+      if (previous) {
+        const result = await this.invitationsCol.replaceOne(
+          { _id: doc._id, tokenHash: previous.tokenHash, status: previous.status }, doc,
+        );
+        return result.matchedCount === 1;
+      }
+      try {
+        await this.invitationsCol.insertOne(doc);
+        return true;
+      } catch (err) {
+        if (err instanceof MongoServerError && err.code === 11000) return false;
+        throw err;
+      }
+    },
+    claim: async ({ _id, tokenHash, eventId, email }: OrganizerInvitationDoc, acceptedAt: string) =>
+      (await this.invitationsCol.updateOne(
+        { _id, tokenHash, eventId, email, status: 'PENDING', expiresAt: { $gt: acceptedAt } },
         { $set: { status: 'ACCEPTED', acceptedAt } },
-      );
-    },
-    markRevoked: async (id: string) => {
-      await this.invitationsCol.updateOne(
-        { _id: id },
-        { $set: { status: 'REVOKED' } },
-      );
-    },
+      )).modifiedCount === 1,
+    markRevoked: async ({ _id, tokenHash }: OrganizerInvitationDoc) =>
+      (await this.invitationsCol.updateOne(
+        { _id, tokenHash, status: 'PENDING' }, { $set: { status: 'REVOKED' } },
+      )).modifiedCount === 1,
     deleteByEventId: async (eventId: string) =>
       (await this.invitationsCol.deleteMany({ eventId })).deletedCount,
   };
@@ -228,6 +280,16 @@ export class MongoDatabase implements ApiDatabase {
   };
 
   accountDeletionRequests = {
+    listAll: async () => this.accountDeletionRequestsCol.find({}).toArray(),
+    prune: async (request: AccountDeletionRequestDoc, remaining: AccountDeletionRequestDoc['handovers'], now: string) => {
+      const filter = { _id: request._id, handovers: request.handovers };
+      if (!remaining.some((h) => h.status === 'PENDING')) {
+        return (await this.accountDeletionRequestsCol.deleteOne(filter)).deletedCount === 1;
+      }
+      return (await this.accountDeletionRequestsCol.updateOne(
+        filter, { $set: { handovers: remaining, updatedAt: now } },
+      )).matchedCount === 1;
+    },
     insert: async (doc: AccountDeletionRequestDoc) => {
       await this.accountDeletionRequestsCol.insertOne(doc);
     },
@@ -286,14 +348,19 @@ export class MongoDatabase implements ApiDatabase {
       this.eventsCol
         .find({ playerListsPurgedAt: { $exists: false } })
         .toArray(),
-    update: async (eventId: string, patch: Partial<Omit<EventDoc, '_id'>>) => {
+    update: async (
+      eventId: string,
+      patch: Partial<Omit<EventDoc, '_id'>>,
+      expected?: EventEditGuard,
+    ) => {
       const updateOp = buildMongoUpdate(patch);
       if (Object.keys(updateOp).length === 0) {
         return this.eventsCol.findOne({ _id: eventId });
       }
-      return this.eventsCol.findOneAndUpdate({ _id: eventId }, updateOp, {
-        returnDocument: 'after',
-      });
+      const filter = expected
+        ? { _id: eventId, ...expected, retentionPurgePending: { $ne: true } }
+        : { _id: eventId };
+      return this.eventsCol.findOneAndUpdate(filter, updateOp, { returnDocument: 'after' });
     },
     addOrganizer: async (eventId: string, userId: string, email: string) => {
       await this.eventsCol.updateOne(
@@ -317,12 +384,12 @@ export class MongoDatabase implements ApiDatabase {
         },
       );
     },
-    markContactEmailVerified: async (eventId: string) => {
-      await this.eventsCol.updateOne(
-        { _id: eventId },
-        { $set: { contactEmailVerified: true } },
-      );
-    },
+    markContactEmailVerified: async (eventId: string, email: string) =>
+      this.eventsCol.findOneAndUpdate(
+        { _id: eventId, contactEmail: email },
+        { $set: { contactEmailVerified: true, snapshotSyncPending: true }, $unset: { lastVerifiedContactEmail: '' } },
+        { returnDocument: 'after' },
+      ),
   };
 
   tournaments = {
@@ -345,6 +412,7 @@ export class MongoDatabase implements ApiDatabase {
     update: async (
       tournamentId: string,
       patch: Partial<Omit<TournamentDoc, '_id'>>,
+      expectedClosingId?: string,
     ) => {
       const existing = patch.registrationStatus === 'CANCELLED' && !patch.cancelledAt
         ? await this.tournamentsCol.findOne({ _id: tournamentId })
@@ -357,7 +425,7 @@ export class MongoDatabase implements ApiDatabase {
         return this.tournamentsCol.findOne({ _id: tournamentId });
       }
       return this.tournamentsCol.findOneAndUpdate(
-        { _id: tournamentId },
+        { _id: tournamentId, ...(expectedClosingId ? { rosterClosingId: expectedClosingId } : {}) },
         updateOp,
         { returnDocument: 'after' },
       );
@@ -380,11 +448,11 @@ export class MongoDatabase implements ApiDatabase {
         .toArray(),
     listByEventId: async (eventId: string) =>
       this.registrationsCol.find({ eventId }).sort({ createdAt: 1 }).toArray(),
-    listForUser: async (userId: string, email: string) => {
-      const norm = email.trim().toLowerCase();
+    listForUser: async (userId: string, verifiedEmail?: string) => {
+      const norm = verifiedEmail?.trim().toLowerCase();
       return this.registrationsCol
         .find({
-          $or: [{ submitterUserId: userId }, { trainerEmail: norm, trainerEmailVerified: true }],
+          $or: [{ submitterUserId: userId }, ...(norm ? [{ trainerEmail: norm, trainerEmailVerified: true }] : [])],
         })
         .sort({ createdAt: -1 })
         .toArray();
@@ -407,30 +475,34 @@ export class MongoDatabase implements ApiDatabase {
     update: async (
       registrationId: string,
       patch: Partial<Omit<RegistrationDoc, '_id'>>,
-      expected?: Pick<RegistrationDoc, 'status' | 'trainerEmail'>,
+      expected?: RegistrationGuard,
     ) => {
       const updateOp = buildMongoUpdate(patch);
       if (Object.keys(updateOp).length === 0) {
         return this.registrationsCol.findOne({ _id: registrationId });
       }
       return this.registrationsCol.findOneAndUpdate(
-        { _id: registrationId, ...expected },
+        {
+          _id: registrationId, ...expected,
+          ...(expected && 'rosterRevision' in expected && expected.rosterRevision === undefined
+            ? { rosterRevision: { $exists: false } } : {}),
+        },
         updateOp,
         { returnDocument: 'after' },
       );
     },
-    markTrainerEmailVerified: async (registrationId: string) => {
-      await this.registrationsCol.updateOne(
-        { _id: registrationId },
-        { $set: { trainerEmailVerified: true } },
-      );
+    markTrainerEmailVerified: async (registrationId: string, email: string) =>
+      (await this.registrationsCol.updateOne(
+        { _id: registrationId, trainerEmail: email }, { $set: { trainerEmailVerified: true } },
+      )).matchedCount === 1,
+    invalidateRosterWrites: async (tournamentId: string, revision: string) => {
+      await this.registrationsCol.updateMany({ tournamentId }, { $set: { rosterRevision: revision } });
     },
-    clearPlayersForEvent: async (eventId: string) => {
-      const res = await this.registrationsCol.updateMany(
-        { eventId, 'players.0': { $exists: true } },
-        { $set: { players: [] } },
+    clearPlayersForEvent: async (eventId: string, revision: string) => {
+      await this.registrationsCol.updateMany(
+        { eventId },
+        { $set: { players: [], rosterRevision: revision } },
       );
-      return res.modifiedCount;
     },
     deleteByEventId: async (eventId: string) => (await this.registrationsCol.deleteMany({ eventId })).deletedCount,
     deleteByTournamentId: async (tournamentId: string) => (await this.registrationsCol.deleteMany({ tournamentId })).deletedCount,

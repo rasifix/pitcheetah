@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config.js';
@@ -102,6 +102,53 @@ describe('Pitcheetah API — Phase 1 Identity, Sessions & Mandatory Email Verifi
     expect(res.statusCode).toBe(200);
     expect(res.headers['cache-control']).toBe('private, no-store');
     expect(res.json()).toMatchObject({ status: 'ok', db: 'connected' });
+  });
+
+  it('returns 429 and retry seconds through the real global limiter, ignoring untrusted forwarding', async () => {
+    const limited = await buildApp({
+      config: loadConfig({ NODE_ENV: 'development', RATE_LIMIT_MAX: '1' }),
+      db, emailService, logger: false,
+    });
+    try {
+      const health = (ip: string) => limited.inject({
+        method: 'GET', url: '/api/health', headers: { 'x-forwarded-for': ip },
+      });
+      expect((await health('192.0.2.1')).statusCode).toBe(200);
+      const blocked = await health('192.0.2.2');
+      expect(blocked.statusCode).toBe(429);
+      expect(blocked.json().error.code).toBe('RATE_LIMITED');
+      expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(0);
+    } finally {
+      await limited.close();
+    }
+  });
+
+  it('shares account, desk and recovery quotas between instances and clears expired buckets', async () => {
+    const other = await buildApp({ config: loadConfig({ NODE_ENV: 'test' }), db, emailService, logger: false });
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now());
+    try {
+      for (const [url, payload, limit] of [
+        ['/api/sessions', { email: 'missing@example.ch', password: 'test password example' }, 10],
+        ['/api/desk-sessions', { eventCode: 'TEST27', password: 'test password example' }, 10],
+        ['/api/password-reset-requests', { email: 'missing@example.ch' }, 5],
+      ] as const) {
+        for (let i = 0; i <= limit; i++) {
+          const res = await (i === limit ? other : app).inject({
+            method: 'POST', url, headers: CSRF, payload, remoteAddress: `192.0.2.${i + 1}`,
+          });
+          expect(res.statusCode).toBe(i === limit ? 429 : limit === 5 ? 202 : 401);
+          if (i === limit) expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
+        }
+      }
+      expect(emailService.sent).toHaveLength(0);
+      await db.rateLimits.purgeExpired('9999-01-01');
+      expect((await other.inject({
+        method: 'POST', url: '/api/password-reset-requests', headers: CSRF, payload: { email: 'missing@example.ch' },
+      })).statusCode).toBe(202);
+    } finally {
+      clock.mockRestore();
+      await other.close();
+    }
   });
 
   it('enforces CSRF header X-Requested-With: pitcheetah on mutating requests', async () => {
@@ -317,6 +364,7 @@ describe('Pitcheetah API — Phase 1 Identity, Sessions & Mandatory Email Verifi
       headers: { ...CSRF, cookie },
     });
     expect(logoutRes.statusCode).toBe(204);
+    expect((await app.inject({ method: 'GET', url: '/api/users/me', headers: { cookie } })).statusCode).toBe(401);
 
     // 6. POST /api/sessions logs back in
     const loginRes = await app.inject({
@@ -334,7 +382,7 @@ describe('Pitcheetah API — Phase 1 Identity, Sessions & Mandatory Email Verifi
   });
 
   it('supports password reset flow with neutral 202 response and updates password hash', async () => {
-    await app.inject({
+    const signup = await app.inject({
       method: 'POST',
       url: '/api/users',
       headers: CSRF,
@@ -345,6 +393,18 @@ describe('Pitcheetah API — Phase 1 Identity, Sessions & Mandatory Email Verifi
         password: 'OldPassword2027!',
       },
     });
+
+    const original = extractSessionCookie(signup.headers['set-cookie']);
+    const login = await app.inject({
+      method: 'POST', url: '/api/sessions', headers: CSRF,
+      payload: { email: 'elena@winti.ch', password: 'OldPassword2027!' },
+    });
+    const other = extractSessionCookie(login.headers['set-cookie']);
+    expect(other).not.toBe(original);
+    const me = (cookie: string) => app.inject({ method: 'GET', url: '/api/users/me', headers: { cookie } });
+    await app.inject({ method: 'DELETE', url: '/api/sessions/current', headers: { ...CSRF, cookie: other } });
+    expect((await me(other)).statusCode).toBe(401);
+    expect((await me(original)).statusCode).toBe(200);
 
     // Unknown email still returns neutral 202 without sending email
     const unknownRes = await app.inject({
@@ -378,13 +438,18 @@ describe('Pitcheetah API — Phase 1 Identity, Sessions & Mandatory Email Verifi
     expect(weakResetRes.statusCode).toBe(400);
 
     // Complete password reset
-    const resetRes = await app.inject({
+    const reset = () => app.inject({
       method: 'POST',
       url: '/api/password-resets',
       headers: CSRF,
       payload: { token: resetToken, newPassword: 'BrandNewPassword2027!' },
     });
-    expect(resetRes.statusCode).toBe(201);
+    const results = await Promise.all([reset(), reset()]);
+    expect(results.map((result) => result.statusCode).sort()).toEqual([201, 400]);
+    expect((await me(original)).statusCode).toBe(401);
+    const desk = await app.inject({ method: 'GET', url: '/api/desk/event', headers: { cookie: original } });
+    // An active verified account without a desk event would get 403 here.
+    expect(desk.statusCode).toBe(401);
 
     // Old password fails, new password succeeds
     const failLogin = await app.inject({
@@ -502,6 +567,29 @@ describe('Pitcheetah API — Phase 1 Identity, Sessions & Mandatory Email Verifi
     expect(previewUsed.json().error.code).toBe('INVITATION_EXPIRED_OR_USED');
   });
 
+  it('rolls back an unverified signup when revocation wins the invitation claim', async () => {
+    const token = generateOpaqueToken();
+    const email = 'new-organizer@club.ch';
+    await db.events.insert(makeTestEventDoc({ _id: 'cup', name: 'Cup', clubName: 'FC Club' }));
+    await db.organizerInvitations.insert({
+      _id: 'invite', eventId: 'cup', email, tokenHash: hashToken(token), invitedByUserId: 'usr_owner',
+      status: 'PENDING', expiresAt: '2099-01-01T00:00:00.000Z', createdAt: new Date().toISOString(),
+    });
+    const claim = db.organizerInvitations.claim;
+    vi.spyOn(db.organizerInvitations, 'claim').mockImplementationOnce(async (invite, now) => {
+      await db.organizerInvitations.markRevoked(invite);
+      return claim(invite, now);
+    });
+    const result = await app.inject({
+      method: 'POST', url: '/api/users', headers: CSRF,
+      payload: { firstName: 'Lukas', lastName: 'Meier', email, password: 'CoOrgPassword2027!', invitationToken: token },
+    });
+    expect(result.statusCode).toBe(409);
+    expect(result.headers['set-cookie']).toBeUndefined();
+    expect(await db.users.findByEmail(email)).toBeNull();
+    expect((await db.events.findById('cup'))?.organizerEmails).not.toContain(email);
+  });
+
   it('allows an existing user to accept a Co-Organizer invitation and verifies their account email', async () => {
     // Create an unverified existing user
     const signup = await app.inject({
@@ -554,13 +642,15 @@ describe('Pitcheetah API — Phase 1 Identity, Sessions & Mandatory Email Verifi
     expect(previewRes.json().accountExists).toBe(true);
 
     // Accept invitation while signed in -> verifies email AND joins Event
-    const acceptRes = await app.inject({
+    const accept = () => app.inject({
       method: 'POST',
       url: '/api/organizer-invitation-acceptances',
       headers: { ...CSRF, cookie },
       payload: { token: rawInviteToken },
     });
-    expect(acceptRes.statusCode).toBe(201);
+    const attempts = await Promise.all([accept(), accept()]);
+    expect(attempts.map((res) => res.statusCode).sort()).toEqual([201, 409]);
+    const acceptRes = attempts.find((res) => res.statusCode === 201)!;
     expect(acceptRes.json()).toEqual({
       eventId: 'ev_koeniz',
       eventName: 'Frühlingsturnier Köniz 2027',
@@ -624,13 +714,15 @@ describe('Pitcheetah API — Phase 1 Identity, Sessions & Mandatory Email Verifi
     expect(reqEv.statusCode).toBe(202);
     const evToken = emailService.sent.at(-1)?.meta?.token;
 
-    const confirmEv = await app.inject({
+    const confirm = () => app.inject({
       method: 'POST',
       url: '/api/email-verifications',
       headers: CSRF,
       payload: { token: evToken },
     });
-    expect(confirmEv.statusCode).toBe(201);
+    const confirmations = await Promise.all([confirm(), confirm()]);
+    expect(confirmations.map((res) => res.statusCode).sort()).toEqual([201, 400]);
+    const confirmEv = confirmations.find((res) => res.statusCode === 201)!;
     expect(confirmEv.json().purpose).toBe('EVENT_CONTACT');
     expect((await db.events.findById('ev_1'))?.contactEmailVerified).toBe(true);
 
@@ -644,16 +736,72 @@ describe('Pitcheetah API — Phase 1 Identity, Sessions & Mandatory Email Verifi
     expect(reqCoach.statusCode).toBe(202);
     const coachToken = emailService.sent.at(-1)?.meta?.token;
 
+    // Change the destination after the token lookup but before the target write.
+    const original = db.registrations.markTrainerEmailVerified;
+    vi.spyOn(db.registrations, 'markTrainerEmailVerified').mockImplementationOnce(async (id, email) => {
+      await db.registrations.update(id, { trainerEmail: 'replacement@example.ch' });
+      return original(id, email);
+    });
+    const stale = await app.inject({
+      method: 'POST', url: '/api/email-verifications', headers: CSRF, payload: { token: coachToken },
+    });
+    expect(stale.statusCode).toBe(400);
+    expect((await db.registrations.findById('reg_1'))?.trainerEmailVerified).toBe(false);
+    await app.inject({
+      method: 'POST', url: '/api/email-verification-requests', headers: { ...CSRF, cookie },
+      payload: { purpose: 'TEAM_COACH', targetId: 'reg_1' },
+    });
     const confirmCoach = await app.inject({
       method: 'POST',
       url: '/api/email-verifications',
       headers: CSRF,
-      payload: { token: coachToken },
+      payload: { token: emailService.sent.at(-1)?.meta?.token },
     });
     expect(confirmCoach.statusCode).toBe(201);
     expect(confirmCoach.json().purpose).toBe('TEAM_COACH');
     expect(
       (await db.registrations.findById('reg_1'))?.trainerEmailVerified,
     ).toBe(true);
+  });
+
+  it('keeps the verified contact public through replacements and rejects superseded links', async () => {
+    const signup = await app.inject({
+      method: 'POST', url: '/api/users', headers: CSRF,
+      payload: { firstName: 'Reto', lastName: 'Lead', email: 'lead@club.ch', password: 'turnierleitung am samstag' },
+    });
+    const cookie = extractSessionCookie(signup.headers['set-cookie']);
+    const owner = signup.json().user.id;
+    await db.users.update(owner, { emailVerified: true });
+    await db.events.insert(makeTestEventDoc({
+      _id: 'ev_contact', name: 'Cup', clubName: 'FC Club', contactEmail: 'verified@club.ch',
+      organizerUserIds: [owner], organizerEmails: ['lead@club.ch'],
+    }));
+    const patch = (payload: object) => app.inject({
+      method: 'PATCH', url: '/api/organizer/events/ev_contact', headers: { ...CSRF, cookie }, payload,
+    });
+    const snapshot = async () => (await app.inject({ method: 'GET', url: '/snapshots/events/ev_contact.json' })).json();
+    const confirm = (token: unknown) => app.inject({
+      method: 'POST', url: '/api/email-verifications', headers: CSRF, payload: { token },
+    });
+    expect((await patch({ contactEmail: 'pending@club.ch' })).statusCode).toBe(200);
+    const superseded = emailService.sent.at(-1)?.meta?.token;
+    const stale = [...db.verificationStore.values()].find((doc) => doc.purpose === 'EVENT_CONTACT')!;
+    expect((await snapshot()).contactEmail).toBe('verified@club.ch');
+    expect((await patch({ contactEmail: 'final@club.ch' })).statusCode).toBe(200);
+    const token = emailService.sent.at(-1)?.meta?.token;
+    expect(await db.emailVerifications.claim(stale, new Date().toISOString())).toBe(false);
+    expect((await confirm(superseded)).statusCode).toBe(400);
+    await patch({ name: 'Cup updated' });
+    expect((await snapshot()).contactEmail).toBe('verified@club.ch');
+    const before = (await db.events.findById('ev_contact'))!;
+    expect((await confirm(token)).statusCode).toBe(201);
+    const staleEdit = await db.events.update('ev_contact', { contactEmail: 'other@club.ch' }, {
+      endDate: before.endDate, contactEmail: before.contactEmail, contactEmailVerified: before.contactEmailVerified,
+    });
+    expect(staleEdit).toBeNull();
+    expect((await snapshot()).contactEmail).toBe('final@club.ch');
+    await db.events.update('ev_contact', { contactEmailVerified: false });
+    await patch({ name: 'Legacy Cup' });
+    expect(await snapshot()).not.toHaveProperty('contactEmail');
   });
 });

@@ -1,4 +1,5 @@
 import {
+  type QueryClient,
   keepPreviousData,
   useMutation,
   useQuery,
@@ -6,6 +7,7 @@ import {
   useQueries,
 } from '@tanstack/react-query';
 import {
+  cancelSessionReads,
   deskApi,
   identityApi,
   organizerApi,
@@ -18,21 +20,91 @@ export const LIVE_POLL_INTERVAL_MS = 12_000;
 export const AUTH_SYNC_CHANNEL = 'pitcheetah-auth-sync';
 export const AUTH_SYNC_STORAGE_KEY = 'pitcheetah_auth_sync_ts';
 
-export function broadcastAuthSync(): void {
+// getRandomValues is available on local HTTP origins as well as HTTPS.
+const syncId = () => crypto.getRandomValues(new Uint32Array(4)).join('-');
+const tab = syncId();
+const sessionEvent = 'pitcheetah-session-change';
+
+function broadcastAuthSync(type: 'SESSION' | 'VERIFIED' = 'VERIFIED') {
+  const message = { type, tab, id: syncId() };
   try {
-    if (typeof BroadcastChannel !== 'undefined') {
-      const ch = new BroadcastChannel(AUTH_SYNC_CHANNEL);
-      ch.postMessage({ type: 'VERIFIED', ts: Date.now() });
-      ch.close();
+    const ch = new BroadcastChannel(AUTH_SYNC_CHANNEL);
+    ch.postMessage(message);
+    ch.close();
+  } catch { /* fall through to storage */ }
+  try {
+    window.localStorage.setItem(AUTH_SYNC_STORAGE_KEY, JSON.stringify(message));
+  } catch { /* storage may be disabled */ }
+}
+
+function clearSession(qc: QueryClient) {
+  cancelSessionReads();
+  qc.clear();
+}
+
+type Account = Awaited<ReturnType<typeof identityApi.getMe>>;
+
+function changeSession(qc: QueryClient, user: Account) {
+  cancelSessionReads();
+  void qc.cancelQueries();
+  qc.getMutationCache().clear();
+  // Keep observers of the header connected until the session remount.
+  qc.removeQueries({ predicate: (query) => query.queryKey[0] !== 'auth' });
+  qc.setQueryData(queryKeys.me, user);
+  window.dispatchEvent(new Event(sessionEvent));
+  broadcastAuthSync('SESSION');
+}
+
+export function listenForSessionChanges(qc: QueryClient, replaceSession: () => void) {
+  let lastId: string | undefined;
+  const reset = () => {
+    clearSession(qc);
+    replaceSession();
+  };
+  const receive = (message: { type?: string; tab?: string; id?: string } | null) => {
+    if (!message || message.tab === tab || (message.id && message.id === lastId)) return;
+    lastId = message.id;
+    if (message.type === 'SESSION') reset();
+    if (message.type === 'VERIFIED') {
+      void qc.invalidateQueries({ queryKey: queryKeys.me });
+      void qc.invalidateQueries({ queryKey: ['organizer'] });
+      void qc.invalidateQueries({ queryKey: ['trainer'] });
     }
-  } catch {
-    // ignore unsupported BroadcastChannel environments
-  }
+  };
+  let channel: BroadcastChannel | undefined;
   try {
-    window.localStorage.setItem(AUTH_SYNC_STORAGE_KEY, String(Date.now()));
-  } catch {
-    // ignore storage errors
+    channel = new BroadcastChannel(AUTH_SYNC_CHANNEL);
+    channel.onmessage = (event) => receive(event.data);
+  } catch { /* use storage events */ }
+  const storage = (event: StorageEvent) => {
+    if (event.key !== AUTH_SYNC_STORAGE_KEY || !event.newValue) return;
+    try { receive(JSON.parse(event.newValue)); } catch { /* ignore malformed messages */ }
+  };
+  const restored = (event: PageTransitionEvent) => {
+    if (event.persisted) reset();
+  };
+  window.addEventListener(sessionEvent, replaceSession);
+  window.addEventListener('storage', storage);
+  window.addEventListener('pageshow', restored);
+  return () => {
+    channel?.close();
+    window.removeEventListener(sessionEvent, replaceSession);
+    window.removeEventListener('storage', storage);
+    window.removeEventListener('pageshow', restored);
+  };
+}
+
+// Catch expired sessions and missed cross-tab notifications on refetch.
+async function readIdentity<T extends { id: string } | null>(
+  qc: QueryClient, key: readonly string[], signal: AbortSignal, read: () => Promise<T>,
+) {
+  const current = await read();
+  const previous = qc.getQueryData<T>(key);
+  if (!signal.aborted && previous !== undefined && previous?.id !== current?.id) {
+    clearSession(qc);
+    window.dispatchEvent(new Event(sessionEvent));
   }
+  return current;
 }
 
 export const queryKeys = {
@@ -106,9 +178,10 @@ export function useTournamentSnapshot(
 // =============================================================================
 
 export function useCurrentUser() {
+  const qc = useQueryClient();
   return useQuery({
     queryKey: queryKeys.me,
-    queryFn: () => identityApi.getMe(),
+    queryFn: ({ signal }) => readIdentity(qc, queryKeys.me, signal, identityApi.getMe),
     staleTime: 60_000,
     retry: false,
     refetchOnWindowFocus: 'always',
@@ -121,12 +194,7 @@ export function useCreateUser() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: identityApi.createUser,
-    onSuccess: (data) => {
-      qc.setQueryData(queryKeys.me, data.user);
-      qc.invalidateQueries({ queryKey: queryKeys.organizerEvents });
-      qc.invalidateQueries({ queryKey: queryKeys.trainerTeams });
-      qc.invalidateQueries({ queryKey: queryKeys.trainerRegistrations });
-    },
+    onSuccess: (data) => changeSession(qc, data.user),
   });
 }
 
@@ -134,12 +202,7 @@ export function useLogin() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: identityApi.login,
-    onSuccess: (user) => {
-      qc.setQueryData(queryKeys.me, user);
-      qc.invalidateQueries({ queryKey: queryKeys.organizerEvents });
-      qc.invalidateQueries({ queryKey: queryKeys.trainerTeams });
-      qc.invalidateQueries({ queryKey: queryKeys.trainerRegistrations });
-    },
+    onSuccess: (user) => changeSession(qc, user),
   });
 }
 
@@ -147,11 +210,7 @@ export function useLogout() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: identityApi.logout,
-    onSuccess: () => {
-      qc.setQueryData(queryKeys.me, null);
-      qc.removeQueries({ queryKey: ['trainer'] });
-      qc.removeQueries({ queryKey: ['organizer'] });
-    },
+    onSuccess: () => changeSession(qc, null),
   });
 }
 
@@ -189,9 +248,7 @@ export function useRequestAccountDeletion() {
     mutationFn: identityApi.requestAccountDeletion,
     onSuccess: (result) => {
       if ('deletionCompleted' in result && result.deletionCompleted) {
-        qc.setQueryData(queryKeys.me, null);
-        qc.removeQueries({ queryKey: ['trainer'] });
-        qc.removeQueries({ queryKey: ['organizer'] });
+        changeSession(qc, null);
       } else {
         qc.invalidateQueries({ queryKey: queryKeys.accountDeletionRequest });
       }
@@ -248,7 +305,15 @@ export function useRequestPasswordReset() {
 }
 
 export function useResetPassword() {
-  return useMutation({ mutationFn: identityApi.resetPassword });
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: identityApi.resetPassword,
+    onSuccess: () => {
+      clearSession(qc);
+      broadcastAuthSync('SESSION');
+      window.dispatchEvent(new Event(sessionEvent));
+    },
+  });
 }
 
 export function usePreviewOrganizerInvitation() {
@@ -908,9 +973,7 @@ export function useDeskLogin() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: deskApi.login,
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.deskEvent });
-    },
+    onSuccess: () => changeSession(qc, null),
   });
 }
 
@@ -918,17 +981,16 @@ export function useDeskLogout() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: deskApi.logout,
-    onSuccess: () => {
-      qc.setQueryData(queryKeys.deskEvent, null);
-      qc.removeQueries({ queryKey: ['desk'] });
-    },
+    onSuccess: () => changeSession(qc, null),
   });
 }
 
 export function useDeskEvent() {
+  const qc = useQueryClient();
   return useQuery({
     queryKey: queryKeys.deskEvent,
-    queryFn: () => deskApi.getEvent(),
+    queryFn: ({ signal }) => readIdentity(qc, queryKeys.deskEvent, signal, deskApi.getEvent),
+    refetchOnWindowFocus: 'always',
     retry: false,
   });
 }

@@ -1,8 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
   QueryClient,
   QueryClientProvider,
-  useQueryClient,
 } from '@tanstack/react-query';
 import {
   BrowserRouter,
@@ -12,9 +11,7 @@ import {
   useSearchParams,
 } from 'react-router-dom';
 import {
-  AUTH_SYNC_CHANNEL,
-  AUTH_SYNC_STORAGE_KEY,
-  queryKeys,
+  listenForSessionChanges,
 } from './api/queries';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
 import { ToastProvider } from './components/ui';
@@ -55,7 +52,7 @@ import { PilotInvitationPage } from './pages/PilotInvitationPage';
 import { AccountDeletionPage } from './pages/AccountDeletionPage';
 import { ProfilePage } from './pages/ProfilePage';
 
-const queryClient = new QueryClient({
+const createSessionClient = () => new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 10_000,
@@ -192,51 +189,23 @@ export function AppRoutes() {
   );
 }
 
-function AuthSyncListener() {
-  const qc = useQueryClient();
-
-  useEffect(() => {
-    const refreshAuth = () => {
-      void qc.invalidateQueries({ queryKey: queryKeys.me });
-      void qc.invalidateQueries({ queryKey: ['organizer'] });
-      void qc.invalidateQueries({ queryKey: ['trainer'] });
-    };
-
-    let ch: BroadcastChannel | null = null;
-    try {
-      if (typeof BroadcastChannel !== 'undefined') {
-        ch = new BroadcastChannel(AUTH_SYNC_CHANNEL);
-        ch.onmessage = refreshAuth;
-      }
-    } catch {
-      // ignore
-    }
-
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === AUTH_SYNC_STORAGE_KEY) {
-        refreshAuth();
-      }
-    };
-    window.addEventListener('storage', onStorage);
-
-    return () => {
-      ch?.close();
-      window.removeEventListener('storage', onStorage);
-    };
-  }, [qc]);
-
-  return null;
-}
-
 export function App() {
+  const [session, setSession] = useState(() => ({ client: createSessionClient(), generation: 0 }));
+
+  useEffect(() => listenForSessionChanges(session.client, () => {
+    // Late mutation callbacks retain only the discarded client. Remounting
+    // the routes also discards private form state and observer placeholders.
+    const client = createSessionClient();
+    setSession({ client, generation: session.generation + 1 });
+  }), [session]);
+
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthSyncListener />
-      <I18nProvider>
-        <BrowserRouter>
+    <BrowserRouter>
+      <QueryClientProvider client={session.client} key={session.generation}>
+        <I18nProvider>
           <AppRoutes />
-        </BrowserRouter>
-      </I18nProvider>
-    </QueryClientProvider>
+        </I18nProvider>
+      </QueryClientProvider>
+    </BrowserRouter>
   );
 }

@@ -1,4 +1,6 @@
+import { reserveSecurityEmail } from '../lib/rateLimits.js';
 import { z } from 'zod';
+import { rosterEnabled, savePlayers } from '../services/rosters.js';
 import { cancelRegistration } from '../services/cancellation.js';
 import type { FastifyInstance } from 'fastify';
 import {
@@ -26,14 +28,8 @@ import {
 } from '../services/domainSync.js';
 import type { RouteDeps } from '../services/domainSync.js';
 import { buildRegistrationReceivedEmail } from '../services/email.js';
+import { isVerifiedCoach, verifiedContact } from '../db/types.js';
 import { requireVerifiedUser } from './identity.js';
-
-function isVerifiedCoach(user: UserDoc, reg: RegistrationDoc): boolean {
-  return (
-    reg.trainerEmailVerified &&
-    reg.trainerEmail.trim().toLowerCase() === user.email.toLowerCase()
-  );
-}
 
 function assertTrainerCanAccessRegistration(
   user: UserDoc,
@@ -272,6 +268,8 @@ export async function registerTrainerRoutes(
       }
 
       const nowIso = new Date().toISOString();
+      const recipients = body.teams.map((team) => team.trainerEmail ?? body.trainerEmail);
+      await reserveSecurityEmail(deps, ...recipients.filter((email) => email !== user.email));
       const created: RegistrationDoc[] = [];
       const touchedTournamentIds = new Set<string>();
 
@@ -356,7 +354,7 @@ export async function registerTrainerRoutes(
       await deps.snapshots.publishEvent(event._id);
       await deps.snapshots.publishDirectory();
 
-      return reply.code(201).send({ items: created.map(toRegistrationDto) });
+      return reply.code(201).send({ items: created.map((reg) => toRegistrationDto(reg, event, tourById.get(reg.tournamentId)!)) });
     },
   );
 
@@ -406,12 +404,12 @@ export async function registerTrainerRoutes(
           ...(tour.entryFeeChf !== undefined
             ? { entryFeeChf: tour.entryFeeChf }
             : {}),
-          playerListRequired: tour.playerListRequired,
+          playerListRequired: rosterEnabled(event, tour),
           registrationStatus: tour.registrationStatus,
           schedulePublished: tour.schedulePublished,
           showScoresPublicly: tour.showScoresPublicly,
         },
-        registration: toRegistrationDto(reg),
+        registration: toRegistrationDto(reg, event, tour),
       });
     }
 
@@ -466,12 +464,12 @@ export async function registerTrainerRoutes(
           ...(tour.entryFeeChf !== undefined
             ? { entryFeeChf: tour.entryFeeChf }
             : {}),
-          playerListRequired: tour.playerListRequired,
+          playerListRequired: rosterEnabled(event, tour),
           registrationStatus: tour.registrationStatus,
           schedulePublished: tour.schedulePublished,
           showScoresPublicly: tour.showScoresPublicly,
         },
-        registration: toRegistrationDto(reg),
+        registration: toRegistrationDto(reg, event, tour),
       };
     },
   );
@@ -510,6 +508,7 @@ export async function registerTrainerRoutes(
             ? false
             : reg.trainerEmailVerified;
 
+      if (emailChanged && !nextVerified) await reserveSecurityEmail(deps, body.trainerEmail);
       const updated = await deps.db.registrations.update(reg._id, {
         trainerName: body.trainerName,
         trainerEmail: body.trainerEmail,
@@ -518,8 +517,9 @@ export async function registerTrainerRoutes(
         updatedAt: new Date().toISOString(),
       });
 
+      const event = await deps.db.events.findById(reg.eventId);
+      if (!event) throw new ApiError(404, 'NOT_FOUND', 'Anlass nicht gefunden.');
       if (emailChanged && !nextVerified) {
-        const event = await deps.db.events.findById(reg.eventId);
         await issueVerificationToken(deps, {
           purpose: 'TEAM_COACH',
           targetId: reg._id,
@@ -536,7 +536,7 @@ export async function registerTrainerRoutes(
         actionLink: `/organizer/events/${reg.eventId}/tournaments/${reg.tournamentId}`,
       });
 
-      return toRegistrationDto(updated!);
+      return toRegistrationDto(updated!, event, tour);
     },
   );
 
@@ -575,12 +575,10 @@ export async function registerTrainerRoutes(
       if (!tour) {
         throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
       }
-      if (!tour.playerListRequired) {
-        throw new ApiError(
-          409,
-          'PLAYER_LIST_DISABLED',
-          'Für dieses Turnier wird keine Spielerliste geführt.',
-        );
+      const event = await deps.db.events.findById(reg.eventId);
+      if (!event) throw new ApiError(404, 'NOT_FOUND', 'Anlass nicht gefunden.');
+      if (!rosterEnabled(event, tour)) {
+        throw new ApiError(409, 'PLAYER_LIST_DISABLED', 'Für dieses Turnier wird keine Spielerliste geführt.');
       }
       if (hasTournamentStarted(tour)) {
         throw new ApiError(
@@ -594,13 +592,7 @@ export async function registerTrainerRoutes(
         ...item,
         id: item.id ?? generateId('pl'),
       }));
-      const updated = await deps.db.registrations.update(reg._id, {
-        players: normalizedPlayers,
-        updatedAt: new Date().toISOString(),
-      }, { status: reg.status, trainerEmail: reg.trainerEmail });
-      if (!updated) {
-        throw new ApiError(409, 'INVALID_STATE_TRANSITION', 'Anmeldung wurde geändert. Bitte neu laden.');
-      }
+      const updated = await savePlayers(deps.db, reg, event, tour, normalizedPlayers);
 
       await logEventActivity(deps.db, {
         eventId: reg.eventId,
@@ -610,7 +602,7 @@ export async function registerTrainerRoutes(
         actionLink: `/organizer/events/${reg.eventId}/tournaments/${reg.tournamentId}`,
       });
 
-      return toRegistrationDto(updated);
+      return toRegistrationDto(updated, event, tour);
     },
   );
 
@@ -648,13 +640,17 @@ export async function registerTrainerRoutes(
         );
       }
 
+      const organizerEmail = verifiedContact(event);
+      if (!organizerEmail) {
+        throw new ApiError(409, 'RECEIPT_UNAVAILABLE', 'Die Kontaktadresse ist noch nicht bestätigt.');
+      }
       const shortId = reg._id.replace(/[^a-zA-Z0-9]/g, '').slice(-6).toUpperCase();
       const dateCompact = (tour.date || event.endDate).replace(/-/g, '');
       return {
         receiptNumber: `Q-${dateCompact}-${shortId}`,
         issuedAt: new Date().toISOString(),
         organizingClub: event.clubName,
-        organizerEmail: event.contactEmail,
+        organizerEmail,
         eventName: event.name,
         venue: event.venue,
         tournamentName: tour.customName,

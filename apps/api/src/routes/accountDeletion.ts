@@ -1,3 +1,4 @@
+import { reserveSecurityEmail } from '../lib/rateLimits.js';
 import type { FastifyInstance } from 'fastify';
 import {
   acceptAccountDeletionHandoverBodySchema,
@@ -12,6 +13,7 @@ import type {
   TournamentDoc,
   UserDoc,
 } from '../db/types.js';
+import { isVerifiedCoach } from '../db/types.js';
 import { ApiError, parseWithSchema } from '../lib/errors.js';
 import { clearSessionCookie, generateId } from '../lib/security.js';
 import type { RouteDeps } from '../services/domainSync.js';
@@ -53,15 +55,13 @@ async function getHandoverRequirements(
     }
   }
 
-  const registrations = await deps.db.registrations.listForUser(user._id, user.email);
+  const registrations = await deps.db.registrations.listForUser(user._id, user.emailVerified ? user.email : undefined);
   const eventsById = new Map<string, EventDoc>();
   const tournamentsById = new Map<string, TournamentDoc | null>();
   for (const registration of registrations) {
     if (registration.status === 'CANCELLED') continue;
     const isSubmitter = registration.submitterUserId === user._id;
-    const isVerifiedCoach = registration.trainerEmailVerified &&
-      registration.trainerEmail.trim().toLowerCase() === user.email.toLowerCase();
-    if (!isSubmitter && !isVerifiedCoach) continue;
+    if (!isSubmitter && !isVerifiedCoach(user, registration)) continue;
 
     let tournament = tournamentsById.get(registration.tournamentId);
     if (tournament === undefined) {
@@ -86,6 +86,31 @@ async function getHandoverRequirements(
   return [...requirements.values()].sort((a, b) =>
     a.scopeName.localeCompare(b.scopeName) || a.role.localeCompare(b.role),
   );
+}
+
+// Older requests may have included email-only trainer roles for an unverified owner.
+async function visibleHandovers(deps: RouteDeps, owner: UserDoc, request: AccountDeletionRequestDoc) {
+  if (owner.emailVerified) return request.handovers;
+  const current = await getHandoverRequirements(deps, owner);
+  return request.handovers.filter((entry) => current.some(
+    (role) => role.scopeId === entry.eventId && role.role === entry.role,
+  ));
+}
+
+// Sweep all requests, including those orphaned by a previous partial purge.
+// A concurrent acceptance or reassignment must never be overwritten.
+export async function pruneObsoleteHandovers(deps: RouteDeps, now: string) {
+  const store = deps.db.accountDeletionRequests;
+  for (const request of await store.listAll()) {
+    const owner = await deps.db.users.findById(request.userId);
+    const required = owner ? await getHandoverRequirements(deps, owner) : [];
+    const keys = new Set(required.map((r) => expectedKey(r.scopeId, r.role)));
+    const remaining = request.handovers.filter((h) => keys.has(expectedKey(h.eventId, h.role)));
+    if (remaining.length === request.handovers.length && remaining.length > 0) continue;
+    if (!await store.prune(request, remaining, now) && await store.findById(request._id)) {
+      throw new Error('Handover changed during retention cleanup. Retry purge.');
+    }
+  }
 }
 
 function toRequestDto(request: AccountDeletionRequestDoc) {
@@ -115,6 +140,20 @@ async function isLastPlatformAdmin(deps: RouteDeps, user: UserDoc): Promise<bool
   return admins.length <= 1;
 }
 
+async function updateOwnedRegistration(
+  deps: RouteDeps,
+  registration: RegistrationDoc,
+  patch: Partial<Omit<RegistrationDoc, '_id'>>,
+) {
+  const { status, submitterUserId, trainerEmail, trainerEmailVerified } = registration;
+  const updated = await deps.db.registrations.update(registration._id, patch, {
+    status, submitterUserId, trainerEmail, trainerEmailVerified,
+  });
+  if (!updated) {
+    throw new ApiError(409, 'ROLE_HANDOVER_REQUIRED', 'Die Zuständigkeit hat sich geändert. Bitte prüfe die Übergaben erneut.');
+  }
+}
+
 async function transferTrainerRole(
   deps: RouteDeps,
   owner: UserDoc,
@@ -131,11 +170,10 @@ async function transferTrainerRole(
     if (registration.status === 'CANCELLED') continue;
     if (!activeTournamentIds.has(registration.tournamentId)) continue;
     const isSubmitter = registration.submitterUserId === owner._id;
-    const isVerifiedCoach = registration.trainerEmailVerified &&
-      registration.trainerEmail.trim().toLowerCase() === owner.email.toLowerCase();
-    if (!isSubmitter && !isVerifiedCoach) continue;
+    const isCoach = isVerifiedCoach(owner, registration);
+    if (!isSubmitter && !isCoach) continue;
 
-    await deps.db.registrations.update(registration._id, {
+    await updateOwnedRegistration(deps, registration, {
       ...(isSubmitter
         ? {
             submitterUserId: successor._id,
@@ -144,7 +182,7 @@ async function transferTrainerRole(
               : {}),
           }
         : {}),
-      ...(isVerifiedCoach
+      ...(isCoach
         ? {
             trainerName: successor.name,
             trainerEmail: successor.email,
@@ -174,7 +212,7 @@ async function validateReadyForFinalDeletion(
     }
     for (const handover of request.handovers) {
       const successor = await deps.db.users.findById(handover.successorUserId);
-      if (!successor || !successor.emailVerified) {
+      if (!successor || !successor.emailVerified || successor.email !== handover.successorEmail) {
         throw new ApiError(409, 'SUCCESSOR_NOT_ELIGIBLE', 'Der bestätigte Nachfolger ist nicht mehr verfügbar.');
       }
       successorsById.set(handover.successorUserId, successor);
@@ -226,19 +264,19 @@ async function finishAccountDeletion(
     await deps.db.events.removeOrganizer(event._id, owner._id, owner.email);
   }
 
-  for (const registration of await deps.db.registrations.listForUser(owner._id, owner.email)) {
+  for (const registration of await deps.db.registrations.listForUser(owner._id, owner.emailVerified ? owner.email : undefined)) {
     const patch: Partial<Omit<RegistrationDoc, '_id'>> = {};
     if (registration.submitterUserId === owner._id) {
       patch.submitterUserId = DELETED_ACCOUNT_REFERENCE;
       if (registration.registeredByName !== undefined) patch.registeredByName = undefined;
       if (registration.registeredByEmail !== undefined) patch.registeredByEmail = undefined;
     }
-    if (registration.trainerEmailVerified && registration.trainerEmail.trim().toLowerCase() === owner.email.toLowerCase()) {
+    if (isVerifiedCoach(owner, registration)) {
       patch.trainerEmailVerified = false;
     }
     if (Object.keys(patch).length > 0) {
       patch.updatedAt = new Date().toISOString();
-      await deps.db.registrations.update(registration._id, patch);
+      await updateOwnedRegistration(deps, registration, patch);
     }
   }
 
@@ -330,6 +368,7 @@ export async function registerAccountDeletionRoutes(
       createdAt: now,
       updatedAt: now,
     };
+    await reserveSecurityEmail(deps, ...handovers.map((h) => h.successorEmail));
     await deps.db.accountDeletionRequests.insert(deletionRequest);
     try {
       await sendHandoverEmails(deps, deletionRequest, user);
@@ -344,7 +383,9 @@ export async function registerAccountDeletionRoutes(
   app.get('/api/users/me/account-deletion-requests', async (request) => {
     const user = await requireUserSession(request, deps);
     const deletionRequest = await deps.db.accountDeletionRequests.findByUserId(user._id);
-    return { request: deletionRequest ? toRequestDto(deletionRequest) : null };
+    if (!deletionRequest) return { request: null };
+    const handovers = await visibleHandovers(deps, user, deletionRequest);
+    return { request: toRequestDto({ ...deletionRequest, handovers }) };
   });
 
   app.delete('/api/users/me/account-deletion-requests', async (request, reply) => {
@@ -362,12 +403,14 @@ export async function registerAccountDeletionRoutes(
       const body = parseWithSchema(updateAccountDeletionHandoverBodySchema, request.body);
       const deletionRequest = await deps.db.accountDeletionRequests.findById(request.params.requestId);
       if (!deletionRequest || deletionRequest.userId !== user._id) throw new ApiError(404, 'NOT_FOUND', 'Übergabe nicht gefunden.');
-      const handover = deletionRequest.handovers.find((entry) => entry._id === request.params.handoverId);
+      const handovers = await visibleHandovers(deps, user, deletionRequest);
+      const handover = handovers.find((entry) => entry._id === request.params.handoverId);
       if (!handover || handover.status !== 'PENDING') throw new ApiError(409, 'INVALID_STATE_TRANSITION', 'Diese Übergabe kann nicht mehr geändert werden.');
       const successor = await deps.db.users.findByEmail(body.successorEmail);
       if (!successor || !successor.emailVerified || successor._id === user._id) {
         throw new ApiError(409, 'SUCCESSOR_NOT_ELIGIBLE', 'Der Nachfolger muss ein anderes bestehendes Konto mit bestätigter E-Mail-Adresse haben.');
       }
+      await reserveSecurityEmail(deps, successor.email);
       const previousSuccessor = {
         successorUserId: handover.successorUserId,
         successorEmail: handover.successorEmail,
@@ -420,6 +463,11 @@ export async function registerAccountDeletionRoutes(
     if (!owner) {
       await deps.db.accountDeletionRequests.deleteById(deletionRequest._id);
       throw new ApiError(404, 'NOT_FOUND', 'Das Konto zur Löschanfrage existiert nicht mehr.');
+    }
+
+    const eligible = await visibleHandovers(deps, owner, deletionRequest);
+    if (eligible.length !== deletionRequest.handovers.length) {
+      throw new ApiError(409, 'ROLE_HANDOVER_REQUIRED', 'Die Zuständigkeit hat sich geändert. Bitte prüfe die Übergaben erneut.');
     }
 
     const wouldComplete = deletionRequest.handovers.every((entry) =>

@@ -5,6 +5,7 @@ import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import type { AppConfig } from './config.js';
 import type { ApiDatabase } from './db/types.js';
+import { RateLimitError } from './lib/rateLimits.js';
 import { ApiError } from './lib/errors.js';
 import { CSRF_HEADER_NAME, CSRF_HEADER_VALUE } from './lib/security.js';
 import { registerDeskRoutes } from './routes/desk.js';
@@ -64,7 +65,7 @@ export async function buildApp(
           },
         }
       : false,
-    trustProxy: true,
+    trustProxy: opts.config.TRUST_PROXY_HOPS ? (_address, hop) => hop < opts.config.TRUST_PROXY_HOPS : false,
   });
 
   await app.register(helmet, {
@@ -77,12 +78,8 @@ export async function buildApp(
     await app.register(rateLimit, {
       max: opts.config.RATE_LIMIT_MAX,
       timeWindow: '1 minute',
-      errorResponseBuilder: () => ({
-        error: {
-          code: 'RATE_LIMITED',
-          message: 'Zu viele Anfragen. Bitte versuche es in Kürze erneut.',
-        },
-      }),
+      errorResponseBuilder: (_request, context) =>
+        new RateLimitError(Math.max(1, Math.ceil(context.ttl / 1000))),
     });
   }
 
@@ -111,6 +108,7 @@ export async function buildApp(
 
   // Uniform API error envelope
   app.setErrorHandler((err, _request, reply) => {
+    if (err instanceof RateLimitError) reply.header('Retry-After', String(err.retryAfter));
     if (err instanceof ApiError) {
       return reply.code(err.statusCode).send(err.toEnvelope());
     }

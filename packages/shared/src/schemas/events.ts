@@ -262,12 +262,12 @@ export const activityCategoryQuerySchema = z.object({
     .default('ALL'),
 });
 
-export const createTournamentBodySchema = z.object({
+const tournamentFields = z.object({
   customName: eventTitle(1, 140),
   sfvCategory: sfvCategorySchema,
   strengthLevels: z.array(strengthLevelSchema).min(1),
-  date: z.union([isoDateString, z.literal('')]).default(''),
-  startTime: z.union([hhmmString, z.literal('')]).default(''),
+  date: z.union([isoDateString, z.literal('')]),
+  startTime: z.union([hhmmString, z.literal('')]),
   maxTeams: z.number().int().min(2).max(32),
   groupCount: z.number().int().min(1).max(4),
   fieldCount: z.number().int().min(1).max(8),
@@ -285,7 +285,14 @@ export const createTournamentBodySchema = z.object({
   rules: tournamentRulesSchema,
 });
 
-export const updateTournamentBodySchema = createTournamentBodySchema
+// Zod 4 applies defaults even to keys made optional by partial(). Only creation
+// should fill unscheduled dates and times.
+export const createTournamentBodySchema = tournamentFields.extend({
+  date: tournamentFields.shape.date.default(''),
+  startTime: tournamentFields.shape.startTime.default(''),
+});
+
+export const updateTournamentBodySchema = tournamentFields
   .omit({ sfvCategory: true, entryFeeChf: true })
   .partial()
   .extend({

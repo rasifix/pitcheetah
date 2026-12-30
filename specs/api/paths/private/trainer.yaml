@@ -180,6 +180,7 @@ paths:
                       trainerEmail: { type: string, format: email }
                       trainerPhone: { type: string, maxLength: 40 }
       responses:
+        '429': { $ref: '../../openapi.yaml#/components/responses/RateLimitedError' }
         '201':
           description: Registration(s) created
           content:
@@ -244,6 +245,7 @@ paths:
           application/json:
             schema: { $ref: '../../openapi.yaml#/components/schemas/TeamCoachInput' }
       responses:
+        '429': { $ref: '../../openapi.yaml#/components/responses/RateLimitedError' }
         '200':
           description: Registration updated
           content:
@@ -301,7 +303,7 @@ paths:
     put:
       tags: [Trainer]
       summary: Replace team's tournament player list before kickoff (UC-11)
-      description: Requires verified account email (403 EMAIL_NOT_VERIFIED). Only CONFIRMED and PAID registrations allow player list writes. Other statuses return 409 (INVALID_STATE_TRANSITION). Blocked if tournament has started (KICKOFF_LOCKED) or playerListRequired is false (PLAYER_LIST_DISABLED).
+      description: Requires verified account email (403 EMAIL_NOT_VERIFIED). Only CONFIRMED and PAID registrations allow player list writes. Other statuses return 409 (INVALID_STATE_TRANSITION). Blocked if tournament has started (KICKOFF_LOCKED) or collection is disabled or purged for the Event (PLAYER_LIST_DISABLED).
       security: [{ sessionCookie: [] }]
       requestBody:
         required: true

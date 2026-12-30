@@ -36,6 +36,14 @@ export function PlayerListsTab({
 }) {
   const { t } = useI18n();
   const [purgeOpen, setPurgeOpen] = useState(false);
+  if (event.playerListsPurgedAt) {
+    return (
+      <Alert tone="info">
+        {t.organizer.purgedDone} {event.playerListsPurgedAt.slice(0, 10)}
+      </Alert>
+    );
+  }
+
   const purgeDate = getEventDataPurgeDate(event.endDate);
   const allowedBirthYears = getSfvAllowedBirthYears(
     tournament.sfvCategory,
@@ -67,9 +75,6 @@ export function PlayerListsTab({
               </strong>{' '}
               {allowedBirthYears.allowedSummary} · {t.organizer.purgeNotice}:{' '}
               <strong>{purgeDate}</strong>
-              {event.playerListsPurgedAt
-                ? ` (${t.organizer.purgedDone} ${event.playerListsPurgedAt.slice(0, 10)})`
-                : ''}
             </Alert>
           </CardBody>
         </Card>

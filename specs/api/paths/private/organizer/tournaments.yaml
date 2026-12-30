@@ -10,7 +10,7 @@ paths:
     patch:
       tags: [Organizer Tournaments]
       summary: Update Tournament configuration, Day Planner slot, visibility, or rules (UC-03, UC-04)
-      description: Requires a verified Organizer account email (403 EMAIL_NOT_VERIFIED). `sfvCategory` is immutable after creation and cannot be changed via PATCH. Structural format and schedule slot fields (maxTeams, groupCount, fieldCount, playingMode, includeLowerPlacementGames, playTimeMinutes, pauseMinutes, date, startTime) remain editable even after the parent Event is published, as long as schedulePublished === false and no match has started (409 INVALID_STATE_TRANSITION once schedulePublished === true or started). Enforces maxTeams >= confirmed/paid/no-show count (409 INVALID_STATE_TRANSITION) and valid groupCount / playingMode combinations (400 VALIDATION_ERROR). When a structural change is saved while the parent Event is published, the API automatically regenerates the draft schedule for the updated format (resizing slots to maxTeams while keeping confirmed teams assigned) and republishes Tournament, Event, and Directory snapshots.
+      description: Requires a verified Organizer account email (403 EMAIL_NOT_VERIFIED). `sfvCategory` is immutable after creation and cannot be changed via PATCH. Structural format and schedule slot fields (maxTeams, groupCount, fieldCount, playingMode, includeLowerPlacementGames, playTimeMinutes, pauseMinutes, date, startTime) remain editable even after the parent Event is published, as long as schedulePublished === false and no match has started (409 INVALID_STATE_TRANSITION once schedulePublished === true or started). Disabling player collection while any registration has players returns 409 INVALID_STATE_TRANSITION. Enforces maxTeams >= confirmed/paid/no-show count (409 INVALID_STATE_TRANSITION) and valid groupCount / playingMode combinations (400 VALIDATION_ERROR). When a structural change is saved while the parent Event is published, the API automatically regenerates the draft schedule for the updated format (resizing slots to maxTeams while keeping confirmed teams assigned) and republishes Tournament, Event, and Directory snapshots.
       security: [{ sessionCookie: [] }]
       requestBody:
         required: true
@@ -74,6 +74,7 @@ paths:
                 trainerPhone: { type: string, minLength: 5, maxLength: 40 }
                 status: { type: string, enum: [PENDING, CONFIRMED, PAID, WAITLISTED] }
       responses:
+        '429': { $ref: '../../../openapi.yaml#/components/responses/RateLimitedError' }
         '201':
           description: Registration created
           headers:
@@ -109,6 +110,7 @@ paths:
                 trainerEmail: { type: string, format: email }
                 trainerPhone: { type: string, minLength: 5, maxLength: 40 }
       responses:
+        '429': { $ref: '../../../openapi.yaml#/components/responses/RateLimitedError' }
         '200':
           description: Registration updated, Brevo notification sent if status changed, snapshots updated
           content:
@@ -127,6 +129,7 @@ paths:
     put:
       tags: [Organizer Tournaments]
       summary: Replace private player list as Organizer (UC-12, incl. matchday corrections)
+      description: Disabled collection or an Event player-list purge blocks writes with 409 PLAYER_LIST_DISABLED.
       security: [{ sessionCookie: [] }]
       requestBody:
         required: true

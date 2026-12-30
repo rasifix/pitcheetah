@@ -25,8 +25,10 @@ paths:
       description: |
         Invoked daily at 03:00 CET by Google Cloud Scheduler with OIDC identity token. Deletes all data for completed
         Events after 3 months and all data scoped to individually cancelled Tournaments after 3 months from cancellation.
+        Retire obsolete handovers and cancel requests left without pending assignments. Never delete accounts during cleanup.
       security: [{ cloudSchedulerOidc: [] }]
       responses:
+        '5XX': { description: Incomplete purge. Retain retry state for failed snapshot removals or index refreshes. }
         '201':
           description: Purge run completed
           content:

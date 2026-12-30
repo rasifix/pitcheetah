@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { isPasswordPolicyValid } from '@pitcheetah/shared/domain/password';
 import { HttpApiError } from '../../api/client';
 import { useResetPassword } from '../../api/queries';
@@ -20,6 +20,8 @@ import { PasswordFields } from './PasswordFields';
 export function ResetPasswordForm({ token }: { token: string }) {
   const { t } = useI18n();
   const reset = useResetPassword();
+  const navigate = useNavigate();
+  const { state } = useLocation();
 
   const [newPassword, setNewPassword] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -35,7 +37,9 @@ export function ResetPasswordForm({ token }: { token: string }) {
       setValidationError(t.auth.passwordPolicyError);
       return;
     }
-    reset.mutate({ token, newPassword });
+    reset.mutate({ token, newPassword }, {
+      onSuccess: () => navigate('/reset-password', { replace: true, state: { completed: true } }),
+    });
   };
 
   const errorMessage =
@@ -61,12 +65,12 @@ export function ResetPasswordForm({ token }: { token: string }) {
 
         <Card>
           <CardBody>
-            {!token ? (
+            {!token && !state?.completed ? (
               <Alert tone="danger" title="Ungültiger Link">
                 Kein Zurücksetzen-Token vorhanden. Bitte fordere einen neuen Link
                 auf der Anmeldeseite an.
               </Alert>
-            ) : reset.isSuccess ? (
+            ) : state?.completed || reset.isSuccess ? (
               <Stack gap={4}>
                 <Alert tone="success" title="Passwort aktualisiert">
                   Dein Passwort wurde erfolgreich geändert. Du kannst dich jetzt mit

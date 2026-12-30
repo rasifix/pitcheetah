@@ -1,6 +1,23 @@
 # API & Snapshot Specification — Pitcheetah MVP
 
-> **Status**: Approved API contract v15 — Consolidates built-in Tournament Rule Templates to 3 (`sfv-indoor-futsal`, `indoor-hall`, `sfv-outdoor`; removing `kinderfussball` and normalizing legacy `kinderfussball` records to `sfv-indoor-futsal`) and adds optional `excluded` (`boolean`) to `TemplateCategoryDefault` on `GET /api/organizer/rule-templates`. Previous v14 changes: standardized trainer self-cancellation fee schedule (`0%` until `registrationClosesAt`, `50%` after deadline until `14` days before the tournament, `100%` thereafter; plus CHF 100.– offline no-show fine) and `event.registrationClosesAt` on `TrainerRegistrationEntry`. Previous v13 changes: externalized JSON rule templates (`GET /api/organizer/rule-templates`), flexible ordered Event-level rule entries (`EventRegulations.entries[]` + `cancellationAddendum`), template-based Tournament rules with hybrid overrides (`TournamentRules`), and unified public snapshot projections.
+## Approved v17 security changes
+
+- Account and desk session changes invalidate private browser state across tabs.
+- Verification and Co-Organizer invitation claims are single-use and bound to the current address. Replacement and revocation invalidate outstanding links.
+- Published Events keep the last verified contact through edits and rebuilds. Confirmation refreshes snapshots. If a legacy Event has no verified contact, omit the public field and return 409 for a receipt until verification.
+- Shared authentication and security email quotas apply across instances. Rate limits return 429 RATE_LIMITED with Retry-After in seconds.
+- Concluded Event days are locked (409). Purges retire obsolete handovers without deleting accounts and allow a fresh request if no pending assignments remain.
+
+The shared fixed windows allow 60 authentication attempts per source IP per minute, 10 per account, signup address or desk code per minute, 5 reset requests per address per 15 minutes and 10 verification, invitation or handover messages per recipient per 15 minutes. Reset requests count even for unknown addresses. The per-instance IP ceiling remains configurable via `RATE_LIMIT_MAX`. Direct connections ignore forwarded addresses. Deployment sets `TRUST_PROXY_HOPS=1` for the nearest ingress proxy. Confirm that hop against the production routing configuration and apply the `rate_limits.expiresAt` index before rollout.
+
+## Approved v16 security changes
+
+- Account deletion uses verified account and coach addresses for all email-derived access. Unverified accounts can still delete their own profiles.
+- Logout revokes the current account session. Password reset revokes every existing account session, including organizer access to the desk. Rollout requires a fresh sign-in for legacy account cookies.
+- Disabling player collection with existing rosters returns `409`. An Event purge closes roster writes permanently. Disabled or purged lists return empty arrays.
+- Unpublishing and scheduled purges report storage failures with a 5xx response and preserve retryability. Public snapshot fields are unchanged.
+
+> **Previous baseline**: Approved API contract v15 — Consolidates built-in Tournament Rule Templates to 3 (`sfv-indoor-futsal`, `indoor-hall`, `sfv-outdoor`; removing `kinderfussball` and normalizing legacy `kinderfussball` records to `sfv-indoor-futsal`) and adds optional `excluded` (`boolean`) to `TemplateCategoryDefault` on `GET /api/organizer/rule-templates`. Previous v14 changes: standardized trainer self-cancellation fee schedule (`0%` until `registrationClosesAt`, `50%` after deadline until `14` days before the tournament, `100%` thereafter; plus CHF 100.– offline no-show fine) and `event.registrationClosesAt` on `TrainerRegistrationEntry`. Previous v13 changes: externalized JSON rule templates (`GET /api/organizer/rule-templates`), flexible ordered Event-level rule entries (`EventRegulations.entries[]` + `cancellationAddendum`), template-based Tournament rules with hybrid overrides (`TournamentRules`), and unified public snapshot projections.
 > **Machine-Readable Contract**: [openapi.yaml](./openapi.yaml) (OpenAPI 3.1.0)
 > **Workflow Rule**: Backend implementation for each phase begins **only after** the corresponding API specification is reviewed and approved.
 

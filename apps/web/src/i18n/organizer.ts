@@ -184,7 +184,7 @@ export const organizerDe = {
     doneEditingBtn: 'Fertig',
     addManualTeamSubmitBtn: 'Team hinzufügen',
     purgeConfirmPrompt:
-      'Alle privaten Spielerlisten dieses Anlasses werden unwiderruflich gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.',
+      'Alle privaten Spielerlisten dieses Anlasses werden unwiderruflich gelöscht. Danach können für diesen Anlass keine Spielerlisten mehr eingereicht oder bearbeitet werden.',
     forfeitWinnerGoalsSuffix: '(Tore Sieger)',
     coOrganizersHeading: 'Co-Organisatoren (gleichberechtigt)',
     inviteEmailLabel: 'E-Mail einladen',

@@ -1,3 +1,4 @@
+import { reserveSecurityEmail } from '../lib/rateLimits.js';
 import { randomInt } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import {
@@ -29,6 +30,7 @@ import {
   updateTournamentBodySchema,
 } from '@pitcheetah/shared';
 import type { ActivityEventType } from '@pitcheetah/shared';
+import { verifiedContact } from '../db/types.js';
 import type { EventDoc, RegistrationDoc, TournamentDoc } from '../db/types.js';
 import { toActivityLogDto } from '../db/types.js';
 import { ApiError, parseWithSchema } from '../lib/errors.js';
@@ -55,10 +57,17 @@ import {
   buildCoOrganizerInvitationEmail,
   buildRegistrationStatusEmail,
 } from '../services/email.js';
+import { purgeEventPlayers, savePlayers, updateTournamentPolicy } from '../services/rosters.js';
 import { generateTournamentScheduleDraft } from '../services/scheduleGeneration.js';
 import { requireUserSession, requireVerifiedUser } from './identity.js';
 
 const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+
+function isConcluded(event: EventDoc, tours: TournamentDoc[]) {
+  return event.retentionPurgePending || (event.endDate && new Date().toISOString().slice(0, 10) > event.endDate) ||
+    (tours.length > 0 && tours.every((tour) =>
+      tour.registrationStatus === 'FINISHED' || tour.registrationStatus === 'CANCELLED'));
+}
 
 function matchesActivityCategory(
   type: ActivityEventType,
@@ -244,6 +253,7 @@ export async function registerOrganizerRoutes(
       updatedAt: nowIso,
     };
 
+    if (!contactEmailVerified) await reserveSecurityEmail(deps, eventDoc.contactEmail);
     await deps.db.events.insert(eventDoc);
 
     if (!contactEmailVerified) {
@@ -321,6 +331,9 @@ export async function registerOrganizerRoutes(
           ...body.tournamentDays,
           ...scheduledDates,
         ]);
+        if (merged.join() !== event.tournamentDays.join() && isConcluded(event, tours)) {
+          throw new ApiError(409, 'INVALID_STATE_TRANSITION', 'Die Turniertage eines abgeschlossenen Anlasses sind gesperrt.');
+        }
         if (merged.length > 0) {
           patch.tournamentDays = merged;
           patch.startDate = merged[0];
@@ -334,14 +347,23 @@ export async function registerOrganizerRoutes(
         body.contactEmail !== event.contactEmail
       ) {
         patch.contactEmail = body.contactEmail;
-        const matchesVerifiedOrg = event.organizerEmails.includes(
-          body.contactEmail,
+        const organizers = await deps.db.users.findByIds(event.organizerUserIds);
+        const matchesVerifiedOrg = organizers.some(
+          (organizer) => organizer.emailVerified && organizer.email === body.contactEmail,
         );
+        patch.lastVerifiedContactEmail = matchesVerifiedOrg ? undefined : verifiedContact(event);
         patch.contactEmailVerified = matchesVerifiedOrg;
+        if (!matchesVerifiedOrg) await reserveSecurityEmail(deps, body.contactEmail);
         triggerContactVerification = !matchesVerifiedOrg;
       }
 
-      const updated = (await deps.db.events.update(event._id, patch))!;
+      const { endDate, contactEmail, contactEmailVerified } = event;
+      const updated = await deps.db.events.update(event._id, patch, {
+        endDate, contactEmail, contactEmailVerified,
+      });
+      if (!updated) {
+        throw new ApiError(409, 'INVALID_STATE_TRANSITION', 'Der Anlass wurde zwischenzeitlich geändert. Bitte lade ihn erneut.');
+      }
       if (triggerContactVerification) {
         await issueVerificationToken(deps, {
           purpose: 'EVENT_CONTACT',
@@ -407,6 +429,9 @@ export async function registerOrganizerRoutes(
         request.params.eventId,
         user._id,
       );
+      if (event.retentionPurgePending) {
+        throw new ApiError(409, 'INVALID_STATE_TRANSITION', 'Dieser Anlass wird gelöscht.');
+      }
       if (!event.contactEmailVerified) {
         throw new ApiError(
           403,
@@ -430,17 +455,8 @@ export async function registerOrganizerRoutes(
         );
       }
       const now = Date.now();
-      const todayIso = new Date(now).toISOString().slice(0, 10);
       const tours = await deps.db.tournaments.listByEventId(event._id);
-      const eventConcluded =
-        (tours.length > 0 &&
-          tours.every(
-            (tour) =>
-              tour.registrationStatus === 'FINISHED' ||
-              tour.registrationStatus === 'CANCELLED',
-          )) ||
-        (Boolean(event.endDate) && todayIso > event.endDate);
-      if (event.published && eventConcluded) {
+      if (event.published && isConcluded(event, tours)) {
         throw new ApiError(
           409,
           'INVALID_STATE_TRANSITION',
@@ -520,6 +536,7 @@ export async function registerOrganizerRoutes(
 
       await deps.db.events.update(event._id, {
         published: false,
+        snapshotSyncPending: true,
         updatedAt: new Date().toISOString(),
       });
 
@@ -531,6 +548,7 @@ export async function registerOrganizerRoutes(
 
       await deps.snapshots.removeEvent(event._id);
       await deps.snapshots.publishDirectory();
+      await deps.db.events.update(event._id, { snapshotSyncPending: undefined });
 
       return reply.code(204).send();
     },
@@ -559,19 +577,22 @@ export async function registerOrganizerRoutes(
         );
       }
 
-      const existingPending =
-        await deps.db.organizerInvitations.findPendingByEventAndEmail(
-          event._id,
-          body.email,
-        );
-      if (existingPending) {
-        await deps.db.organizerInvitations.markRevoked(existingPending._id);
+      await reserveSecurityEmail(deps, body.email);
+      // One slot per recipient. A replacement must match the exact previous
+      // invitation so a concurrent acceptance or revocation wins cleanly.
+      const slot = `inv_${hashToken(event._id + ':' + body.email)}`;
+      const previous = await deps.db.organizerInvitations.findById(slot);
+      if (!previous) {
+        const legacy = await deps.db.organizerInvitations.findPendingByEventAndEmail(event._id, body.email);
+        if (legacy && (legacy._id === slot || !await deps.db.organizerInvitations.markRevoked(legacy))) {
+          throw new ApiError(409, 'INVITATION_EXPIRED_OR_USED', 'Diese Einladung wurde bereits bearbeitet.');
+        }
       }
 
       const rawToken = generateOpaqueToken();
       const now = new Date();
       const invDoc = {
-        _id: generateId('inv'),
+        _id: slot,
         eventId: event._id,
         email: body.email,
         tokenHash: hashToken(rawToken),
@@ -580,7 +601,9 @@ export async function registerOrganizerRoutes(
         expiresAt: new Date(now.getTime() + INVITATION_TTL_MS).toISOString(),
         createdAt: now.toISOString(),
       };
-      await deps.db.organizerInvitations.insert(invDoc);
+      if (!await deps.db.organizerInvitations.issue(invDoc, previous ?? undefined)) {
+        throw new ApiError(409, 'INVITATION_ALREADY_PENDING', 'Diese Einladung wurde zwischenzeitlich geändert.');
+      }
 
       await deps.emailService.send(
         buildCoOrganizerInvitationEmail({
@@ -624,7 +647,9 @@ export async function registerOrganizerRoutes(
       if (!inv || inv.eventId !== event._id) {
         throw new ApiError(404, 'NOT_FOUND', 'Einladung nicht gefunden.');
       }
-      await deps.db.organizerInvitations.markRevoked(inv._id);
+      if (!await deps.db.organizerInvitations.markRevoked(inv)) {
+        throw new ApiError(409, 'INVITATION_EXPIRED_OR_USED', 'Diese Einladung ist nicht mehr gültig.');
+      }
       return reply.code(204).send();
     },
   );
@@ -795,7 +820,7 @@ export async function registerOrganizerRoutes(
           status: 'CONFIRMED',
           updatedAt: new Date().toISOString(),
         }))!;
-        updated.push(toRegistrationDto(updatedReg));
+        updated.push(toRegistrationDto(updatedReg, event, tour));
         affectedTournamentIds.add(tour._id);
         await logEventActivity(deps.db, {
           eventId: event._id,
@@ -844,15 +869,11 @@ export async function registerOrganizerRoutes(
         request.params.eventId,
         user._id,
       );
-      const cleared = await deps.db.registrations.clearPlayersForEvent(event._id);
-      await deps.db.events.update(event._id, {
-        playerListsPurgedAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      });
+      await purgeEventPlayers(deps.db, event._id);
       await logEventActivity(deps.db, {
         eventId: event._id,
         type: 'PLAYER_LISTS_PURGED',
-        detail: `${event.name} (${cleared} Team-Kader endgültig gelöscht)`,
+        detail: `${event.name} (Team-Kader endgültig gelöscht)`,
       });
       return reply.code(204).send();
     },
@@ -1088,7 +1109,7 @@ export async function registerOrganizerRoutes(
       }
       patch.registrationStatus = deriveStatusForDoc(event, merged);
 
-      let updated = (await deps.db.tournaments.update(tour._id, patch))!;
+      let updated = await updateTournamentPolicy(deps.db, tour, patch);
 
       if (event.published) {
         if (structuralChange && !updated.schedulePublished) {
@@ -1134,11 +1155,8 @@ export async function registerOrganizerRoutes(
           'Ein Turnier mit bestehenden Anmeldungen kann nicht gelöscht werden.',
         );
       }
+      await deps.snapshots.removeTournament(tour._id);
       await deps.db.tournaments.delete(tour._id);
-      if (event.published) {
-        await deps.snapshots.publishEvent(event._id);
-        await deps.snapshots.publishDirectory();
-      }
       return reply.code(204).send();
     },
   );
@@ -1154,9 +1172,9 @@ export async function registerOrganizerRoutes(
       if (!tour) {
         throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
       }
-      await requireEventOrganizer(deps, tour.eventId, user._id);
+      const event = await requireEventOrganizer(deps, tour.eventId, user._id);
       const regs = await deps.db.registrations.listByTournamentId(tour._id);
-      return { items: regs.map(toRegistrationDto) };
+      return { items: regs.map((reg) => toRegistrationDto(reg, event, tour)) };
     },
   );
 
@@ -1187,12 +1205,12 @@ export async function registerOrganizerRoutes(
           ? 'WAITLISTED'
           : body.status;
 
-      const coachEmail = (body.trainerEmail ?? event.contactEmail)
+      const coachEmail = (body.trainerEmail ?? verifiedContact(event) ?? user.email)
         .trim()
         .toLowerCase();
       const trainerEmailVerified =
         coachEmail === user.email ||
-        (coachEmail === event.contactEmail && event.contactEmailVerified);
+        coachEmail === verifiedContact(event);
 
       const nowIso = new Date().toISOString();
       const reg: RegistrationDoc = {
@@ -1212,6 +1230,7 @@ export async function registerOrganizerRoutes(
         updatedAt: nowIso,
       };
 
+      if (!trainerEmailVerified) await reserveSecurityEmail(deps, coachEmail);
       await deps.db.registrations.insert(reg);
       const updatedTour = await syncTournamentFromRegistrations(deps.db, event, tour);
 
@@ -1246,7 +1265,7 @@ export async function registerOrganizerRoutes(
       }
 
       reply.header('Location', `/api/organizer/registrations/${reg._id}`);
-      return reply.code(201).send(toRegistrationDto(reg));
+      return reply.code(201).send(toRegistrationDto(reg, event, tour));
     },
   );
 
@@ -1347,6 +1366,7 @@ export async function registerOrganizerRoutes(
         statusChanged = true;
       }
 
+      if (triggerCoachVerification) await reserveSecurityEmail(deps, patch.trainerEmail!);
       const updatedReg = (await deps.db.registrations.update(reg._id, patch))!;
 
       // Handle NO_SHOW forfeits (UC-20)
@@ -1424,7 +1444,7 @@ export async function registerOrganizerRoutes(
         }
       }
 
-      return toRegistrationDto(updatedReg);
+      return toRegistrationDto(updatedReg, event, tour);
     },
   );
 
@@ -1439,27 +1459,17 @@ export async function registerOrganizerRoutes(
       if (!reg) {
         throw new ApiError(404, 'NOT_FOUND', 'Anmeldung nicht gefunden.');
       }
-      await requireEventOrganizer(deps, reg.eventId, user._id);
+      const event = await requireEventOrganizer(deps, reg.eventId, user._id);
       const tour = await deps.db.tournaments.findById(reg.tournamentId);
       if (!tour) {
         throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
-      }
-      if (!tour.playerListRequired) {
-        throw new ApiError(
-          409,
-          'PLAYER_LIST_DISABLED',
-          'Für dieses Turnier wird keine Spielerliste geführt.',
-        );
       }
       const body = parseWithSchema(replacePlayersBodySchema, request.body);
       const normalizedPlayers = body.items.map((item) => ({
         ...item,
         id: item.id ?? generateId('pl'),
       }));
-      const updated = (await deps.db.registrations.update(reg._id, {
-        players: normalizedPlayers,
-        updatedAt: new Date().toISOString(),
-      }))!;
+      const updated = await savePlayers(deps.db, reg, event, tour, normalizedPlayers);
 
       await logEventActivity(deps.db, {
         eventId: reg.eventId,
@@ -1469,7 +1479,7 @@ export async function registerOrganizerRoutes(
         actionLink: `/organizer/events/${reg.eventId}/tournaments/${reg.tournamentId}`,
       });
 
-      return toRegistrationDto(updated);
+      return toRegistrationDto(updated, event, tour);
     },
   );
 

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -19,6 +19,7 @@ import {
   CSRF_HEADER_VALUE,
   SESSION_COOKIE_NAME,
 } from '../lib/security.js';
+import { savePlayers } from '../services/rosters.js';
 import { MemoryEmailService } from '../services/email.js';
 
 const CSRF = { [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE };
@@ -591,7 +592,7 @@ describe('Events, Tournaments & Trainer Registrations API', () => {
     expect(promoteFull.json().error.code).toBe('TOURNAMENT_FULL');
 
     // 5. Trainer saves tournament player list; Organizer purges all player lists -> cleared to []
-    const savePlayers = await app.inject({
+    const savePlayersResponse = await app.inject({
       method: 'PUT',
       url: `/api/trainer/registrations/${regA.id}/players`,
       headers: { ...CSRF, cookie: trainer.cookie },
@@ -607,9 +608,47 @@ describe('Events, Tournaments & Trainer Registrations API', () => {
         ],
       },
     });
-    expect(savePlayers.statusCode).toBe(200);
-    expect(savePlayers.json().players).toHaveLength(1);
+    expect(savePlayersResponse.statusCode).toBe(200);
+    expect(savePlayersResponse.json().players).toHaveLength(1);
 
+    const policy = (playerListRequired: boolean) => app.inject({
+      method: 'PATCH', url: `/api/organizer/tournaments/${tourId}`,
+      headers: { ...CSRF, cookie: org.cookie }, payload: { playerListRequired },
+    });
+    const disable = await policy(false);
+    expect(disable.statusCode).toBe(409);
+    expect(disable.json().error.code).toBe('INVALID_STATE_TRANSITION');
+    expect((await db.tournaments.findById(tourId))?.playerListRequired).toBe(true);
+    expect((await db.registrations.findById(regA.id))?.players).toHaveLength(1);
+
+    const checkHidden = async () => {
+      for (const [url, cookie] of [
+        ['/api/trainer/registrations', trainer.cookie],
+        [`/api/trainer/registrations/${regA.id}`, trainer.cookie],
+        [`/api/organizer/tournaments/${tourId}/registrations`, org.cookie],
+        [`/api/desk/tournaments/${tourId}/rosters`, org.cookie],
+      ]) {
+        const res = await app.inject({ method: 'GET', url, headers: { cookie } });
+        expect(res.statusCode).toBe(200);
+        expect(res.body).not.toContain('Lina');
+        expect(res.body).not.toContain('dateOfBirth');
+      }
+    };
+    // Pre-existing inconsistent records must stay private.
+    await db.tournaments.update(tourId, { playerListRequired: false });
+    await checkHidden();
+    expect((await policy(true)).statusCode).toBe(409);
+    await db.tournaments.update(tourId, { playerListRequired: true });
+    const previousReg = (await db.registrations.findById(regA.id))!;
+    const previousTour = (await db.tournaments.findById(tourId))!;
+    const previousEvent = (await db.events.findById(eventId))!;
+    vi.spyOn(db.registrations, 'clearPlayersForEvent').mockRejectedValueOnce(new Error('unavailable'));
+    const failedPurge = await app.inject({
+      method: 'DELETE', url: `/api/organizer/events/${eventId}/player-lists`,
+      headers: { ...CSRF, cookie: org.cookie },
+    });
+    expect(failedPurge.statusCode).toBe(500);
+    await checkHidden();
     const purgeRes = await app.inject({
       method: 'DELETE',
       url: `/api/organizer/events/${eventId}/player-lists`,
@@ -617,6 +656,21 @@ describe('Events, Tournaments & Trainer Registrations API', () => {
     });
     expect(purgeRes.statusCode).toBe(204);
     expect((await db.registrations.findById(regA.id))?.players).toEqual([]);
+
+    await expect(savePlayers(db, previousReg, previousEvent, previousTour, previousReg.players))
+      .rejects.toMatchObject({ statusCode: 409 });
+    for (const [role, cookie] of [['organizer', org.cookie], ['trainer', trainer.cookie]]) {
+      const write = await app.inject({
+        method: 'PUT', url: `/api/${role}/registrations/${regA.id}/players`,
+        headers: { ...CSRF, cookie }, payload: { items: previousReg.players },
+      });
+      expect(write.statusCode).toBe(409);
+      expect(write.json().error.code).toBe('PLAYER_LIST_DISABLED');
+    }
+    expect((await db.registrations.findById(regA.id))?.players).toEqual([]);
+    expect((await policy(false)).statusCode).toBe(200);
+    expect((await policy(true)).statusCode).toBe(200);
+    await checkHidden();
 
     // 6. Receipt unavailable before FINISHED, then available once FINISHED with zero player data
     const receiptBefore = await app.inject({
@@ -747,7 +801,7 @@ describe('Events, Tournaments & Trainer Registrations API', () => {
     expect(lauraReceiptBlocked.statusCode).toBe(403);
 
     // Once Laura verifies the TEAM_COACH email, she gains COACH access
-    await db.registrations.markTrainerEmailVerified(regB.id);
+    await db.registrations.markTrainerEmailVerified(regB.id, 'laura@fcbelp.ch');
     const lauraGetAllowed = await app.inject({
       method: 'GET',
       url: `/api/trainer/registrations/${regB.id}`,

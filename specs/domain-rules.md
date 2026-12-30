@@ -263,7 +263,7 @@ Core registration states: **`PENDING` (*Ausstehend*) → `CONFIRMED` (*Bestätig
 
 ## 6. Child Privacy & Data Retention Rules
 
-1. **Per-Tournament Policy (`Mandatory` vs. `None`)**: For each Tournament, the Organizer decides whether a **player list is mandatory** or **not requested**. When not requested, no player list can be submitted or stored.
+1. **Per-Tournament Policy (`Mandatory` vs. `None`)**: For each Tournament, the Organizer decides whether a **player list is mandatory** or **not requested**. When not requested, no player list can be submitted or stored. Reject disabling collection while rosters are populated. An Event purge permanently closes roster writes for that Event. Suppress roster data on every read when collection is disabled or purged.
 2. **Private by Default**: When collected, player lists *(First Name, Last Name, Date of Birth, Jersey Number)* are **strictly private to Event Organizers** (and the submitting Trainer for their own team only).
 3. **Zero Public Exposure**: Player data **never** appears on public Tournament pages (`UC-26`), public directories (`UC-07`), or TV Displays (`UC-27`).
 4. **Speaker Visibility**: Whenever a Tournament has player lists (`playerListRequired === true`), the **Speaker** may always view **First Name, Last Name, and Jersey Number** for PA announcements—**never Date of Birth**.
@@ -282,4 +282,11 @@ Core registration states: **`PENDING` (*Ausstehend*) → `CONFIRMED` (*Bestätig
   - Any role still needed by an active (non-cancelled, non-finished) Tournament requires handover (when the user is the sole Organizer of that Event, or holds an active non-cancelled Trainer registration).
 - Platform Administrator status is not an Event role and is not transferred with an account. If the requesting user is the last Platform Administrator, another verified user must be appointed before deletion can complete.
 - Account deletion removes the user's saved Trainer squads and account profile data (`firstName`, `lastName`, derived `name`, `email`, optional `phone`, and optional `defaultClubName`). Event records are governed by the Event's 3-month retention deadline; deletion of a user's account does not accelerate or extend that deadline. Historical role references (`registeredByName`, `registeredByEmail`, etc.) that are no longer needed for an active Event are removed or de-identified as part of account deletion.
+- Only a verified account whose address matches a verified registration coach can inherit authority from that email during account deletion. Apply this to discovery, transfer and cleanup, including pending handovers. Submitter ownership remains ID-based.
 - The handover process must not expose player dates of birth to the successor unless the successor has an Event role that permits access and the data remains within its retention period.
+
+## Verification and retention safeguards
+
+Only the most recent unused verification or invitation may grant rights. Superseded, expired, revoked or already claimed links grant nothing. A pending Event contact is private to its organizers. Keep the last verified contact on public snapshots and receipts until verification succeeds, including across repeated edits and rebuilds. Omit a legacy unverified contact when no verified value is available.
+
+After the last Event day (UTC) or completion of all Tournaments, changes to Event days cannot postpone the three-month purge. Retire obsolete deletion handovers, including successor details, when their Event or required role disappears. Preserve unrelated pending assignments. If none remain pending, cancel the stale request so the owner can restart deletion. Cleanup alone never deletes a user.

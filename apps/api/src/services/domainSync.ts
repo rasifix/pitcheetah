@@ -19,6 +19,7 @@ import type {
   RegistrationDoc,
   TournamentDoc,
 } from '../db/types.js';
+import { rosterEnabled } from './rosters.js';
 import type { AppConfig } from '../config.js';
 import { generateId, generateOpaqueToken, hashToken } from '../lib/security.js';
 import { buildVerificationEmail } from './email.js';
@@ -218,7 +219,7 @@ export async function syncTournamentFromRegistrations(
   return updated ?? { ...draft, registrationStatus };
 }
 
-export function toRegistrationDto(reg: RegistrationDoc) {
+export function toRegistrationDto(reg: RegistrationDoc, event: EventDoc, tour: TournamentDoc) {
   return {
     id: reg._id,
     eventId: reg.eventId,
@@ -242,7 +243,7 @@ export function toRegistrationDto(reg: RegistrationDoc) {
           cancellationFeeChf: reg.cancellation.amountChf,
         }
       : {}),
-    players: reg.players,
+    players: reg.eventId === event._id && reg.tournamentId === tour._id && rosterEnabled(event, tour) ? reg.players : [],
   };
 }
 
@@ -424,12 +425,13 @@ export async function issueVerificationToken(
 ): Promise<string> {
   const rawToken = generateOpaqueToken();
   const now = new Date();
-  await deps.db.emailVerifications.deleteUnverifiedForTarget(
+  await deps.db.emailVerifications.deleteLegacyUnverifiedForTarget(
     opts.purpose,
     opts.targetId,
   );
   await deps.db.emailVerifications.insert({
-    _id: generateId('evf'),
+    // A single slot per target makes concurrent resends replace one another.
+    _id: `evf_${opts.purpose}_${opts.targetId}`,
     purpose: opts.purpose,
     targetId: opts.targetId,
     email: opts.email.trim().toLowerCase(),

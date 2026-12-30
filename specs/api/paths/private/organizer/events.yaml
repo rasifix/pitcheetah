@@ -22,7 +22,7 @@ paths:
     patch:
       tags: [Organizer Events]
       summary: Partially update Event metadata, description, days, default entry fee, association, or regulations (UC-02, UC-04)
-      description: Requires verified account email (403 EMAIL_NOT_VERIFIED). Changing contactEmail to an address not matching a verified Event Organizer resets contactEmailVerified to false and triggers a verification email.
+      description: Requires verified account email (403 EMAIL_NOT_VERIFIED). Changing contactEmail to an address not matching a verified Event Organizer resets contactEmailVerified to false and triggers a verification email. Only verified addresses appear in snapshots. Changing concluded Event days returns 409.
       security: [{ sessionCookie: [] }]
       requestBody:
         required: true
@@ -51,6 +51,8 @@ paths:
                   description: Optional default entry fee in CHF (`0..200`); send `null` to clear an existing default entry fee.
                 regulations: { $ref: '../../../openapi.yaml#/components/schemas/EventRegulations' }
       responses:
+        '429': { $ref: '../../../openapi.yaml#/components/responses/RateLimitedError' }
+        '409': { $ref: '../../../openapi.yaml#/components/responses/ConflictError' }
         '200':
           description: Event updated (republishes snapshots if published)
           content:
@@ -107,6 +109,7 @@ paths:
       security: [{ sessionCookie: [] }]
       responses:
         '204': { description: Event reverted to Private & removed from public snapshots }
+        '5XX': { description: Snapshot removal or directory refresh incomplete. Retry the operation. }
         '403': { $ref: '../../../openapi.yaml#/components/responses/ForbiddenError' }
         '409': { $ref: '../../../openapi.yaml#/components/responses/ConflictError' }
 
@@ -131,6 +134,7 @@ paths:
               properties:
                 email: { type: string, format: email }
       responses:
+        '429': { $ref: '../../../openapi.yaml#/components/responses/RateLimitedError' }
         '201':
           description: Pending invitation created & Brevo email sent
           headers:
@@ -157,6 +161,7 @@ paths:
       security: [{ sessionCookie: [] }]
       responses:
         '204': { description: Invitation revoked }
+        '409': { $ref: '../../../openapi.yaml#/components/responses/ConflictError' }
         '404': { $ref: '../../../openapi.yaml#/components/responses/NotFoundError' }
 
   /api/organizer/events/{eventId}/organizers/{userId}:
@@ -239,7 +244,7 @@ paths:
       summary: Permanently delete all private player lists for this Event immediately (UC-12)
       security: [{ sessionCookie: [] }]
       responses:
-        '204': { description: All private player lists permanently deleted }
+        '204': { description: All private player lists permanently deleted and future roster writes blocked for this Event }
 
   # ===========================================================================
   # PHASE 2 & 3 — ORGANIZER TOURNAMENTS, REGISTRATIONS, SCHEDULE & MATCHES
@@ -364,6 +369,7 @@ paths:
                 dayEndTime: { type: string, pattern: '^\\d{2}:\\d{2}$', default: '19:00' }
                 defaultEntryFeeChf: { type: number, minimum: 0, maximum: 200 }
       responses:
+        '429': { $ref: '../../../openapi.yaml#/components/responses/RateLimitedError' }
         '201':
           description: Private Event created
           headers:

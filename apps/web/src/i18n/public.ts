@@ -77,7 +77,14 @@ export const publicDe = {
     loading: 'Turnierreglement wird geladen…',
     sectionOverview: 'Ablauf Turnier (Übersicht)',
     sectionEventRules: 'Allgemeine Turnierweisungen',
+    sectionRulesHeading: 'Spielregeln',
+    sectionSharedRules: 'Gemeinsame Spielregeln',
+    sectionSharedRulesAll: 'Gemeinsame Spielregeln (alle Kategorien)',
+    sectionSharedRulesHint:
+      'Gelten für alle Kategorien, sofern unten keine Abweichung aufgeführt ist.',
+    sectionCategoryDifferences: 'Kategorienspezifische Abweichungen',
     sectionCategoryRules: 'Spielregeln nach Kategorie',
+    notApplicableForPrefix: 'Nicht anwendbar',
     overviewHeaders: {
       dateStart: 'Datum & Start',
       format: 'Spielform & Kader',

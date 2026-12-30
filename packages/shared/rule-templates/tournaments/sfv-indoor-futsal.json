@@ -1,11 +1,11 @@
 {
   "id": "sfv-indoor-futsal",
-  "version": "2026-27.1",
+  "version": "2026-27.2",
   "name": {
-    "de": "Futsal (Indoor)"
+    "de": "SFV Futsal"
   },
   "description": {
-    "de": "Standard-Hallenreglement nach Futsal-Grundsätzen (direkte Freistösse ausser Rückpass, 5 m Abstand, Einkick bei Deckenberührung, Futsal-Rückpass ab Kategorie C / FF-17)."
+    "de": "Hallenreglement gemäss SFV Ausführungsbestimmungen Swiss Futsal (Junioren), ohne spezielle Futsal-Rückpassregel. Altersspezifische Standards für G/F/E/B/A werden automatisch angewendet."
   },
   "defaultForfeitScore": {
     "winner": 1,
@@ -24,62 +24,130 @@
     },
     {
       "categories": [
-        "JUNIOREN_C",
+        "JUNIOREN_G",
+        "JUNIOREN_F",
+        "JUNIORINNEN_FF7",
+        "JUNIORINNEN_FF9"
+      ],
+      "ruleKey": "penalty_shootout",
+      "excluded": true
+    },
+    {
+      "categories": [
+        "JUNIOREN_G",
+        "JUNIOREN_F",
+        "JUNIOREN_E",
+        "JUNIORINNEN_FF7",
+        "JUNIORINNEN_FF9",
+        "JUNIORINNEN_FF11"
+      ],
+      "ruleKey": "free_kicks",
+      "optionId": "all_indirect"
+    },
+    {
+      "categories": [
+        "JUNIOREN_G",
+        "JUNIOREN_F",
+        "JUNIOREN_E",
+        "JUNIORINNEN_FF7",
+        "JUNIORINNEN_FF9",
+        "JUNIORINNEN_FF11"
+      ],
+      "ruleKey": "restarts",
+      "optionId": "indirect"
+    },
+    {
+      "categories": [
+        "JUNIOREN_G",
+        "JUNIOREN_F",
+        "JUNIOREN_E",
+        "JUNIORINNEN_FF7",
+        "JUNIORINNEN_FF9",
+        "JUNIORINNEN_FF11"
+      ],
+      "ruleKey": "restart_distance",
+      "optionId": "4m"
+    },
+    {
+      "categories": [
+        "JUNIOREN_G",
+        "JUNIOREN_F",
+        "JUNIOREN_E",
+        "JUNIORINNEN_FF7",
+        "JUNIORINNEN_FF9",
+        "JUNIORINNEN_FF11"
+      ],
+      "ruleKey": "ball_type",
+      "optionId": "futsal_290"
+    },
+    {
+      "categories": [
         "JUNIOREN_B",
         "JUNIOREN_A",
-        "JUNIORINNEN_FF17",
         "JUNIORINNEN_FF21"
       ],
-      "ruleKey": "back_pass",
-      "optionId": "futsal"
+      "ruleKey": "ball_type",
+      "optionId": "futsal_440"
     }
   ],
   "rules": [
     {
       "key": "offside",
-      "title": { "de": "Abseitsregel" },
+      "title": {
+        "de": "Abseitsregel"
+      },
       "defaultOptionId": "no",
-      "summary": { "de": "Aufgehoben" },
-      "explanation": { "de": "Die Abseitsregel ist aufgehoben." },
       "options": [
         {
           "id": "no",
-          "summary": { "de": "Aufgehoben" },
-          "explanation": { "de": "Die Abseitsregel ist aufgehoben." }
+          "summary": {
+            "de": "Aufgehoben"
+          },
+          "explanation": {
+            "de": "Die Abseitsregel ist aufgehoben."
+          }
         },
         {
           "id": "yes",
-          "summary": { "de": "Aktiv (SFV-Standard)" },
-          "explanation": { "de": "Es gilt die reguläre SFV-Abseitsregel." }
+          "summary": {
+            "de": "Aktiv (SFV-Standard)"
+          },
+          "explanation": {
+            "de": "Es gilt die reguläre SFV-Abseitsregel."
+          }
         }
       ]
     },
     {
       "key": "back_pass",
-      "title": { "de": "Rückpassregel" },
-      "defaultOptionId": "standard",
-      "summary": { "de": "Standard-Rückpassregel" },
-      "explanation": {
-        "de": "Absichtliche Rückpässe mit dem Fuss sowie Einkicks/Einwürfe von Mitspielenden darf der Torhüter nicht mit den Händen aufnehmen (indirekter Freistoss)."
+      "title": {
+        "de": "Rückpassregel"
       },
+      "defaultOptionId": "standard",
       "options": [
         {
           "id": "none",
-          "summary": { "de": "Keine Rückpassregel" },
+          "summary": {
+            "de": "Keine Rückpassregel"
+          },
           "explanation": {
             "de": "Rückpässe zum Torhüter dürfen mit den Händen aufgenommen werden."
           }
         },
         {
           "id": "standard",
-          "summary": { "de": "Standard-Rückpassregel" },
+          "summary": {
+            "de": "Standard-Rückpassregel"
+          },
           "explanation": {
             "de": "Absichtliche Rückpässe mit dem Fuss sowie Einkicks/Einwürfe von Mitspielenden darf der Torhüter nicht mit den Händen aufnehmen (indirekter Freistoss)."
           }
         },
         {
           "id": "futsal",
-          "summary": { "de": "Futsal-Rückpassregel" },
+          "summary": {
+            "de": "Futsal-Rückpassregel"
+          },
           "explanation": {
             "de": "Der Torhüter darf den Ball in der eigenen Spielhälfte pro Spielzug nur einmal berühren. Nach dem Abspiel darf er ein Zuspiel eines Mitspielers in der eigenen Hälfte erst wieder annehmen, wenn der Ball die Mittellinie überquert hat oder von einem Gegenspieler berührt wurde (indirekter Freistoss). Absichtliche Rückpässe dürfen zudem nicht mit den Händen aufgenommen werden."
           }
@@ -88,37 +156,43 @@
     },
     {
       "key": "sidelines",
-      "title": { "de": "Seitenlinie / Aus" },
-      "defaultOptionId": "kick_in",
-      "summary": { "de": "Einkick (flach mit dem Fuss)" },
-      "explanation": {
-        "de": "Verlässt der Ball das Spielfeld über die Seitenlinie, wird er ruhend auf der Seitenlinie flach mit dem Fuss eingespielt (kein Einrollen mit der Hand). Direkte Tore aus dem Einkick sind nicht erlaubt (indirekt)."
+      "title": {
+        "de": "Seitenlinie / Aus"
       },
+      "defaultOptionId": "kick_in",
       "options": [
         {
           "id": "kick_in",
-          "summary": { "de": "Einkick (flach mit dem Fuss)" },
+          "summary": {
+            "de": "Einkick (flach mit dem Fuss)"
+          },
           "explanation": {
-            "de": "Verlässt der Ball das Spielfeld über die Seitenlinie, wird er ruhend auf der Seitenlinie flach mit dem Fuss eingespielt (kein Einrollen mit der Hand). Direkte Tore aus dem Einkick sind nicht erlaubt (indirekt)."
+            "de": "Verlässt der Ball das Spielfeld über die Seitenlinie, wird er ruhend auf der Seitenlinie flach mit dem Fuss eingespielt. Direkte Tore aus dem Einkick sind nicht erlaubt (indirekt)."
           }
         },
         {
           "id": "throw_in",
-          "summary": { "de": "Einwurf" },
+          "summary": {
+            "de": "Einwurf"
+          },
           "explanation": {
             "de": "Regulärer Einwurf mit beiden Händen über dem Kopf. Direkte Tore aus dem Einwurf sind nicht erlaubt."
           }
         },
         {
           "id": "dribble_in",
-          "summary": { "de": "Eindribbeln / Einkick" },
+          "summary": {
+            "de": "Eindribbeln / Einkick"
+          },
           "explanation": {
             "de": "Der Ball kann von der Seitenlinie eingedribbelt oder flach eingekickt werden (indirekt)."
           }
         },
         {
           "id": "boards_no_out",
-          "summary": { "de": "Mit Bande (kein Seitenaus)" },
+          "summary": {
+            "de": "Mit Bande (kein Seitenaus)"
+          },
           "explanation": {
             "de": "Die Hallenwand bzw. Bande gehört zum Spielfeld; es gibt kein Seitenaus."
           }
@@ -127,48 +201,61 @@
     },
     {
       "key": "corner_kick",
-      "title": { "de": "Eckball / Corner" },
-      "defaultOptionId": "indirect_kick",
-      "summary": { "de": "Indirekter Eckball (getreten, nicht zwingend flach)" },
-      "explanation": {
-        "de": "Der Corner wird getreten und muss nicht flach am Boden gespielt werden. Direkte Tore sind nicht erlaubt (indirekt — der Ball muss zuerst von einer weiteren Person berührt werden)."
+      "title": {
+        "de": "Eckball / Corner"
       },
+      "defaultOptionId": "indirect_kick",
       "options": [
         {
           "id": "indirect_kick",
-          "summary": { "de": "Indirekter Eckball (getreten, nicht zwingend flach)" },
+          "summary": {
+            "de": "Indirekter Eckball (getreten, nicht zwingend flach)"
+          },
           "explanation": {
             "de": "Der Corner wird getreten und muss nicht flach am Boden gespielt werden. Direkte Tore sind nicht erlaubt (indirekt — der Ball muss zuerst von einer weiteren Person berührt werden)."
           }
         },
         {
           "id": "direct_kick",
-          "summary": { "de": "Direkter Eckball (getreten, nicht zwingend flach)" },
+          "summary": {
+            "de": "Direkter Eckball (getreten, nicht zwingend flach)"
+          },
           "explanation": {
             "de": "Der Corner wird getreten und muss nicht flach am Boden gespielt werden. Direkte Tore aus dem Corner sind erlaubt."
+          }
+        },
+        {
+          "id": "dribble_in",
+          "summary": {
+            "de": "Eindribbeln / Einkick (nicht zwingend flach)"
+          },
+          "explanation": {
+            "de": "Der Corner kann eingedribbelt oder getreten werden und muss nicht flach am Boden gespielt werden. Direkte Tore sind nicht erlaubt (indirekt — der Ball muss zuerst von einer weiteren Person berührt werden)."
           }
         }
       ]
     },
     {
       "key": "substitutions",
-      "title": { "de": "Auswechslungen" },
-      "defaultOptionId": "flying",
-      "summary": { "de": "Fliegend" },
-      "explanation": {
-        "de": "Auswechslungen erfolgen fliegend während des laufenden Spiels in der Wechselzone. Die einwechselnde Person darf das Feld erst betreten, wenn die auswechselnde Person das Spielfeld vollständig verlassen hat."
+      "title": {
+        "de": "Auswechslungen"
       },
+      "defaultOptionId": "flying",
       "options": [
         {
           "id": "flying",
-          "summary": { "de": "Fliegend" },
+          "summary": {
+            "de": "Fliegend"
+          },
           "explanation": {
             "de": "Auswechslungen erfolgen fliegend während des laufenden Spiels in der Wechselzone. Die einwechselnde Person darf das Feld erst betreten, wenn die auswechselnde Person das Spielfeld vollständig verlassen hat."
           }
         },
         {
           "id": "stoppages",
-          "summary": { "de": "Bei Spielunterbruch" },
+          "summary": {
+            "de": "Bei Spielunterbruch"
+          },
           "explanation": {
             "de": "Auswechslungen erfolgen nur bei einem Spielunterbruch mit Zustimmung der Spielleitung."
           }
@@ -177,23 +264,34 @@
     },
     {
       "key": "goalkeeper_distribution",
-      "title": { "de": "Torabwurf / Abstoss" },
-      "defaultOptionId": "anywhere",
-      "summary": { "de": "Über die Mittellinie erlaubt" },
-      "explanation": {
-        "de": "Der Torhüter darf den Ball direkt über die Mittellinie werfen oder schlagen."
+      "title": {
+        "de": "Torabwurf / Abstoss"
       },
+      "defaultOptionId": "throw_or_ground_pass",
       "options": [
         {
+          "id": "throw_or_ground_pass",
+          "summary": {
+            "de": "Abwurf aus den Händen oder Pass am Fuss (kein Abschlag / Auskick)"
+          },
+          "explanation": {
+            "de": "Ein Torabstoss ist innerhalb des Strafraums als Abwurf aus den Händen des Torhüters auszuführen. Dieser Auswurf ist spieltechnisch wie ein abgefangener Ball aus dem laufenden Spiel zu betrachten. Wenn der Torhüter den Ball aus den Händen auf den Boden legt, muss er den Ball am Fuss führen und einen Pass ausführen. Alle anderen Formen von Abschlägen/Auskicken sind verboten und werden mit Freistoss indirekt für das gegnerische Team auf der Mittellinie geahndet."
+          }
+        },
+        {
           "id": "own_half_first",
-          "summary": { "de": "Muss zuerst eigene Hälfte berühren" },
+          "summary": {
+            "de": "Muss zuerst eigene Hälfte berühren"
+          },
           "explanation": {
             "de": "Ist der Ball hinter der Torlinie (kein Tor) oder hat der Torhüter den Ball mit der Hand aufgenommen, muss der Ball beim Abwurf, Abstoss oder Abschlag zuerst in der eigenen Spielhälfte den Boden oder einen Spieler berühren, bevor er die Mittellinie überquert (sonst indirekter Freistoss auf der Mittellinie). Legt der Torhüter den Ball auf den Boden und führt ihn aus dem Strafraum hinaus, ist ein hohes Zuspiel über die Mittellinie erlaubt."
           }
         },
         {
           "id": "anywhere",
-          "summary": { "de": "Über die Mittellinie erlaubt" },
+          "summary": {
+            "de": "Über die Mittellinie erlaubt"
+          },
           "explanation": {
             "de": "Der Torhüter darf den Ball direkt über die Mittellinie werfen oder schlagen."
           }
@@ -202,23 +300,25 @@
     },
     {
       "key": "goal_scoring_zone",
-      "title": { "de": "Torschuss-Zone" },
-      "defaultOptionId": "anywhere",
-      "summary": { "de": "Vom ganzen Spielfeld erlaubt" },
-      "explanation": {
-        "de": "Tore können direkt aus beiden Spielhälften (vom ganzen Spielfeld) erzielt werden."
+      "title": {
+        "de": "Torschuss-Zone"
       },
+      "defaultOptionId": "anywhere",
       "options": [
         {
           "id": "opponent_half_only",
-          "summary": { "de": "Nur aus gegnerischer Platzhälfte" },
+          "summary": {
+            "de": "Nur aus gegnerischer Platzhälfte"
+          },
           "explanation": {
             "de": "Ein Tor ist nur gültig, wenn der Torschuss in der gegnerischen Platzhälfte abgegeben oder der Ball dort von einem Spieler berührt wird. Eigentore können vom ganzen Spielfeld aus erzielt werden."
           }
         },
         {
           "id": "anywhere",
-          "summary": { "de": "Vom ganzen Spielfeld erlaubt" },
+          "summary": {
+            "de": "Vom ganzen Spielfeld erlaubt"
+          },
           "explanation": {
             "de": "Tore können direkt aus beiden Spielhälften (vom ganzen Spielfeld) erzielt werden."
           }
@@ -227,23 +327,25 @@
     },
     {
       "key": "sliding_tackles",
-      "title": { "de": "Sliding Tackling / Grätschen" },
-      "defaultOptionId": "forbidden",
-      "summary": { "de": "Verboten (Foul)" },
-      "explanation": {
-        "de": "Hineingrätschen (Sliding Tackling) am Gegner ist zum Schutz der Spielenden generell verboten und wird als Foul geahndet."
+      "title": {
+        "de": "Sliding Tackling / Grätschen"
       },
+      "defaultOptionId": "forbidden",
       "options": [
         {
           "id": "forbidden",
-          "summary": { "de": "Verboten (Foul)" },
+          "summary": {
+            "de": "Verboten (Foul)"
+          },
           "explanation": {
             "de": "Hineingrätschen (Sliding Tackling) am Gegner ist zum Schutz der Spielenden generell verboten und wird als Foul geahndet."
           }
         },
         {
           "id": "allowed",
-          "summary": { "de": "Erlaubt" },
+          "summary": {
+            "de": "Erlaubt"
+          },
           "explanation": {
             "de": "Faires Tackling am Ball ist gemäss den offiziellen Fussballregeln erlaubt."
           }
@@ -252,23 +354,25 @@
     },
     {
       "key": "free_kicks",
-      "title": { "de": "Freistösse" },
-      "defaultOptionId": "direct_except_backpass",
-      "summary": { "de": "Direkt (ausser Rückpass)" },
-      "explanation": {
-        "de": "Freistösse werden direkt ausgeführt; ausgenommen sind Vergehen gegen die Rückpassregel sowie technische Vergehen (indirekter Freistoss)."
+      "title": {
+        "de": "Freistösse"
       },
+      "defaultOptionId": "direct_except_backpass",
       "options": [
         {
           "id": "direct_except_backpass",
-          "summary": { "de": "Direkt (ausser Rückpass)" },
+          "summary": {
+            "de": "Direkt (ausser Rückpass)"
+          },
           "explanation": {
             "de": "Freistösse werden direkt ausgeführt; ausgenommen sind Vergehen gegen die Rückpassregel sowie technische Vergehen (indirekter Freistoss)."
           }
         },
         {
           "id": "all_indirect",
-          "summary": { "de": "Alle indirekt" },
+          "summary": {
+            "de": "Alle indirekt"
+          },
           "explanation": {
             "de": "Sämtliche Freistösse (ausgenommen Penalty) werden indirekt ausgeführt; der Ball muss vor einem Torerfolg von einer zweiten Person berührt werden."
           }
@@ -277,23 +381,25 @@
     },
     {
       "key": "restarts",
-      "title": { "de": "Anstoss" },
-      "defaultOptionId": "standard",
-      "summary": { "de": "Gemäss SFV-Standard" },
-      "explanation": {
-        "de": "Das erstgenannte Team hat Anstoss; Ausführung gemäss SFV-Standard."
+      "title": {
+        "de": "Anstoss"
       },
+      "defaultOptionId": "standard",
       "options": [
         {
           "id": "standard",
-          "summary": { "de": "Gemäss SFV-Standard" },
+          "summary": {
+            "de": "Gemäss SFV-Standard"
+          },
           "explanation": {
             "de": "Das erstgenannte Team hat Anstoss; Ausführung gemäss SFV-Standard."
           }
         },
         {
           "id": "indirect",
-          "summary": { "de": "Indirekt" },
+          "summary": {
+            "de": "Indirekt"
+          },
           "explanation": {
             "de": "Das erstgenannte Team hat Anstoss. Direkte Tore aus dem Anstoss sind nicht erlaubt."
           }
@@ -302,30 +408,43 @@
     },
     {
       "key": "restart_distance",
-      "title": { "de": "Abstand (Freistoss, Einkick & Corner)" },
-      "defaultOptionId": "5m",
-      "summary": { "de": "5 m" },
-      "explanation": {
-        "de": "Bei Freistössen, Einkicks/Einwürfen und Eckbällen müssen alle gegnerischen Spielenden mindestens 5 m Abstand zum Ball einhalten."
+      "title": {
+        "de": "Abstand (Freistoss, Einkick & Corner)"
       },
+      "defaultOptionId": "5m",
       "options": [
         {
           "id": "5m",
-          "summary": { "de": "5 m" },
+          "summary": {
+            "de": "5 m"
+          },
           "explanation": {
             "de": "Bei Freistössen, Einkicks/Einwürfen und Eckbällen müssen alle gegnerischen Spielenden mindestens 5 m Abstand zum Ball einhalten."
           }
         },
         {
+          "id": "4m",
+          "summary": {
+            "de": "4 m"
+          },
+          "explanation": {
+            "de": "Bei Freistössen, Einkicks/Einwürfen und Eckbällen müssen alle gegnerischen Spielenden mindestens 4 m Abstand zum Ball einhalten."
+          }
+        },
+        {
           "id": "3m",
-          "summary": { "de": "3 m" },
+          "summary": {
+            "de": "3 m"
+          },
           "explanation": {
             "de": "Bei Freistössen, Einkicks/Einwürfen und Eckbällen müssen alle gegnerischen Spielenden mindestens 3 m Abstand zum Ball einhalten."
           }
         },
         {
           "id": "9_15m",
-          "summary": { "de": "9.15 m" },
+          "summary": {
+            "de": "9.15 m"
+          },
           "explanation": {
             "de": "Bei Freistössen und Eckbällen müssen alle gegnerischen Spielenden mindestens 9.15 m Abstand zum Ball einhalten."
           }
@@ -334,93 +453,142 @@
     },
     {
       "key": "ceiling_hit",
-      "title": { "de": "Schuss an die Hallendecke" },
-      "defaultOptionId": "kick_in_nearest_sideline",
-      "summary": { "de": "Einkick auf der Seitenlinie (Futsal)" },
-      "explanation": {
-        "de": "Spielfortsetzung: Den Einkick erhält das Team, das den Ball vor der Berührung der Decke nicht zuletzt berührt hat. Ausführungsort: Der Einkick erfolgt an der Stelle auf der Seitenlinie, die dem Berührungspunkt an der Decke am nächsten liegt."
+      "title": {
+        "de": "Schuss an die Hallendecke"
       },
+      "defaultOptionId": "kick_in_nearest_sideline",
       "options": [
         {
           "id": "kick_in_nearest_sideline",
-          "summary": { "de": "Einkick auf der Seitenlinie (Futsal)" },
+          "summary": {
+            "de": "Einkick auf der Seitenlinie (Futsal)"
+          },
           "explanation": {
             "de": "Spielfortsetzung: Den Einkick erhält das Team, das den Ball vor der Berührung der Decke nicht zuletzt berührt hat. Ausführungsort: Der Einkick erfolgt an der Stelle auf der Seitenlinie, die dem Berührungspunkt an der Decke am nächsten liegt."
           }
         },
         {
           "id": "indirect_free_kick_halfway",
-          "summary": { "de": "Indirekter Freistoss auf der Mittellinie" },
+          "summary": {
+            "de": "Indirekter Freistoss auf der Mittellinie"
+          },
           "explanation": {
             "de": "Berührt der Ball die Hallendecke, wird das Spiel mit einem indirekten Freistoss für das gegnerische Team auf der Mittellinie fortgesetzt."
           }
         },
         {
           "id": "indirect_free_kick_below",
-          "summary": { "de": "Indirekter Freistoss unter Berührungsort" },
+          "summary": {
+            "de": "Indirekter Freistoss unter Berührungsort"
+          },
           "explanation": {
             "de": "Berührt der Ball die Decke oder ein herunterhängendes Gerät, wird das Spiel mit einem indirekten Freistoss senkrecht unter dem Berührungsort (mindestens 6 m vom Tor entfernt) fortgesetzt."
           }
         },
         {
           "id": "not_applicable",
-          "summary": { "de": "Nicht zutreffend (Outdoor)" },
-          "explanation": { "de": "Im Freien nicht zutreffend." }
+          "summary": {
+            "de": "Nicht zutreffend (Outdoor)"
+          },
+          "explanation": {
+            "de": "Im Freien nicht zutreffend."
+          }
         }
       ]
     },
     {
       "key": "ball_type",
-      "title": { "de": "Balltyp" },
-      "defaultOptionId": "futsal",
-      "summary": { "de": "Futsal-Ball" },
-      "explanation": {
-        "de": "Es wird mit dem vom Veranstalter gestellten Futsal-Ball gespielt."
+      "title": {
+        "de": "Balltyp"
       },
+      "defaultOptionId": "futsal_360",
       "options": [
         {
+          "id": "futsal_290",
+          "summary": {
+            "de": "Futsal-Ball Grösse 3/4 (290 g)"
+          },
+          "explanation": {
+            "de": "Es wird mit dem vom Veranstalter gestellten Futsal-Leichtball (Grösse 3 oder 4, 290 g) gespielt."
+          }
+        },
+        {
+          "id": "futsal_360",
+          "summary": {
+            "de": "Futsal-Ball Grösse 4 (360 g)"
+          },
+          "explanation": {
+            "de": "Es wird mit dem vom Veranstalter gestellten Futsal-Ball (Grösse 4, 360 g) gespielt."
+          }
+        },
+        {
+          "id": "futsal_440",
+          "summary": {
+            "de": "Futsal-Ball Grösse 4 (440 g)"
+          },
+          "explanation": {
+            "de": "Es wird mit dem vom Veranstalter gestellten Futsal-Ball (Grösse 4, 440 g) gespielt."
+          }
+        },
+        {
           "id": "futsal",
-          "summary": { "de": "Futsal-Ball" },
+          "summary": {
+            "de": "Futsal-Ball"
+          },
           "explanation": {
             "de": "Es wird mit dem vom Veranstalter gestellten Futsal-Ball gespielt."
           }
         },
         {
           "id": "size_3",
-          "summary": { "de": "Grösse 3" },
-          "explanation": { "de": "Es wird mit Bällen der Grösse 3 gespielt." }
+          "summary": {
+            "de": "Grösse 3"
+          },
+          "explanation": {
+            "de": "Es wird mit Bällen der Grösse 3 gespielt."
+          }
         },
         {
           "id": "size_4",
-          "summary": { "de": "Grösse 4" },
-          "explanation": { "de": "Es wird mit Bällen der Grösse 4 gespielt." }
+          "summary": {
+            "de": "Grösse 4"
+          },
+          "explanation": {
+            "de": "Es wird mit Bällen der Grösse 4 gespielt."
+          }
         },
         {
           "id": "size_5",
-          "summary": { "de": "Grösse 5" },
-          "explanation": { "de": "Es wird mit Bällen der Grösse 5 gespielt." }
+          "summary": {
+            "de": "Grösse 5"
+          },
+          "explanation": {
+            "de": "Es wird mit Bällen der Grösse 5 gespielt."
+          }
         }
       ]
     },
     {
       "key": "penalty_shootout",
-      "title": { "de": "Penaltyschiessen" },
-      "defaultOptionId": "3_kickers",
-      "summary": { "de": "3 Schützen, danach Sudden Death" },
-      "explanation": {
-        "de": "Endet ein K.-o.- oder Platzierungsspiel unentschieden, folgt direkt ein Penaltyschiessen mit 3 Schützen pro Team. Bei Gleichstand geht es abwechselnd weiter (immer ein neuer Schütze), bis eine Entscheidung fällt."
+      "title": {
+        "de": "Penaltyschiessen"
       },
+      "defaultOptionId": "3_kickers",
       "options": [
         {
           "id": "3_kickers",
-          "summary": { "de": "3 Schützen, danach Sudden Death" },
+          "summary": {
+            "de": "3 Schützen, danach Sudden Death"
+          },
           "explanation": {
             "de": "Endet ein K.-o.- oder Platzierungsspiel unentschieden, folgt direkt ein Penaltyschiessen mit 3 Schützen pro Team. Bei Gleichstand geht es abwechselnd weiter (immer ein neuer Schütze), bis eine Entscheidung fällt."
           }
         },
         {
           "id": "5_kickers",
-          "summary": { "de": "5 Schützen, danach Sudden Death" },
+          "summary": {
+            "de": "5 Schützen, danach Sudden Death"
+          },
           "explanation": {
             "de": "Endet ein K.-o.- oder Platzierungsspiel unentschieden, folgt direkt ein Penaltyschiessen mit 5 Schützen pro Team. Bei Gleichstand geht es abwechselnd weiter, bis eine Entscheidung fällt."
           }
@@ -429,30 +597,34 @@
     },
     {
       "key": "yellow_card",
-      "title": { "de": "Zeitstrafe / Gelbe Karte" },
-      "defaultOptionId": "2_min",
-      "summary": { "de": "2 Minuten" },
-      "explanation": {
-        "de": "Bei einer Zeitstrafe spielt das Team während 2 Minuten in Unterzahl. Eine zweite Zeitstrafe im selben Spiel führt zum Ausschluss für den Rest des Spiels (und das nächstfolgende Spiel)."
+      "title": {
+        "de": "Zeitstrafe / Gelbe Karte"
       },
+      "defaultOptionId": "2_min",
       "options": [
         {
           "id": "2_min",
-          "summary": { "de": "2 Minuten" },
+          "summary": {
+            "de": "2 Minuten"
+          },
           "explanation": {
             "de": "Bei einer Zeitstrafe spielt das Team während 2 Minuten in Unterzahl. Eine zweite Zeitstrafe im selben Spiel führt zum Ausschluss für den Rest des Spiels (und das nächstfolgende Spiel)."
           }
         },
         {
           "id": "5_min",
-          "summary": { "de": "5 Minuten" },
+          "summary": {
+            "de": "5 Minuten"
+          },
           "explanation": {
             "de": "Bei einer Zeitstrafe spielt das Team während 5 Minuten in Unterzahl. Eine zweite Zeitstrafe im selben Spiel führt zum Ausschluss für den Rest des Spiels."
           }
         },
         {
           "id": "none",
-          "summary": { "de": "Keine Zeitstrafe (Verwarnung)" },
+          "summary": {
+            "de": "Keine Zeitstrafe (Verwarnung)"
+          },
           "explanation": {
             "de": "Gelbe Karten erfolgen als Verwarnung ohne Zeitstrafe (Gelb-Rot = Ausschluss für den Rest des Spiels)."
           }
@@ -461,23 +633,25 @@
     },
     {
       "key": "red_card",
-      "title": { "de": "Rote Karte / Ausschluss" },
-      "defaultOptionId": "whole_tournament",
-      "summary": { "de": "Ausschluss für das ganze Turnier" },
-      "explanation": {
-        "de": "Die ausgeschlossene Person ist für das laufende Spiel und alle weiteren Spiele des Turniers gesperrt."
+      "title": {
+        "de": "Rote Karte / Ausschluss"
       },
+      "defaultOptionId": "whole_tournament",
       "options": [
         {
           "id": "whole_tournament",
-          "summary": { "de": "Ausschluss für das ganze Turnier" },
+          "summary": {
+            "de": "Ausschluss für das ganze Turnier"
+          },
           "explanation": {
             "de": "Die ausgeschlossene Person ist für das laufende Spiel und alle weiteren Spiele des Turniers gesperrt."
           }
         },
         {
           "id": "rest_of_match",
-          "summary": { "de": "Ausschluss für das laufende Spiel" },
+          "summary": {
+            "de": "Ausschluss für das laufende Spiel"
+          },
           "explanation": {
             "de": "Die ausgeschlossene Person ist für den Rest des laufenden Spiels gesperrt und im nächsten Spiel wieder spielberechtigt."
           }

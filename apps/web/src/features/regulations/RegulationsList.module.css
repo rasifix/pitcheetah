@@ -1,3 +1,62 @@
 .explanation {
   white-space: pre-line;
 }
+
+.ruleTable thead {
+  display: none;
+}
+
+.ruleTable td {
+  vertical-align: top;
+}
+
+@media (min-width: 42rem) {
+  .ruleTable td:first-child {
+    width: 28%;
+  }
+}
+
+.variantList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.variantItem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.variantItem + .variantItem {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+.variantHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  row-gap: var(--space-1);
+}
+
+.variantCategories {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--color-primary-ink);
+}
+
+@media print {
+  .ruleTable td:first-child {
+    width: 28%;
+  }
+
+  .variantItem {
+    break-inside: avoid;
+  }
+
+  .variantCategories {
+    color: var(--color-ink);
+  }
+}

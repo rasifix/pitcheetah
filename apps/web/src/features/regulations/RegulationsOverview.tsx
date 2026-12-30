@@ -142,6 +142,7 @@ export function RegulationsOverview({ event }: { event: EventSnapshot }) {
         </CardHeader>
         <CardBody compact>
           <Table
+            compact
             columns={overviewColumns}
             rows={event.tournaments}
             rowKey={(tour) => tour.id}
@@ -155,7 +156,14 @@ export function RegulationsOverview({ event }: { event: EventSnapshot }) {
           </Text>
         </CardHeader>
         <CardBody compact>
-          <Table columns={ruleColumns} rows={rules} rowKey={(row) => row.id} />
+          <div className={styles.ruleTable}>
+            <Table
+              compact
+              columns={ruleColumns}
+              rows={rules}
+              rowKey={(row) => row.id}
+            />
+          </div>
         </CardBody>
       </Card>
     </>

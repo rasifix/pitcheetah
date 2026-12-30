@@ -26,7 +26,13 @@ export async function cancelRegistration(
       throw new ApiError(409, 'KICKOFF_LOCKED', 'Das Turnier ist für Annullierungen gesperrt.');
     }
     const now = new Date();
-    const chargePercent = cancellationCharge(reg.status, tour.date, tour.startTime, now);
+    const chargePercent = cancellationCharge(
+      reg.status,
+      tour.date,
+      tour.startTime,
+      now,
+      event.registrationClosesAt,
+    );
     if (chargePercent === null || (requiresCancellationPolicyConfirmation(reg.status) && !policyAccepted)) {
       throw new ApiError(409, 'INVALID_STATE_TRANSITION', 'Bitte prüfe den Status und die Annullierungsbedingungen.');
     }

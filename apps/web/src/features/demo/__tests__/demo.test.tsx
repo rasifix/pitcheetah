@@ -71,7 +71,7 @@ function buildDraftOrganizerFixtures(): {
     schedulePublished: false,
     registrationOpen: true,
     registrationStatus: 'OPEN',
-    rules: createDefaultTournamentRules(BUILTIN_TEMPLATE_IDS.KINDERFUSSBALL),
+    rules: createDefaultTournamentRules(BUILTIN_TEMPLATE_IDS.SFV_INDOOR_FUTSAL),
     teams: [
       { id: 'team-a', name: 'FC Buchsi a', clubName: 'FC Buchsi', groupId: '' },
       { id: 'team-b', name: 'SC Langenthal', clubName: 'SC Langenthal', groupId: '' },

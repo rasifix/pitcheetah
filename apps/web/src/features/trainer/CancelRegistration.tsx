@@ -35,6 +35,8 @@ export function CancelRegistration({
       registration.status,
       tournament.date,
       tournament.startTime,
+      undefined,
+      entry.event.registrationClosesAt,
     );
   if (
     role !== 'COACH' ||

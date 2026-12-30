@@ -89,10 +89,9 @@ export const organizerDe = {
         'Beim Wechsel auf «{name}» werden bisherige Abweichungen der bisherigen Vorlage zurückgesetzt. Eigene Zusatzregeln bleiben erhalten.',
       templateDefaultPreviewLabel: 'Vorlage:',
       fallbackTemplateNames: {
-        'sfv-indoor-futsal': 'Futsal (Indoor)',
-        'sfv-indoor-hall': 'Hallenfussball (Indoor)',
-        'sfv-outdoor': 'SFV Ausführungsbestimmungen (Outdoor)',
-        kinderfussball: 'Kinderfussball (G/F)',
+        'sfv-indoor-futsal': 'SFV Futsal',
+        'indoor-hall': 'Hallenfussball (Indoor)',
+        'sfv-outdoor': 'SFV Outdoor',
       } as Record<string, string>,
     },
     overlapWarning:

@@ -668,7 +668,7 @@ describe('Events, Tournaments & Trainer Registrations API', () => {
     const mailCount = emailService.sent.length;
     const cancelled = await cancel(trainer.cookie, true);
     expect(cancelled.json()).toMatchObject({
-      registration: { id: regA.id, status: 'CANCELLED' }, chargePercent: 0,
+      registration: { id: regA.id, status: 'CANCELLED' }, chargePercent: 50,
     });
     expect((await cancel(trainer.cookie, true)).json()).toEqual(cancelled.json());
     expect(emailService.sent.slice(mailCount)).toContainEqual(expect.objectContaining({
@@ -841,10 +841,6 @@ describe('Events, Tournaments & Trainer Registrations API', () => {
               key: 'goal_scoring_zone',
               title: { de: 'Torschuss' },
               defaultOptionId: 'opponent_half_only',
-              summary: { de: 'Nur aus gegnerischer Platzhälfte' },
-              explanation: {
-                de: 'Ein Tor ist nur gültig, wenn der Torschuss in der gegnerischen Platzhälfte abgegeben oder der Ball dort berührt wird. Eigentore zählen immer.',
-              },
               options: [
                 {
                   id: 'opponent_half_only',

@@ -1,6 +1,6 @@
 {
   "id": "event-default",
-  "version": "2026-27.1",
+  "version": "2026-27.2",
   "name": {
     "de": "Standard Allgemeine Turnierweisungen"
   },
@@ -8,10 +8,20 @@
     {
       "key": "participation_one_team",
       "title": {
-        "de": "Teilnahme & ein Spieler pro Kategorie"
+        "de": "Einsatz pro Turniertag"
       },
       "explanation": {
-        "de": "Nach bestätigter Anmeldung ist die Teilnahme verbindlich. Nehmen von einem Verein mehrere Mannschaften in derselben Kategorie teil, darf ein Spieler bzw. eine Spielerin nur in einer Mannschaft eingesetzt werden."
+        "de": "Ein Spieler bzw. eine Spielerin darf pro Turniertag nur in einer Mannschaft eingesetzt werden."
+      },
+      "defaultEnabled": true
+    },
+    {
+      "key": "eligibility_and_roster",
+      "title": {
+        "de": "Spielberechtigung, Spielerpass & Spielerliste / Check-in"
+      },
+      "explanation": {
+        "de": "Es gelten die offiziellen Alterskategorien des SFV. Spielberechtigt sind Spielerinnen und Spieler des angemeldeten Vereins mit gültigem SFV-Spielerpass (ausgenommen Junioren G und F sowie Juniorinnen FF-7 und FF-9). Testspieler/innen sind auf der Spielerliste entsprechend zu vermerken; allfällige Einschränkungen für nationale U-Spieler/innen richten sich nach der Ausschreibung. Die vollständige Spielerliste (Name, Vorname, Geburtsdatum und Rückennummer) ist vor dem ersten Spiel elektronisch zu erfassen bzw. beim Check-in am Turniertisch zu bestätigen."
       },
       "defaultEnabled": true
     },
@@ -28,10 +38,40 @@
     {
       "key": "shin_guards",
       "title": {
-        "de": "Schienbeinschoner"
+        "de": "Ausrüstung, Hallenschuhe & Trikotgleichheit"
       },
       "explanation": {
-        "de": "Das Tragen von Schienbeinschonern ist für alle Spielenden obligatorisch."
+        "de": "Das Tragen von Schienbeinschonern ist für alle Spielenden obligatorisch. In der Halle darf nur mit sauberen Hallenschuhen mit heller bzw. nicht-färbender Sohle (ohne Stollen) gespielt werden. Schmuck, Uhren und ähnliche Gegenstände sind abzulegen. Jede Mannschaft tritt in einheitlichen Trikots an; bei gleicher Trikotfarbe trägt das im Spielplan zweitgenannte Team ein Ersatzdress oder die vom Veranstalter gestellten Überziehleibchen."
+      },
+      "defaultEnabled": true
+    },
+    {
+      "key": "fairplay",
+      "title": {
+        "de": "Fairplay"
+      },
+      "explanation": {
+        "de": "Fairplay und Respekt gegenüber Gegnern, Schiedsrichtern, Betreuungspersonen, Helfer/innen und Zuschauenden stehen im Vordergrund. Grob unsportliches Verhalten (z. B. vorzeitiges Verlassen des Turniers, unsportliches Spielverhalten, ungebührliches Benehmen oder Missachtung von Weisungen der Turnierleitung) kann zum Ausschluss vom gesamten Turnier führen."
+      },
+      "defaultEnabled": true
+    },
+    {
+      "key": "spectators",
+      "title": {
+        "de": "Zuschauer"
+      },
+      "explanation": {
+        "de": "Spielfeld und Spielerbank dürfen ausschliesslich von Spielenden und Betreuer/innen betreten werden; Zuschauende halten sich auf der Tribüne bzw. ausserhalb des Spielbereichs auf. Fehlverhalten von Zuschauenden — insbesondere das Betreten des Spielfelds, das Bedrängen oder Belästigen von Schiedsrichter/innen sowie Beschimpfungen, Pöbeleien oder vulgäre Äusserungen von der Tribüne — kann zur sofortigen Disqualifikation (Turnierausschluss) der zugehörigen Mannschaft führen."
+      },
+      "defaultEnabled": true
+    },
+    {
+      "key": "conduct_property_damage",
+      "title": {
+        "de": "Verhalten & Sachbeschädigungen"
+      },
+      "explanation": {
+        "de": "Das Ballspielen in Gängen und Garderoben ist untersagt. Bei Sachbeschädigungen behält sich der Veranstalter Regress auf die Verursachenden bzw. den fehlbaren Verein vor."
       },
       "defaultEnabled": true
     },
@@ -82,6 +122,26 @@
       },
       "explanation": {
         "de": "Alle teilnehmenden Teams bzw. Spielenden erhalten eine Auszeichnung gemäss Turnierprogramm (unter Berücksichtigung der maximalen Kadergrösse)."
+      },
+      "defaultEnabled": true
+    },
+    {
+      "key": "protests_and_final_decisions",
+      "title": {
+        "de": "Proteste, Tatsachenentscheide & Schlussbestimmung"
+      },
+      "explanation": {
+        "de": "Entscheide der Schiedsrichter/innen sind Tatsachenentscheide und können nicht angefochten werden; Proteste sind ausgeschlossen. Alle Teilnehmenden haben sich an die Weisungen des Veranstalters zu halten. In allen in diesem Reglement nicht geregelten Fällen entscheidet die Turnierleitung endgültig."
+      },
+      "defaultEnabled": true
+    },
+    {
+      "key": "regulation_amendments",
+      "title": {
+        "de": "Reglement-Änderungsvorbehalt"
+      },
+      "explanation": {
+        "de": "Der Veranstalter behält sich das Recht vor, das Turnierreglement vor Turnierbeginn (z. B. bis 7 Tage vor dem Anlass) anzupassen. Massgebend ist jeweils die aktuell publizierte Fassung."
       },
       "defaultEnabled": true
     }

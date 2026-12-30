@@ -101,6 +101,7 @@ export interface TemplateRuleDefinition {
 export interface TemplateCategoryDefault {
   categories: SfvCategory[];
   ruleKey: string;
+  excluded?: boolean;
   optionId?: string;
   summary?: string;
   explanation?: string;
@@ -137,6 +138,7 @@ export interface ResolvedTournamentRule {
     summary: string;
     explanation: string;
     optionId?: string;
+    excluded?: boolean;
   };
   options?: TemplateRuleOption[];
 }

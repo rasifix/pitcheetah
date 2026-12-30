@@ -163,6 +163,7 @@ export interface TrainerRegistrationEntryDto {
     venue: string;
     startDate: string;
     endDate: string;
+    registrationClosesAt?: string;
   };
   tournament: {
     id: string;

@@ -466,7 +466,7 @@ describe('FormatTab', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
     fireEvent.change(screen.getByLabelText('Regel-Vorlage (Turnierreglement)'), {
-      target: { value: BUILTIN_TEMPLATE_IDS.SFV_INDOOR_HALL },
+      target: { value: BUILTIN_TEMPLATE_IDS.INDOOR_HALL },
     });
 
     // Neither saves nor prompts until Speichern is clicked
@@ -481,7 +481,7 @@ describe('FormatTab', () => {
     expect(updateMutate).toHaveBeenCalledWith(
       expect.objectContaining({
         rules: expect.objectContaining({
-          templateId: BUILTIN_TEMPLATE_IDS.SFV_INDOOR_HALL,
+          templateId: BUILTIN_TEMPLATE_IDS.INDOOR_HALL,
           overrides: [],
         }),
       }),
@@ -514,7 +514,7 @@ describe('FormatTab', () => {
       'Regel-Vorlage (Turnierreglement)',
     );
     fireEvent.change(templateSelect, {
-      target: { value: BUILTIN_TEMPLATE_IDS.SFV_INDOOR_HALL },
+      target: { value: BUILTIN_TEMPLATE_IDS.INDOOR_HALL },
     });
     fireEvent.change(templateSelect, {
       target: { value: BUILTIN_TEMPLATE_IDS.SFV_INDOOR_FUTSAL },

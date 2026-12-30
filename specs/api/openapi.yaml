@@ -275,7 +275,7 @@ components:
       minLength: 1
       maxLength: 80
       pattern: '^[a-z0-9][a-z0-9_-]*$'
-      description: Slug identifying an externalized Tournament Rule Template JSON file (e.g. 'sfv-indoor-futsal', 'sfv-indoor-hall', 'sfv-outdoor', 'kinderfussball', or any newly added template file).
+      description: Slug identifying an externalized Tournament Rule Template JSON file (e.g. 'sfv-indoor-futsal', 'indoor-hall', 'sfv-outdoor', or any newly added template file).
 
     MatchStage:
       type: string
@@ -506,6 +506,10 @@ components:
             venue: { type: string }
             startDate: { type: string, format: date }
             endDate: { type: string, format: date }
+            registrationClosesAt:
+              type: string
+              format: date-time
+              description: Event registration deadline used to compute whether self-cancellation is free (0%) or subject to the 50%/100% fee tiers.
         tournament:
           type: object
           required: [id, customName, sfvCategory, date, startTime, maxSquadSize, playerListRequired, registrationStatus, schedulePublished, showScoresPublicly]
@@ -610,6 +614,9 @@ components:
           minItems: 1
           items: { $ref: '#/components/schemas/SfvCategory' }
         ruleKey: { type: string, minLength: 1, maxLength: 64 }
+        excluded:
+          type: boolean
+          description: When true, the rule is excluded by default for the listed categories (organizers may re-enable it via an override with excluded=false).
         optionId: { type: string, maxLength: 64 }
         summary: { type: string, maxLength: 240 }
         explanation: { type: string, maxLength: 4000 }

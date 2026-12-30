@@ -45,7 +45,7 @@ function buildDeskData(
       registrationOpen: false,
       registrationStatus: 'CLOSED',
       activeRoundIndex: 1,
-      rules: createDefaultTournamentRules(BUILTIN_TEMPLATE_IDS.KINDERFUSSBALL),
+      rules: createDefaultTournamentRules(BUILTIN_TEMPLATE_IDS.SFV_INDOOR_FUTSAL),
       teams: [
         { id: 'tm-1', clubName: 'FC Belp', name: 'FC Belp a', groupId: 'g-a' },
         { id: 'tm-2', clubName: 'FC Bern', name: 'FC Bern', groupId: 'g-a' },

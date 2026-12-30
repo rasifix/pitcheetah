@@ -392,6 +392,9 @@ export async function registerTrainerRoutes(
           venue: event.venue,
           startDate: event.startDate,
           endDate: event.endDate,
+          ...(event.registrationClosesAt
+            ? { registrationClosesAt: event.registrationClosesAt }
+            : {}),
         },
         tournament: {
           id: tour._id,
@@ -449,6 +452,9 @@ export async function registerTrainerRoutes(
           venue: event.venue,
           startDate: event.startDate,
           endDate: event.endDate,
+          ...(event.registrationClosesAt
+            ? { registrationClosesAt: event.registrationClosesAt }
+            : {}),
         },
         tournament: {
           id: tour._id,

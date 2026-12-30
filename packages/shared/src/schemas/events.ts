@@ -181,6 +181,7 @@ export const rawTournamentRuleTemplateSchema = z.object({
       z.object({
         categories: z.array(sfvCategorySchema).min(1),
         ruleKey: z.string().min(1).max(64),
+        excluded: z.boolean().optional(),
         optionId: z.string().min(1).max(64).optional(),
         summary: localizedTextSchema.optional(),
         explanation: localizedTextSchema.optional(),
@@ -188,22 +189,30 @@ export const rawTournamentRuleTemplateSchema = z.object({
     )
     .optional(),
   rules: z.array(
-    z.object({
-      key: z.string().min(1).max(64).regex(ruleSlugPattern),
-      title: localizedTextSchema,
-      summary: localizedTextSchema,
-      explanation: localizedTextSchema,
-      defaultOptionId: z.string().min(1).max(64).optional(),
-      options: z
-        .array(
-          z.object({
-            id: z.string().min(1).max(64).regex(ruleSlugPattern),
-            summary: localizedTextSchema,
-            explanation: localizedTextSchema,
-          }),
-        )
-        .optional(),
-    }),
+    z
+      .object({
+        key: z.string().min(1).max(64).regex(ruleSlugPattern),
+        title: localizedTextSchema,
+        defaultOptionId: z.string().min(1).max(64),
+        options: z
+          .array(
+            z.object({
+              id: z.string().min(1).max(64).regex(ruleSlugPattern),
+              summary: localizedTextSchema,
+              explanation: localizedTextSchema,
+            }),
+          )
+          .min(1),
+      })
+      .superRefine((rule, ctx) => {
+        if (!rule.options.some((opt) => opt.id === rule.defaultOptionId)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['defaultOptionId'],
+            message: `defaultOptionId "${rule.defaultOptionId}" must match an option in options[]`,
+          });
+        }
+      }),
   ),
 });
 

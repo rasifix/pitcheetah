@@ -74,6 +74,7 @@ export function TemplateRuleRow({
 
     const sameAsBaseline =
       baseline &&
+      !baseline.excluded &&
       trimmedTitle === baseline.title &&
       trimmedSummary === baseline.summary &&
       trimmedExplanation === baseline.explanation &&
@@ -87,6 +88,7 @@ export function TemplateRuleRow({
 
     const override: TournamentRuleOverride = {
       ruleKey,
+      ...(baseline?.excluded ? { excluded: false } : {}),
       ...(optionId ? { optionId } : {}),
       ...(baseline && trimmedTitle !== baseline.title
         ? { title: trimmedTitle }
@@ -136,7 +138,11 @@ export function TemplateRuleRow({
                   variant="secondary"
                   size="sm"
                   disabled={disabled}
-                  onClick={() => onResetOverride(ruleKey)}
+                  onClick={() =>
+                    baseline?.excluded
+                      ? onSaveOverride({ ruleKey, excluded: false })
+                      : onResetOverride(ruleKey)
+                  }
                 >
                   {re.restoreRuleBtn}
                 </Button>
@@ -165,7 +171,9 @@ export function TemplateRuleRow({
                     size="sm"
                     disabled={disabled}
                     onClick={() =>
-                      onSaveOverride({ ruleKey, excluded: true })
+                      baseline?.excluded
+                        ? onResetOverride(ruleKey)
+                        : onSaveOverride({ ruleKey, excluded: true })
                     }
                   >
                     {re.excludeRuleBtn}

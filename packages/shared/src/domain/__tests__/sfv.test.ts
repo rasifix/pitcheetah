@@ -223,10 +223,10 @@ describe('SFV categories, visibility lifecycle, and group editing rules', () => 
       'SFV',
     ]);
     expect(getDefaultTemplateIdForCategory('JUNIOREN_G')).toBe(
-      BUILTIN_TEMPLATE_IDS.KINDERFUSSBALL,
+      BUILTIN_TEMPLATE_IDS.SFV_INDOOR_FUTSAL,
     );
     expect(getDefaultTemplateIdForCategory('JUNIORINNEN_FF9')).toBe(
-      BUILTIN_TEMPLATE_IDS.KINDERFUSSBALL,
+      BUILTIN_TEMPLATE_IDS.SFV_INDOOR_FUTSAL,
     );
     expect(getDefaultTemplateIdForCategory('JUNIOREN_E')).toBe(
       BUILTIN_TEMPLATE_IDS.SFV_INDOOR_FUTSAL,
@@ -234,9 +234,12 @@ describe('SFV categories, visibility lifecycle, and group editing rules', () => 
     expect(
       getDefaultTemplateIdForCategory(
         'JUNIOREN_D7',
-        BUILTIN_TEMPLATE_IDS.SFV_INDOOR_HALL,
+        BUILTIN_TEMPLATE_IDS.INDOOR_HALL,
       ),
-    ).toBe(BUILTIN_TEMPLATE_IDS.SFV_INDOOR_HALL);
+    ).toBe(BUILTIN_TEMPLATE_IDS.INDOOR_HALL);
+    expect(
+      getDefaultTemplateIdForCategory('JUNIOREN_G', 'kinderfussball'),
+    ).toBe(BUILTIN_TEMPLATE_IDS.SFV_INDOOR_FUTSAL);
   });
 
   it('supports multi-selecting Stärkeklassen while keeping offen mutually exclusive', () => {

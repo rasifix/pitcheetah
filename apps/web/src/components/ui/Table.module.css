@@ -220,3 +220,38 @@
   }
 
 }
+
+@media print {
+  .wrapper {
+    overflow: visible;
+  }
+
+  .table thead {
+    display: table-header-group;
+  }
+
+  .table tr {
+    break-inside: avoid;
+  }
+
+  .table th,
+  .table td,
+  .compact th,
+  .compact td {
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .table th:first-child,
+  .table td:first-child,
+  .compact th:first-child,
+  .compact td:first-child {
+    padding-left: 0;
+  }
+
+  .table th:last-child,
+  .table td:last-child,
+  .compact th:last-child,
+  .compact td:last-child {
+    padding-right: 0;
+  }
+}

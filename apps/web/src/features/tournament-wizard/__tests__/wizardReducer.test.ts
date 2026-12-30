@@ -31,7 +31,7 @@ describe('tournament wizard transitions', () => {
     });
   });
 
-  it('selects kinderfussball template for G/F categories and futsal template for older categories', () => {
+  it('selects sfv-indoor-futsal template by default for both G/F and older categories', () => {
     const state = initialState(makeFreshDraft());
     const catG = wizardReducer(state, {
       type: 'category',
@@ -41,7 +41,7 @@ describe('tournament wizard transitions', () => {
       autoName: () => 'Junioren G',
     });
     expect(catG.draft.rules).toMatchObject({
-      templateId: 'kinderfussball',
+      templateId: 'sfv-indoor-futsal',
       overrides: [],
       customRules: [],
     });

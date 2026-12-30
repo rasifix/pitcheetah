@@ -1,4 +1,3 @@
-import { isKinderfussballCategory } from './sfv.js';
 import type {
   CustomRuleEntry,
   EventRegulations,
@@ -12,6 +11,7 @@ import type {
   PublicRuleEntry,
   PublicTournamentRules,
   ResolvedTournamentRule,
+  RuleExternalReference,
   RuleTemplateId,
   SfvCategory,
   TemplateRuleDefinition,
@@ -35,9 +35,8 @@ export const SFV_REGULATIONS_PDF_URL =
 
 export const BUILTIN_TEMPLATE_IDS = {
   SFV_INDOOR_FUTSAL: 'sfv-indoor-futsal',
-  SFV_INDOOR_HALL: 'sfv-indoor-hall',
+  INDOOR_HALL: 'indoor-hall',
   SFV_OUTDOOR: 'sfv-outdoor',
-  KINDERFUSSBALL: 'kinderfussball',
 } as const;
 
 export interface RawEventRuleTemplate {
@@ -66,6 +65,7 @@ export interface RawTournamentRuleTemplate {
   categoryDefaults?: Array<{
     categories: SfvCategory[];
     ruleKey: string;
+    excluded?: boolean;
     optionId?: string;
     summary?: LocalizedText;
     explanation?: LocalizedText;
@@ -73,10 +73,8 @@ export interface RawTournamentRuleTemplate {
   rules: Array<{
     key: string;
     title: LocalizedText;
-    summary: LocalizedText;
-    explanation: LocalizedText;
-    defaultOptionId?: string;
-    options?: Array<{
+    defaultOptionId: string;
+    options: Array<{
       id: string;
       summary: LocalizedText;
       explanation: LocalizedText;
@@ -136,6 +134,7 @@ export function localizeTournamentRuleTemplate(
           categoryDefaults: raw.categoryDefaults.map((cd) => ({
             categories: [...cd.categories],
             ruleKey: cd.ruleKey,
+            ...(cd.excluded !== undefined ? { excluded: cd.excluded } : {}),
             ...(cd.optionId ? { optionId: cd.optionId } : {}),
             ...(cd.summary
               ? { summary: pickLocalized(cd.summary, locale) }
@@ -146,22 +145,23 @@ export function localizeTournamentRuleTemplate(
           })),
         }
       : {}),
-    rules: raw.rules.map((rule) => ({
-      key: rule.key,
-      title: pickLocalized(rule.title, locale),
-      summary: pickLocalized(rule.summary, locale),
-      explanation: pickLocalized(rule.explanation, locale),
-      ...(rule.defaultOptionId ? { defaultOptionId: rule.defaultOptionId } : {}),
-      ...(rule.options
-        ? {
-            options: rule.options.map((opt) => ({
-              id: opt.id,
-              summary: pickLocalized(opt.summary, locale),
-              explanation: pickLocalized(opt.explanation, locale),
-            })),
-          }
-        : {}),
-    })),
+    rules: raw.rules.map((rule) => {
+      const defaultOpt =
+        rule.options.find((opt) => opt.id === rule.defaultOptionId) ??
+        rule.options[0];
+      return {
+        key: rule.key,
+        title: pickLocalized(rule.title, locale),
+        summary: pickLocalized(defaultOpt.summary, locale),
+        explanation: pickLocalized(defaultOpt.explanation, locale),
+        defaultOptionId: rule.defaultOptionId,
+        options: rule.options.map((opt) => ({
+          id: opt.id,
+          summary: pickLocalized(opt.summary, locale),
+          explanation: pickLocalized(opt.explanation, locale),
+        })),
+      };
+    }),
   };
 }
 
@@ -199,12 +199,7 @@ export function createDefaultTournamentRules(
   templateId: RuleTemplateId = BUILTIN_TEMPLATE_IDS.SFV_INDOOR_FUTSAL,
   forfeitScore?: ForfeitScore,
 ): TournamentRules {
-  const defaultScore =
-    forfeitScore ??
-    (templateId === BUILTIN_TEMPLATE_IDS.SFV_OUTDOOR ||
-    templateId === BUILTIN_TEMPLATE_IDS.KINDERFUSSBALL
-      ? { winner: 3, loser: 0 }
-      : { winner: 1, loser: 0 });
+  const defaultScore = forfeitScore ?? { winner: 1, loser: 0 };
   return {
     templateId,
     forfeitScore: { ...defaultScore },
@@ -214,26 +209,36 @@ export function createDefaultTournamentRules(
 }
 
 export function getDefaultTemplateIdForCategory(
-  category: SfvCategory,
+  _category: SfvCategory,
   inheritedTemplateId?: RuleTemplateId,
 ): RuleTemplateId {
-  if (isKinderfussballCategory(category)) {
-    return BUILTIN_TEMPLATE_IDS.KINDERFUSSBALL;
-  }
-  if (
-    inheritedTemplateId &&
-    inheritedTemplateId !== BUILTIN_TEMPLATE_IDS.KINDERFUSSBALL
-  ) {
-    return inheritedTemplateId;
+  if (inheritedTemplateId) {
+    return normalizeTemplateId(inheritedTemplateId);
   }
   return BUILTIN_TEMPLATE_IDS.SFV_INDOOR_FUTSAL;
+}
+
+function normalizeTemplateId(templateId: string): RuleTemplateId {
+  if (templateId === 'kinderfussball') {
+    return BUILTIN_TEMPLATE_IDS.SFV_INDOOR_FUTSAL;
+  }
+  if (templateId === 'sfv-indoor-hall') {
+    return BUILTIN_TEMPLATE_IDS.INDOOR_HALL;
+  }
+  return templateId;
 }
 
 function getRuleTemplateBaseline(
   ruleDef: TemplateRuleDefinition,
   template: TournamentRuleTemplate,
   category?: SfvCategory,
-): { title: string; summary: string; explanation: string; optionId?: string } {
+): {
+  title: string;
+  summary: string;
+  explanation: string;
+  optionId?: string;
+  excluded?: boolean;
+} {
   const catDefault = category
     ? template.categoryDefaults?.find(
         (cd) => cd.ruleKey === ruleDef.key && cd.categories.includes(category),
@@ -261,6 +266,7 @@ function getRuleTemplateBaseline(
     summary,
     explanation,
     ...(optionId ? { optionId } : {}),
+    ...(catDefault?.excluded ? { excluded: true } : {}),
   };
 }
 
@@ -271,9 +277,13 @@ export function isOverrideEffective(
     summary: string;
     explanation: string;
     optionId?: string;
+    excluded?: boolean;
   },
   ruleDef: TemplateRuleDefinition,
 ): boolean {
+  if (Boolean(override.excluded) !== Boolean(baseline.excluded)) {
+    return true;
+  }
   if (override.excluded) return true;
   if (override.title !== undefined && override.title.trim() !== baseline.title) {
     return true;
@@ -321,7 +331,11 @@ export function resolveTournamentRules(
       const baseline = getRuleTemplateBaseline(ruleDef, template, category);
       const override = overrideByKey.get(ruleDef.key);
 
-      if (override?.excluded) {
+      const isExcluded =
+        override?.excluded === true ||
+        (Boolean(baseline.excluded) && override?.excluded !== false);
+
+      if (isExcluded) {
         resolved.push({
           id: `tpl_${ruleDef.key}`,
           ruleKey: ruleDef.key,
@@ -463,6 +477,354 @@ export function toPublicTournamentRules(
 }
 
 // ---------------------------------------------------------------------------
+// Cross-tournament public rule deduplication for print & overview display
+// ---------------------------------------------------------------------------
+
+export interface PublicTournamentRulesInput {
+  id: string;
+  label: string;
+  categoryKey?: string;
+  categoryLabel?: string;
+  rules: PublicTournamentRules;
+}
+
+export interface CommonRuleEntry extends PublicRuleEntry {
+  excludedTournamentIds?: string[];
+  excludedTournamentLabels?: string[];
+}
+
+export interface GroupedRuleVariant {
+  tournamentIds: string[];
+  tournamentLabels: string[];
+  title: string;
+  summary?: string;
+  explanation: string;
+}
+
+export interface GroupedDifferingRule {
+  key: string;
+  title: string;
+  variants: GroupedRuleVariant[];
+}
+
+export interface GroupedExternalReference {
+  tournamentIds: string[];
+  tournamentLabels: string[];
+  reference: RuleExternalReference;
+}
+
+export interface GroupedForfeitVariant {
+  tournamentIds: string[];
+  tournamentLabels: string[];
+  forfeitScore: ForfeitScore;
+}
+
+export interface GroupedPublicTournamentRules {
+  mode: 'empty' | 'single' | 'multi';
+  singleTournamentLabel?: string;
+  commonExternalReference?: RuleExternalReference;
+  commonExternalReferenceExcludedLabels?: string[];
+  differingExternalReferences: GroupedExternalReference[];
+  commonEntries: CommonRuleEntry[];
+  commonForfeitScore?: ForfeitScore;
+  differingRules: GroupedDifferingRule[];
+  differingForfeitScores: GroupedForfeitVariant[];
+}
+
+function normalizeRuleText(value?: string): string {
+  return (value ?? '').trim().replace(/\s+/g, ' ');
+}
+
+function getExternalRefSignature(ref: RuleExternalReference): string {
+  return `${normalizeRuleText(ref.url)}\0${normalizeRuleText(ref.label)}\0${normalizeRuleText(ref.notice)}`;
+}
+
+function getRuleContentSignature(entry: PublicRuleEntry): string {
+  return `${normalizeRuleText(entry.title)}\0${normalizeRuleText(entry.summary)}\0${normalizeRuleText(entry.explanation)}`;
+}
+
+function collapseTournamentLabels(
+  tournamentIds: string[],
+  allTournaments: PublicTournamentRulesInput[],
+): string[] {
+  const idSet = new Set(tournamentIds);
+  const totalByCategory = new Map<string, number>();
+  const selectedByCategory = new Map<string, number>();
+
+  for (const tour of allTournaments) {
+    if (!tour.categoryKey) continue;
+    totalByCategory.set(
+      tour.categoryKey,
+      (totalByCategory.get(tour.categoryKey) ?? 0) + 1,
+    );
+    if (idSet.has(tour.id)) {
+      selectedByCategory.set(
+        tour.categoryKey,
+        (selectedByCategory.get(tour.categoryKey) ?? 0) + 1,
+      );
+    }
+  }
+
+  const labels: string[] = [];
+  const emittedCategories = new Set<string>();
+
+  for (const tour of allTournaments) {
+    if (!idSet.has(tour.id)) continue;
+    if (
+      tour.categoryKey &&
+      tour.categoryLabel &&
+      selectedByCategory.get(tour.categoryKey) ===
+        totalByCategory.get(tour.categoryKey)
+    ) {
+      if (!emittedCategories.has(tour.categoryKey)) {
+        emittedCategories.add(tour.categoryKey);
+        labels.push(tour.categoryLabel);
+      }
+    } else {
+      labels.push(tour.label);
+    }
+  }
+
+  return labels;
+}
+
+function findStrictMajority<T extends { tournamentIds: string[] }>(
+  groups: T[],
+  totalCount: number,
+): T | undefined {
+  const threshold = totalCount / 2;
+  return groups.find((group) => group.tournamentIds.length > threshold);
+}
+
+export function groupPublicTournamentRules(
+  tournaments: PublicTournamentRulesInput[],
+): GroupedPublicTournamentRules {
+  if (tournaments.length === 0) {
+    return {
+      mode: 'empty',
+      differingExternalReferences: [],
+      commonEntries: [],
+      differingRules: [],
+      differingForfeitScores: [],
+    };
+  }
+
+  if (tournaments.length === 1) {
+    const [only] = tournaments;
+    return {
+      mode: 'single',
+      singleTournamentLabel: only.label,
+      ...(only.rules.externalReference
+        ? { commonExternalReference: { ...only.rules.externalReference } }
+        : {}),
+      differingExternalReferences: [],
+      commonEntries: only.rules.entries.map((entry) => ({ ...entry })),
+      commonForfeitScore: { ...only.rules.forfeitScore },
+      differingRules: [],
+      differingForfeitScores: [],
+    };
+  }
+
+  const totalCount = tournaments.length;
+
+  // 1. External references (strict majority promoted to common)
+  const extRefGroups = new Map<
+    string,
+    { tournamentIds: string[]; reference: RuleExternalReference }
+  >();
+  const extRefPresentIds = new Set<string>();
+  for (const tour of tournaments) {
+    const ref = tour.rules.externalReference;
+    if (!ref) continue;
+    extRefPresentIds.add(tour.id);
+    const sig = getExternalRefSignature(ref);
+    const existing = extRefGroups.get(sig);
+    if (existing) {
+      existing.tournamentIds.push(tour.id);
+    } else {
+      extRefGroups.set(sig, {
+        tournamentIds: [tour.id],
+        reference: { ...ref },
+      });
+    }
+  }
+  const extRefList = [...extRefGroups.values()];
+  const majorityExtRef = findStrictMajority(extRefList, totalCount);
+  const missingExtRefIds = tournaments
+    .filter((t) => !extRefPresentIds.has(t.id))
+    .map((t) => t.id);
+  const commonExternalReference = majorityExtRef?.reference;
+  const commonExternalReferenceExcludedLabels =
+    majorityExtRef && missingExtRefIds.length > 0
+      ? collapseTournamentLabels(missingExtRefIds, tournaments)
+      : undefined;
+  const differingExternalReferences: GroupedExternalReference[] = (
+    majorityExtRef
+      ? extRefList.filter((group) => group !== majorityExtRef)
+      : extRefList
+  ).map((group) => ({
+    tournamentIds: group.tournamentIds,
+    tournamentLabels: collapseTournamentLabels(group.tournamentIds, tournaments),
+    reference: group.reference,
+  }));
+
+  // 2. Forfeit scores (strict majority promoted to common)
+  const forfeitGroups = new Map<
+    string,
+    { tournamentIds: string[]; forfeitScore: ForfeitScore }
+  >();
+  for (const tour of tournaments) {
+    const score = tour.rules.forfeitScore;
+    const sig = `${score.winner}:${score.loser}`;
+    const existing = forfeitGroups.get(sig);
+    if (existing) {
+      existing.tournamentIds.push(tour.id);
+    } else {
+      forfeitGroups.set(sig, {
+        tournamentIds: [tour.id],
+        forfeitScore: { winner: score.winner, loser: score.loser },
+      });
+    }
+  }
+  const forfeitList = [...forfeitGroups.values()];
+  const majorityForfeit = findStrictMajority(forfeitList, totalCount);
+  const commonForfeitScore = majorityForfeit?.forfeitScore;
+  const differingForfeitScores: GroupedForfeitVariant[] = (
+    majorityForfeit
+      ? forfeitList.filter((group) => group !== majorityForfeit)
+      : forfeitList
+  ).map((group) => ({
+    tournamentIds: group.tournamentIds,
+    tournamentLabels: collapseTournamentLabels(group.tournamentIds, tournaments),
+    forfeitScore: group.forfeitScore,
+  }));
+
+  // 3. Rule entries (preserving first-seen slot order; strict majority promoted to common)
+  const slotOrder: string[] = [];
+  const slotBuckets = new Map<
+    string,
+    {
+      participatingIds: Set<string>;
+      variants: Map<
+        string,
+        {
+          entry: PublicRuleEntry;
+          tournamentIds: string[];
+        }
+      >;
+    }
+  >();
+
+  for (const tour of tournaments) {
+    const customTitleCounts = new Map<string, number>();
+    for (const entry of tour.rules.entries) {
+      let slotKey: string;
+      if (entry.id.startsWith('tpl_')) {
+        slotKey = entry.id;
+      } else {
+        const base = `custom:${normalizeRuleText(entry.title).toLowerCase()}`;
+        const count = (customTitleCounts.get(base) ?? 0) + 1;
+        customTitleCounts.set(base, count);
+        slotKey = count === 1 ? base : `${base}#${count}`;
+      }
+
+      let bucket = slotBuckets.get(slotKey);
+      if (!bucket) {
+        bucket = { participatingIds: new Set(), variants: new Map() };
+        slotBuckets.set(slotKey, bucket);
+        slotOrder.push(slotKey);
+      }
+
+      bucket.participatingIds.add(tour.id);
+      const contentSig = getRuleContentSignature(entry);
+      const variant = bucket.variants.get(contentSig);
+      if (variant) {
+        variant.tournamentIds.push(tour.id);
+      } else {
+        bucket.variants.set(contentSig, {
+          entry: { ...entry },
+          tournamentIds: [tour.id],
+        });
+      }
+    }
+  }
+
+  const commonEntries: CommonRuleEntry[] = [];
+  const differingRules: GroupedDifferingRule[] = [];
+
+  for (const slotKey of slotOrder) {
+    const bucket = slotBuckets.get(slotKey)!;
+    const variantList = [...bucket.variants.values()];
+    const majorityVariant = findStrictMajority(variantList, totalCount);
+
+    if (majorityVariant) {
+      const excludedIds = tournaments
+        .filter((tour) => !bucket.participatingIds.has(tour.id))
+        .map((tour) => tour.id);
+      commonEntries.push({
+        ...majorityVariant.entry,
+        ...(excludedIds.length > 0
+          ? {
+              excludedTournamentIds: excludedIds,
+              excludedTournamentLabels: collapseTournamentLabels(
+                excludedIds,
+                tournaments,
+              ),
+            }
+          : {}),
+      });
+
+      const otherVariants = variantList.filter((v) => v !== majorityVariant);
+      if (otherVariants.length > 0) {
+        differingRules.push({
+          key: slotKey,
+          title: majorityVariant.entry.title,
+          variants: otherVariants.map((v) => ({
+            tournamentIds: v.tournamentIds,
+            tournamentLabels: collapseTournamentLabels(
+              v.tournamentIds,
+              tournaments,
+            ),
+            title: v.entry.title,
+            ...(v.entry.summary ? { summary: v.entry.summary } : {}),
+            explanation: v.entry.explanation,
+          })),
+        });
+      }
+      continue;
+    }
+
+    differingRules.push({
+      key: slotKey,
+      title: variantList[0].entry.title,
+      variants: variantList.map((v) => ({
+        tournamentIds: v.tournamentIds,
+        tournamentLabels: collapseTournamentLabels(
+          v.tournamentIds,
+          tournaments,
+        ),
+        title: v.entry.title,
+        ...(v.entry.summary ? { summary: v.entry.summary } : {}),
+        explanation: v.entry.explanation,
+      })),
+    });
+  }
+
+  return {
+    mode: 'multi',
+    ...(commonExternalReference ? { commonExternalReference } : {}),
+    ...(commonExternalReferenceExcludedLabels
+      ? { commonExternalReferenceExcludedLabels }
+      : {}),
+    differingExternalReferences,
+    commonEntries,
+    ...(commonForfeitScore ? { commonForfeitScore } : {}),
+    differingRules,
+    differingForfeitScores,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Legacy record normalization (backwards compatibility for existing DB docs)
 // ---------------------------------------------------------------------------
 
@@ -598,9 +960,10 @@ interface LegacyTournamentRulesShape {
 
 const LEGACY_PRESET_MAP: Record<string, RuleTemplateId> = {
   SFV_INDOOR_FUTSAL: BUILTIN_TEMPLATE_IDS.SFV_INDOOR_FUTSAL,
-  SFV_INDOOR_HALL: BUILTIN_TEMPLATE_IDS.SFV_INDOOR_HALL,
+  SFV_INDOOR_HALL: BUILTIN_TEMPLATE_IDS.INDOOR_HALL,
+  INDOOR_HALL: BUILTIN_TEMPLATE_IDS.INDOOR_HALL,
   SFV_OUTDOOR: BUILTIN_TEMPLATE_IDS.SFV_OUTDOOR,
-  KINDERFUSSBALL: BUILTIN_TEMPLATE_IDS.KINDERFUSSBALL,
+  KINDERFUSSBALL: BUILTIN_TEMPLATE_IDS.SFV_INDOOR_FUTSAL,
 };
 
 export function normalizeTournamentRules(
@@ -617,7 +980,7 @@ export function normalizeTournamentRules(
   ) {
     const typed = raw as TournamentRules;
     return {
-      templateId: typed.templateId,
+      templateId: normalizeTemplateId(typed.templateId),
       ...(typed.templateVersion ? { templateVersion: typed.templateVersion } : {}),
       forfeitScore: {
         winner: typed.forfeitScore?.winner ?? 1,

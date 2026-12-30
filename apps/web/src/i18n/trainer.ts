@@ -74,7 +74,7 @@ export const trainerDe = {
     cancelRegistration: 'Annullieren',
     cancelRegistrationTitle: 'Anmeldung annullieren',
     cancelPolicy:
-      'Offene Anmeldungen und Wartelistenplätze sind kostenlos annullierbar. Für bestätigte oder bezahlte Teams gilt bis 30 Tage vor dem Turnier keine Gebühr, 29 bis 7 Tage vorher 50 % und ab 6 Tagen vorher bis zum Anpfiff 100 % des Startgelds.',
+      'Nach bestätigter Anmeldung ist die Teilnahme verbindlich. Abmeldungen bis zum Anmeldeschluss sind kostenlos. Nach Ablauf der Anmeldefrist beträgt die Annullierungsgebühr bis 14 Tage vor dem Turnier 50 % des Turniereinsatzes und danach 100 %. Bei unentschuldigtem Nichterscheinen wird zusätzlich zum vollen Turniereinsatz eine Ordnungsbusse von CHF 100.– erhoben.',
     cancelAccept: 'Ich akzeptiere die Annullierungsbedingungen des Turnierreglements.',
     cancelCharge: 'Annullierungsgebühr',
     cancelSuccess: 'Anmeldung annulliert',

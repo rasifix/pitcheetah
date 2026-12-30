@@ -655,6 +655,7 @@ export function cancellationCharge(
   date: string,
   startTime: string,
   now = new Date(),
+  registrationClosesAt?: string,
 ): 0 | 50 | 100 | null {
   if (!canTrainerCancelRegistration(status)) return null;
   if (!date) return 0;
@@ -662,6 +663,10 @@ export function cancellationCharge(
   if (date < today || (today === date && startTime && time >= startTime)) return null;
   const days = (Date.parse(date) - Date.parse(today)) / 86_400_000;
   if (!Number.isFinite(days)) return null;
-  if (!requiresCancellationPolicyConfirmation(status) || days >= 30) return 0;
-  return days >= 7 ? 50 : 100;
+  if (!requiresCancellationPolicyConfirmation(status)) return 0;
+  const closesAtMs = registrationClosesAt
+    ? Date.parse(registrationClosesAt)
+    : Number.NaN;
+  if (!Number.isFinite(closesAtMs) || now.getTime() < closesAtMs) return 0;
+  return days >= 14 ? 50 : 100;
 }

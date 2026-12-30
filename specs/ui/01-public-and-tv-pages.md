@@ -113,14 +113,19 @@
 ## `UI-04`: Public *Turnierreglement* & PDF View
 
 - **Linked Use Cases**: `UC-04`, `UC-26`
-- **Primary Device**: Mobile & Desktop
-- **Purpose**: Display the auto-generated, structured Tournament Regulations cleanly and offer one-click PDF download/print.
+- **Primary Device**: Mobile & Desktop (A4 Print / PDF optimized)
+- **Purpose**: Display the auto-generated, structured Tournament Regulations cleanly without cross-category duplication and offer one-click PDF download/print.
 
 ### Layout & Elements
-1. **Header**: Event Name, Organizing Club, Dates + prominent **"Download PDF / Print"** button.
+1. **Header**: Event Name, Organizing Club, Dates + prominent **"Download PDF / Print"** button *(in `@media print`, back-navigation links, banner fill, decorative dots, and action buttons are hidden to produce a crisp ink-friendly document header)*.
 2. **Section 1 — Tournament Overview (*Ablauf Turnier*)**: Auto-generated summary table per Tournament *(SFV Category & Strength Level(s) + allowed birth years, Date & Start Time, Play Time & Pause, Number of Fields, Players on Pitch, Max Squad Size, Officiating, Entry Fee info)*.
-3. **Section 2 — Event Participation, Cancellation Fees & House Rules (*Allgemeine Turnierweisungen*)**: Renders the pinned standardized trainer self-cancellation fee schedule (`0%` ≥30 days, `50%` 7–29 days, `100%` 0–6 days for `CONFIRMED`/`PAID` teams; `0%` for `PENDING`/`WAITLISTED` or unscheduled tournaments, plus optional Organizer addendum) alongside all enabled Event-level rules in Organizer-defined order *(title + multi-line explanation)*.
-4. **Section 3 — Category Football Rules & Sanctions (*Spielregeln nach Kategorie*)**: Renders each Tournament's resolved active rules as a **clean, unified list** *(optional external SFV reference banner + `title`, optional `summary`, and full multi-line `explanation`, including forfeit score and any custom Tournament rules — without exposing template/override provenance badges publicly)*.
+3. **Section 2 — Event Participation, Cancellation Fees & House Rules (*Allgemeine Turnierweisungen*)**: Renders the pinned standardized trainer self-cancellation fee schedule (`0%` until registration deadline `registrationClosesAt`, `50%` after deadline until `14` days before the tournament, `100%` thereafter, plus CHF 100.– additional no-show fine, plus optional Organizer addendum) alongside all enabled Event-level rules in Organizer-defined order *(title + multi-line explanation)*.
+4. **Section 3 — Football Rules & Sanctions (*Spielregeln*)**: Automatically deduplicates resolved active rules across the Event's Tournaments *(without exposing template/override provenance badges publicly)*:
+   - **Single-Tournament Event**: Renders one clean rule table with any external SFV reference banner, active rules, and forfeit score.
+   - **Multi-Tournament Event**:
+     - **Shared Rules (*Gemeinsame Spielregeln*)**: Every rule entry, forfeit score, and external reference shared by **all** or a **strict majority (`> 50%`)** of the Event's Tournaments is printed **once** in a single shared table *(if a majority rule does not apply to certain categories, those categories are marked concisely as not applicable; omitted only if no rules reach a majority)*.
+     - **Category-Specific Differences (*Kategorienspezifische Abweichungen*)**: Lists **only** the differing minority variants (not repeating the majority categories already covered above), plus any rules without a majority (e.g. an even split or minority-only custom rules). Category labels are automatically collapsed: whenever all Tournaments of an SFV category share the same rule variant, only the SFV category name *(e.g. `Junioren G`)* is shown instead of listing every strength level individually *(omitted entirely when all Tournaments share identical rules)*.
+5. **Print Layout (`@media print`)**: Uses compact A4 page margins, scaled print typography, light hairline dividers instead of heavy card fills, `break-after: avoid` on section headers, and `break-inside: avoid` on individual rule rows so multi-category regulations print cleanly across minimal pages.
 
 ---
 

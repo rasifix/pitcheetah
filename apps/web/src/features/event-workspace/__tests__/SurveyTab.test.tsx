@@ -134,10 +134,13 @@ describe('SurveyTab (UI-15)', () => {
 
     renderTab();
 
-    // Draft editor + live mobile preview toggle
+    // Draft editor + live mobile preview simulator modal
     expect(screen.getByTestId('survey-draft-editor')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Mobile-Vorschau/i }));
-    expect(screen.getByTestId('survey-mobile-preview')).toBeTruthy();
+    const previewDialog = screen.getByRole('dialog');
+    expect(within(previewDialog).getByTestId('survey-mobile-preview')).toBeTruthy();
+    fireEvent.click(within(previewDialog).getByRole('button', { name: /Schliessen/i }));
+    expect(screen.queryByRole('dialog')).toBeNull();
 
     // Save draft
     fireEvent.click(screen.getByRole('button', { name: /Entwurf speichern/i }));

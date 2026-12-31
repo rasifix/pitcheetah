@@ -72,10 +72,10 @@ export const surveyDe = {
       openUntilLabel: 'Offen bis {date}',
     },
     workspace: {
-      title: 'Feedback-Umfrage (Trainer:innen)',
+      title: 'Umfrage (Trainer:innen)',
       subtitle:
         'Einmalige, anonyme Nachbefragung für alle verifizierten Trainer:innen nach Abschluss aller Turniere.',
-      loading: 'Feedback-Umfrage wird geladen…',
+      loading: 'Umfrage wird geladen…',
       draftEditorTitle: 'Fragebogen konfigurieren',
       draftEditorHint:
         'Aktiviere oder deaktiviere Standardfragen und füge bis zu 3 eigene Fragen hinzu. Nach dem Versand ist der Fragebogen fixiert.',
@@ -105,11 +105,11 @@ export const surveyDe = {
       blockedNoCoaches:
         'Es gibt keine verifizierten Trainer:innen mit bestätigten oder bezahlten Teams.',
       sendBtn: 'Umfrage jetzt versenden ({count})',
-      sendConfirmTitle: 'Feedback-Umfrage einmalig versenden?',
+      sendConfirmTitle: 'Umfrage einmalig versenden?',
       sendConfirmMessage:
         'Es werden {count} personalisierte E-Mails mit Einmal-Links versendet. Danach können Fragen nicht mehr geändert und keine Erinnerungen nachgesendet werden. Die Umfrage schliesst automatisch nach 14 Tagen.',
       sendConfirmBtn: 'Jetzt einmalig versenden',
-      sentSuccessToast: 'Feedback-Umfrage an {count} Trainer:innen versendet.',
+      sentSuccessToast: 'Umfrage an {count} Trainer:innen versendet.',
       sentPartialToast:
         'An {count} Trainer:innen versendet ({failed} Zustellung(en) fehlgeschlagen).',
       sentMetaLabel: 'Versendet am {sent} · Schliesst am {closes}',
@@ -119,7 +119,7 @@ export const surveyDe = {
       closeConfirmMessage:
         'Danach können keine weiteren Antworten mehr eingereicht werden. Die bisherige Auswertung bleibt verfügbar.',
       closeConfirmBtn: 'Jetzt schliessen',
-      closedToast: 'Feedback-Umfrage geschlossen.',
+      closedToast: 'Umfrage geschlossen.',
       exportPdfBtn: 'PDF-Bericht',
       exportCsvBtn: 'CSV-Export',
       purgeBtn: 'Antworten endgültig löschen',

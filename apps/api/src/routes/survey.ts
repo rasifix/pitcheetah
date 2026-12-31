@@ -284,7 +284,7 @@ export async function registerSurveyRoutes(
         throw new ApiError(
           409,
           'INVALID_STATE_TRANSITION',
-          'Die Feedback-Umfrage für diesen Anlass wurde bereits einmalig versendet.',
+          'Die Umfrage für diesen Anlass wurde bereits einmalig versendet.',
         );
       }
 
@@ -310,7 +310,7 @@ export async function registerSurveyRoutes(
         throw new ApiError(
           409,
           'INVALID_STATE_TRANSITION',
-          'Die Feedback-Umfrage wird bereits versendet oder wurde schon versendet.',
+          'Die Umfrage wird bereits versendet oder wurde schon versendet.',
         );
       }
 
@@ -456,8 +456,8 @@ export async function registerSurveyRoutes(
         type: 'SURVEY_SENT',
         detail:
           failedIds.length > 0
-            ? `Feedback-Umfrage an ${deliveredCount} Trainer:innen versendet (${failedIds.length} Zustellung(en) fehlgeschlagen).`
-            : `Feedback-Umfrage einmalig an ${deliveredCount} Trainer:innen versendet.`,
+            ? `Umfrage an ${deliveredCount} Trainer:innen versendet (${failedIds.length} Zustellung(en) fehlgeschlagen).`
+            : `Umfrage einmalig an ${deliveredCount} Trainer:innen versendet.`,
       });
 
       const survey = await buildOrganizerSurveyView(deps, event, sentAt);
@@ -494,7 +494,7 @@ export async function registerSurveyRoutes(
         throw new ApiError(
           409,
           'INVALID_STATE_TRANSITION',
-          'Nur eine offene Feedback-Umfrage kann manuell geschlossen werden.',
+          'Nur eine offene Umfrage kann manuell geschlossen werden.',
         );
       }
 
@@ -507,14 +507,14 @@ export async function registerSurveyRoutes(
         throw new ApiError(
           409,
           'INVALID_STATE_TRANSITION',
-          'Die Feedback-Umfrage ist bereits geschlossen.',
+          'Die Umfrage ist bereits geschlossen.',
         );
       }
 
       await logEventActivity(deps.db, {
         eventId: event._id,
         type: 'SURVEY_CLOSED',
-        detail: 'Feedback-Umfrage vorzeitig manuell geschlossen.',
+        detail: 'Umfrage vorzeitig manuell geschlossen.',
       });
 
       return buildOrganizerSurveyView(deps, event, now);
@@ -690,7 +690,7 @@ export async function registerSurveyRoutes(
       throw new ApiError(
         409,
         'SURVEY_CLOSED',
-        'Diese Feedback-Umfrage ist bereits geschlossen.',
+        'Diese Umfrage ist bereits geschlossen.',
       );
     }
 

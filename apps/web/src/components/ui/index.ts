@@ -39,3 +39,5 @@ export { ToastProvider, useToast } from './Toast';
 export { Text } from './Typography';
 export { WizardProgress } from './WizardProgress';
 export type { WizardProgressProps, WizardProgressStep } from './WizardProgress';
+export { WorkspaceSidebarLayout } from './WorkspaceSidebarLayout';
+export type { WorkspaceSidebarLayoutProps } from './WorkspaceSidebarLayout';

@@ -22,7 +22,7 @@ Check the [public exports](../../apps/web/src/components/ui/index.ts) for curren
 
 | Purpose | Components |
 | --- | --- |
-| Composition | Container, Stack, Inline, Grid, Card, CardHeader, CardBody, CardFooter, PageHeader |
+| Composition | Container, Stack, Inline, Grid, Card, CardHeader, CardBody, CardFooter, PageHeader, WorkspaceSidebarLayout |
 | Navigation | NavigationBar, NavUserStatus, Tabs, Accordion, AccordionItem, WizardProgress |
 | Controls | Button, Input, Select, Textarea, Checkbox, MultiSelect, ChoiceCard, ScoreStepper, DropdownMenu |
 | Feedback | Alert, Badge, CheckCircle, EmptyState, Modal, Drawer, Toast |

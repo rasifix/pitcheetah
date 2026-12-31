@@ -1239,7 +1239,9 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     );
 
     // Navigates straight into the Organizer Event Workspace with invitationToken passed to POST /api/users
-    expect(await screen.findByText('30. Buchsi-Cup 2027')).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { name: '30. Buchsi-Cup 2027' }),
+    ).toBeTruthy();
     const signupCall = state.requests.find(
       (r) => r.method === 'POST' && r.url === '/api/users',
     );
@@ -1269,7 +1271,9 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     const invite = () => screen.getByLabelText<HTMLInputElement>('E-Mail einladen');
     fireEvent.change(invite(), { target: { value: 'draft@example.org' } });
     fireEvent.change(field, { target: { value: 'Unpublished changes' } });
-    const select = (name: RegExp) => fireEvent.click(screen.getByRole('tab', { name }));
+    const rail = screen.getByTestId('organizer-event-rail');
+    const select = (name: RegExp) =>
+      fireEvent.click(within(rail).getByRole('button', { name }));
     select(/Tagesplaner/);
     expect(screen.getByTestId('planner-day-2027-01-16')).toBeTruthy();
     expect(state.requests.some(r => r.url.includes('/activities?'))).toBe(false);
@@ -1280,7 +1284,7 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
       r => r.url.endsWith('/activities?category=OPERATIONS'),
     )).toBe(true));
     select(/Reglement/);
-    select(/Turniere/);
+    select(/Übersicht/);
     select(/Einstellungen & Zugänge/);
     expect(screen.getByLabelText<HTMLTextAreaElement>(description).value).toBe('Unpublished changes');
     expect(invite().value).toBe('draft@example.org');
@@ -2404,7 +2408,9 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     );
 
     // Directly creates the Event with all 4 days!
-    expect(await screen.findByText('Sommercup 2027')).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { name: 'Sommercup 2027' }),
+    ).toBeTruthy();
     const createReq = state.requests.find(
       (r) => r.method === 'POST' && r.url === '/api/organizer/events',
     );
@@ -2446,7 +2452,9 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
 
     // 1. From Event Workspace, click "Duplizieren" on Junioren E · 1. Stärkeklasse
     renderApp('/organizer/events/ev-1');
-    expect(await screen.findByText('Junioren E · 1. Stärkeklasse')).toBeTruthy();
+    expect(
+      (await screen.findAllByText('Junioren E · 1. Stärkeklasse')).length,
+    ).toBeGreaterThan(0);
 
     const duplicateButtons = screen.getAllByRole('button', {
       name: /Duplizieren/i,

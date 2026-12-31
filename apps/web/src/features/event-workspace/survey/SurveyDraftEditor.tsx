@@ -22,7 +22,7 @@ import {
   Stack,
   Text,
 } from '../../../components/ui';
-import { SurveyQuestionnaireForm } from '../../survey';
+import { SurveyPreviewModal } from './SurveyPreviewModal';
 import styles from './SurveyTab.module.css';
 
 type ToggleableDefaultKey = Exclude<
@@ -138,11 +138,9 @@ export function SurveyDraftEditor({
               type="button"
               variant="secondary"
               size="sm"
-              onClick={() => setShowPreview((open) => !open)}
+              onClick={() => setShowPreview(true)}
             >
-              {showPreview
-                ? t.survey.workspace.hidePreviewBtn
-                : t.survey.workspace.previewBtn}
+              {t.survey.workspace.previewBtn}
             </Button>
             <Button
               type="button"
@@ -239,43 +237,12 @@ export function SurveyDraftEditor({
         </CardBody>
       </Card>
 
-      {showPreview && (
-        <Card data-testid="survey-mobile-preview">
-          <CardHeader>
-            <Text as="h3" size="base" weight="bold">
-              {t.survey.workspace.previewTitle}
-            </Text>
-            <Badge tone="primary">{t.survey.workspace.previewBtn}</Badge>
-          </CardHeader>
-          <CardBody>
-            <div className={styles.previewShell}>
-              <SurveyQuestionnaireForm
-                model={{
-                  event: {
-                    name: event.name,
-                    clubName: event.clubName,
-                    venue: event.venue,
-                    startDate: event.startDate,
-                    endDate: event.endDate,
-                  },
-                  config: previewConfig,
-                  eligibleTournaments: event.tournaments.slice(0, 2).map((tour) => ({
-                    id: tour.id,
-                    customName: tour.customName,
-                    sfvCategory: tour.sfvCategory,
-                    strengthLevels: tour.strengthLevels,
-                    date: tour.date,
-                  })),
-                  previewMode: true,
-                }}
-                onSubmit={() => undefined}
-                submitting={false}
-                error={null}
-              />
-            </div>
-          </CardBody>
-        </Card>
-      )}
+      <SurveyPreviewModal
+        open={showPreview}
+        event={event}
+        config={previewConfig}
+        onClose={() => setShowPreview(false)}
+      />
     </Stack>
   );
 }

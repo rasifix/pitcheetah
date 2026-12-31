@@ -8,6 +8,7 @@ import {
 import { buildAuthPath } from '../features/auth';
 import { useI18n } from '../i18n/I18nContext';
 import { Container, EmptyState, PageHeader, Text } from '../components/ui';
+import { OrganizerEventRail } from '../components/layout/OrganizerEventRail';
 import { TournamentManage } from '../features/tournament-manage';
 
 export function TournamentManagePage() {
@@ -71,12 +72,14 @@ export function TournamentManagePage() {
   }
 
   return (
-    <TournamentManage
-      key={tournament.id}
-      registrations={registrations.data ?? []}
-      registrationsLoading={registrations.isLoading}
-      event={event}
-      tournament={tournament}
-    />
+    <OrganizerEventRail event={event} activeTournamentId={tournament.id}>
+      <TournamentManage
+        key={tournament.id}
+        registrations={registrations.data ?? []}
+        registrationsLoading={registrations.isLoading}
+        event={event}
+        tournament={tournament}
+      />
+    </OrganizerEventRail>
   );
 }

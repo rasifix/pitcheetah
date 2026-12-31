@@ -122,12 +122,3 @@
   box-shadow: var(--focus-ring);
   border-radius: var(--radius-sm);
 }
-
-.previewFrame {
-  max-width: 28rem;
-  margin: 0 auto;
-  border: 2px solid var(--color-border-strong);
-  border-radius: var(--radius-xl);
-  padding: var(--space-4);
-  background: var(--color-bg);
-}

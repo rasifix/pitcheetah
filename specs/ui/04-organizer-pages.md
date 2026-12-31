@@ -58,15 +58,20 @@
 - **Primary Device**: Desktop / Laptop
 - **Purpose**: Central hub for managing an entire tournament weekend.
 
-### Persistent Workspace Navigation (Sidebar / Top Tabs)
-- **Overview & Tournaments** (`UI-15` → drills into `UI-17` – `UI-20` per Tournament)
-- **Registrations** *(Event-wide review queue; groups all teams by Tournament, shows pending counts and submission order, and lets Organizers select and confirm multiple pending teams across the Event in one batch. Capacity is evaluated per Tournament; rejected teams remain visible with a reason.)*
-- **Day Planner (Drag & Drop)** *(proportional day-slot planner allowing Organizers to assign/rearrange Tournaments across Event days while unlocked and jump directly to each Tournament's Format tab; displays the Event's daily time window read-only)*
-- **Activity Log (*Ereignisliste*)** *(reverse-chronological, filterable feed of Event & Tournament activities: registrations received, waitlist placements, confirmations sent, payments recorded, trainer/organizer cancellations, player list updates, schedule/event publications, registration window updates, and co-organizer invitations — showing inline whenever an action-triggered email was dispatched)*
-- **Feedback Survey** (`UC-30`) ***(Deferred — Release 2)*** *(draft & preview anytime; one-shot send to deduplicated verified assigned Team Coaches once all non-cancelled Tournaments are `FINISHED`; 14-day auto-close or manual close; aggregated debrief summary with per-tournament breakdown, printable PDF, CSV export & manual purge)*
-- **Event Shift Plan** (`UI-16`) ***(Deferred — Release 3+)***
-- **Event Regulations** *(Event-level *Turnierreglement* editor)*
-- **Settings** *(Event Basics incl. Daily Available Time Window, Tournament Days & Regional Association; Co-Organizers; Shared Desk Login)*
+### Persistent Event & Tournament Sidebar Rail (`UI-15` & `UI-17`–`UI-20`)
+Event Workspace (`UI-15`) and Tournament Management (`UI-17`–`UI-20`) share a **full-height persistent left sidebar rail** (~256 px on desktop; collapses to a compact context bar + slide-over `Drawer` below `960px`) beneath the top `AppHeader`. Event title, breadcrumbs (`Meine Anlässe / …`), and publication status live exclusively in the main `PageHeader` banner (not duplicated in the sidebar):
+- **`ANLASS` (Event Sections)** *(clicking switches sections in place on `UI-15`, preserving unsaved drafts, or navigates directly back to the Event section from any Tournament view)*:
+  - **Overview (*Übersicht*)** (`UI-15` → Tournament summary cards & lifecycle overview)
+  - **Day Planner (*Tagesplaner*)** *(with unscheduled count badge when `> 0`; proportional Drag & Drop day-slot planner across Event days)*
+  - **Registrations (*Anmeldungen*)** *(with pending count badge when `> 0`; Event-wide batch review queue across all Tournaments)*
+  - **Event Shift Plan** (`UI-16`) ***(Deferred — Release 3+)***
+  - **Event Regulations (*Reglement*)** *(Event-level *Turnierreglement* editor)*
+  - **Activity Log (*Ereignisliste*)** *(reverse-chronological, filterable feed of Event & Tournament activities)*
+  - **Feedback Survey (*Umfrage*)** (`UC-30`) *(draft & live mobile preview anytime; one-shot send once all non-cancelled Tournaments are `FINISHED`; 14-day auto-close or manual close; aggregated debrief summary, PDF/CSV export & manual purge)*
+  - **Settings (*Einstellungen & Zugänge*)** *(Event Basics incl. Daily Available Time Window, Tournament Days & Regional Association; Co-Organizers; Shared Desk Login)*
+- **`TURNIERE (N)` (Direct 1-Click Tournament Switcher)**:
+  - Lists every Tournament in the Event with its short SFV category + strength label and monospace capacity counter (`confirmedTeamsCount/maxTeams`, e.g., `8/8`), highlighting the active Tournament when viewing `UI-17`–`UI-20`.
+  - When drilled into a Tournament (`UI-17`–`UI-20`), the right content pane keeps the Tournament's compact horizontal inner tabs (**Registrations**, **Player Lists**, **Format**, **Groups & Schedule**, **Rules**, **Matchday**).
 
 ### Key Panels on `UI-15`
 1. **Overview & Tournaments List**:

@@ -5,6 +5,7 @@ import { EventHeader } from './EventHeader';
 import { ContactVerification } from './ContactVerification';
 import { OverviewTab } from './OverviewTab';
 import { DayPlannerTab } from './DayPlannerTab';
+import { AccessTab } from './AccessTab';
 import { ActivityLogTab } from './ActivityLogTab';
 import { RegulationsTab } from './RegulationsTab';
 import { SettingsTab } from './SettingsTab';
@@ -20,7 +21,8 @@ export type WorkspaceTab =
   | 'activity'
   | 'regulations'
   | 'survey'
-  | 'settings';
+  | 'settings'
+  | 'access';
 export function EventWorkspace({
   event,
   tab,
@@ -48,9 +50,10 @@ export function EventWorkspace({
           <ActivityLogTab event={event} active={tab === 'activity'} />
           <RegulationsTab event={event} active={tab === 'regulations'} />
           <SurveyTab event={event} active={tab === 'survey'} />
-          <SettingsTab
+          <SettingsTab event={event} active={tab === 'settings'} />
+          <AccessTab
             event={event}
-            active={tab === 'settings'}
+            active={tab === 'access'}
             setActionError={setActionError}
           />
         </Stack>

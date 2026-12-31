@@ -1268,12 +1268,13 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     fireEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
     const description = /Beschreibung des Anlasses/;
     const field = await screen.findByLabelText(description);
-    const invite = () => screen.getByLabelText<HTMLInputElement>('E-Mail einladen');
-    fireEvent.change(invite(), { target: { value: 'draft@example.org' } });
     fireEvent.change(field, { target: { value: 'Unpublished changes' } });
     const rail = screen.getByTestId('organizer-event-rail');
     const select = (name: RegExp) =>
       fireEvent.click(within(rail).getByRole('button', { name }));
+    select(/^Zugänge$/);
+    const invite = () => screen.getByLabelText<HTMLInputElement>('E-Mail einladen');
+    fireEvent.change(invite(), { target: { value: 'draft@example.org' } });
     select(/Tagesplaner/);
     expect(screen.getByTestId('planner-day-2027-01-16')).toBeTruthy();
     expect(state.requests.some(r => r.url.includes('/activities?'))).toBe(false);
@@ -1285,8 +1286,9 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     )).toBe(true));
     select(/Reglement/);
     select(/Übersicht/);
-    select(/Einstellungen & Zugänge/);
+    select(/^Einstellungen$/);
     expect(screen.getByLabelText<HTMLTextAreaElement>(description).value).toBe('Unpublished changes');
+    select(/^Zugänge$/);
     expect(invite().value).toBe('draft@example.org');
     expect(state.requests.some(r => r.method === 'PATCH')).toBe(false);
   });
@@ -1303,7 +1305,7 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
       canCreateEvents: true,
     };
 
-    renderApp('/organizer/events/ev-1?tab=settings');
+    renderApp('/organizer/events/ev-1?tab=access');
 
     expect(
       await screen.findByText(/Kontakt-E-Mail des Anlasses noch nicht bestätigt/i),
@@ -1500,11 +1502,16 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
   ])('reports a delayed failure in event settings for %s', async (name, method, url, message) => {
     signInTrainer();
     state.organizerEvents['ev-1'].organizers.push({ userId: 'other', name: 'Co-Organizer', email: 'co@example.org' });
-    renderApp('/organizer/events/ev-1?tab=settings');
-    fireEvent.change(await screen.findByLabelText('E-Mail einladen'), { target: { value: 'new@example.org' } });
+    renderApp(
+      name === 'Speichern'
+        ? '/organizer/events/ev-1?tab=settings'
+        : '/organizer/events/ev-1?tab=access',
+    );
     if (name === 'Speichern') {
-      fireEvent.click(screen.getByRole('button', { name: 'Bearbeiten' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));
       fireEvent.change(screen.getByLabelText(/Beschreibung des Anlasses/), { target: { value: 'Geänderte Beschreibung' } });
+    } else {
+      fireEvent.change(await screen.findByLabelText('E-Mail einladen'), { target: { value: 'new@example.org' } });
     }
     const buttons = screen.getAllByRole('button', { name });
     if (name === 'Entfernen') {
@@ -1514,7 +1521,11 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
     } else {
       await rejectDelayedAction(buttons[0], method, url, message);
     }
-    expect(screen.getByLabelText<HTMLInputElement>('E-Mail einladen').value).toBe('new@example.org');
+    if (name === 'Speichern') {
+      expect(screen.getByLabelText<HTMLTextAreaElement>(/Beschreibung des Anlasses/).value).toBe('Geänderte Beschreibung');
+    } else {
+      expect(screen.getByLabelText<HTMLInputElement>('E-Mail einladen').value).toBe('new@example.org');
+    }
   });
 
   it('handles failures while requesting and completing a password reset', async () => {

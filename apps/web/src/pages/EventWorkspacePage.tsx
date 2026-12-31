@@ -68,7 +68,8 @@ export function EventWorkspacePage() {
     requested === 'activity' ||
     requested === 'regulations' ||
     requested === 'survey' ||
-    requested === 'settings'
+    requested === 'settings' ||
+    requested === 'access'
       ? requested
       : 'overview';
   function handleTabChange(next: WorkspaceTab) {

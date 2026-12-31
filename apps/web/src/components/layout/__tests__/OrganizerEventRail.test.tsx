@@ -158,5 +158,10 @@ describe('OrganizerEventRail', () => {
     const surveyLink = within(rail).getByRole('link', { name: 'Umfrage' });
     expect(surveyLink.getAttribute('href')).toBe('/organizer/events/ev-1?tab=survey');
     expect(surveyLink.getAttribute('aria-current')).toBeNull();
+
+    const settingsLink = within(rail).getByRole('link', { name: 'Einstellungen' });
+    expect(settingsLink.getAttribute('href')).toBe('/organizer/events/ev-1?tab=settings');
+    const accessLink = within(rail).getByRole('link', { name: 'Zugänge' });
+    expect(accessLink.getAttribute('href')).toBe('/organizer/events/ev-1?tab=access');
   });
 });

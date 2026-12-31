@@ -15,7 +15,8 @@ export type OrganizerEventSection =
   | 'regulations'
   | 'activity'
   | 'survey'
-  | 'settings';
+  | 'settings'
+  | 'access';
 
 export interface OrganizerEventRailProps {
   event: OrganizerEventDetailDto;
@@ -74,6 +75,7 @@ export function OrganizerEventRail({
     { id: 'activity', label: t.fields.activityLog },
     { id: 'survey', label: t.organizer.wsTabSurvey },
     { id: 'settings', label: t.organizer.wsTabSettings },
+    { id: 'access', label: t.organizer.wsTabAccess },
   ];
 
   const activeTournament = activeTournamentId

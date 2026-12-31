@@ -1,6 +1,6 @@
 import { MongoClient, MongoServerError } from 'mongodb';
 import type { Collection, Db } from 'mongodb';
-import type { EmailVerificationPurpose } from '@pitcheetah/shared';
+import type { EmailVerificationPurpose, SurveyStatus } from '@pitcheetah/shared';
 import type {
   AccountDeletionRequestDoc,
   ActivityLogDoc,
@@ -8,12 +8,15 @@ import type {
   EmailVerificationDoc,
   EventDoc,
   EventEditGuard,
+  EventSurveyDoc,
   OrganizerInvitationDoc,
   PilotInvitationDoc,
   PlatformAdminAuditDoc,
   RegistrationDoc,
   RegistrationGuard,
   RegistrationRoleRef,
+  SurveyInvitationDoc,
+  SurveyResponseDoc,
   TournamentDoc,
   UserDoc,
 } from './types.js';
@@ -49,6 +52,9 @@ export class MongoDatabase implements ApiDatabase {
   private readonly tournamentsCol: Collection<TournamentDoc>;
   private readonly registrationsCol: Collection<RegistrationDoc>;
   private readonly activityLogsCol: Collection<ActivityLogDoc>;
+  private readonly eventSurveysCol: Collection<EventSurveyDoc>;
+  private readonly surveyInvitationsCol: Collection<SurveyInvitationDoc>;
+  private readonly surveyResponsesCol: Collection<SurveyResponseDoc>;
 
   private constructor(client: MongoClient, db: Db) {
     this.client = client;
@@ -67,6 +73,9 @@ export class MongoDatabase implements ApiDatabase {
     this.tournamentsCol = db.collection<TournamentDoc>('tournaments');
     this.registrationsCol = db.collection<RegistrationDoc>('registrations');
     this.activityLogsCol = db.collection<ActivityLogDoc>('activity_logs');
+    this.eventSurveysCol = db.collection<EventSurveyDoc>('event_surveys');
+    this.surveyInvitationsCol = db.collection<SurveyInvitationDoc>('survey_invitations');
+    this.surveyResponsesCol = db.collection<SurveyResponseDoc>('survey_responses');
   }
 
   static async connect(uri: string, dbName: string): Promise<MongoDatabase> {
@@ -520,5 +529,72 @@ export class MongoDatabase implements ApiDatabase {
         .toArray(),
     deleteByEventId: async (eventId: string) => (await this.activityLogsCol.deleteMany({ eventId })).deletedCount,
     deleteByTournamentId: async (tournamentId: string) => (await this.activityLogsCol.deleteMany({ tournamentId })).deletedCount,
+  };
+
+  eventSurveys = {
+    findByEventId: async (eventId: string) =>
+      this.eventSurveysCol.findOne({ _id: eventId }),
+    upsert: async (doc: EventSurveyDoc) => {
+      await this.eventSurveysCol.replaceOne({ _id: doc.eventId }, doc, {
+        upsert: true,
+      });
+    },
+    claimDraftForDispatch: async (eventId: string, now: string) =>
+      this.eventSurveysCol.findOneAndUpdate(
+        { _id: eventId, status: 'DRAFT', dispatching: { $ne: true } },
+        { $set: { dispatching: true, updatedAt: now } },
+        { returnDocument: 'after' },
+      ),
+    update: async (
+      eventId: string,
+      patch: Partial<Omit<EventSurveyDoc, '_id'>>,
+      expectedStatus?: SurveyStatus,
+    ) => {
+      const updateOp = buildMongoUpdate(patch);
+      if (Object.keys(updateOp).length === 0) {
+        return this.eventSurveysCol.findOne({ _id: eventId });
+      }
+      return this.eventSurveysCol.findOneAndUpdate(
+        { _id: eventId, ...(expectedStatus ? { status: expectedStatus } : {}) },
+        updateOp,
+        { returnDocument: 'after' },
+      );
+    },
+    deleteByEventId: async (eventId: string) =>
+      (await this.eventSurveysCol.deleteOne({ _id: eventId })).deletedCount,
+  };
+
+  surveyInvitations = {
+    insertMany: async (docs: SurveyInvitationDoc[]) => {
+      if (docs.length === 0) return;
+      await this.surveyInvitationsCol.insertMany(docs);
+    },
+    findByTokenHash: async (tokenHash: string) =>
+      this.surveyInvitationsCol.findOne({ tokenHash }),
+    claimByTokenHash: async (tokenHash: string) =>
+      this.surveyInvitationsCol.findOneAndUpdate(
+        { tokenHash, submitted: false },
+        { $set: { submitted: true } },
+        { returnDocument: 'after' },
+      ),
+    countSubmittedByEventId: async (eventId: string) =>
+      this.surveyInvitationsCol.countDocuments({ eventId, submitted: true }),
+    deleteByIds: async (ids: string[]) => {
+      if (ids.length === 0) return 0;
+      return (await this.surveyInvitationsCol.deleteMany({ _id: { $in: ids } }))
+        .deletedCount;
+    },
+    deleteByEventId: async (eventId: string) =>
+      (await this.surveyInvitationsCol.deleteMany({ eventId })).deletedCount,
+  };
+
+  surveyResponses = {
+    insert: async (doc: SurveyResponseDoc) => {
+      await this.surveyResponsesCol.insertOne(doc);
+    },
+    listByEventId: async (eventId: string) =>
+      this.surveyResponsesCol.find({ eventId }).toArray(),
+    deleteByEventId: async (eventId: string) =>
+      (await this.surveyResponsesCol.deleteMany({ eventId })).deletedCount,
   };
 }

@@ -6,6 +6,10 @@ import {
   useQueryClient,
   useQueries,
 } from '@tanstack/react-query';
+import type {
+  SubmitSurveyResponseInputDto,
+  SurveyConfigInput,
+} from '@pitcheetah/shared';
 import {
   cancelSessionReads,
   deskApi,
@@ -13,6 +17,7 @@ import {
   organizerApi,
   platformAdminApi,
   snapshotApi,
+  surveyApi,
   trainerApi,
 } from './client';
 
@@ -126,6 +131,8 @@ export const queryKeys = {
   organizerEvent: (eventId: string) => ['organizer', 'event', eventId] as const,
   organizerActivities: (eventId: string, category: string) =>
     ['organizer', 'activities', eventId, category] as const,
+  organizerSurvey: (eventId: string) =>
+    ['organizer', 'survey', eventId] as const,
   organizerRegistrations: (tournamentId: string) =>
     ['organizer', 'registrations', tournamentId] as const,
   deskEvent: ['desk', 'event'] as const,
@@ -1071,5 +1078,89 @@ export function useCancelRegistration(registrationId: string) {
         queryKeys.trainerReceipt(registrationId), ['organizer'], ['desk'],
       ]) void client.invalidateQueries({ queryKey });
     },
+  });
+}
+
+// =============================================================================
+// POST-TOURNAMENT FEEDBACK SURVEY HOOKS (UC-30)
+// =============================================================================
+
+export function useOrganizerEventSurvey(
+  eventId: string | undefined,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: queryKeys.organizerSurvey(eventId ?? ''),
+    queryFn: () => organizerApi.getSurvey(eventId!),
+    enabled: Boolean(eventId) && enabled,
+    staleTime: 10_000,
+  });
+}
+
+export function useUpdateSurveyConfig(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: SurveyConfigInput) =>
+      organizerApi.updateSurveyConfig(eventId, body),
+    onSuccess: (updated) => {
+      qc.setQueryData(queryKeys.organizerSurvey(eventId), updated);
+    },
+  });
+}
+
+export function useSendSurveyInvitations(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => organizerApi.sendSurveyInvitations(eventId),
+    onSuccess: ({ survey }) => {
+      qc.setQueryData(queryKeys.organizerSurvey(eventId), survey);
+      void qc.invalidateQueries({
+        queryKey: ['organizer', 'activities', eventId],
+      });
+    },
+  });
+}
+
+export function useCloseSurvey(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => organizerApi.closeSurvey(eventId),
+    onSuccess: (updated) => {
+      qc.setQueryData(queryKeys.organizerSurvey(eventId), updated);
+      void qc.invalidateQueries({
+        queryKey: ['organizer', 'activities', eventId],
+      });
+    },
+  });
+}
+
+export function usePurgeSurveyResponses(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => organizerApi.purgeSurveyResponses(eventId),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: queryKeys.organizerSurvey(eventId) });
+      void qc.invalidateQueries({
+        queryKey: ['organizer', 'activities', eventId],
+      });
+    },
+  });
+}
+
+export function useSurveyInvitationPreview(token: string) {
+  return useQuery({
+    queryKey: ['survey-preview', token ? 'active' : 'missing'],
+    queryFn: () => surveyApi.previewInvitation(token),
+    enabled: token.length >= 16,
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+  });
+}
+
+export function useSubmitSurveyResponse() {
+  return useMutation({
+    mutationFn: (body: SubmitSurveyResponseInputDto) =>
+      surveyApi.submitResponse(body),
   });
 }

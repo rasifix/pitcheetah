@@ -13,6 +13,11 @@ import type {
   SfvCategory,
   SfvRegionalAssociation,
   StrengthLevel,
+  SurveyConfig,
+  SurveyCustomAnswer,
+  SurveyFollowUpContact,
+  SurveyReturnIntent,
+  SurveyStatus,
   TeamRegistrationStatus,
   TiebreakerCriterion,
   TournamentRules,
@@ -247,6 +252,55 @@ export interface ActivityLogDoc {
   createdAt: string;
 }
 
+export interface EventSurveyDoc {
+  _id: string; // equals eventId (0..1 per Event)
+  eventId: string;
+  status: SurveyStatus;
+  config: SurveyConfig;
+  dispatching?: boolean;
+  sentAt?: string;
+  closesAt?: string;
+  closedAt?: string;
+  purgedAt?: string;
+  invitedCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Intentionally omits submittedAt so invitation redemption cannot be
+ * time-correlated with decoupled SurveyResponse records.
+ */
+export interface SurveyInvitationDoc {
+  _id: string;
+  eventId: string;
+  tokenHash: string;
+  recipientEmail: string;
+  eligibleTournamentIds: string[];
+  submitted: boolean;
+}
+
+/**
+ * Decoupled by architecture: stores zero invitationId, registrationId,
+ * userId, recipientEmail, or submission timestamp.
+ */
+export interface SurveyResponseDoc {
+  _id: string;
+  eventId: string;
+  tournamentIds: string[];
+  overallSatisfaction: number;
+  communicationAndRegistration?: number;
+  scheduleAndWaitingTimes?: number;
+  playingFormatAndFields?: number;
+  refereeingAndFairPlay?: number;
+  cateringAndHospitality?: number;
+  returnNextYear?: SurveyReturnIntent;
+  whatWentWell?: string;
+  whatCanImprove?: string;
+  customAnswers: SurveyCustomAnswer[];
+  followUpContact?: SurveyFollowUpContact;
+}
+
 export function toAuthUserDto(user: UserDoc): AuthUserDto {
   const parts = user.name.trim().split(/\s+/);
   const firstName = user.firstName ?? parts[0] ?? '';
@@ -437,5 +491,32 @@ export interface ApiDatabase {
     listByEventId(eventId: string): Promise<ActivityLogDoc[]>;
     deleteByEventId(eventId: string): Promise<number>;
     deleteByTournamentId(tournamentId: string): Promise<number>;
+  };
+
+  eventSurveys: {
+    findByEventId(eventId: string): Promise<EventSurveyDoc | null>;
+    upsert(doc: EventSurveyDoc): Promise<void>;
+    claimDraftForDispatch(eventId: string, now: string): Promise<EventSurveyDoc | null>;
+    update(
+      eventId: string,
+      patch: Partial<Omit<EventSurveyDoc, '_id'>>,
+      expectedStatus?: SurveyStatus,
+    ): Promise<EventSurveyDoc | null>;
+    deleteByEventId(eventId: string): Promise<number>;
+  };
+
+  surveyInvitations: {
+    insertMany(docs: SurveyInvitationDoc[]): Promise<void>;
+    findByTokenHash(tokenHash: string): Promise<SurveyInvitationDoc | null>;
+    claimByTokenHash(tokenHash: string): Promise<SurveyInvitationDoc | null>;
+    countSubmittedByEventId(eventId: string): Promise<number>;
+    deleteByIds(ids: string[]): Promise<number>;
+    deleteByEventId(eventId: string): Promise<number>;
+  };
+
+  surveyResponses: {
+    insert(doc: SurveyResponseDoc): Promise<void>;
+    listByEventId(eventId: string): Promise<SurveyResponseDoc[]>;
+    deleteByEventId(eventId: string): Promise<number>;
   };
 }

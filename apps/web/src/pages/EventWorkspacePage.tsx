@@ -65,6 +65,7 @@ export function EventWorkspacePage() {
     requested === 'planner' ||
     requested === 'activity' ||
     requested === 'regulations' ||
+    requested === 'survey' ||
     requested === 'settings'
       ? requested
       : 'overview';

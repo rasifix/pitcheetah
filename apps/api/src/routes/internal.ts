@@ -107,6 +107,9 @@ export async function registerInternalRoutes(
           await deps.db.activityLogs.deleteByEventId(ev._id);
           await deps.db.organizerInvitations.deleteByEventId(ev._id);
           await deps.db.emailVerifications.deleteForTarget('EVENT_CONTACT', ev._id);
+          await deps.db.surveyResponses.deleteByEventId(ev._id);
+          await deps.db.surveyInvitations.deleteByEventId(ev._id);
+          await deps.db.eventSurveys.deleteByEventId(ev._id);
           for (const tournament of eventTournaments) await deps.db.tournaments.delete(tournament._id);
           await deps.db.events.delete(ev._id);
           eventsPurged++;

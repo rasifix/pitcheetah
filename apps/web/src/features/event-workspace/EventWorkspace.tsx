@@ -11,6 +11,7 @@ import { ActivityLogTab } from './ActivityLogTab';
 import { RegulationsTab } from './RegulationsTab';
 import { SettingsTab } from './SettingsTab';
 import { RegistrationsTab } from './RegistrationsTab';
+import { SurveyTab } from './survey/SurveyTab';
 
 export type WorkspaceTab =
   | 'overview'
@@ -18,6 +19,7 @@ export type WorkspaceTab =
   | 'planner'
   | 'activity'
   | 'regulations'
+  | 'survey'
   | 'settings';
 export function EventWorkspace({
   event,
@@ -69,6 +71,7 @@ export function EventWorkspace({
               label: t.fields.activityLog,
             },
             { id: 'regulations', label: t.organizer.wsTabRegulations },
+            { id: 'survey', label: t.organizer.wsTabSurvey },
             { id: 'settings', label: t.organizer.wsTabSettings },
           ]}
         />
@@ -84,6 +87,7 @@ export function EventWorkspace({
         {tab === 'registrations' && <RegistrationsTab event={event} />}
         <ActivityLogTab event={event} active={tab === 'activity'} />
         <RegulationsTab event={event} active={tab === 'regulations'} />
+        <SurveyTab event={event} active={tab === 'survey'} />
         <SettingsTab
           event={event}
           active={tab === 'settings'}

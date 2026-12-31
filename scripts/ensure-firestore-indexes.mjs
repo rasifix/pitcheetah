@@ -31,6 +31,9 @@ const indexes = [
   { collection: 'registrations', fields: [['submitterUserId', 1], ['createdAt', -1]] },
   { collection: 'registrations', fields: [['trainerEmail', 1], ['trainerEmailVerified', 1], ['createdAt', -1]] },
   { collection: 'activity_logs', fields: [['eventId', 1], ['createdAt', -1]] },
+  { collection: 'survey_invitations', fields: [['tokenHash', 1]], unique: true },
+  { collection: 'survey_invitations', fields: [['eventId', 1], ['submitted', 1]] },
+  { collection: 'survey_responses', fields: [['eventId', 1]] },
 ];
 
 function gcloud(args) {

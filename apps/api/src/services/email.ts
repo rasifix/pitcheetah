@@ -263,3 +263,29 @@ export function buildRegistrationStatusEmail(opts: {
     meta: { status: opts.status, teamName: opts.teamName, link },
   };
 }
+
+export function buildSurveyInvitationEmail(opts: {
+  appBaseUrl: string;
+  to: string;
+  token: string;
+  eventName: string;
+  clubName: string;
+  closesAt: string;
+}): OutgoingEmail {
+  const link = `${opts.appBaseUrl.replace(/\/$/, '')}/survey#token=${encodeURIComponent(opts.token)}`;
+  const closeLabel = new Date(opts.closesAt).toLocaleDateString('de-CH', {
+    timeZone: 'Europe/Zurich',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+  return {
+    to: opts.to,
+    subject: sanitizeSubject(
+      `Pitcheetah — Kurzes Feedback zu «${opts.eventName}»`,
+    ),
+    textContent: `Hallo,\n\nvielen Dank für deine Teilnahme an «${opts.eventName}» (${opts.clubName})!\n\nHilf dem OK mit einer kurzen, anonymen Rückmeldung (~30 Sekunden, kein Login nötig). Dein persönlicher Link ist einmalig gültig bis ${closeLabel} und wird technisch von deiner Antwort getrennt:\n${link}`,
+    htmlContent: `<p>Hallo,</p><p>vielen Dank für deine Teilnahme an <strong>${escapeHtml(opts.eventName)}</strong> (${escapeHtml(opts.clubName)})!</p><p>Hilf dem OK mit einer kurzen, <strong>anonymen Rückmeldung</strong> (~30 Sekunden, kein Login nötig). Dein persönlicher Link ist einmalig gültig bis <strong>${escapeHtml(closeLabel)}</strong> und wird technisch von deiner Antwort getrennt.</p><p><a href="${escapeHtml(link)}">Feedback geben (ca. 30 Sek.)</a></p>`,
+    meta: { token: opts.token, link, eventName: opts.eventName },
+  };
+}

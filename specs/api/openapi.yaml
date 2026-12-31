@@ -1,11 +1,11 @@
 openapi: 3.1.0
 info:
   title: Pitcheetah MVP API & Public Snapshot Contracts
-  version: 0.5.0-v18-review
+  version: 0.6.0-v19-review
   description: |
     Resource-oriented REST API (strictly noun-only URIs, standard HTTP methods/statuses)
-    and Public Static Snapshot JSON specification for the Pitcheetah Pilot MVP.
-    Aligned with specs/mvp-scope.md and specs/architecture.md.
+    and Public Static Snapshot JSON specification for Pitcheetah.
+    Aligned with specs/mvp-scope.md, specs/usecases/01-event-and-tournament-setup.md, and specs/architecture.md.
 servers:
   - url: https://pitcheetah.ch
     description: Production (Firebase Hosting -> Cloud Run europe-west6 + GCS Snapshots)
@@ -27,6 +27,8 @@ tags:
     description: Tournament config, registrations, schedules, groups & organizer match updates (Phase 2 & 3)
   - name: Matchday Desk
     description: Shared Desk sessions, round-locked Scorekeeper & read-only Speaker resources (Phase 3)
+  - name: Feedback Survey
+    description: Anonymous single-use token post-tournament Trainer feedback survey preview & submission (UC-30)
   - name: Public Snapshots
     description: Static privacy-stripped JSON resources served directly from Google Cloud Storage (Phase 3)
   - name: Internal Jobs
@@ -36,8 +38,8 @@ tags:
 x-tagGroups:
   - name: Public API
     tags: [Public Snapshots]
-  - name: Account & Identity
-    tags: [Identity & Sessions]
+  - name: Account, Identity & Surveys
+    tags: [Identity & Sessions, Feedback Survey]
   - name: Private API — Role Workspaces
     tags: [Trainer, Organizer Events, Organizer Tournaments, Platform Admin, Matchday Desk]
   - name: Operations
@@ -98,6 +100,12 @@ paths:
     $ref: './paths/private/organizer/events.yaml#/paths/~1api~1organizer~1events~1{eventId}~1publication'
   "/api/organizer/events/{eventId}/registrations":
     $ref: './paths/private/organizer/events.yaml#/paths/~1api~1organizer~1events~1{eventId}~1registrations'
+  "/api/organizer/events/{eventId}/survey":
+    $ref: './paths/private/organizer/events.yaml#/paths/~1api~1organizer~1events~1{eventId}~1survey'
+  "/api/organizer/events/{eventId}/survey/invitations":
+    $ref: './paths/private/organizer/events.yaml#/paths/~1api~1organizer~1events~1{eventId}~1survey~1invitations'
+  "/api/organizer/events/{eventId}/survey/responses":
+    $ref: './paths/private/organizer/events.yaml#/paths/~1api~1organizer~1events~1{eventId}~1survey~1responses'
   "/api/organizer/events/{eventId}/tournaments":
     $ref: './paths/private/organizer/events.yaml#/paths/~1api~1organizer~1events~1{eventId}~1tournaments'
   "/api/organizer/registrations/{registrationId}":
@@ -140,6 +148,10 @@ paths:
     $ref: './paths/identity.yaml#/paths/~1api~1sessions'
   "/api/sessions/current":
     $ref: './paths/identity.yaml#/paths/~1api~1sessions~1current'
+  "/api/survey-invitation-previews":
+    $ref: './paths/survey.yaml#/paths/~1api~1survey-invitation-previews'
+  "/api/survey-responses":
+    $ref: './paths/survey.yaml#/paths/~1api~1survey-responses'
   "/api/trainer/registrations":
     $ref: './paths/private/trainer.yaml#/paths/~1api~1trainer~1registrations'
   "/api/trainer/registrations/{registrationId}":
@@ -314,6 +326,21 @@ components:
         - CO_ORGANIZER_INVITED
         - NO_SHOW_RECORDED
         - PLAYER_LISTS_PURGED
+        - SURVEY_SENT
+        - SURVEY_CLOSED
+        - SURVEY_PURGED
+
+    SurveyStatus:
+      type: string
+      enum: [DRAFT, OPEN, CLOSED]
+
+    SurveyReturnIntent:
+      type: string
+      enum: [YES, MAYBE, NO]
+
+    SurveyCustomQuestionType:
+      type: string
+      enum: [RATING_1_5, TEXT]
 
     # --- Identity & Players ---
     AuthUser:
@@ -1249,3 +1276,354 @@ components:
         regularScore: { $ref: '#/components/schemas/ScorePair' }
         penaltyScore: { $ref: '#/components/schemas/ScorePair' }
         forfeitedSide: { type: string, enum: [HOME, AWAY] }
+
+    # --- Post-Tournament Trainer Feedback Survey (UC-30) ---
+    SurveyDefaultQuestionsConfig:
+      type: object
+      additionalProperties: false
+      required:
+        - overallSatisfaction
+        - communicationAndRegistration
+        - scheduleAndWaitingTimes
+        - playingFormatAndFields
+        - refereeingAndFairPlay
+        - cateringAndHospitality
+        - returnNextYear
+        - whatWentWell
+        - whatCanImprove
+      properties:
+        overallSatisfaction:
+          type: boolean
+          const: true
+          description: Always enabled and the sole required question for respondents.
+        communicationAndRegistration: { type: boolean }
+        scheduleAndWaitingTimes: { type: boolean }
+        playingFormatAndFields: { type: boolean }
+        refereeingAndFairPlay: { type: boolean }
+        cateringAndHospitality: { type: boolean }
+        returnNextYear: { type: boolean }
+        whatWentWell: { type: boolean }
+        whatCanImprove: { type: boolean }
+
+    SurveyCustomQuestionInput:
+      type: object
+      additionalProperties: false
+      required: [type, prompt]
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: Optional stable identifier; generated server-side when omitted.
+        type: { $ref: '#/components/schemas/SurveyCustomQuestionType' }
+        prompt: { type: string, minLength: 2, maxLength: 200 }
+
+    SurveyCustomQuestion:
+      type: object
+      additionalProperties: false
+      required: [id, type, prompt]
+      properties:
+        id: { type: string }
+        type: { $ref: '#/components/schemas/SurveyCustomQuestionType' }
+        prompt: { type: string }
+
+    SurveyConfigInput:
+      type: object
+      additionalProperties: false
+      required: [defaultQuestions, customQuestions]
+      properties:
+        defaultQuestions: { $ref: '#/components/schemas/SurveyDefaultQuestionsConfig' }
+        customQuestions:
+          type: array
+          maxItems: 3
+          items: { $ref: '#/components/schemas/SurveyCustomQuestionInput' }
+
+    SurveyConfig:
+      type: object
+      additionalProperties: false
+      required: [defaultQuestions, customQuestions]
+      properties:
+        defaultQuestions: { $ref: '#/components/schemas/SurveyDefaultQuestionsConfig' }
+        customQuestions:
+          type: array
+          maxItems: 3
+          items: { $ref: '#/components/schemas/SurveyCustomQuestion' }
+
+    SurveyEligibility:
+      type: object
+      additionalProperties: false
+      required:
+        - allTournamentsFinished
+        - activeTournamentsCount
+        - finishedTournamentsCount
+        - eligibleCoachCount
+        - unverifiedCoachCount
+        - canSend
+      properties:
+        allTournamentsFinished: { type: boolean }
+        activeTournamentsCount: { type: integer, minimum: 0 }
+        finishedTournamentsCount: { type: integer, minimum: 0 }
+        eligibleCoachCount:
+          type: integer
+          minimum: 0
+          description: Deduplicated count of verified assigned Team Coaches across CONFIRMED/PAID registrations in finished Tournaments (excluding NO_SHOW and CANCELLED).
+        unverifiedCoachCount:
+          type: integer
+          minimum: 0
+          description: Distinct unverified coach emails excluded because trainerEmailVerified is false.
+        canSend: { type: boolean }
+
+    SurveyRatingAggregate:
+      type: object
+      additionalProperties: false
+      required: [count, average, distribution]
+      properties:
+        count: { type: integer, minimum: 0 }
+        average:
+          type: number
+          nullable: true
+          description: Arithmetic mean rounded to 2 decimals, or null when count is 0.
+        distribution:
+          type: array
+          minItems: 5
+          maxItems: 5
+          description: Counts for star values [1, 2, 3, 4, 5].
+          items: { type: integer, minimum: 0 }
+
+    SurveyReturnIntentAggregate:
+      type: object
+      additionalProperties: false
+      required: [yes, maybe, no, total]
+      properties:
+        yes: { type: integer, minimum: 0 }
+        maybe: { type: integer, minimum: 0 }
+        no: { type: integer, minimum: 0 }
+        total: { type: integer, minimum: 0 }
+
+    SurveyCommentItem:
+      type: object
+      additionalProperties: false
+      required: [text, tournamentIds]
+      properties:
+        text: { type: string }
+        tournamentIds:
+          type: array
+          items: { type: string }
+
+    SurveyCustomQuestionAggregate:
+      type: object
+      additionalProperties: false
+      required: [questionId, type, prompt]
+      properties:
+        questionId: { type: string }
+        type: { $ref: '#/components/schemas/SurveyCustomQuestionType' }
+        prompt: { type: string }
+        rating:
+          $ref: '#/components/schemas/SurveyRatingAggregate'
+          description: Present when type is RATING_1_5.
+        answers:
+          type: array
+          description: Present when type is TEXT.
+          items: { $ref: '#/components/schemas/SurveyCommentItem' }
+
+    SurveyAggregateBlock:
+      type: object
+      additionalProperties: false
+      required:
+        - responseCount
+        - overallSatisfaction
+        - whatWentWell
+        - whatCanImprove
+        - customQuestions
+      properties:
+        responseCount: { type: integer, minimum: 0 }
+        overallSatisfaction: { $ref: '#/components/schemas/SurveyRatingAggregate' }
+        communicationAndRegistration: { $ref: '#/components/schemas/SurveyRatingAggregate' }
+        scheduleAndWaitingTimes: { $ref: '#/components/schemas/SurveyRatingAggregate' }
+        playingFormatAndFields: { $ref: '#/components/schemas/SurveyRatingAggregate' }
+        refereeingAndFairPlay: { $ref: '#/components/schemas/SurveyRatingAggregate' }
+        cateringAndHospitality: { $ref: '#/components/schemas/SurveyRatingAggregate' }
+        returnNextYear: { $ref: '#/components/schemas/SurveyReturnIntentAggregate' }
+        whatWentWell:
+          type: array
+          items: { $ref: '#/components/schemas/SurveyCommentItem' }
+        whatCanImprove:
+          type: array
+          items: { $ref: '#/components/schemas/SurveyCommentItem' }
+        customQuestions:
+          type: array
+          items: { $ref: '#/components/schemas/SurveyCustomQuestionAggregate' }
+
+    SurveyTournamentBreakdown:
+      type: object
+      additionalProperties: false
+      required: [tournamentId, customName, sfvCategory, strengthLevels, date, aggregate]
+      properties:
+        tournamentId: { type: string }
+        customName: { type: string }
+        sfvCategory: { $ref: '#/components/schemas/SfvCategory' }
+        strengthLevels:
+          type: array
+          items: { $ref: '#/components/schemas/StrengthLevel' }
+        date: { type: string }
+        aggregate: { $ref: '#/components/schemas/SurveyAggregateBlock' }
+
+    SurveyFollowUpContact:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        email: { type: string, format: email, maxLength: 160 }
+
+    SurveyFollowUpContactEntry:
+      type: object
+      additionalProperties: false
+      required: [tournamentIds]
+      properties:
+        name: { type: string }
+        email: { type: string, format: email }
+        tournamentIds:
+          type: array
+          items: { type: string }
+
+    SurveyCustomAnswer:
+      type: object
+      additionalProperties: false
+      required: [questionId]
+      properties:
+        questionId: { type: string }
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        text: { type: string, maxLength: 2000 }
+
+    AnonymousSurveyResponseExport:
+      description: Decoupled anonymous response row for Organizer CSV/PDF debrief export. Contains zero invitationId, registrationId, userId, recipientEmail, or submission timestamp.
+      type: object
+      additionalProperties: false
+      required: [tournamentIds, overallSatisfaction, customAnswers]
+      properties:
+        tournamentIds:
+          type: array
+          items: { type: string }
+        overallSatisfaction: { type: integer, minimum: 1, maximum: 5 }
+        communicationAndRegistration: { type: integer, minimum: 1, maximum: 5 }
+        scheduleAndWaitingTimes: { type: integer, minimum: 1, maximum: 5 }
+        playingFormatAndFields: { type: integer, minimum: 1, maximum: 5 }
+        refereeingAndFairPlay: { type: integer, minimum: 1, maximum: 5 }
+        cateringAndHospitality: { type: integer, minimum: 1, maximum: 5 }
+        returnNextYear: { $ref: '#/components/schemas/SurveyReturnIntent' }
+        whatWentWell: { type: string }
+        whatCanImprove: { type: string }
+        customAnswers:
+          type: array
+          items: { $ref: '#/components/schemas/SurveyCustomAnswer' }
+        followUpContact: { $ref: '#/components/schemas/SurveyFollowUpContact' }
+
+    SurveyDebriefSummary:
+      type: object
+      additionalProperties: false
+      required: [responseCount, responseRate, overall, byTournament, followUpContacts, responses]
+      properties:
+        responseCount: { type: integer, minimum: 0 }
+        responseRate:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: submittedCount / invitedCount (0 when invitedCount is 0).
+        overall: { $ref: '#/components/schemas/SurveyAggregateBlock' }
+        byTournament:
+          type: array
+          description: Always includes every finished Tournament in the Event, even for small tournaments.
+          items: { $ref: '#/components/schemas/SurveyTournamentBreakdown' }
+        followUpContacts:
+          type: array
+          items: { $ref: '#/components/schemas/SurveyFollowUpContactEntry' }
+        responses:
+          type: array
+          description: Decoupled anonymous response rows in neutral ID order (no insertion/timestamp correlation) for CSV export.
+          items: { $ref: '#/components/schemas/AnonymousSurveyResponseExport' }
+
+    OrganizerEventSurveyView:
+      type: object
+      additionalProperties: false
+      required: [eventId, status, config, eligibility, invitedCount, submittedCount]
+      properties:
+        eventId: { type: string }
+        status: { $ref: '#/components/schemas/SurveyStatus' }
+        config: { $ref: '#/components/schemas/SurveyConfig' }
+        eligibility: { $ref: '#/components/schemas/SurveyEligibility' }
+        sentAt: { type: string, format: date-time }
+        closesAt: { type: string, format: date-time }
+        closedAt: { type: string, format: date-time }
+        purgedAt: { type: string, format: date-time }
+        invitedCount: { type: integer, minimum: 0 }
+        submittedCount: { type: integer, minimum: 0 }
+        summary: { $ref: '#/components/schemas/SurveyDebriefSummary' }
+
+    SurveyInvitationPreviewEvent:
+      type: object
+      additionalProperties: false
+      required: [name, clubName, venue, startDate, endDate]
+      properties:
+        name: { type: string }
+        clubName: { type: string }
+        venue: { type: string }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+
+    SurveyInvitationPreviewTournament:
+      type: object
+      additionalProperties: false
+      required: [id, customName, sfvCategory, strengthLevels, date]
+      properties:
+        id: { type: string }
+        customName: { type: string }
+        sfvCategory: { $ref: '#/components/schemas/SfvCategory' }
+        strengthLevels:
+          type: array
+          items: { $ref: '#/components/schemas/StrengthLevel' }
+        date: { type: string }
+
+    SurveyInvitationPreview:
+      type: object
+      additionalProperties: false
+      required: [state, event]
+      properties:
+        state:
+          type: string
+          enum: [OPEN, ALREADY_SUBMITTED, CLOSED]
+        event: { $ref: '#/components/schemas/SurveyInvitationPreviewEvent' }
+        closesAt: { type: string, format: date-time }
+        eligibleTournaments:
+          type: array
+          description: Present when state is OPEN. Lists only the finished Tournaments this coach led teams in.
+          items: { $ref: '#/components/schemas/SurveyInvitationPreviewTournament' }
+        config:
+          $ref: '#/components/schemas/SurveyConfig'
+          description: Present when state is OPEN.
+
+    SubmitSurveyResponseInput:
+      type: object
+      additionalProperties: false
+      required: [token, overallSatisfaction]
+      properties:
+        token: { type: string, minLength: 16, maxLength: 256 }
+        tournamentIds:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          description: Subset of the invitation's eligibleTournamentIds. Optional when the coach led teams in only 1 finished Tournament (auto-tagged server-side).
+          items: { type: string, minLength: 1 }
+        overallSatisfaction: { type: integer, minimum: 1, maximum: 5 }
+        communicationAndRegistration: { type: integer, minimum: 1, maximum: 5 }
+        scheduleAndWaitingTimes: { type: integer, minimum: 1, maximum: 5 }
+        playingFormatAndFields: { type: integer, minimum: 1, maximum: 5 }
+        refereeingAndFairPlay: { type: integer, minimum: 1, maximum: 5 }
+        cateringAndHospitality: { type: integer, minimum: 1, maximum: 5 }
+        returnNextYear: { $ref: '#/components/schemas/SurveyReturnIntent' }
+        whatWentWell: { type: string, maxLength: 2000 }
+        whatCanImprove: { type: string, maxLength: 2000 }
+        customAnswers:
+          type: array
+          maxItems: 3
+          items: { $ref: '#/components/schemas/SurveyCustomAnswer' }
+        followUpContact: { $ref: '#/components/schemas/SurveyFollowUpContact' }

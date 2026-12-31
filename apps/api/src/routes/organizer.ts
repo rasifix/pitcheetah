@@ -99,7 +99,10 @@ function matchesActivityCategory(
     type === 'EVENT_REGISTRATION_WINDOW_UPDATED' ||
     type === 'EVENT_UNPUBLISHED' ||
     type === 'CO_ORGANIZER_INVITED' ||
-    type === 'PLAYER_LISTS_PURGED'
+    type === 'PLAYER_LISTS_PURGED' ||
+    type === 'SURVEY_SENT' ||
+    type === 'SURVEY_CLOSED' ||
+    type === 'SURVEY_PURGED'
   );
 }
 
@@ -410,6 +413,9 @@ export async function registerOrganizerRoutes(
       await deps.db.activityLogs.deleteByEventId(event._id);
       await deps.db.organizerInvitations.deleteByEventId(event._id);
       await deps.db.emailVerifications.deleteForTarget('EVENT_CONTACT', event._id);
+      await deps.db.surveyResponses.deleteByEventId(event._id);
+      await deps.db.surveyInvitations.deleteByEventId(event._id);
+      await deps.db.eventSurveys.deleteByEventId(event._id);
       for (const tour of eventTours) {
         await deps.db.tournaments.delete(tour._id);
       }

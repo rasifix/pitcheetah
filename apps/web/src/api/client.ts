@@ -5,10 +5,14 @@ import type {
   EventRegulations,
   Group,
   MatchStatus,
+  OrganizerEventSurveyView,
   PrivatePlayer,
   ScorePair,
   SfvCategory,
   SfvRegionalAssociation,
+  SubmitSurveyResponseInputDto,
+  SurveyConfigInput,
+  SurveyInvitationPreview,
   TeamRegistrationStatus,
   TrainerTeam,
 } from '@pitcheetah/shared';
@@ -558,6 +562,34 @@ export const organizerApi = {
       method: 'DELETE',
     }),
 
+  getSurvey: (eventId: string) =>
+    apiRequest<OrganizerEventSurveyView>(
+      `/api/organizer/events/${eventId}/survey`,
+    ),
+
+  updateSurveyConfig: (eventId: string, body: SurveyConfigInput) =>
+    apiRequest<OrganizerEventSurveyView>(
+      `/api/organizer/events/${eventId}/survey`,
+      { method: 'PUT', body },
+    ),
+
+  sendSurveyInvitations: (eventId: string) =>
+    apiRequest<{ survey: OrganizerEventSurveyView; failedDeliveryCount: number }>(
+      `/api/organizer/events/${eventId}/survey/invitations`,
+      { method: 'POST', body: {} },
+    ),
+
+  closeSurvey: (eventId: string) =>
+    apiRequest<OrganizerEventSurveyView>(
+      `/api/organizer/events/${eventId}/survey`,
+      { method: 'PATCH', body: { status: 'CLOSED' } },
+    ),
+
+  purgeSurveyResponses: (eventId: string) =>
+    apiRequest<void>(`/api/organizer/events/${eventId}/survey/responses`, {
+      method: 'DELETE',
+    }),
+
   createTournament: (
     eventId: string,
     body: Omit<
@@ -757,4 +789,18 @@ export const deskApi = {
 
   getRosters: (tournamentId: string) =>
     apiRequest<DeskRostersDto>(`/api/desk/tournaments/${tournamentId}/rosters`),
+};
+
+export const surveyApi = {
+  previewInvitation: (token: string) =>
+    apiRequest<SurveyInvitationPreview>('/api/survey-invitation-previews', {
+      method: 'POST',
+      body: { token },
+    }),
+
+  submitResponse: (body: SubmitSurveyResponseInputDto) =>
+    apiRequest<{ submitted: true }>('/api/survey-responses', {
+      method: 'POST',
+      body,
+    }),
 };

@@ -1,4 +1,4 @@
-import type { EmailVerificationPurpose } from '@pitcheetah/shared';
+import type { EmailVerificationPurpose, SurveyStatus } from '@pitcheetah/shared';
 import type {
   AccountDeletionRequestDoc,
   ActivityLogDoc,
@@ -6,12 +6,15 @@ import type {
   EmailVerificationDoc,
   EventDoc,
   EventEditGuard,
+  EventSurveyDoc,
   OrganizerInvitationDoc,
   PilotInvitationDoc,
   PlatformAdminAuditDoc,
   RegistrationDoc,
   RegistrationGuard,
   RegistrationRoleRef,
+  SurveyInvitationDoc,
+  SurveyResponseDoc,
   TournamentDoc,
   UserDoc,
 } from './types.js';
@@ -41,6 +44,9 @@ export class InMemoryDatabase implements ApiDatabase {
   readonly tournamentStore = new Map<string, TournamentDoc>();
   readonly registrationStore = new Map<string, RegistrationDoc>();
   readonly activityStore: ActivityLogDoc[] = [];
+  readonly eventSurveyStore = new Map<string, EventSurveyDoc>();
+  readonly surveyInvitationStore = new Map<string, SurveyInvitationDoc>();
+  readonly surveyResponseStore = new Map<string, SurveyResponseDoc>();
 
   async ping(): Promise<boolean> {
     return true;
@@ -603,6 +609,111 @@ export class InMemoryDatabase implements ApiDatabase {
         if (this.activityStore[index]?.tournamentId === tournamentId) this.activityStore.splice(index, 1);
       }
       return before - this.activityStore.length;
+    },
+  };
+
+  eventSurveys = {
+    findByEventId: async (eventId: string) => {
+      const doc = this.eventSurveyStore.get(eventId);
+      return doc ? structuredClone(doc) : null;
+    },
+    upsert: async (doc: EventSurveyDoc) => {
+      this.eventSurveyStore.set(doc.eventId, structuredClone(doc));
+    },
+    claimDraftForDispatch: async (eventId: string, now: string) => {
+      const existing = this.eventSurveyStore.get(eventId);
+      if (!existing || existing.status !== 'DRAFT' || existing.dispatching) {
+        return null;
+      }
+      const next = { ...existing, dispatching: true, updatedAt: now };
+      this.eventSurveyStore.set(eventId, next);
+      return structuredClone(next);
+    },
+    update: async (
+      eventId: string,
+      patch: Partial<Omit<EventSurveyDoc, '_id'>>,
+      expectedStatus?: SurveyStatus,
+    ) => {
+      const existing = this.eventSurveyStore.get(eventId);
+      if (!existing) return null;
+      if (expectedStatus && existing.status !== expectedStatus) return null;
+      const next = applyPatch(existing, patch);
+      this.eventSurveyStore.set(eventId, next);
+      return structuredClone(next);
+    },
+    deleteByEventId: async (eventId: string) =>
+      this.eventSurveyStore.delete(eventId) ? 1 : 0,
+  };
+
+  surveyInvitations = {
+    insertMany: async (docs: SurveyInvitationDoc[]) => {
+      for (const doc of docs) {
+        this.surveyInvitationStore.set(doc._id, structuredClone(doc));
+      }
+    },
+    findByTokenHash: async (tokenHash: string) => {
+      for (const doc of this.surveyInvitationStore.values()) {
+        if (doc.tokenHash === tokenHash) return structuredClone(doc);
+      }
+      return null;
+    },
+    claimByTokenHash: async (tokenHash: string) => {
+      for (const [id, doc] of this.surveyInvitationStore) {
+        if (doc.tokenHash === tokenHash) {
+          if (doc.submitted) return null;
+          const next = { ...doc, submitted: true };
+          this.surveyInvitationStore.set(id, next);
+          return structuredClone(next);
+        }
+      }
+      return null;
+    },
+    countSubmittedByEventId: async (eventId: string) => {
+      let count = 0;
+      for (const doc of this.surveyInvitationStore.values()) {
+        if (doc.eventId === eventId && doc.submitted) count += 1;
+      }
+      return count;
+    },
+    deleteByIds: async (ids: string[]) => {
+      let deleted = 0;
+      for (const id of ids) {
+        if (this.surveyInvitationStore.delete(id)) deleted += 1;
+      }
+      return deleted;
+    },
+    deleteByEventId: async (eventId: string) => {
+      let deleted = 0;
+      for (const [id, doc] of this.surveyInvitationStore) {
+        if (doc.eventId === eventId) {
+          this.surveyInvitationStore.delete(id);
+          deleted += 1;
+        }
+      }
+      return deleted;
+    },
+  };
+
+  surveyResponses = {
+    insert: async (doc: SurveyResponseDoc) => {
+      this.surveyResponseStore.set(doc._id, structuredClone(doc));
+    },
+    listByEventId: async (eventId: string) => {
+      const out: SurveyResponseDoc[] = [];
+      for (const doc of this.surveyResponseStore.values()) {
+        if (doc.eventId === eventId) out.push(structuredClone(doc));
+      }
+      return out;
+    },
+    deleteByEventId: async (eventId: string) => {
+      let deleted = 0;
+      for (const [id, doc] of this.surveyResponseStore) {
+        if (doc.eventId === eventId) {
+          this.surveyResponseStore.delete(id);
+          deleted += 1;
+        }
+      }
+      return deleted;
     },
   };
 }

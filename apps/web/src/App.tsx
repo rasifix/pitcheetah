@@ -51,6 +51,7 @@ import { PlatformAdminPage } from './pages/PlatformAdminPage';
 import { PilotInvitationPage } from './pages/PilotInvitationPage';
 import { AccountDeletionPage } from './pages/AccountDeletionPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { SurveyPage } from './pages/SurveyPage';
 
 const createSessionClient = () => new QueryClient({
   defaultOptions: {
@@ -153,6 +154,7 @@ export function AppRoutes() {
               <Route path="/reset-password" element={<ResetPasswordPage />} />
               <Route path="/invitations" element={<InvitationPage />} />
               <Route path="/pilot-invitations" element={<PilotInvitationPage />} />
+              <Route path="/survey" element={<SurveyPage />} />
               <Route path="/account/deletion" element={<AccountDeletionPage />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/platform-admin" element={<PlatformAdminPage />} />

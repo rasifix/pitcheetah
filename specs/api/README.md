@@ -1,4 +1,11 @@
-# API & Snapshot Specification — Pitcheetah MVP
+# API & Snapshot Specification — Pitcheetah
+
+## Proposed v19 changes — Post-Tournament Trainer Feedback Survey (`UC-30`)
+
+- Adds Organizer survey configuration, one-shot invitation dispatch, manual early close, aggregated debrief summary (with per-tournament breakdown & CSV/PDF export data), and manual immediate purge under `/api/organizer/events/{eventId}/survey*`.
+- Adds anonymous single-use respondent endpoints (`POST /api/survey-invitation-previews` and `POST /api/survey-responses`) accepting tokens strictly in JSON request bodies (carried via URL fragment `/survey#token=...` in Brevo emails and stripped in memory by `EmailLinkBoundary`).
+- Enforces **true anonymity by architecture**: `SurveyResponse` stores zero `invitationId`, `registrationId`, `userId`, `recipientEmail`, or correlated submission timestamps; `SurveyInvitation` stores only `submitted: boolean` (no `submittedAt`) and is atomically claimed once.
+- Derives 14-day auto-close (`closesAt = sentAt + 14 days`) on reads and submissions without relying on cron timing, and includes `event_surveys`, `survey_invitations`, and `survey_responses` in both the +3-month automatic Event purge (`POST /api/internal/player-list-purges`) and draft Event deletion.
 
 ## Approved v18 security changes
 
@@ -50,6 +57,7 @@ The production web build must set `VITE_SNAPSHOT_BASE_URL` to the direct GCS obj
 |---|---|
 | [`paths/public/snapshots.yaml`](./paths/public/snapshots.yaml) | Public, unauthenticated, privacy-stripped snapshot reads |
 | [`paths/identity.yaml`](./paths/identity.yaml) | Registration, sign-in, verification, password reset, and account self-service |
+| [`paths/survey.yaml`](./paths/survey.yaml) | Anonymous single-use token post-tournament feedback survey preview & submission (`UC-30`) |
 | [`paths/private/trainer.yaml`](./paths/private/trainer.yaml) | Trainer accounts, squads, team registration, and receipts |
 | [`paths/private/organizer/events.yaml`](./paths/private/organizer/events.yaml) | Event settings, publication, co-organizers, and Event registrations |
 | [`paths/private/organizer/tournaments.yaml`](./paths/private/organizer/tournaments.yaml) | Tournament registrations, rules, schedules, groups, and matches |
@@ -120,6 +128,8 @@ Every `4xx` / `5xx` response uses a uniform JSON error object:
 | `409` | `KICKOFF_LOCKED` | Trainer attempted to edit coach, cancel, or edit player list after tournament kickoff |
 | `409` | `PLAYER_LIST_DISABLED` | Tournament has `playerListRequired = false` |
 | `409` | `RECEIPT_UNAVAILABLE` | Receipt only available for `FINISHED` tournaments with `PAID` registration and `entryFeeChf > 0` |
+| `409` | `SURVEY_ALREADY_SUBMITTED` | Single-use post-tournament feedback survey link was already redeemed |
+| `409` | `SURVEY_CLOSED` | Post-tournament feedback survey has closed (manually or after the 14-day window) |
 | `409` | `LAST_PLATFORM_ADMIN` | Account deletion blocked because the user is the last active Platform Admin |
 | `429` | `RATE_LIMITED` | Too many auth/login attempts |
 | `502` | `EMAIL_SEND_FAILED` | Transactional email (e.g., pilot invitation or handover notice) could not be delivered; pending action rolled back/revoked |
@@ -271,6 +281,20 @@ All `/api/platform-admin/*` endpoints require an authenticated, email-verified u
 | `POST` | `/api/account-deletion-handover-acceptances` | Authenticated nominated successor accepts one role handover. Final acceptance completes account deactivation, deletion, and auto-deletion of any empty sole-organizer `PRIVATE` draft Events atomically. |
 
 No account deactivation or deletion occurs while required handovers are pending. Each nominated successor receives an email notice and must sign in with the matching verified account to accept. If no handover is required, deletion completes immediately after confirmation (auto-deleting any empty sole-organizer `PRIVATE` draft Events with 0 Tournaments). `CANCELLED` and `FINISHED` Tournaments and `CANCELLED` registrations require no Organizer or Trainer handover. Data for completed Events (and individually cancelled Tournaments) is purged 3 months after completion/cancellation.
+
+### Post-Tournament Trainer Feedback Survey (`UC-30`, v19 Review)
+
+| Method | Resource URI | Purpose |
+|---|---|---|
+| `GET` | `/api/organizer/events/{eventId}/survey` | Get survey configuration (defaults to `DRAFT` before first save), live send-eligibility counts, lifecycle status/timestamps, and aggregated debrief summary (overall + per-tournament breakdown, follow-up contacts, and decoupled anonymous response rows for CSV/PDF export) (`UI-15`) |
+| `PUT` | `/api/organizer/events/{eventId}/survey` | Save/update `DRAFT` survey configuration (toggleable defaults with `overallSatisfaction` always enabled + 0..3 custom `RATING_1_5`/`TEXT` questions); locked once `OPEN` or `CLOSED` (`409`) |
+| `POST` | `/api/organizer/events/{eventId}/survey/invitations` | One-shot send (`DRAFT → OPEN`): requires published Event, all non-cancelled Tournaments `FINISHED`, and `>= 1` verified assigned Team Coach (`CONFIRMED`/`PAID`, excluding `NO_SHOW`/`CANCELLED`); deduplicates by email, dispatches Brevo emails with `/survey#token=...`, locks schema, sets `closesAt = sentAt + 14 days` |
+| `PATCH` | `/api/organizer/events/{eventId}/survey` | Manually close an `OPEN` survey early (`{ "status": "CLOSED" }`) |
+| `DELETE` | `/api/organizer/events/{eventId}/survey/responses` | Manually and permanently purge all `SurveyInvitation` and `SurveyResponse` documents for the Event (also closes survey if still `OPEN`; idempotent `204`) |
+| `POST` | `/api/survey-invitation-previews` | Unauthenticated, IP-rate-limited token inspection (`{ token }` in JSON body); returns `{ state: 'OPEN' \| 'ALREADY_SUBMITTED' \| 'CLOSED', event, closesAt?, eligibleTournaments?, config? }` without exposing recipient email or consuming the token (`UI-07c`) |
+| `POST` | `/api/survey-responses` | Unauthenticated, IP-rate-limited anonymous response submission (`{ token, ... }` in JSON body); atomically marks `SurveyInvitation.submitted = true` and writes a decoupled `SurveyResponse` with zero link to invitation, registration, user, email, or timestamp (`201`) |
+
+All survey invitations and responses are permanently deleted during the +3-month automatic Event purge (`POST /api/internal/player-list-purges`) and can also be manually purged sooner by an Event Organizer.
 
 ---
 

@@ -1,0 +1,61 @@
+# OpenAPI path items: survey (anonymous single-use token respondent flows)
+# Shared component references resolve through ../openapi.yaml.
+paths:
+  /api/survey-invitation-previews:
+    post:
+      tags: [Feedback Survey]
+      summary: Inspect a single-use post-tournament survey invitation token (UC-30, UI-07c)
+      description: |
+        Validates a survey invitation token submitted strictly in the JSON request body (never in URL path/query)
+        without consuming it. Returns the current survey state (`OPEN`, `ALREADY_SUBMITTED`, or `CLOSED` — auto-closing
+        at `closesAt = sentAt + 14 days`) together with Event metadata, and when `OPEN`, the coach's eligible finished
+        Tournament(s) and locked questionnaire configuration. Never exposes the recipient's email address or any player data.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string, minLength: 16, maxLength: 256 }
+      responses:
+        '200':
+          description: Survey invitation state & questionnaire configuration (when OPEN)
+          content:
+            application/json:
+              schema: { $ref: '../openapi.yaml#/components/schemas/SurveyInvitationPreview' }
+        '400': { $ref: '../openapi.yaml#/components/responses/ValidationError' }
+        '404': { $ref: '../openapi.yaml#/components/responses/NotFoundError' }
+        '429': { $ref: '../openapi.yaml#/components/responses/RateLimitedError' }
+
+  /api/survey-responses:
+    post:
+      tags: [Feedback Survey]
+      summary: Submit an anonymous post-tournament coach feedback response (UC-30, UI-07c)
+      description: |
+        Consumes a single-use survey invitation token submitted strictly in the JSON request body, atomically marks
+        the `SurveyInvitation` as `submitted = true`, and stores a decoupled `SurveyResponse` containing zero reference
+        to `invitationId`, `registrationId`, `userId`, `recipientEmail`, or submission timestamps.
+        Only `overallSatisfaction` (1–5) is required; answers to disabled default questions are ignored/rejected per
+        the locked survey schema. If the coach led teams in only 1 finished Tournament, `tournamentIds` is automatically
+        tagged with that Tournament when omitted.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../openapi.yaml#/components/schemas/SubmitSurveyResponseInput' }
+      responses:
+        '201':
+          description: Anonymous survey response recorded and single-use invitation marked submitted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [submitted]
+                properties:
+                  submitted: { type: boolean, const: true }
+        '400': { $ref: '../openapi.yaml#/components/responses/ValidationError' }
+        '404': { $ref: '../openapi.yaml#/components/responses/NotFoundError' }
+        '409': { $ref: '../openapi.yaml#/components/responses/ConflictError' }
+        '429': { $ref: '../openapi.yaml#/components/responses/RateLimitedError' }

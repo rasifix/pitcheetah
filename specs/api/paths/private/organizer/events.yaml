@@ -246,6 +246,153 @@ paths:
       responses:
         '204': { description: All private player lists permanently deleted and future roster writes blocked for this Event }
 
+  /api/organizer/events/{eventId}/survey:
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Organizer Events]
+      summary: Retrieve Event post-tournament feedback survey config, eligibility & debrief summary (UC-30, UI-15)
+      description: |
+        Returns the Event's survey configuration (defaulting to a pre-configured `DRAFT` template before first save),
+        live send-eligibility counts (`allTournamentsFinished`, deduplicated verified `eligibleCoachCount`,
+        `unverifiedCoachCount`, `canSend`), lifecycle timestamps (`sentAt`, `closesAt`, `closedAt`, `purgedAt`),
+        and—once `OPEN` or `CLOSED` and not purged—the aggregated debrief summary (overall + per-tournament breakdown,
+        opt-in follow-up contacts, and decoupled anonymous response rows for CSV/PDF export).
+        Automatically reflects `CLOSED` once `now >= closesAt` (14 days after `sentAt`).
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Event survey workspace view
+          content:
+            application/json:
+              schema: { $ref: '../../../openapi.yaml#/components/schemas/OrganizerEventSurveyView' }
+        '401': { $ref: '../../../openapi.yaml#/components/responses/UnauthorizedError' }
+        '403': { $ref: '../../../openapi.yaml#/components/responses/ForbiddenError' }
+        '404': { $ref: '../../../openapi.yaml#/components/responses/NotFoundError' }
+    put:
+      tags: [Organizer Events]
+      summary: Save or update Event survey DRAFT configuration (UC-30, UI-15)
+      description: |
+        Updates toggleable default questions (`overallSatisfaction` is always `true`) and 0..3 custom questions
+        (`RATING_1_5` or `TEXT`). Requires verified account email. Locked once the survey has been sent
+        (`409 INVALID_STATE_TRANSITION` if status is `OPEN` or `CLOSED`).
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../../../openapi.yaml#/components/schemas/SurveyConfigInput' }
+      responses:
+        '200':
+          description: Survey draft configuration saved
+          content:
+            application/json:
+              schema: { $ref: '../../../openapi.yaml#/components/schemas/OrganizerEventSurveyView' }
+        '400': { $ref: '../../../openapi.yaml#/components/responses/ValidationError' }
+        '401': { $ref: '../../../openapi.yaml#/components/responses/UnauthorizedError' }
+        '403': { $ref: '../../../openapi.yaml#/components/responses/ForbiddenError' }
+        '404': { $ref: '../../../openapi.yaml#/components/responses/NotFoundError' }
+        '409': { $ref: '../../../openapi.yaml#/components/responses/ConflictError' }
+    patch:
+      tags: [Organizer Events]
+      summary: Manually close an OPEN Event feedback survey early (UC-30, UI-15)
+      description: |
+        Transitions an `OPEN` survey to `CLOSED` immediately, blocking any further submissions while keeping the
+        aggregated debrief summary and exports available until the +3-month Event purge (or manual purge).
+        Requires verified account email. Returns `409 INVALID_STATE_TRANSITION` if the survey is `DRAFT` or already `CLOSED`.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, const: CLOSED }
+      responses:
+        '200':
+          description: Survey closed
+          content:
+            application/json:
+              schema: { $ref: '../../../openapi.yaml#/components/schemas/OrganizerEventSurveyView' }
+        '400': { $ref: '../../../openapi.yaml#/components/responses/ValidationError' }
+        '401': { $ref: '../../../openapi.yaml#/components/responses/UnauthorizedError' }
+        '403': { $ref: '../../../openapi.yaml#/components/responses/ForbiddenError' }
+        '404': { $ref: '../../../openapi.yaml#/components/responses/NotFoundError' }
+        '409': { $ref: '../../../openapi.yaml#/components/responses/ConflictError' }
+
+  /api/organizer/events/{eventId}/survey/invitations:
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Organizer Events]
+      summary: Trigger one-shot dispatch of single-use coach feedback survey invitations (UC-30, UI-15)
+      description: |
+        Strictly one-shot transition `DRAFT -> OPEN`. Requires verified Organizer email, a published Event with at least
+        one non-cancelled Tournament where **all non-cancelled Tournaments are `FINISHED`**, and at least 1 eligible
+        verified assigned Team Coach (`CONFIRMED` or `PAID`, excluding `NO_SHOW` and `CANCELLED`).
+        Deduplicates recipients by normalized `trainerEmail` (1 email per person across the Event), generates a single-use
+        hashed token per recipient recording their `eligibleTournamentIds[]`, sends personalized links via Brevo using
+        URL fragments (`/survey#token=...`), locks the question schema, and sets `closesAt = sentAt + 14 days`.
+        No reminder or re-send action exists. If all email deliveries fail, invitations are rolled back and the survey
+        remains in `DRAFT` (`502 EMAIL_SEND_FAILED`).
+      security: [{ sessionCookie: [] }]
+      responses:
+        '201':
+          description: Survey invitations sent and survey transitioned to OPEN
+          headers:
+            Location:
+              schema: { type: string, example: '/api/organizer/events/ev_123/survey' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [survey, failedDeliveryCount]
+                properties:
+                  survey: { $ref: '../../../openapi.yaml#/components/schemas/OrganizerEventSurveyView' }
+                  failedDeliveryCount:
+                    type: integer
+                    minimum: 0
+                    description: Number of eligible recipients whose email dispatch failed (their unsent invitations are discarded so invitedCount reflects delivered invitations only).
+        '401': { $ref: '../../../openapi.yaml#/components/responses/UnauthorizedError' }
+        '403': { $ref: '../../../openapi.yaml#/components/responses/ForbiddenError' }
+        '404': { $ref: '../../../openapi.yaml#/components/responses/NotFoundError' }
+        '409': { $ref: '../../../openapi.yaml#/components/responses/ConflictError' }
+        '429': { $ref: '../../../openapi.yaml#/components/responses/RateLimitedError' }
+        '502':
+          description: All survey invitation emails failed to send; survey remains in DRAFT
+          content:
+            application/json:
+              schema: { $ref: '../../../openapi.yaml#/components/schemas/ApiError' }
+
+  /api/organizer/events/{eventId}/survey/responses:
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: { type: string }
+    delete:
+      tags: [Organizer Events]
+      summary: Manually and permanently purge all survey invitations and responses for this Event (UC-30, UI-15)
+      description: |
+        Permanently deletes all `SurveyInvitation` and `SurveyResponse` documents for this Event, records `purgedAt`
+        on the `EventSurvey`, and transitions `OPEN -> CLOSED` if still open so no further submissions or re-sends
+        are possible. Idempotent once already purged (`204`). Returns `409 INVALID_STATE_TRANSITION` if the survey is still `DRAFT`.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '204': { description: All survey invitations and responses permanently deleted }
+        '401': { $ref: '../../../openapi.yaml#/components/responses/UnauthorizedError' }
+        '403': { $ref: '../../../openapi.yaml#/components/responses/ForbiddenError' }
+        '404': { $ref: '../../../openapi.yaml#/components/responses/NotFoundError' }
+        '409': { $ref: '../../../openapi.yaml#/components/responses/ConflictError' }
+
   # ===========================================================================
   # PHASE 2 & 3 — ORGANIZER TOURNAMENTS, REGISTRATIONS, SCHEDULE & MATCHES
   # ===========================================================================

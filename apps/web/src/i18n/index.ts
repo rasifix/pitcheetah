@@ -3,6 +3,7 @@ import { accountDe } from './account';
 import { domainDe } from './domain';
 import { organizerDe } from './organizer';
 import { publicDe } from './public';
+import { surveyDe } from './survey';
 import { trainerDe } from './trainer';
 
 export const de = {
@@ -11,6 +12,7 @@ export const de = {
   ...accountDe,
   ...trainerDe,
   ...organizerDe,
+  ...surveyDe,
 };
 
 export type Dictionary = typeof de;

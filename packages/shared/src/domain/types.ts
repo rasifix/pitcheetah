@@ -279,7 +279,10 @@ export type ActivityEventType =
   | 'TOURNAMENT_CANCELLED'
   | 'CO_ORGANIZER_INVITED'
   | 'NO_SHOW_RECORDED'
-  | 'PLAYER_LISTS_PURGED';
+  | 'PLAYER_LISTS_PURGED'
+  | 'SURVEY_SENT'
+  | 'SURVEY_CLOSED'
+  | 'SURVEY_PURGED';
 
 export interface ActivityLogEntry {
   id: string;

@@ -28,6 +28,7 @@ function activityBadgeTone(type: ActivityEventType): BadgeTone {
     case 'EVENT_PUBLISHED':
     case 'EVENT_REGISTRATION_WINDOW_UPDATED':
     case 'SCHEDULE_PUBLISHED':
+    case 'SURVEY_SENT':
       return 'success';
     case 'REGISTRATION_RECEIVED':
     case 'PLAYER_LIST_UPDATED':
@@ -35,6 +36,7 @@ function activityBadgeTone(type: ActivityEventType): BadgeTone {
       return 'primary';
     case 'REGISTRATION_WAITLISTED':
     case 'EVENT_UNPUBLISHED':
+    case 'SURVEY_CLOSED':
       return 'warning';
     case 'CANCELLATION_RECEIVED':
     case 'EVENT_CANCELLED':
@@ -43,6 +45,7 @@ function activityBadgeTone(type: ActivityEventType): BadgeTone {
       return 'danger';
     case 'CO_ORGANIZER_INVITED':
     case 'PLAYER_LISTS_PURGED':
+    case 'SURVEY_PURGED':
       return 'neutral';
   }
 }

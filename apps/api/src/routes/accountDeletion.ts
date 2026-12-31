@@ -257,6 +257,9 @@ async function finishAccountDeletion(
         await deps.db.activityLogs.deleteByEventId(event._id);
         await deps.db.organizerInvitations.deleteByEventId(event._id);
         await deps.db.emailVerifications.deleteForTarget('EVENT_CONTACT', event._id);
+        await deps.db.surveyResponses.deleteByEventId(event._id);
+        await deps.db.surveyInvitations.deleteByEventId(event._id);
+        await deps.db.eventSurveys.deleteByEventId(event._id);
         await deps.db.events.delete(event._id);
         continue;
       }

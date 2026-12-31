@@ -41,3 +41,11 @@ export async function reserveSecurityEmail(deps: QuotaDeps, ...addresses: string
   }
   for (const [email, count] of counts) await reserve(deps, 'email', email, 10, 15, count);
 }
+
+export async function limitSurveyAccess(
+  deps: QuotaDeps,
+  ip: string,
+  kind: 'preview' | 'submit',
+) {
+  await reserve(deps, `survey-${kind}-ip`, ip, kind === 'preview' ? 60 : 30, 1);
+}

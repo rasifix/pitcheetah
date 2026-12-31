@@ -104,6 +104,11 @@ export function OrganizerDashboardPage() {
                         </Text>
                         <Text size="xs" tone="subtle">
                           {ev.tournamentsCount} {t.fields.tournaments}
+                          {ev.shiftSummary && ev.shiftSummary.totalSlots > 0
+                            ? ` · ${t.shifts.dashboardCoverage
+                                .replace('{filled}', String(ev.shiftSummary.filledSlots))
+                                .replace('{total}', String(ev.shiftSummary.totalSlots))}`
+                            : ''}
                           {ev.published && ev.registrationOpensAt
                             ? ` · ${t.fields.registrationOpensAt}: ${new Date(ev.registrationOpensAt).toLocaleString('de-CH', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`
                             : ''}

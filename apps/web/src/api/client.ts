@@ -1,20 +1,35 @@
 import type {
   ActivityLogEntry,
   AuthUserDto,
+  CreateShiftsInput,
+  DirectAssignVolunteerInput,
   EmailVerificationPurpose,
   EventRegulations,
   Group,
   MatchStatus,
+  OrganizerEventShiftPlan,
   OrganizerEventSurveyView,
+  OrganizerShift,
   PrivatePlayer,
   ScorePair,
   SfvCategory,
   SfvRegionalAssociation,
+  ShiftAssignment,
+  ShiftTask,
+  ShiftTaskInput,
   SubmitSurveyResponseInputDto,
   SurveyConfigInput,
   SurveyInvitationPreview,
   TeamRegistrationStatus,
   TrainerTeam,
+  UpdateShiftInput,
+  UpdateShiftTaskInput,
+  VolunteerPersonalShiftItem,
+  VolunteerPersonalShiftsView,
+  VolunteerShiftBoard,
+  VolunteerSignupInput,
+  VolunteerSignupResult,
+  VolunteerVerificationResult,
 } from '@pitcheetah/shared';
 import type {
   ApiRegistrationDto,
@@ -590,6 +605,84 @@ export const organizerApi = {
       method: 'DELETE',
     }),
 
+  getShiftPlan: (eventId: string) =>
+    apiRequest<OrganizerEventShiftPlan>(
+      `/api/organizer/events/${eventId}/shift-plan`,
+    ),
+
+  updateShiftPlan: (eventId: string, shiftSignupOpen: boolean) =>
+    apiRequest<OrganizerEventShiftPlan>(
+      `/api/organizer/events/${eventId}/shift-plan`,
+      { method: 'PATCH', body: { shiftSignupOpen } },
+    ),
+
+  rotateShiftSignupToken: (eventId: string) =>
+    apiRequest<{ shiftSignupToken: string }>(
+      `/api/organizer/events/${eventId}/shift-plan/signup-token`,
+      { method: 'PUT', body: {} },
+    ),
+
+  purgeShiftVolunteers: (eventId: string) =>
+    apiRequest<void>(`/api/organizer/events/${eventId}/shift-plan/volunteers`, {
+      method: 'DELETE',
+    }),
+
+  createShiftTask: (eventId: string, body: ShiftTaskInput) =>
+    apiRequest<ShiftTask>(`/api/organizer/events/${eventId}/shift-tasks`, {
+      method: 'POST',
+      body,
+    }),
+
+  updateShiftTask: (eventId: string, taskId: string, body: UpdateShiftTaskInput) =>
+    apiRequest<{ task: ShiftTask; notifiedCount: number }>(
+      `/api/organizer/events/${eventId}/shift-tasks/${taskId}`,
+      { method: 'PATCH', body },
+    ),
+
+  deleteShiftTask: (eventId: string, taskId: string, notifyVolunteers: boolean) =>
+    apiRequest<void>(
+      `/api/organizer/events/${eventId}/shift-tasks/${taskId}?notifyVolunteers=${notifyVolunteers ? 'true' : 'false'}`,
+      { method: 'DELETE' },
+    ),
+
+  createShifts: (eventId: string, body: CreateShiftsInput) =>
+    apiRequest<{ items: OrganizerShift[] }>(
+      `/api/organizer/events/${eventId}/shifts`,
+      { method: 'POST', body },
+    ),
+
+  updateShift: (eventId: string, shiftId: string, body: UpdateShiftInput) =>
+    apiRequest<{ shift: OrganizerShift; notifiedCount: number }>(
+      `/api/organizer/events/${eventId}/shifts/${shiftId}`,
+      { method: 'PATCH', body },
+    ),
+
+  deleteShift: (eventId: string, shiftId: string, notifyVolunteers: boolean) =>
+    apiRequest<void>(
+      `/api/organizer/events/${eventId}/shifts/${shiftId}?notifyVolunteers=${notifyVolunteers ? 'true' : 'false'}`,
+      { method: 'DELETE' },
+    ),
+
+  assignVolunteer: (
+    eventId: string,
+    shiftId: string,
+    body: DirectAssignVolunteerInput,
+  ) =>
+    apiRequest<ShiftAssignment>(
+      `/api/organizer/events/${eventId}/shifts/${shiftId}/assignments`,
+      { method: 'POST', body },
+    ),
+
+  removeVolunteerAssignment: (
+    eventId: string,
+    assignmentId: string,
+    notifyVolunteer: boolean,
+  ) =>
+    apiRequest<void>(
+      `/api/organizer/events/${eventId}/shift-assignments/${assignmentId}?notifyVolunteer=${notifyVolunteer ? 'true' : 'false'}`,
+      { method: 'DELETE' },
+    ),
+
   createTournament: (
     eventId: string,
     body: Omit<
@@ -802,5 +895,46 @@ export const surveyApi = {
     apiRequest<{ submitted: true }>('/api/survey-responses', {
       method: 'POST',
       body,
+    }),
+};
+
+export const volunteerApi = {
+  getShiftBoard: (token: string) =>
+    apiRequest<VolunteerShiftBoard>('/api/volunteer-shift-boards', {
+      method: 'POST',
+      body: { token },
+    }),
+
+  submitSignup: (body: VolunteerSignupInput) =>
+    apiRequest<VolunteerSignupResult>('/api/volunteer-signups', {
+      method: 'POST',
+      body,
+    }),
+
+  verifySignup: (token: string) =>
+    apiRequest<VolunteerVerificationResult>('/api/volunteer-signup-verifications', {
+      method: 'POST',
+      body: { token },
+    }),
+
+  getPersonalShifts: (token: string) =>
+    apiRequest<VolunteerPersonalShiftsView>('/api/volunteer-personal-shifts', {
+      method: 'POST',
+      body: { token },
+    }),
+
+  confirmPersonalShift: (token: string, assignmentId: string) =>
+    apiRequest<VolunteerPersonalShiftsView>(
+      '/api/volunteer-personal-shifts/confirmations',
+      { method: 'POST', body: { token, assignmentId } },
+    ),
+
+  listMyShifts: () =>
+    apiRequest<{ items: VolunteerPersonalShiftsView[] }>('/api/users/me/shifts'),
+
+  confirmMyShift: (assignmentId: string) =>
+    apiRequest<VolunteerPersonalShiftItem>(`/api/users/me/shifts/${assignmentId}`, {
+      method: 'PATCH',
+      body: { status: 'CONFIRMED' },
     }),
 };

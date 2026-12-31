@@ -11,6 +11,7 @@ export type OrganizerEventSection =
   | 'overview'
   | 'planner'
   | 'registrations'
+  | 'shifts'
   | 'regulations'
   | 'activity'
   | 'survey'
@@ -60,6 +61,14 @@ export function OrganizerEventRail({
       label: t.fields.registrations,
       count: pendingRegistrationsCount > 0 ? pendingRegistrationsCount : undefined,
       highlight: pendingRegistrationsCount > 0,
+    },
+    {
+      id: 'shifts',
+      label: t.organizer.wsTabShifts,
+      count:
+        event.shiftSummary && event.shiftSummary.openSlots > 0
+          ? event.shiftSummary.openSlots
+          : undefined,
     },
     { id: 'regulations', label: t.organizer.wsTabRegulations },
     { id: 'activity', label: t.fields.activityLog },

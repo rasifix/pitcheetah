@@ -16,6 +16,7 @@ import type {
   ScorePair,
   SfvCategory,
   SfvRegionalAssociation,
+  ShiftCoverageSummary,
   SpeakerPlayer,
   StrengthLevel,
   TeamRegistrationStatus,
@@ -260,6 +261,7 @@ export interface OrganizerEventSummaryDto {
   registrationOpensAt?: string;
   registrationClosesAt?: string;
   tournamentsCount: number;
+  shiftSummary?: ShiftCoverageSummary;
 }
 
 export interface OrganizerEventDetailDto {
@@ -285,6 +287,7 @@ export interface OrganizerEventDetailDto {
   playerListsPurgedAt?: string;
   sharedDesk: { eventCode: string };
   regulations: EventRegulations;
+  shiftSummary?: ShiftCoverageSummary;
   tournaments: OrganizerTournamentDto[];
 }
 

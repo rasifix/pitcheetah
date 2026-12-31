@@ -42,6 +42,8 @@ import {
 } from '../lib/security.js';
 import {
   buildOrganizerEventDetailDto,
+  computeEventShiftSummary,
+  deleteEventShiftData,
   deriveStatusForDoc,
   hasTournamentStarted,
   issueVerificationToken,
@@ -102,7 +104,12 @@ function matchesActivityCategory(
     type === 'PLAYER_LISTS_PURGED' ||
     type === 'SURVEY_SENT' ||
     type === 'SURVEY_CLOSED' ||
-    type === 'SURVEY_PURGED'
+    type === 'SURVEY_PURGED' ||
+    type === 'SHIFT_SIGNUP_TOGGLED' ||
+    type === 'SHIFT_ASSIGNED' ||
+    type === 'SHIFT_SELF_SIGNUP' ||
+    type === 'SHIFT_REMOVED' ||
+    type === 'SHIFT_DATA_PURGED'
   );
 }
 
@@ -179,7 +186,10 @@ export async function registerOrganizerRoutes(
     const events = await deps.db.events.listByOrganizerUserId(user._id);
     const items = await Promise.all(
       events.map(async (ev) => {
-        const tours = await deps.db.tournaments.listByEventId(ev._id);
+        const [tours, shiftSummary] = await Promise.all([
+          deps.db.tournaments.listByEventId(ev._id),
+          computeEventShiftSummary(deps.db, ev._id),
+        ]);
         return {
           id: ev._id,
           name: ev.name,
@@ -197,6 +207,7 @@ export async function registerOrganizerRoutes(
             ? { registrationClosesAt: ev.registrationClosesAt }
             : {}),
           tournamentsCount: tours.length,
+          ...(shiftSummary ? { shiftSummary } : {}),
         };
       }),
     );
@@ -416,6 +427,7 @@ export async function registerOrganizerRoutes(
       await deps.db.surveyResponses.deleteByEventId(event._id);
       await deps.db.surveyInvitations.deleteByEventId(event._id);
       await deps.db.eventSurveys.deleteByEventId(event._id);
+      await deleteEventShiftData(deps.db, event._id);
       for (const tour of eventTours) {
         await deps.db.tournaments.delete(tour._id);
       }

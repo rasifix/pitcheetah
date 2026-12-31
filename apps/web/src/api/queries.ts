@@ -7,8 +7,14 @@ import {
   useQueries,
 } from '@tanstack/react-query';
 import type {
+  CreateShiftsInput,
+  DirectAssignVolunteerInput,
+  ShiftTaskInput,
   SubmitSurveyResponseInputDto,
   SurveyConfigInput,
+  UpdateShiftInput,
+  UpdateShiftTaskInput,
+  VolunteerSignupInput,
 } from '@pitcheetah/shared';
 import {
   cancelSessionReads,
@@ -19,6 +25,7 @@ import {
   snapshotApi,
   surveyApi,
   trainerApi,
+  volunteerApi,
 } from './client';
 
 export const LIVE_POLL_INTERVAL_MS = 12_000;
@@ -133,6 +140,9 @@ export const queryKeys = {
     ['organizer', 'activities', eventId, category] as const,
   organizerSurvey: (eventId: string) =>
     ['organizer', 'survey', eventId] as const,
+  organizerShiftPlan: (eventId: string) =>
+    ['organizer', 'shift-plan', eventId] as const,
+  myShifts: ['auth', 'my-shifts'] as const,
   organizerRegistrations: (tournamentId: string) =>
     ['organizer', 'registrations', tournamentId] as const,
   deskEvent: ['desk', 'event'] as const,
@@ -1162,5 +1172,238 @@ export function useSubmitSurveyResponse() {
   return useMutation({
     mutationFn: (body: SubmitSurveyResponseInputDto) =>
       surveyApi.submitResponse(body),
+  });
+}
+
+// =============================================================================
+// EVENT-WIDE SHIFT PLANNING & VOLUNTEER HOOKS (UC-22 - UC-25)
+// =============================================================================
+
+function invalidateShiftPlanQueries(qc: QueryClient, eventId: string) {
+  void qc.invalidateQueries({ queryKey: queryKeys.organizerShiftPlan(eventId) });
+  void qc.invalidateQueries({ queryKey: queryKeys.organizerEvent(eventId) });
+  void qc.invalidateQueries({ queryKey: queryKeys.organizerEvents });
+  void qc.invalidateQueries({ queryKey: ['organizer', 'activities', eventId] });
+}
+
+export function useOrganizerShiftPlan(
+  eventId: string | undefined,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: queryKeys.organizerShiftPlan(eventId ?? ''),
+    queryFn: () => organizerApi.getShiftPlan(eventId!),
+    enabled: Boolean(eventId) && enabled,
+    staleTime: 10_000,
+  });
+}
+
+export function useUpdateShiftPlan(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (shiftSignupOpen: boolean) =>
+      organizerApi.updateShiftPlan(eventId, shiftSignupOpen),
+    onSuccess: (updated) => {
+      qc.setQueryData(queryKeys.organizerShiftPlan(eventId), updated);
+      invalidateShiftPlanQueries(qc, eventId);
+    },
+  });
+}
+
+export function useRotateShiftSignupToken(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => organizerApi.rotateShiftSignupToken(eventId),
+    onSuccess: () => {
+      invalidateShiftPlanQueries(qc, eventId);
+    },
+  });
+}
+
+export function usePurgeShiftVolunteers(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => organizerApi.purgeShiftVolunteers(eventId),
+    onSuccess: () => {
+      invalidateShiftPlanQueries(qc, eventId);
+    },
+  });
+}
+
+export function useCreateShiftTask(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ShiftTaskInput) =>
+      organizerApi.createShiftTask(eventId, body),
+    onSuccess: () => {
+      invalidateShiftPlanQueries(qc, eventId);
+    },
+  });
+}
+
+export function useUpdateShiftTask(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ taskId, body }: { taskId: string; body: UpdateShiftTaskInput }) =>
+      organizerApi.updateShiftTask(eventId, taskId, body),
+    onSuccess: () => {
+      invalidateShiftPlanQueries(qc, eventId);
+    },
+  });
+}
+
+export function useDeleteShiftTask(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      taskId,
+      notifyVolunteers,
+    }: {
+      taskId: string;
+      notifyVolunteers: boolean;
+    }) => organizerApi.deleteShiftTask(eventId, taskId, notifyVolunteers),
+    onSuccess: () => {
+      invalidateShiftPlanQueries(qc, eventId);
+    },
+  });
+}
+
+export function useCreateShifts(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateShiftsInput) =>
+      organizerApi.createShifts(eventId, body),
+    onSuccess: () => {
+      invalidateShiftPlanQueries(qc, eventId);
+    },
+  });
+}
+
+export function useUpdateShift(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ shiftId, body }: { shiftId: string; body: UpdateShiftInput }) =>
+      organizerApi.updateShift(eventId, shiftId, body),
+    onSuccess: () => {
+      invalidateShiftPlanQueries(qc, eventId);
+    },
+  });
+}
+
+export function useDeleteShift(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      shiftId,
+      notifyVolunteers,
+    }: {
+      shiftId: string;
+      notifyVolunteers: boolean;
+    }) => organizerApi.deleteShift(eventId, shiftId, notifyVolunteers),
+    onSuccess: () => {
+      invalidateShiftPlanQueries(qc, eventId);
+    },
+  });
+}
+
+export function useAssignVolunteer(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      shiftId,
+      body,
+    }: {
+      shiftId: string;
+      body: DirectAssignVolunteerInput;
+    }) => organizerApi.assignVolunteer(eventId, shiftId, body),
+    onSuccess: () => {
+      invalidateShiftPlanQueries(qc, eventId);
+    },
+  });
+}
+
+export function useRemoveVolunteerAssignment(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      assignmentId,
+      notifyVolunteer,
+    }: {
+      assignmentId: string;
+      notifyVolunteer: boolean;
+    }) =>
+      organizerApi.removeVolunteerAssignment(eventId, assignmentId, notifyVolunteer),
+    onSuccess: () => {
+      invalidateShiftPlanQueries(qc, eventId);
+    },
+  });
+}
+
+export function useVolunteerShiftBoard(token: string) {
+  return useQuery({
+    queryKey: ['volunteer-shift-board', token ? 'active' : 'missing'],
+    queryFn: () => volunteerApi.getShiftBoard(token),
+    enabled: token.length >= 16,
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+  });
+}
+
+export function useSubmitVolunteerSignup() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: VolunteerSignupInput) => volunteerApi.submitSignup(body),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['volunteer-shift-board'] });
+      void qc.invalidateQueries({ queryKey: queryKeys.myShifts });
+    },
+  });
+}
+
+export function useVerifyVolunteerSignup() {
+  return useMutation({
+    mutationFn: (token: string) => volunteerApi.verifySignup(token),
+  });
+}
+
+export function useVolunteerPersonalShifts(token: string) {
+  return useQuery({
+    queryKey: ['volunteer-personal-shifts', token ? 'token' : 'none'],
+    queryFn: () => volunteerApi.getPersonalShifts(token),
+    enabled: token.length >= 16,
+    retry: false,
+    staleTime: 10_000,
+    gcTime: 0,
+  });
+}
+
+export function useConfirmVolunteerPersonalShift() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ token, assignmentId }: { token: string; assignmentId: string }) =>
+      volunteerApi.confirmPersonalShift(token, assignmentId),
+    onSuccess: (updated) => {
+      qc.setQueryData(['volunteer-personal-shifts', 'token'], updated);
+    },
+  });
+}
+
+export function useMyShifts(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.myShifts,
+    queryFn: async () => (await volunteerApi.listMyShifts()).items,
+    enabled,
+    staleTime: 10_000,
+  });
+}
+
+export function useConfirmMyShift() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (assignmentId: string) => volunteerApi.confirmMyShift(assignmentId),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: queryKeys.myShifts });
+    },
   });
 }

@@ -15,7 +15,7 @@ export function readEmailToken(url: Pick<Location, 'hash' | 'search'>) {
 }
 
 const pilotPath = '/pilot-invitations';
-const destinations = new Set(['/invitations', '/verify-email', '/reset-password', '/survey', pilotPath]);
+const destinations = new Set(['/invitations', '/verify-email', '/reset-password', '/survey', '/shifts/verify', pilotPath]);
 
 // Scope the token to one flow, including pilot sign-in and registration.
 // Leaving the flow unmounts this provider and discards the token.

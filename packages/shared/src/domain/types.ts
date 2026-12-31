@@ -282,7 +282,12 @@ export type ActivityEventType =
   | 'PLAYER_LISTS_PURGED'
   | 'SURVEY_SENT'
   | 'SURVEY_CLOSED'
-  | 'SURVEY_PURGED';
+  | 'SURVEY_PURGED'
+  | 'SHIFT_SIGNUP_TOGGLED'
+  | 'SHIFT_ASSIGNED'
+  | 'SHIFT_SELF_SIGNUP'
+  | 'SHIFT_REMOVED'
+  | 'SHIFT_DATA_PURGED';
 
 export interface ActivityLogEntry {
   id: string;

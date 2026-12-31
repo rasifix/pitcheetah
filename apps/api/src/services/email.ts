@@ -1,10 +1,20 @@
-import type { EmailVerificationPurpose } from '@pitcheetah/shared';
+import type {
+  EmailVerificationPurpose,
+  ShiftContact,
+} from '@pitcheetah/shared';
+import { buildShiftIcs, formatShiftIcsFilename } from '@pitcheetah/shared';
+
+export interface OutgoingEmailAttachment {
+  name: string;
+  contentBase64: string;
+}
 
 export interface OutgoingEmail {
   to: string;
   subject: string;
   textContent: string;
   htmlContent: string;
+  attachments?: OutgoingEmailAttachment[];
   /** Captured metadata in dev/test mode to inspect links/tokens cleanly */
   meta?: Record<string, string>;
 }
@@ -45,6 +55,14 @@ export class BrevoEmailService implements EmailService {
         subject: mail.subject,
         textContent: mail.textContent,
         htmlContent: mail.htmlContent,
+        ...(mail.attachments && mail.attachments.length > 0
+          ? {
+              attachment: mail.attachments.map((att) => ({
+                name: att.name,
+                content: att.contentBase64,
+              })),
+            }
+          : {}),
       }),
     }).catch(() => {
       throw new Error('Brevo email dispatch failed (network error).');
@@ -287,5 +305,245 @@ export function buildSurveyInvitationEmail(opts: {
     textContent: `Hallo,\n\nvielen Dank für deine Teilnahme an «${opts.eventName}» (${opts.clubName})!\n\nHilf dem OK mit einer kurzen, anonymen Rückmeldung (~30 Sekunden, kein Login nötig). Dein persönlicher Link ist einmalig gültig bis ${closeLabel} und wird technisch von deiner Antwort getrennt:\n${link}`,
     htmlContent: `<p>Hallo,</p><p>vielen Dank für deine Teilnahme an <strong>${escapeHtml(opts.eventName)}</strong> (${escapeHtml(opts.clubName)})!</p><p>Hilf dem OK mit einer kurzen, <strong>anonymen Rückmeldung</strong> (~30 Sekunden, kein Login nötig). Dein persönlicher Link ist einmalig gültig bis <strong>${escapeHtml(closeLabel)}</strong> und wird technisch von deiner Antwort getrennt.</p><p><a href="${escapeHtml(link)}">Feedback geben (ca. 30 Sek.)</a></p>`,
     meta: { token: opts.token, link, eventName: opts.eventName },
+  };
+}
+
+export interface VolunteerEmailShiftDetail {
+  uid: string;
+  taskTitle: string;
+  date: string;
+  arrivalTime: string;
+  startTime: string;
+  endTime: string;
+  location?: string;
+  instructions?: string;
+  note?: string;
+  contact?: ShiftContact;
+  linkedTournamentLabel?: string;
+}
+
+function formatDateCH(isoDate: string): string {
+  const parts = isoDate.split('-');
+  if (parts.length !== 3) return isoDate;
+  return `${parts[2]}.${parts[1]}.${parts[0]}`;
+}
+
+function formatShiftBulletText(s: VolunteerEmailShiftDetail): string {
+  const lines = [
+    `• ${s.taskTitle} — ${formatDateCH(s.date)}, Eintreffen ${s.arrivalTime} Uhr, Schicht ${s.startTime}–${s.endTime} Uhr`,
+  ];
+  if (s.location) lines.push(`  Einsatzort: ${s.location}`);
+  if (s.linkedTournamentLabel) lines.push(`  Turnier: ${s.linkedTournamentLabel}`);
+  if (s.instructions) lines.push(`  Hinweise: ${s.instructions}`);
+  if (s.note) lines.push(`  Notiz: ${s.note}`);
+  if (s.contact) {
+    const bits = [s.contact.name, s.contact.phone, s.contact.email].filter(Boolean);
+    lines.push(`  Ressortleitung: ${bits.join(' · ')}`);
+  }
+  return lines.join('\n');
+}
+
+function formatShiftBulletHtml(s: VolunteerEmailShiftDetail): string {
+  const extras: string[] = [];
+  if (s.location) extras.push(`Einsatzort: ${escapeHtml(s.location)}`);
+  if (s.linkedTournamentLabel) {
+    extras.push(`Turnier: ${escapeHtml(s.linkedTournamentLabel)}`);
+  }
+  if (s.instructions) extras.push(`Hinweise: ${escapeHtml(s.instructions)}`);
+  if (s.note) extras.push(`Notiz: ${escapeHtml(s.note)}`);
+  if (s.contact) {
+    const bits = [s.contact.name, s.contact.phone, s.contact.email].filter(Boolean);
+    extras.push(`Ressortleitung: ${escapeHtml(bits.join(' · '))}`);
+  }
+  return `<li><strong>${escapeHtml(s.taskTitle)}</strong> — ${escapeHtml(formatDateCH(s.date))}, <strong>Eintreffen ${escapeHtml(s.arrivalTime)} Uhr</strong>, Schicht ${escapeHtml(s.startTime)}–${escapeHtml(s.endTime)} Uhr${
+    extras.length > 0 ? `<br/><span>${extras.join(' · ')}</span>` : ''
+  }</li>`;
+}
+
+export function buildVolunteerAssignedEmail(opts: {
+  appBaseUrl: string;
+  to: string;
+  volunteerName: string;
+  eventName: string;
+  venue: string;
+  organizerContactEmail?: string;
+  personalAccessToken: string;
+  shift: VolunteerEmailShiftDetail;
+}): OutgoingEmail {
+  const link = `${opts.appBaseUrl.replace(/\/$/, '')}/my-shifts#token=${encodeURIComponent(opts.personalAccessToken)}`;
+  const ics = buildShiftIcs({
+    eventName: opts.eventName,
+    venue: opts.venue,
+    organizerContactEmail: opts.organizerContactEmail,
+    personalShiftUrl: link,
+    shifts: [opts.shift],
+  });
+  return {
+    to: opts.to,
+    subject: sanitizeSubject(
+      `Pitcheetah — Dein Helfereinsatz bei «${opts.eventName}» (${opts.shift.taskTitle})`,
+    ),
+    textContent: `Hallo ${opts.volunteerName},\n\ndu wurdest für folgenden Helfereinsatz bei «${opts.eventName}» (${opts.venue}) eingeteilt:\n\n${formatShiftBulletText(opts.shift)}\n\nBitte bestätige deinen Einsatz über deinen persönlichen Einsatzplan (kein Login nötig):\n${link}\n\nIm Anhang findest du die Kalendereinladung (.ics).`,
+    htmlContent: `<p>Hallo ${escapeHtml(opts.volunteerName)},</p><p>du wurdest für folgenden Helfereinsatz bei <strong>${escapeHtml(opts.eventName)}</strong> (${escapeHtml(opts.venue)}) eingeteilt:</p><ul>${formatShiftBulletHtml(opts.shift)}</ul><p><a href="${escapeHtml(link)}">Persönlichen Einsatzplan öffnen &amp; bestätigen</a> (kein Login nötig)</p><p>Im Anhang findest du die Kalendereinladung (.ics).</p>`,
+    attachments: [
+      {
+        name: formatShiftIcsFilename(opts.eventName),
+        contentBase64: Buffer.from(ics, 'utf8').toString('base64'),
+      },
+    ],
+    meta: {
+      personalAccessToken: opts.personalAccessToken,
+      link,
+      eventName: opts.eventName,
+      kind: 'SHIFT_ASSIGNED',
+    },
+  };
+}
+
+export function buildVolunteerVerificationEmail(opts: {
+  appBaseUrl: string;
+  to: string;
+  volunteerName: string;
+  eventName: string;
+  venue: string;
+  verificationToken: string;
+  expiresAt: string;
+  shifts: VolunteerEmailShiftDetail[];
+}): OutgoingEmail {
+  const link = `${opts.appBaseUrl.replace(/\/$/, '')}/shifts/verify#token=${encodeURIComponent(opts.verificationToken)}`;
+  const expiryTime = new Date(opts.expiresAt).toLocaleTimeString('de-CH', {
+    timeZone: 'Europe/Zurich',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  return {
+    to: opts.to,
+    subject: sanitizeSubject(
+      `Pitcheetah — Helfereinsatz bei «${opts.eventName}» bestätigen (30 Min. reserviert)`,
+    ),
+    textContent: `Hallo ${opts.volunteerName},\n\nvielen Dank für deine Anmeldung bei «${opts.eventName}» (${opts.venue})! Deine ausgewählten Schichten sind bis ${expiryTime} Uhr (30 Minuten) für dich reserviert:\n\n${opts.shifts.map(formatShiftBulletText).join('\n\n')}\n\nBitte klicke innerhalb von 30 Minuten auf diesen Link, um deine Anmeldung definitiv zu bestätigen:\n${link}`,
+    htmlContent: `<p>Hallo ${escapeHtml(opts.volunteerName)},</p><p>vielen Dank für deine Anmeldung bei <strong>${escapeHtml(opts.eventName)}</strong> (${escapeHtml(opts.venue)})! Deine ausgewählten Schichten sind bis <strong>${escapeHtml(expiryTime)} Uhr</strong> (30 Minuten) für dich reserviert:</p><ul>${opts.shifts.map(formatShiftBulletHtml).join('')}</ul><p><a href="${escapeHtml(link)}">Anmeldung jetzt definitiv bestätigen</a></p>`,
+    meta: {
+      token: opts.verificationToken,
+      link,
+      eventName: opts.eventName,
+      kind: 'SHIFT_VERIFICATION',
+    },
+  };
+}
+
+export function buildVolunteerConfirmedEmail(opts: {
+  appBaseUrl: string;
+  to: string;
+  volunteerName: string;
+  eventName: string;
+  venue: string;
+  organizerContactEmail?: string;
+  personalAccessToken: string;
+  shifts: VolunteerEmailShiftDetail[];
+}): OutgoingEmail {
+  const link = `${opts.appBaseUrl.replace(/\/$/, '')}/my-shifts#token=${encodeURIComponent(opts.personalAccessToken)}`;
+  const ics = buildShiftIcs({
+    eventName: opts.eventName,
+    venue: opts.venue,
+    organizerContactEmail: opts.organizerContactEmail,
+    personalShiftUrl: link,
+    shifts: opts.shifts,
+  });
+  return {
+    to: opts.to,
+    subject: sanitizeSubject(
+      `Pitcheetah — Bestätigung deiner Helfereinsätze bei «${opts.eventName}»`,
+    ),
+    textContent: `Hallo ${opts.volunteerName},\n\ndeine Helfereinsätze bei «${opts.eventName}» (${opts.venue}) sind definitiv bestätigt:\n\n${opts.shifts.map(formatShiftBulletText).join('\n\n')}\n\nDeinen persönlichen Einsatzplan kannst du jederzeit hier abrufen (als Lesezeichen speichern, kein Login nötig):\n${link}\n\nIm Anhang findest du die Kalendereinladung (.ics). Falls du verhindert bist, melde dich bitte direkt beim OK oder der Ressortleitung.`,
+    htmlContent: `<p>Hallo ${escapeHtml(opts.volunteerName)},</p><p>deine Helfereinsätze bei <strong>${escapeHtml(opts.eventName)}</strong> (${escapeHtml(opts.venue)}) sind definitiv bestätigt:</p><ul>${opts.shifts.map(formatShiftBulletHtml).join('')}</ul><p><a href="${escapeHtml(link)}">Persönlichen Einsatzplan öffnen</a> (als Lesezeichen speichern, kein Login nötig)</p><p>Im Anhang findest du die Kalendereinladung (.ics). Falls du verhindert bist, melde dich bitte direkt beim OK oder der Ressortleitung.</p>`,
+    attachments: [
+      {
+        name: formatShiftIcsFilename(opts.eventName),
+        contentBase64: Buffer.from(ics, 'utf8').toString('base64'),
+      },
+    ],
+    meta: {
+      personalAccessToken: opts.personalAccessToken,
+      link,
+      eventName: opts.eventName,
+      kind: 'SHIFT_CONFIRMED',
+    },
+  };
+}
+
+export function buildVolunteerShiftUpdatedEmail(opts: {
+  appBaseUrl: string;
+  to: string;
+  volunteerName: string;
+  eventName: string;
+  venue: string;
+  organizerContactEmail?: string;
+  personalAccessToken: string;
+  shifts: VolunteerEmailShiftDetail[];
+}): OutgoingEmail {
+  const link = `${opts.appBaseUrl.replace(/\/$/, '')}/my-shifts#token=${encodeURIComponent(opts.personalAccessToken)}`;
+  const ics = buildShiftIcs({
+    eventName: opts.eventName,
+    venue: opts.venue,
+    organizerContactEmail: opts.organizerContactEmail,
+    personalShiftUrl: link,
+    shifts: opts.shifts,
+  });
+  return {
+    to: opts.to,
+    subject: sanitizeSubject(
+      `Pitcheetah — Aktualisierte Schichtdetails für «${opts.eventName}»`,
+    ),
+    textContent: `Hallo ${opts.volunteerName},\n\ndas OK hat Details zu deinem Helfereinsatz bei «${opts.eventName}» (${opts.venue}) aktualisiert:\n\n${opts.shifts.map(formatShiftBulletText).join('\n\n')}\n\nDein aktueller Einsatzplan:\n${link}\n\nIm Anhang findest du die aktualisierte Kalendereinladung (.ics).`,
+    htmlContent: `<p>Hallo ${escapeHtml(opts.volunteerName)},</p><p>das OK hat Details zu deinem Helfereinsatz bei <strong>${escapeHtml(opts.eventName)}</strong> (${escapeHtml(opts.venue)}) aktualisiert:</p><ul>${opts.shifts.map(formatShiftBulletHtml).join('')}</ul><p><a href="${escapeHtml(link)}">Aktuellen Einsatzplan öffnen</a></p><p>Im Anhang findest du die aktualisierte Kalendereinladung (.ics).</p>`,
+    attachments: [
+      {
+        name: formatShiftIcsFilename(opts.eventName),
+        contentBase64: Buffer.from(ics, 'utf8').toString('base64'),
+      },
+    ],
+    meta: {
+      personalAccessToken: opts.personalAccessToken,
+      link,
+      eventName: opts.eventName,
+      kind: 'SHIFT_UPDATED',
+    },
+  };
+}
+
+export function buildVolunteerShiftRemovedEmail(opts: {
+  to: string;
+  volunteerName: string;
+  eventName: string;
+  taskTitle: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  reason: 'REMOVED' | 'SHIFT_DELETED';
+  organizerContactEmail?: string;
+}): OutgoingEmail {
+  const detail =
+    opts.reason === 'SHIFT_DELETED'
+      ? `Die Schicht «${opts.taskTitle}» am ${formatDateCH(opts.date)} (${opts.startTime}–${opts.endTime} Uhr) bei «${opts.eventName}» wurde vom OK entfernt.`
+      : `Deine Einteilung für «${opts.taskTitle}» am ${formatDateCH(opts.date)} (${opts.startTime}–${opts.endTime} Uhr) bei «${opts.eventName}» wurde vom OK aufgehoben.`;
+  const contactLine = opts.organizerContactEmail
+    ? `\n\nBei Fragen melde dich bitte bei ${opts.organizerContactEmail}.`
+    : '';
+  return {
+    to: opts.to,
+    subject: sanitizeSubject(
+      `Pitcheetah — Helfereinsatz aufgehoben (${opts.taskTitle} · ${opts.eventName})`,
+    ),
+    textContent: `Hallo ${opts.volunteerName},\n\n${detail}${contactLine}`,
+    htmlContent: `<p>Hallo ${escapeHtml(opts.volunteerName)},</p><p>${escapeHtml(detail)}</p>${
+      opts.organizerContactEmail
+        ? `<p>Bei Fragen melde dich bitte bei ${escapeHtml(opts.organizerContactEmail)}.</p>`
+        : ''
+    }`,
+    meta: {
+      eventName: opts.eventName,
+      kind: opts.reason === 'SHIFT_DELETED' ? 'SHIFT_DELETED' : 'SHIFT_REMOVED',
+    },
   };
 }

@@ -1,4 +1,8 @@
-import type { EmailVerificationPurpose, SurveyStatus } from '@pitcheetah/shared';
+import type {
+  EmailVerificationPurpose,
+  ShiftAssignmentStatus,
+  SurveyStatus,
+} from '@pitcheetah/shared';
 import type {
   AccountDeletionRequestDoc,
   ActivityLogDoc,
@@ -6,6 +10,7 @@ import type {
   EmailVerificationDoc,
   EventDoc,
   EventEditGuard,
+  EventShiftConfigDoc,
   EventSurveyDoc,
   OrganizerInvitationDoc,
   PilotInvitationDoc,
@@ -13,10 +18,14 @@ import type {
   RegistrationDoc,
   RegistrationGuard,
   RegistrationRoleRef,
+  ShiftAssignmentDoc,
+  ShiftDoc,
+  ShiftTaskDoc,
   SurveyInvitationDoc,
   SurveyResponseDoc,
   TournamentDoc,
   UserDoc,
+  VolunteerAccessTokenDoc,
 } from './types.js';
 import { MAX_USER_SESSIONS } from './types.js';
 
@@ -47,6 +56,11 @@ export class InMemoryDatabase implements ApiDatabase {
   readonly eventSurveyStore = new Map<string, EventSurveyDoc>();
   readonly surveyInvitationStore = new Map<string, SurveyInvitationDoc>();
   readonly surveyResponseStore = new Map<string, SurveyResponseDoc>();
+  readonly eventShiftConfigStore = new Map<string, EventShiftConfigDoc>();
+  readonly shiftTaskStore = new Map<string, ShiftTaskDoc>();
+  readonly shiftStore = new Map<string, ShiftDoc>();
+  readonly shiftAssignmentStore = new Map<string, ShiftAssignmentDoc>();
+  readonly volunteerAccessTokenStore = new Map<string, VolunteerAccessTokenDoc>();
 
   async ping(): Promise<boolean> {
     return true;
@@ -710,6 +724,291 @@ export class InMemoryDatabase implements ApiDatabase {
       for (const [id, doc] of this.surveyResponseStore) {
         if (doc.eventId === eventId) {
           this.surveyResponseStore.delete(id);
+          deleted += 1;
+        }
+      }
+      return deleted;
+    },
+  };
+
+  eventShiftConfigs = {
+    findByEventId: async (eventId: string) => {
+      const doc = this.eventShiftConfigStore.get(eventId);
+      return doc ? structuredClone(doc) : null;
+    },
+    findBySignupTokenHash: async (tokenHash: string) => {
+      for (const doc of this.eventShiftConfigStore.values()) {
+        if (doc.shiftSignupTokenHash === tokenHash) return structuredClone(doc);
+      }
+      return null;
+    },
+    upsert: async (doc: EventShiftConfigDoc) => {
+      this.eventShiftConfigStore.set(doc.eventId, structuredClone(doc));
+    },
+    update: async (
+      eventId: string,
+      patch: Partial<Omit<EventShiftConfigDoc, '_id'>>,
+    ) => {
+      const existing = this.eventShiftConfigStore.get(eventId);
+      if (!existing) return null;
+      const next = applyPatch(existing, patch);
+      this.eventShiftConfigStore.set(eventId, next);
+      return structuredClone(next);
+    },
+    deleteByEventId: async (eventId: string) =>
+      this.eventShiftConfigStore.delete(eventId) ? 1 : 0,
+  };
+
+  shiftTasks = {
+    insert: async (doc: ShiftTaskDoc) => {
+      this.shiftTaskStore.set(doc._id, structuredClone(doc));
+    },
+    findById: async (taskId: string) => {
+      const doc = this.shiftTaskStore.get(taskId);
+      return doc ? structuredClone(doc) : null;
+    },
+    listByEventId: async (eventId: string) => {
+      const out: ShiftTaskDoc[] = [];
+      for (const doc of this.shiftTaskStore.values()) {
+        if (doc.eventId === eventId) out.push(structuredClone(doc));
+      }
+      return out.sort((a, b) => a.sortOrder - b.sortOrder || a.createdAt.localeCompare(b.createdAt));
+    },
+    update: async (taskId: string, patch: Partial<Omit<ShiftTaskDoc, '_id'>>) => {
+      const existing = this.shiftTaskStore.get(taskId);
+      if (!existing) return null;
+      const next = applyPatch(existing, patch);
+      this.shiftTaskStore.set(taskId, next);
+      return structuredClone(next);
+    },
+    delete: async (taskId: string) => this.shiftTaskStore.delete(taskId),
+    deleteByEventId: async (eventId: string) => {
+      let deleted = 0;
+      for (const [id, doc] of this.shiftTaskStore) {
+        if (doc.eventId === eventId) {
+          this.shiftTaskStore.delete(id);
+          deleted += 1;
+        }
+      }
+      return deleted;
+    },
+  };
+
+  shifts = {
+    insertMany: async (docs: ShiftDoc[]) => {
+      for (const doc of docs) {
+        this.shiftStore.set(doc._id, structuredClone(doc));
+      }
+    },
+    findById: async (shiftId: string) => {
+      const doc = this.shiftStore.get(shiftId);
+      return doc ? structuredClone(doc) : null;
+    },
+    listByEventId: async (eventId: string) => {
+      const out: ShiftDoc[] = [];
+      for (const doc of this.shiftStore.values()) {
+        if (doc.eventId === eventId) out.push(structuredClone(doc));
+      }
+      return out.sort(
+        (a, b) =>
+          a.date.localeCompare(b.date) ||
+          a.startTime.localeCompare(b.startTime) ||
+          a.endTime.localeCompare(b.endTime),
+      );
+    },
+    listByTaskId: async (taskId: string) => {
+      const out: ShiftDoc[] = [];
+      for (const doc of this.shiftStore.values()) {
+        if (doc.taskId === taskId) out.push(structuredClone(doc));
+      }
+      return out.sort(
+        (a, b) =>
+          a.date.localeCompare(b.date) ||
+          a.startTime.localeCompare(b.startTime) ||
+          a.endTime.localeCompare(b.endTime),
+      );
+    },
+    update: async (shiftId: string, patch: Partial<Omit<ShiftDoc, '_id'>>) => {
+      const existing = this.shiftStore.get(shiftId);
+      if (!existing) return null;
+      const next = applyPatch(existing, patch);
+      this.shiftStore.set(shiftId, next);
+      return structuredClone(next);
+    },
+    delete: async (shiftId: string) => this.shiftStore.delete(shiftId),
+    deleteByTaskId: async (taskId: string) => {
+      let deleted = 0;
+      for (const [id, doc] of this.shiftStore) {
+        if (doc.taskId === taskId) {
+          this.shiftStore.delete(id);
+          deleted += 1;
+        }
+      }
+      return deleted;
+    },
+    deleteByEventId: async (eventId: string) => {
+      let deleted = 0;
+      for (const [id, doc] of this.shiftStore) {
+        if (doc.eventId === eventId) {
+          this.shiftStore.delete(id);
+          deleted += 1;
+        }
+      }
+      return deleted;
+    },
+  };
+
+  shiftAssignments = {
+    insert: async (doc: ShiftAssignmentDoc) => {
+      this.shiftAssignmentStore.set(doc._id, structuredClone(doc));
+    },
+    insertMany: async (docs: ShiftAssignmentDoc[]) => {
+      for (const doc of docs) {
+        this.shiftAssignmentStore.set(doc._id, structuredClone(doc));
+      }
+    },
+    findById: async (assignmentId: string) => {
+      const doc = this.shiftAssignmentStore.get(assignmentId);
+      return doc ? structuredClone(doc) : null;
+    },
+    listByEventId: async (eventId: string) => {
+      const out: ShiftAssignmentDoc[] = [];
+      for (const doc of this.shiftAssignmentStore.values()) {
+        if (doc.eventId === eventId) out.push(structuredClone(doc));
+      }
+      return out.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    },
+    listByShiftId: async (shiftId: string) => {
+      const out: ShiftAssignmentDoc[] = [];
+      for (const doc of this.shiftAssignmentStore.values()) {
+        if (doc.shiftId === shiftId) out.push(structuredClone(doc));
+      }
+      return out.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    },
+    listByTaskId: async (taskId: string) => {
+      const out: ShiftAssignmentDoc[] = [];
+      for (const doc of this.shiftAssignmentStore.values()) {
+        if (doc.taskId === taskId) out.push(structuredClone(doc));
+      }
+      return out.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    },
+    listByEmail: async (email: string) => {
+      const norm = email.trim().toLowerCase();
+      const out: ShiftAssignmentDoc[] = [];
+      for (const doc of this.shiftAssignmentStore.values()) {
+        if (doc.volunteerEmail === norm) out.push(structuredClone(doc));
+      }
+      return out.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    },
+    listByEventAndEmail: async (eventId: string, email: string) => {
+      const norm = email.trim().toLowerCase();
+      const out: ShiftAssignmentDoc[] = [];
+      for (const doc of this.shiftAssignmentStore.values()) {
+        if (doc.eventId === eventId && doc.volunteerEmail === norm) {
+          out.push(structuredClone(doc));
+        }
+      }
+      return out.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    },
+    listByVerificationTokenHash: async (tokenHash: string) => {
+      const out: ShiftAssignmentDoc[] = [];
+      for (const doc of this.shiftAssignmentStore.values()) {
+        if (doc.verificationTokenHash === tokenHash) {
+          out.push(structuredClone(doc));
+        }
+      }
+      return out.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    },
+    update: async (
+      assignmentId: string,
+      patch: Partial<Omit<ShiftAssignmentDoc, '_id'>>,
+      expectedStatus?: ShiftAssignmentStatus,
+    ) => {
+      const existing = this.shiftAssignmentStore.get(assignmentId);
+      if (!existing) return null;
+      if (expectedStatus && existing.status !== expectedStatus) return null;
+      const next = applyPatch(existing, patch);
+      this.shiftAssignmentStore.set(assignmentId, next);
+      return structuredClone(next);
+    },
+    delete: async (assignmentId: string) =>
+      this.shiftAssignmentStore.delete(assignmentId),
+    deleteByIds: async (ids: string[]) => {
+      let deleted = 0;
+      for (const id of ids) {
+        if (this.shiftAssignmentStore.delete(id)) deleted += 1;
+      }
+      return deleted;
+    },
+    deleteByShiftId: async (shiftId: string) => {
+      let deleted = 0;
+      for (const [id, doc] of this.shiftAssignmentStore) {
+        if (doc.shiftId === shiftId) {
+          this.shiftAssignmentStore.delete(id);
+          deleted += 1;
+        }
+      }
+      return deleted;
+    },
+    deleteByTaskId: async (taskId: string) => {
+      let deleted = 0;
+      for (const [id, doc] of this.shiftAssignmentStore) {
+        if (doc.taskId === taskId) {
+          this.shiftAssignmentStore.delete(id);
+          deleted += 1;
+        }
+      }
+      return deleted;
+    },
+    deleteByEventId: async (eventId: string) => {
+      let deleted = 0;
+      for (const [id, doc] of this.shiftAssignmentStore) {
+        if (doc.eventId === eventId) {
+          this.shiftAssignmentStore.delete(id);
+          deleted += 1;
+        }
+      }
+      return deleted;
+    },
+    deleteExpiredPending: async (nowIso: string) => {
+      let deleted = 0;
+      for (const [id, doc] of this.shiftAssignmentStore) {
+        if (
+          doc.status === 'PENDING_VERIFICATION' &&
+          (!doc.expiresAt || doc.expiresAt <= nowIso)
+        ) {
+          this.shiftAssignmentStore.delete(id);
+          deleted += 1;
+        }
+      }
+      return deleted;
+    },
+  };
+
+  volunteerAccessTokens = {
+    findByTokenHash: async (tokenHash: string) => {
+      for (const doc of this.volunteerAccessTokenStore.values()) {
+        if (doc.tokenHash === tokenHash) return structuredClone(doc);
+      }
+      return null;
+    },
+    findByEventAndEmail: async (eventId: string, email: string) => {
+      const norm = email.trim().toLowerCase();
+      for (const doc of this.volunteerAccessTokenStore.values()) {
+        if (doc.eventId === eventId && doc.email === norm) {
+          return structuredClone(doc);
+        }
+      }
+      return null;
+    },
+    insert: async (doc: VolunteerAccessTokenDoc) => {
+      this.volunteerAccessTokenStore.set(doc._id, structuredClone(doc));
+    },
+    deleteByEventId: async (eventId: string) => {
+      let deleted = 0;
+      for (const [id, doc] of this.volunteerAccessTokenStore) {
+        if (doc.eventId === eventId) {
+          this.volunteerAccessTokenStore.delete(id);
           deleted += 1;
         }
       }

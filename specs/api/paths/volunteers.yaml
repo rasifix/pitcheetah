@@ -1,0 +1,165 @@
+# OpenAPI path items: volunteers (unlisted shift signup, guest verification & personal shift page)
+# Shared component references resolve through ../openapi.yaml.
+paths:
+  /api/volunteer-shift-boards:
+    post:
+      tags: [Volunteers]
+      summary: Inspect an Event's unlisted open volunteer shift board (UC-24, UI-08)
+      description: |
+        Validates the rotatable unlisted `shiftSignupToken` submitted strictly in the JSON request body
+        (carried via URL fragment `/shifts#token=...`, never sent in HTTP URLs or proxy logs).
+        Returns `{ state: 'OPEN' | 'CLOSED', event, tasks, shifts, signedInVerifiedEmail? }`.
+        Strictly includes ONLY `OPEN_SELF_SIGNUP` tasks and anonymous remaining spot counts (`remainingSpots`,
+        `headcountNeeded`) — NEVER exposes other volunteers' names, emails, or phone numbers.
+        Works even while the Event is still `PRIVATE` (draft) as long as `shiftSignupOpen === true` and
+        volunteer data has not been purged. Returns `404 NOT_FOUND` for unknown or rotated tokens.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token]
+              properties:
+                token: { type: string, minLength: 16, maxLength: 256 }
+      responses:
+        '200':
+          description: Unlisted open shift board (strictly anonymous capacity counts only)
+          content:
+            application/json:
+              schema: { $ref: '../openapi.yaml#/components/schemas/VolunteerShiftBoard' }
+        '400': { $ref: '../openapi.yaml#/components/responses/ValidationError' }
+        '404': { $ref: '../openapi.yaml#/components/responses/NotFoundError' }
+        '429': { $ref: '../openapi.yaml#/components/responses/RateLimitedError' }
+
+  /api/volunteer-signups:
+    post:
+      tags: [Volunteers]
+      summary: Submit volunteer self-signup for one or more open shifts (UC-24, UI-08)
+      description: |
+        Claims 1..12 open shifts using the unlisted `shiftSignupToken` submitted in the JSON request body.
+        Enforces `shiftSignupOpen === true`, `OPEN_SELF_SIGNUP` task mode, live remaining capacity
+        (ignoring expired `PENDING_VERIFICATION` holds; returns `409 SHIFT_FULL` if any selected shift filled),
+        and time-overlap detection for the submitted email (both within the submitted selection and against
+        existing active assignments in the Event; returns `409 SHIFT_TIME_OVERLAP` unless `allowOverlaps === true`).
+        - **Signed-in verified Pitcheetah user** (whose verified `__session` email matches `volunteerEmail`):
+          immediately locks slots as `CONFIRMED`, issues/reuses per-Event `personalAccessToken`, sends Brevo
+          confirmation email with `.ics` attachment + `UI-09` link, and returns `mode: 'CONFIRMED'` with
+          `personalAccessToken` & `assignments`.
+        - **Zero-account guest** (or email differing from signed-in account):
+          reserves slots in `PENDING_VERIFICATION` for **30 minutes** (`expiresAt`), sends one Brevo verification
+          email (`/shifts/verify#token=...`), and returns `mode: 'PENDING_VERIFICATION'`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../openapi.yaml#/components/schemas/VolunteerSignupInput' }
+      responses:
+        '201':
+          description: Volunteer shift signup accepted (immediate CONFIRMED or 30-min PENDING_VERIFICATION hold)
+          content:
+            application/json:
+              schema: { $ref: '../openapi.yaml#/components/schemas/VolunteerSignupResult' }
+        '400': { $ref: '../openapi.yaml#/components/responses/ValidationError' }
+        '404': { $ref: '../openapi.yaml#/components/responses/NotFoundError' }
+        '409': { $ref: '../openapi.yaml#/components/responses/ConflictError' }
+        '429': { $ref: '../openapi.yaml#/components/responses/RateLimitedError' }
+        '502':
+          description: Verification or confirmation email could not be delivered; pending reservation rolled back
+          content:
+            application/json:
+              schema: { $ref: '../openapi.yaml#/components/schemas/ApiError' }
+
+  /api/volunteer-signup-verifications:
+    post:
+      tags: [Volunteers]
+      summary: Verify a guest volunteer's 30-minute self-signup hold (UC-24 step 3)
+      description: |
+        Consumes the single-use guest verification token submitted strictly in the JSON request body
+        (carried via `/shifts/verify#token=...` and stripped in memory by `EmailLinkBoundary`).
+        Atomically transitions all non-expired `PENDING_VERIFICATION` assignments linked to this token to
+        `CONFIRMED`, issues/reuses the volunteer's per-Event `personalAccessToken`, sends a Brevo confirmation
+        email with a combined `.ics` attachment + `UI-09` link, and returns the personal shift view +
+        `personalAccessToken`. Returns `409 SHIFT_VERIFICATION_EXPIRED` if the 30-minute hold has expired
+        (freeing the slot automatically).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token]
+              properties:
+                token: { type: string, minLength: 16, maxLength: 256 }
+      responses:
+        '201':
+          description: Guest shift signup verified and permanently confirmed
+          content:
+            application/json:
+              schema: { $ref: '../openapi.yaml#/components/schemas/VolunteerVerificationResult' }
+        '400': { $ref: '../openapi.yaml#/components/responses/ValidationError' }
+        '404': { $ref: '../openapi.yaml#/components/responses/NotFoundError' }
+        '409': { $ref: '../openapi.yaml#/components/responses/ConflictError' }
+        '429': { $ref: '../openapi.yaml#/components/responses/RateLimitedError' }
+
+  /api/volunteer-personal-shifts:
+    post:
+      tags: [Volunteers]
+      summary: Retrieve a volunteer's read-only personal shifts for an Event (UC-25, UI-09)
+      description: |
+        Validates the volunteer's bookmarkable per-Event `personalAccessToken` submitted strictly in the JSON
+        request body (carried via `/my-shifts#token=...`, zero login required). Returns all chronological
+        `ASSIGNED` and `CONFIRMED` shifts for that volunteer in the Event, including emphasized arrival time,
+        location/instructions, Shift Contact (*Ressortleiter*) with fallback to Organizer contact email,
+        optional linked Tournament details, and status. Strictly read-only (no self-cancel action).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token]
+              properties:
+                token: { type: string, minLength: 16, maxLength: 256 }
+      responses:
+        '200':
+          description: Volunteer's personal shifts for the Event
+          content:
+            application/json:
+              schema: { $ref: '../openapi.yaml#/components/schemas/VolunteerPersonalShiftsView' }
+        '400': { $ref: '../openapi.yaml#/components/responses/ValidationError' }
+        '404': { $ref: '../openapi.yaml#/components/responses/NotFoundError' }
+        '429': { $ref: '../openapi.yaml#/components/responses/RateLimitedError' }
+
+  /api/volunteer-personal-shifts/confirmations:
+    post:
+      tags: [Volunteers]
+      summary: Acknowledge an organizer-assigned shift on UI-09 (ASSIGNED -> CONFIRMED, UC-25)
+      description: |
+        One-click acknowledgement using `personalAccessToken` + `assignmentId` in the JSON request body.
+        Transitions the volunteer's shift from `ASSIGNED` to `CONFIRMED` (idempotent if already `CONFIRMED`)
+        and returns the refreshed `VolunteerPersonalShiftsView`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token, assignmentId]
+              properties:
+                token: { type: string, minLength: 16, maxLength: 256 }
+                assignmentId: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: Shift acknowledged and updated personal shifts view returned
+          content:
+            application/json:
+              schema: { $ref: '../openapi.yaml#/components/schemas/VolunteerPersonalShiftsView' }
+        '400': { $ref: '../openapi.yaml#/components/responses/ValidationError' }
+        '404': { $ref: '../openapi.yaml#/components/responses/NotFoundError' }
+        '409': { $ref: '../openapi.yaml#/components/responses/ConflictError' }
+        '429': { $ref: '../openapi.yaml#/components/responses/RateLimitedError' }

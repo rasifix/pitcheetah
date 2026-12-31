@@ -7,6 +7,7 @@ import {
   Card,
   CardBody,
   Container,
+  Inline,
   PageHeader,
   Stack,
   Text,
@@ -64,6 +65,25 @@ export function ProfilePage() {
               defaultClubSfvClubNumber: user.defaultClubSfvClubNumber ?? '',
             }}
           />
+          <Card>
+            <CardBody>
+              <Inline justify="between" align="center" wrap gap={3}>
+                <Stack gap={1}>
+                  <Text as="h2" size="base" weight="bold">
+                    {t.shifts.personal.profileLinkTitle}
+                  </Text>
+                  <Text size="sm" tone="muted">
+                    {t.shifts.personal.profileLinkDesc}
+                  </Text>
+                </Stack>
+                <Link to="/my-shifts">
+                  <Button variant="secondary" size="sm">
+                    {t.shifts.personal.profileLinkBtn}
+                  </Button>
+                </Link>
+              </Inline>
+            </CardBody>
+          </Card>
           <div className={styles.deleteAction}>
             <Link to="/account/deletion">
               <Button variant="danger">{t.actions.deleteAccount}</Button>

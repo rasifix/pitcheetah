@@ -16,6 +16,7 @@ import type {
 import { isVerifiedCoach } from '../db/types.js';
 import { ApiError, parseWithSchema } from '../lib/errors.js';
 import { clearSessionCookie, generateId } from '../lib/security.js';
+import { deleteEventShiftData } from '../services/domainSync.js';
 import type { RouteDeps } from '../services/domainSync.js';
 import { buildAccountDeletionHandoverEmail } from '../services/email.js';
 import { requireUserSession, requireVerifiedUser } from './identity.js';
@@ -260,6 +261,7 @@ async function finishAccountDeletion(
         await deps.db.surveyResponses.deleteByEventId(event._id);
         await deps.db.surveyInvitations.deleteByEventId(event._id);
         await deps.db.eventSurveys.deleteByEventId(event._id);
+        await deleteEventShiftData(deps.db, event._id);
         await deps.db.events.delete(event._id);
         continue;
       }

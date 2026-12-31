@@ -20,7 +20,7 @@
        - `OPEN_SELF_SIGNUP` — visible via the Event's unlisted parent self-signup link (`UI-08`)
        - `ORGANIZER_ASSIGNED_ONLY` — hidden from `UI-08` *(e.g., active adult club players or referees)*
      - **Default Arrival Offset** *(optional, e.g., 15 minutes before shift start)*
-  2. Under each `ShiftTask`, Organizer creates one or more **Shifts (*Schichten*)** — either individually or via a **"Create time-block series"** helper *(e.g., `08:00–17:00` in `3h` blocks → generates 3 consecutive shifts)* — specifying:
+  2. Under each `ShiftTask`, Organizer creates one or more **Shifts (*Schichten*)** — individually, via a **"Create time-block series"** helper *(e.g., `08:00–17:00` in `3h` blocks → generates 3 consecutive shifts)*, or via a **"Create shifts for Tournaments"** helper *(generates one tournament-linked shift per selected scheduled Tournament using its exact Date, Start Time, calculated End Time, Arrival Time offset, and optional post-tournament buffer — ideal for Referees and Speakers covering a 2–3 h Tournament)* — specifying:
      - **Date**, **Start Time**, **End Time**, and **Arrival Time** *(when the volunteer must be on-site)*
      - **Headcount needed** *(number of volunteer slots)*
      - **Optional Tournament Link** *(e.g., linking a Referee shift to `Junioren D7`)*

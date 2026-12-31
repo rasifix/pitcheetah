@@ -569,3 +569,63 @@ paths:
                 properties:
                   updated: { type: boolean }
         '400': { $ref: '../openapi.yaml#/components/responses/ValidationError' }
+
+  /api/users/me/shifts:
+    get:
+      tags: [Identity & Sessions]
+      summary: List all active volunteer shifts across Events for the signed-in verified user (UC-23, UC-24, UC-25, UI-09)
+      description: |
+        Requires an authenticated, email-verified Unified Pitcheetah Account (`403 EMAIL_NOT_VERIFIED` if unverified).
+        Returns all active (`ASSIGNED` and `CONFIRMED`) volunteer shifts grouped by Event where `volunteerEmail`
+        matches the user's verified account email (excluding purged Events). Strictly read-only aside from
+        acknowledging `ASSIGNED` shifts via `PATCH /api/users/me/shifts/{assignmentId}`.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: User's volunteer shifts grouped by Event
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '../openapi.yaml#/components/schemas/VolunteerPersonalShiftsView' }
+        '401': { $ref: '../openapi.yaml#/components/responses/UnauthorizedError' }
+        '403': { $ref: '../openapi.yaml#/components/responses/ForbiddenError' }
+
+  /api/users/me/shifts/{assignmentId}:
+    parameters:
+      - name: assignmentId
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      tags: [Identity & Sessions]
+      summary: Acknowledge an organizer-assigned shift as the signed-in verified user (UC-25, UI-09)
+      description: |
+        Requires an authenticated, email-verified Unified Account whose email matches the assignment's `volunteerEmail`.
+        Transitions `ASSIGNED -> CONFIRMED` (idempotent if already `CONFIRMED`). Self-cancellation is strictly disallowed.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [status]
+              properties:
+                status: { type: string, const: CONFIRMED }
+      responses:
+        '200':
+          description: Shift acknowledged
+          content:
+            application/json:
+              schema: { $ref: '../openapi.yaml#/components/schemas/VolunteerPersonalShiftItem' }
+        '400': { $ref: '../openapi.yaml#/components/responses/ValidationError' }
+        '401': { $ref: '../openapi.yaml#/components/responses/UnauthorizedError' }
+        '403': { $ref: '../openapi.yaml#/components/responses/ForbiddenError' }
+        '404': { $ref: '../openapi.yaml#/components/responses/NotFoundError' }
+        '409': { $ref: '../openapi.yaml#/components/responses/ConflictError' }

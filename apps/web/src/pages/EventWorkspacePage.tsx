@@ -64,6 +64,7 @@ export function EventWorkspacePage() {
   const tab =
     requested === 'registrations' ||
     requested === 'planner' ||
+    requested === 'shifts' ||
     requested === 'activity' ||
     requested === 'regulations' ||
     requested === 'survey' ||

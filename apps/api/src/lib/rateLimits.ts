@@ -49,3 +49,12 @@ export async function limitSurveyAccess(
 ) {
   await reserve(deps, `survey-${kind}-ip`, ip, kind === 'preview' ? 60 : 30, 1);
 }
+
+export async function limitVolunteerAccess(
+  deps: QuotaDeps,
+  ip: string,
+  kind: 'board' | 'signup' | 'verify' | 'personal',
+) {
+  const limit = kind === 'board' || kind === 'personal' ? 60 : 30;
+  await reserve(deps, `volunteer-${kind}-ip`, ip, limit, 1);
+}

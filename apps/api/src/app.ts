@@ -14,6 +14,7 @@ import { registerIdentityRoutes } from './routes/identity.js';
 import { registerInternalRoutes } from './routes/internal.js';
 import { registerOrganizerRoutes } from './routes/organizer.js';
 import { registerPlatformAdminRoutes } from './routes/platformAdmin.js';
+import { registerShiftRoutes } from './routes/shifts.js';
 import { registerSurveyRoutes } from './routes/survey.js';
 import { registerTrainerRoutes } from './routes/trainer.js';
 import type { SnapshotPublisher } from './services/domainSync.js';
@@ -185,6 +186,7 @@ export async function buildApp(
   await registerPlatformAdminRoutes(app, deps);
   await registerTrainerRoutes(app, deps);
   await registerOrganizerRoutes(app, deps);
+  await registerShiftRoutes(app, deps);
   await registerSurveyRoutes(app, deps);
   await registerDeskRoutes(app, deps);
   await registerInternalRoutes(app, deps);

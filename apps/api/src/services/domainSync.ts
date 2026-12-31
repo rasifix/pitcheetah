@@ -2,10 +2,12 @@ import type {
   ActivityEventType,
   EmailVerificationPurpose,
   RegistrationStatus,
+  ShiftCoverageSummary,
   Tournament,
   TournamentEvent,
 } from '@pitcheetah/shared';
 import {
+  computeShiftCoverageSummary,
   deriveTournamentRegistrationStatus,
   isActiveConfirmedRegistration,
   normalizeEventRegulations,
@@ -379,6 +381,10 @@ export async function buildOrganizerEventDetailDto(
       event.regulations,
       ruleTemplates.getDefaultEventTemplate('de'),
     ),
+    ...(await (async () => {
+      const shiftSummary = await computeEventShiftSummary(db, event._id);
+      return shiftSummary ? { shiftSummary } : {};
+    })()),
     tournaments: tournaments.map((t) =>
       toOrganizerTournamentDto(
         t,
@@ -452,4 +458,44 @@ export async function issueVerificationToken(
   );
 
   return rawToken;
+}
+
+export async function computeEventShiftSummary(
+  db: ApiDatabase,
+  eventId: string,
+  nowIso: string = new Date().toISOString(),
+): Promise<ShiftCoverageSummary | undefined> {
+  const [tasks, shifts, assignments] = await Promise.all([
+    db.shiftTasks.listByEventId(eventId),
+    db.shifts.listByEventId(eventId),
+    db.shiftAssignments.listByEventId(eventId),
+  ]);
+  if (tasks.length === 0 && shifts.length === 0) return undefined;
+  const byShift = new Map<string, typeof assignments>();
+  for (const a of assignments) {
+    const list = byShift.get(a.shiftId) ?? [];
+    list.push(a);
+    byShift.set(a.shiftId, list);
+  }
+  return computeShiftCoverageSummary(
+    tasks.map((t) => ({ id: t._id })),
+    shifts.map((s) => ({
+      headcountNeeded: s.headcountNeeded,
+      assignments: byShift.get(s._id) ?? [],
+    })),
+    nowIso,
+  );
+}
+
+export async function deleteEventShiftData(
+  db: ApiDatabase,
+  eventId: string,
+): Promise<void> {
+  await Promise.all([
+    db.shiftAssignments.deleteByEventId(eventId),
+    db.shifts.deleteByEventId(eventId),
+    db.shiftTasks.deleteByEventId(eventId),
+    db.volunteerAccessTokens.deleteByEventId(eventId),
+    db.eventShiftConfigs.deleteByEventId(eventId),
+  ]);
 }

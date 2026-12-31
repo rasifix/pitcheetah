@@ -5,6 +5,7 @@ import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { getCancelledTournamentPurgeDate, getEventDataPurgeDate } from '@pitcheetah/shared';
 import { purgeEventPlayers } from '../services/rosters.js';
 import { ApiError } from '../lib/errors.js';
+import { deleteEventShiftData } from '../services/domainSync.js';
 import type { RouteDeps } from '../services/domainSync.js';
 
 type OidcVerifyKey = Parameters<typeof jwtVerify>[1];
@@ -85,6 +86,7 @@ export async function registerInternalRoutes(
     const executedAt = now.toISOString();
 
     await deps.db.rateLimits.purgeExpired(executedAt);
+    await deps.db.shiftAssignments.deleteExpiredPending(executedAt);
     const events = await deps.db.events.listAll();
     let eventsPurged = 0;
     let tournamentsPurged = 0;
@@ -110,6 +112,7 @@ export async function registerInternalRoutes(
           await deps.db.surveyResponses.deleteByEventId(ev._id);
           await deps.db.surveyInvitations.deleteByEventId(ev._id);
           await deps.db.eventSurveys.deleteByEventId(ev._id);
+          await deleteEventShiftData(deps.db, ev._id);
           for (const tournament of eventTournaments) await deps.db.tournaments.delete(tournament._id);
           await deps.db.events.delete(ev._id);
           eventsPurged++;

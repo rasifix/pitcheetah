@@ -12,6 +12,11 @@ import type {
   RegistrationStatus,
   SfvCategory,
   SfvRegionalAssociation,
+  ShiftAssignmentMode,
+  ShiftAssignmentSource,
+  ShiftAssignmentStatus,
+  ShiftContact,
+  ShiftTaskCategory,
   StrengthLevel,
   SurveyConfig,
   SurveyCustomAnswer,
@@ -301,6 +306,74 @@ export interface SurveyResponseDoc {
   followUpContact?: SurveyFollowUpContact;
 }
 
+export interface EventShiftConfigDoc {
+  _id: string; // equals eventId
+  eventId: string;
+  shiftSignupOpen: boolean;
+  shiftSignupToken: string;
+  shiftSignupTokenHash: string;
+  volunteersPurgedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ShiftTaskDoc {
+  _id: string;
+  eventId: string;
+  title: string;
+  category?: ShiftTaskCategory;
+  location?: string;
+  instructions?: string;
+  contact?: ShiftContact;
+  assignmentMode: ShiftAssignmentMode;
+  defaultArrivalOffsetMinutes: number;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ShiftDoc {
+  _id: string;
+  eventId: string;
+  taskId: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  arrivalTime: string;
+  headcountNeeded: number;
+  tournamentId?: string;
+  note?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ShiftAssignmentDoc {
+  _id: string;
+  eventId: string;
+  taskId: string;
+  shiftId: string;
+  volunteerName: string;
+  volunteerEmail: string; // normalized lowercase
+  volunteerPhone?: string;
+  clubTeamAffiliation?: string;
+  source: ShiftAssignmentSource;
+  status: ShiftAssignmentStatus;
+  expiresAt?: string;
+  verificationTokenHash?: string;
+  confirmedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface VolunteerAccessTokenDoc {
+  _id: string;
+  eventId: string;
+  email: string; // normalized lowercase
+  token: string;
+  tokenHash: string;
+  createdAt: string;
+}
+
 export function toAuthUserDto(user: UserDoc): AuthUserDto {
   const parts = user.name.trim().split(/\s+/);
   const firstName = user.firstName ?? parts[0] ?? '';
@@ -517,6 +590,76 @@ export interface ApiDatabase {
   surveyResponses: {
     insert(doc: SurveyResponseDoc): Promise<void>;
     listByEventId(eventId: string): Promise<SurveyResponseDoc[]>;
+    deleteByEventId(eventId: string): Promise<number>;
+  };
+
+  eventShiftConfigs: {
+    findByEventId(eventId: string): Promise<EventShiftConfigDoc | null>;
+    findBySignupTokenHash(tokenHash: string): Promise<EventShiftConfigDoc | null>;
+    upsert(doc: EventShiftConfigDoc): Promise<void>;
+    update(
+      eventId: string,
+      patch: Partial<Omit<EventShiftConfigDoc, '_id'>>,
+    ): Promise<EventShiftConfigDoc | null>;
+    deleteByEventId(eventId: string): Promise<number>;
+  };
+
+  shiftTasks: {
+    insert(doc: ShiftTaskDoc): Promise<void>;
+    findById(taskId: string): Promise<ShiftTaskDoc | null>;
+    listByEventId(eventId: string): Promise<ShiftTaskDoc[]>;
+    update(
+      taskId: string,
+      patch: Partial<Omit<ShiftTaskDoc, '_id'>>,
+    ): Promise<ShiftTaskDoc | null>;
+    delete(taskId: string): Promise<boolean>;
+    deleteByEventId(eventId: string): Promise<number>;
+  };
+
+  shifts: {
+    insertMany(docs: ShiftDoc[]): Promise<void>;
+    findById(shiftId: string): Promise<ShiftDoc | null>;
+    listByEventId(eventId: string): Promise<ShiftDoc[]>;
+    listByTaskId(taskId: string): Promise<ShiftDoc[]>;
+    update(
+      shiftId: string,
+      patch: Partial<Omit<ShiftDoc, '_id'>>,
+    ): Promise<ShiftDoc | null>;
+    delete(shiftId: string): Promise<boolean>;
+    deleteByTaskId(taskId: string): Promise<number>;
+    deleteByEventId(eventId: string): Promise<number>;
+  };
+
+  shiftAssignments: {
+    insert(doc: ShiftAssignmentDoc): Promise<void>;
+    insertMany(docs: ShiftAssignmentDoc[]): Promise<void>;
+    findById(assignmentId: string): Promise<ShiftAssignmentDoc | null>;
+    listByEventId(eventId: string): Promise<ShiftAssignmentDoc[]>;
+    listByShiftId(shiftId: string): Promise<ShiftAssignmentDoc[]>;
+    listByTaskId(taskId: string): Promise<ShiftAssignmentDoc[]>;
+    listByEmail(email: string): Promise<ShiftAssignmentDoc[]>;
+    listByEventAndEmail(eventId: string, email: string): Promise<ShiftAssignmentDoc[]>;
+    listByVerificationTokenHash(tokenHash: string): Promise<ShiftAssignmentDoc[]>;
+    update(
+      assignmentId: string,
+      patch: Partial<Omit<ShiftAssignmentDoc, '_id'>>,
+      expectedStatus?: ShiftAssignmentStatus,
+    ): Promise<ShiftAssignmentDoc | null>;
+    delete(assignmentId: string): Promise<boolean>;
+    deleteByIds(ids: string[]): Promise<number>;
+    deleteByShiftId(shiftId: string): Promise<number>;
+    deleteByTaskId(taskId: string): Promise<number>;
+    deleteByEventId(eventId: string): Promise<number>;
+    deleteExpiredPending(nowIso: string): Promise<number>;
+  };
+
+  volunteerAccessTokens: {
+    findByTokenHash(tokenHash: string): Promise<VolunteerAccessTokenDoc | null>;
+    findByEventAndEmail(
+      eventId: string,
+      email: string,
+    ): Promise<VolunteerAccessTokenDoc | null>;
+    insert(doc: VolunteerAccessTokenDoc): Promise<void>;
     deleteByEventId(eventId: string): Promise<number>;
   };
 }

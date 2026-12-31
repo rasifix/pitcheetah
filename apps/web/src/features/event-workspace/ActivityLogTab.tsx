@@ -29,14 +29,18 @@ function activityBadgeTone(type: ActivityEventType): BadgeTone {
     case 'EVENT_REGISTRATION_WINDOW_UPDATED':
     case 'SCHEDULE_PUBLISHED':
     case 'SURVEY_SENT':
+    case 'SHIFT_ASSIGNED':
+    case 'SHIFT_SELF_SIGNUP':
       return 'success';
     case 'REGISTRATION_RECEIVED':
     case 'PLAYER_LIST_UPDATED':
     case 'COACH_UPDATED':
+    case 'SHIFT_SIGNUP_TOGGLED':
       return 'primary';
     case 'REGISTRATION_WAITLISTED':
     case 'EVENT_UNPUBLISHED':
     case 'SURVEY_CLOSED':
+    case 'SHIFT_REMOVED':
       return 'warning';
     case 'CANCELLATION_RECEIVED':
     case 'EVENT_CANCELLED':
@@ -46,6 +50,7 @@ function activityBadgeTone(type: ActivityEventType): BadgeTone {
     case 'CO_ORGANIZER_INVITED':
     case 'PLAYER_LISTS_PURGED':
     case 'SURVEY_PURGED':
+    case 'SHIFT_DATA_PURGED':
       return 'neutral';
   }
 }

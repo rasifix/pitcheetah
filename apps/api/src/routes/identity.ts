@@ -97,6 +97,24 @@ export async function requireVerifiedUser(
   return user;
 }
 
+export async function getOptionalVerifiedUser(
+  request: FastifyRequest,
+  deps: RouteDeps,
+): Promise<UserDoc | null> {
+  const cookieToken = request.cookies[SESSION_COOKIE_NAME];
+  if (!cookieToken) return null;
+  const session = await verifySessionToken(
+    cookieToken,
+    deps.config.SESSION_SECRET,
+  );
+  if (!session || session.typ !== 'user') return null;
+  const user = await deps.db.users.findById(session.sub);
+  if (!user || !user.emailVerified || !user.sessionIds?.includes(session.sid)) {
+    return null;
+  }
+  return user;
+}
+
 export async function registerIdentityRoutes(
   app: FastifyInstance,
   deps: RouteDeps,

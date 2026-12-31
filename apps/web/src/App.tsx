@@ -52,6 +52,9 @@ import { PilotInvitationPage } from './pages/PilotInvitationPage';
 import { AccountDeletionPage } from './pages/AccountDeletionPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { SurveyPage } from './pages/SurveyPage';
+import { VolunteerPersonalPage } from './pages/VolunteerPersonalPage';
+import { VolunteerSignupPage } from './pages/VolunteerSignupPage';
+import { VolunteerVerifyPage } from './pages/VolunteerVerifyPage';
 
 const createSessionClient = () => new QueryClient({
   defaultOptions: {
@@ -155,6 +158,9 @@ export function AppRoutes() {
               <Route path="/invitations" element={<InvitationPage />} />
               <Route path="/pilot-invitations" element={<PilotInvitationPage />} />
               <Route path="/survey" element={<SurveyPage />} />
+              <Route path="/shifts" element={<VolunteerSignupPage />} />
+              <Route path="/shifts/verify" element={<VolunteerVerifyPage />} />
+              <Route path="/my-shifts" element={<VolunteerPersonalPage />} />
               <Route path="/account/deletion" element={<AccountDeletionPage />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/platform-admin" element={<PlatformAdminPage />} />

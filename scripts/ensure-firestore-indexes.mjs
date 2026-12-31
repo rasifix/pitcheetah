@@ -34,6 +34,16 @@ const indexes = [
   { collection: 'survey_invitations', fields: [['tokenHash', 1]], unique: true },
   { collection: 'survey_invitations', fields: [['eventId', 1], ['submitted', 1]] },
   { collection: 'survey_responses', fields: [['eventId', 1]] },
+  { collection: 'event_shift_configs', fields: [['shiftSignupTokenHash', 1]], unique: true },
+  { collection: 'shift_tasks', fields: [['eventId', 1], ['sortOrder', 1]] },
+  { collection: 'shifts', fields: [['eventId', 1], ['date', 1], ['startTime', 1]] },
+  { collection: 'shifts', fields: [['taskId', 1], ['date', 1], ['startTime', 1]] },
+  { collection: 'shift_assignments', fields: [['eventId', 1], ['status', 1]] },
+  { collection: 'shift_assignments', fields: [['shiftId', 1], ['status', 1]] },
+  { collection: 'shift_assignments', fields: [['volunteerEmail', 1], ['status', 1]] },
+  { collection: 'shift_assignments', fields: [['verificationTokenHash', 1]], density: 'sparse-any' },
+  { collection: 'volunteer_access_tokens', fields: [['tokenHash', 1]], unique: true },
+  { collection: 'volunteer_access_tokens', fields: [['eventId', 1], ['email', 1]], unique: true },
 ];
 
 function gcloud(args) {

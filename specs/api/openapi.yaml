@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Pitcheetah MVP API & Public Snapshot Contracts
-  version: 0.6.0-v19-review
+  version: 0.7.0-v20-review
   description: |
     Resource-oriented REST API (strictly noun-only URIs, standard HTTP methods/statuses)
     and Public Static Snapshot JSON specification for Pitcheetah.
@@ -23,12 +23,16 @@ tags:
     description: Saved teams, master squads, team registrations, player lists & receipts (Phase 2)
   - name: Organizer Events
     description: Event resources, publication, co-organizers, desk credentials, activities & privacy purge (Phase 2)
+  - name: Organizer Shifts
+    description: Event-wide volunteer shift plan, tasks, shifts, direct assignments & privacy purge (UC-22, UC-23, UC-25)
   - name: Organizer Tournaments
     description: Tournament config, registrations, schedules, groups & organizer match updates (Phase 2 & 3)
   - name: Matchday Desk
     description: Shared Desk sessions, round-locked Scorekeeper & read-only Speaker resources (Phase 3)
   - name: Feedback Survey
     description: Anonymous single-use token post-tournament Trainer feedback survey preview & submission (UC-30)
+  - name: Volunteers
+    description: Unlisted volunteer shift self-signup, 30-min guest email verification & read-only personal shift view (UC-24, UC-25)
   - name: Public Snapshots
     description: Static privacy-stripped JSON resources served directly from Google Cloud Storage (Phase 3)
   - name: Internal Jobs
@@ -38,10 +42,10 @@ tags:
 x-tagGroups:
   - name: Public API
     tags: [Public Snapshots]
-  - name: Account, Identity & Surveys
-    tags: [Identity & Sessions, Feedback Survey]
+  - name: Account, Identity, Surveys & Volunteers
+    tags: [Identity & Sessions, Feedback Survey, Volunteers]
   - name: Private API — Role Workspaces
-    tags: [Trainer, Organizer Events, Organizer Tournaments, Platform Admin, Matchday Desk]
+    tags: [Trainer, Organizer Events, Organizer Shifts, Organizer Tournaments, Platform Admin, Matchday Desk]
   - name: Operations
     tags: [System, Internal Jobs]
 
@@ -100,6 +104,24 @@ paths:
     $ref: './paths/private/organizer/events.yaml#/paths/~1api~1organizer~1events~1{eventId}~1publication'
   "/api/organizer/events/{eventId}/registrations":
     $ref: './paths/private/organizer/events.yaml#/paths/~1api~1organizer~1events~1{eventId}~1registrations'
+  "/api/organizer/events/{eventId}/shift-assignments/{assignmentId}":
+    $ref: './paths/private/organizer/shifts.yaml#/paths/~1api~1organizer~1events~1{eventId}~1shift-assignments~1{assignmentId}'
+  "/api/organizer/events/{eventId}/shift-plan":
+    $ref: './paths/private/organizer/shifts.yaml#/paths/~1api~1organizer~1events~1{eventId}~1shift-plan'
+  "/api/organizer/events/{eventId}/shift-plan/signup-token":
+    $ref: './paths/private/organizer/shifts.yaml#/paths/~1api~1organizer~1events~1{eventId}~1shift-plan~1signup-token'
+  "/api/organizer/events/{eventId}/shift-plan/volunteers":
+    $ref: './paths/private/organizer/shifts.yaml#/paths/~1api~1organizer~1events~1{eventId}~1shift-plan~1volunteers'
+  "/api/organizer/events/{eventId}/shift-tasks":
+    $ref: './paths/private/organizer/shifts.yaml#/paths/~1api~1organizer~1events~1{eventId}~1shift-tasks'
+  "/api/organizer/events/{eventId}/shift-tasks/{taskId}":
+    $ref: './paths/private/organizer/shifts.yaml#/paths/~1api~1organizer~1events~1{eventId}~1shift-tasks~1{taskId}'
+  "/api/organizer/events/{eventId}/shifts":
+    $ref: './paths/private/organizer/shifts.yaml#/paths/~1api~1organizer~1events~1{eventId}~1shifts'
+  "/api/organizer/events/{eventId}/shifts/{shiftId}":
+    $ref: './paths/private/organizer/shifts.yaml#/paths/~1api~1organizer~1events~1{eventId}~1shifts~1{shiftId}'
+  "/api/organizer/events/{eventId}/shifts/{shiftId}/assignments":
+    $ref: './paths/private/organizer/shifts.yaml#/paths/~1api~1organizer~1events~1{eventId}~1shifts~1{shiftId}~1assignments'
   "/api/organizer/events/{eventId}/survey":
     $ref: './paths/private/organizer/events.yaml#/paths/~1api~1organizer~1events~1{eventId}~1survey'
   "/api/organizer/events/{eventId}/survey/invitations":
@@ -178,6 +200,20 @@ paths:
     $ref: './paths/identity.yaml#/paths/~1api~1users~1me~1account-deletion-requests'
   "/api/users/me/account-deletion-requests/{requestId}/handovers/{handoverId}":
     $ref: './paths/identity.yaml#/paths/~1api~1users~1me~1account-deletion-requests~1{requestId}~1handovers~1{handoverId}'
+  "/api/users/me/shifts":
+    $ref: './paths/identity.yaml#/paths/~1api~1users~1me~1shifts'
+  "/api/users/me/shifts/{assignmentId}":
+    $ref: './paths/identity.yaml#/paths/~1api~1users~1me~1shifts~1{assignmentId}'
+  "/api/volunteer-personal-shifts":
+    $ref: './paths/volunteers.yaml#/paths/~1api~1volunteer-personal-shifts'
+  "/api/volunteer-personal-shifts/confirmations":
+    $ref: './paths/volunteers.yaml#/paths/~1api~1volunteer-personal-shifts~1confirmations'
+  "/api/volunteer-shift-boards":
+    $ref: './paths/volunteers.yaml#/paths/~1api~1volunteer-shift-boards'
+  "/api/volunteer-signup-verifications":
+    $ref: './paths/volunteers.yaml#/paths/~1api~1volunteer-signup-verifications'
+  "/api/volunteer-signups":
+    $ref: './paths/volunteers.yaml#/paths/~1api~1volunteer-signups'
   "/snapshots/directory.json":
     $ref: './paths/public/snapshots.yaml#/paths/~1snapshots~1directory.json'
   "/snapshots/events/{eventId}.json":
@@ -328,6 +364,11 @@ components:
         - PLAYER_LISTS_PURGED
         - SURVEY_SENT
         - SURVEY_CLOSED
+        - SHIFT_SIGNUP_TOGGLED
+        - SHIFT_ASSIGNED
+        - SHIFT_SELF_SIGNUP
+        - SHIFT_REMOVED
+        - SHIFT_DATA_PURGED
         - SURVEY_PURGED
 
     SurveyStatus:
@@ -1001,6 +1042,7 @@ components:
         registrationOpensAt: { type: string, format: date-time }
         registrationClosesAt: { type: string, format: date-time }
         tournamentsCount: { type: integer }
+        shiftSummary: { $ref: '#/components/schemas/ShiftCoverageSummary' }
 
     OrganizerMember:
       type: object
@@ -1057,6 +1099,7 @@ components:
           properties:
             eventCode: { type: string }
         regulations: { $ref: '#/components/schemas/EventRegulations' }
+        shiftSummary: { $ref: '#/components/schemas/ShiftCoverageSummary' }
         tournaments:
           type: array
           items: { $ref: '#/components/schemas/OrganizerTournament' }
@@ -1627,3 +1670,385 @@ components:
           maxItems: 3
           items: { $ref: '#/components/schemas/SurveyCustomAnswer' }
         followUpContact: { $ref: '#/components/schemas/SurveyFollowUpContact' }
+
+    # --- Event-Wide Shift Planning & Volunteers (UC-22 - UC-25) ---
+    ShiftTaskCategory:
+      type: string
+      enum: [SPIELBETRIEB, FESTWIRTSCHAFT, LOGISTIK, SONSTIGES]
+
+    ShiftAssignmentMode:
+      type: string
+      enum: [OPEN_SELF_SIGNUP, ORGANIZER_ASSIGNED_ONLY]
+
+    ShiftAssignmentSource:
+      type: string
+      enum: [SELF_SIGNUP, ORGANIZER_ASSIGNED]
+
+    ShiftAssignmentStatus:
+      type: string
+      enum: [PENDING_VERIFICATION, ASSIGNED, CONFIRMED]
+
+    ShiftContact:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        phone: { type: string, maxLength: 40 }
+        email: { type: string, format: email, maxLength: 160 }
+
+    ShiftCoverageSummary:
+      type: object
+      additionalProperties: false
+      required: [totalSlots, filledSlots, confirmedSlots, assignedSlots, pendingVerificationSlots, openSlots, taskCount, shiftCount]
+      properties:
+        totalSlots: { type: integer, minimum: 0 }
+        filledSlots: { type: integer, minimum: 0, description: confirmedSlots + assignedSlots + pendingVerificationSlots }
+        confirmedSlots: { type: integer, minimum: 0 }
+        assignedSlots: { type: integer, minimum: 0 }
+        pendingVerificationSlots: { type: integer, minimum: 0 }
+        openSlots: { type: integer, minimum: 0 }
+        taskCount: { type: integer, minimum: 0 }
+        shiftCount: { type: integer, minimum: 0 }
+
+    ShiftTaskInput:
+      type: object
+      additionalProperties: false
+      required: [title, assignmentMode]
+      properties:
+        title: { type: string, minLength: 2, maxLength: 120 }
+        category: { $ref: '#/components/schemas/ShiftTaskCategory' }
+        location: { type: string, maxLength: 200 }
+        instructions: { type: string, maxLength: 2000 }
+        contact: { $ref: '#/components/schemas/ShiftContact' }
+        assignmentMode: { $ref: '#/components/schemas/ShiftAssignmentMode' }
+        defaultArrivalOffsetMinutes: { type: integer, minimum: 0, maximum: 120, default: 15 }
+
+    UpdateShiftTaskInput:
+      type: object
+      additionalProperties: false
+      properties:
+        title: { type: string, minLength: 2, maxLength: 120 }
+        category:
+          $ref: '#/components/schemas/ShiftTaskCategory'
+          nullable: true
+        location:
+          type: string
+          maxLength: 200
+          nullable: true
+        instructions:
+          type: string
+          maxLength: 2000
+          nullable: true
+        contact:
+          $ref: '#/components/schemas/ShiftContact'
+          nullable: true
+        assignmentMode: { $ref: '#/components/schemas/ShiftAssignmentMode' }
+        defaultArrivalOffsetMinutes: { type: integer, minimum: 0, maximum: 120 }
+        notifyVolunteers: { type: boolean, default: true }
+
+    ShiftTask:
+      type: object
+      additionalProperties: false
+      required: [id, eventId, title, assignmentMode, defaultArrivalOffsetMinutes, sortOrder, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        eventId: { type: string }
+        title: { type: string }
+        category: { $ref: '#/components/schemas/ShiftTaskCategory' }
+        location: { type: string }
+        instructions: { type: string }
+        contact: { $ref: '#/components/schemas/ShiftContact' }
+        assignmentMode: { $ref: '#/components/schemas/ShiftAssignmentMode' }
+        defaultArrivalOffsetMinutes: { type: integer, minimum: 0, maximum: 120 }
+        sortOrder: { type: integer, minimum: 0 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    ShiftItemInput:
+      type: object
+      additionalProperties: false
+      required: [date, startTime, endTime, arrivalTime, headcountNeeded]
+      properties:
+        date: { type: string, format: date }
+        startTime: { type: string, pattern: '^\\d{2}:\\d{2}$' }
+        endTime: { type: string, pattern: '^\\d{2}:\\d{2}$' }
+        arrivalTime: { type: string, pattern: '^\\d{2}:\\d{2}$' }
+        headcountNeeded: { type: integer, minimum: 1, maximum: 50 }
+        tournamentId: { type: string, minLength: 1 }
+        note: { type: string, maxLength: 500 }
+
+    CreateShiftsInput:
+      type: object
+      additionalProperties: false
+      required: [taskId, shifts]
+      properties:
+        taskId: { type: string, minLength: 1 }
+        shifts:
+          type: array
+          minItems: 1
+          maxItems: 24
+          items: { $ref: '#/components/schemas/ShiftItemInput' }
+
+    UpdateShiftInput:
+      type: object
+      additionalProperties: false
+      properties:
+        date: { type: string, format: date }
+        startTime: { type: string, pattern: '^\\d{2}:\\d{2}$' }
+        endTime: { type: string, pattern: '^\\d{2}:\\d{2}$' }
+        arrivalTime: { type: string, pattern: '^\\d{2}:\\d{2}$' }
+        headcountNeeded: { type: integer, minimum: 1, maximum: 50 }
+        tournamentId:
+          type: string
+          minLength: 1
+          nullable: true
+        note:
+          type: string
+          maxLength: 500
+          nullable: true
+        notifyVolunteers: { type: boolean, default: true }
+
+    ShiftAssignment:
+      type: object
+      additionalProperties: false
+      required: [id, eventId, taskId, shiftId, volunteerName, volunteerEmail, source, status, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        eventId: { type: string }
+        taskId: { type: string }
+        shiftId: { type: string }
+        volunteerName: { type: string }
+        volunteerEmail: { type: string, format: email }
+        volunteerPhone: { type: string }
+        clubTeamAffiliation: { type: string }
+        source: { $ref: '#/components/schemas/ShiftAssignmentSource' }
+        status: { $ref: '#/components/schemas/ShiftAssignmentStatus' }
+        expiresAt: { type: string, format: date-time }
+        confirmedAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    OrganizerShift:
+      type: object
+      additionalProperties: false
+      required: [id, eventId, taskId, date, startTime, endTime, arrivalTime, headcountNeeded, assignments, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        eventId: { type: string }
+        taskId: { type: string }
+        date: { type: string, format: date }
+        startTime: { type: string }
+        endTime: { type: string }
+        arrivalTime: { type: string }
+        headcountNeeded: { type: integer, minimum: 1, maximum: 50 }
+        tournamentId: { type: string }
+        note: { type: string }
+        assignments:
+          type: array
+          items: { $ref: '#/components/schemas/ShiftAssignment' }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    EventShiftConfigView:
+      type: object
+      additionalProperties: false
+      required: [eventId, shiftSignupOpen, shiftSignupToken]
+      properties:
+        eventId: { type: string }
+        shiftSignupOpen: { type: boolean }
+        shiftSignupToken: { type: string }
+        volunteersPurgedAt: { type: string, format: date-time }
+
+    OrganizerEventShiftPlan:
+      type: object
+      additionalProperties: false
+      required: [config, tasks, shifts, summary]
+      properties:
+        config: { $ref: '#/components/schemas/EventShiftConfigView' }
+        tasks:
+          type: array
+          items: { $ref: '#/components/schemas/ShiftTask' }
+        shifts:
+          type: array
+          items: { $ref: '#/components/schemas/OrganizerShift' }
+        summary: { $ref: '#/components/schemas/ShiftCoverageSummary' }
+
+    DirectAssignVolunteerInput:
+      type: object
+      additionalProperties: false
+      required: [volunteerName, volunteerEmail]
+      properties:
+        volunteerName: { type: string, minLength: 2, maxLength: 120 }
+        volunteerEmail: { type: string, format: email, maxLength: 160 }
+        volunteerPhone: { type: string, maxLength: 40 }
+        clubTeamAffiliation: { type: string, maxLength: 120 }
+        allowOverlaps: { type: boolean, default: false }
+
+    VolunteerEventMeta:
+      type: object
+      additionalProperties: false
+      required: [id, name, clubName, venue, startDate, endDate, tournamentDays]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        clubName: { type: string }
+        venue: { type: string }
+        contactEmail: { type: string, format: email }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        tournamentDays:
+          type: array
+          items: { type: string, format: date }
+
+    VolunteerBoardTask:
+      description: Strictly anonymous task projection for UI-08 (OPEN_SELF_SIGNUP tasks only).
+      type: object
+      additionalProperties: false
+      required: [id, title, sortOrder]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        category: { $ref: '#/components/schemas/ShiftTaskCategory' }
+        location: { type: string }
+        instructions: { type: string }
+        contact: { $ref: '#/components/schemas/ShiftContact' }
+        sortOrder: { type: integer }
+
+    VolunteerLinkedTournamentInfo:
+      type: object
+      additionalProperties: false
+      required: [id, customName, sfvCategory, strengthLevels, fieldCount, schedulePublished]
+      properties:
+        id: { type: string }
+        customName: { type: string }
+        sfvCategory: { $ref: '#/components/schemas/SfvCategory' }
+        strengthLevels:
+          type: array
+          items: { $ref: '#/components/schemas/StrengthLevel' }
+        fieldCount: { type: integer, minimum: 1 }
+        schedulePublished: { type: boolean }
+
+    VolunteerBoardShift:
+      description: Strictly anonymous shift projection for UI-08 — exposes remaining spot counts only, NEVER other volunteers' personal data.
+      type: object
+      additionalProperties: false
+      required: [id, taskId, date, startTime, endTime, arrivalTime, headcountNeeded, remainingSpots]
+      properties:
+        id: { type: string }
+        taskId: { type: string }
+        date: { type: string, format: date }
+        startTime: { type: string }
+        endTime: { type: string }
+        arrivalTime: { type: string }
+        headcountNeeded: { type: integer, minimum: 1 }
+        remainingSpots: { type: integer, minimum: 0 }
+        note: { type: string }
+        linkedTournament: { $ref: '#/components/schemas/VolunteerLinkedTournamentInfo' }
+
+    VolunteerShiftBoard:
+      type: object
+      additionalProperties: false
+      required: [state, event, tasks, shifts]
+      properties:
+        state:
+          type: string
+          enum: [OPEN, CLOSED]
+        event: { $ref: '#/components/schemas/VolunteerEventMeta' }
+        tasks:
+          type: array
+          items: { $ref: '#/components/schemas/VolunteerBoardTask' }
+        shifts:
+          type: array
+          items: { $ref: '#/components/schemas/VolunteerBoardShift' }
+        signedInUser:
+          type: object
+          additionalProperties: false
+          required: [name, email]
+          description: Present only when the caller has an active verified Pitcheetah session, enabling prefill and instant confirmation.
+          properties:
+            name: { type: string }
+            email: { type: string, format: email }
+            phone: { type: string }
+
+    VolunteerSignupInput:
+      type: object
+      additionalProperties: false
+      required: [token, shiftIds, volunteerName, volunteerEmail]
+      properties:
+        token: { type: string, minLength: 16, maxLength: 256 }
+        shiftIds:
+          type: array
+          minItems: 1
+          maxItems: 12
+          uniqueItems: true
+          items: { type: string, minLength: 1 }
+        volunteerName: { type: string, minLength: 2, maxLength: 120 }
+        volunteerEmail: { type: string, format: email, maxLength: 160 }
+        volunteerPhone: { type: string, maxLength: 40 }
+        clubTeamAffiliation: { type: string, maxLength: 120 }
+        allowOverlaps: { type: boolean, default: false }
+
+    VolunteerPersonalShiftItem:
+      type: object
+      additionalProperties: false
+      required: [assignmentId, shiftId, taskId, taskTitle, date, arrivalTime, startTime, endTime, status]
+      properties:
+        assignmentId: { type: string }
+        shiftId: { type: string }
+        taskId: { type: string }
+        taskTitle: { type: string }
+        category: { $ref: '#/components/schemas/ShiftTaskCategory' }
+        date: { type: string, format: date }
+        arrivalTime: { type: string }
+        startTime: { type: string }
+        endTime: { type: string }
+        location: { type: string }
+        instructions: { type: string }
+        note: { type: string }
+        contact: { $ref: '#/components/schemas/ShiftContact' }
+        linkedTournament: { $ref: '#/components/schemas/VolunteerLinkedTournamentInfo' }
+        status:
+          type: string
+          enum: [ASSIGNED, CONFIRMED]
+        confirmedAt: { type: string, format: date-time }
+
+    VolunteerPersonalShiftsView:
+      type: object
+      additionalProperties: false
+      required: [event, volunteerName, shifts]
+      properties:
+        event: { $ref: '#/components/schemas/VolunteerEventMeta' }
+        volunteerName: { type: string }
+        shifts:
+          type: array
+          items: { $ref: '#/components/schemas/VolunteerPersonalShiftItem' }
+
+    VolunteerSignupResult:
+      type: object
+      additionalProperties: false
+      required: [mode, shiftCount]
+      properties:
+        mode:
+          type: string
+          enum: [CONFIRMED, PENDING_VERIFICATION]
+        shiftCount: { type: integer, minimum: 1 }
+        expiresAt:
+          type: string
+          format: date-time
+          description: Present when mode is PENDING_VERIFICATION (30-minute hold expiry).
+        personalAccessToken:
+          type: string
+          description: Present when mode is CONFIRMED (signed-in verified user instant confirmation).
+        personalShifts:
+          $ref: '#/components/schemas/VolunteerPersonalShiftsView'
+          description: Present when mode is CONFIRMED.
+
+    VolunteerVerificationResult:
+      type: object
+      additionalProperties: false
+      required: [confirmedCount, personalAccessToken, personalShifts]
+      properties:
+        confirmedCount: { type: integer, minimum: 1 }
+        personalAccessToken: { type: string }
+        personalShifts: { $ref: '#/components/schemas/VolunteerPersonalShiftsView' }

@@ -1,6 +1,14 @@
 # API & Snapshot Specification — Pitcheetah
 
-## Proposed v19 changes — Post-Tournament Trainer Feedback Survey (`UC-30`)
+## Proposed v20 changes — Event-Wide Shift Planning & Volunteers (`UC-22` – `UC-25`)
+
+- Adds Organizer shift plan management under `/api/organizer/events/{eventId}/shift-plan*`, `/shift-tasks*`, `/shifts*`, and `/shift-assignments/*` (2-level `ShiftTask` → `Shift` hierarchy, time-block series creation, direct assignment `ASSIGNED` with `.ics` attachment + `UI-09` link, change/removal email notifications, rotatable unlisted signup token, and manual immediate volunteer data purge). Available even while the Event is still `PRIVATE` (draft).
+- Adds token-in-body volunteer endpoints under `/api/volunteer-shift-boards`, `/api/volunteer-signups`, `/api/volunteer-signup-verifications`, and `/api/volunteer-personal-shifts*` (carried via URL fragments `/shifts#token=...`, `/shifts/verify#token=...`, and `/my-shifts#token=...`; never exposed in HTTP URLs or public snapshots).
+- Enforces **strict volunteer privacy & no self-cancellation**: `UI-08` (`POST /api/volunteer-shift-boards`) exposes ONLY `OPEN_SELF_SIGNUP` tasks and anonymous remaining spot counts (never other volunteers' names/emails/phones); `UI-09` (`POST /api/volunteer-personal-shifts`) is strictly read-only with one-click `ASSIGNED → CONFIRMED` acknowledgement and `.ics` download (no online self-cancel).
+- Supports both **zero-account guests** (30-minute `PENDING_VERIFICATION` hold + Brevo verification email, automatically freed upon expiry without cron dependency) and **signed-in verified Pitcheetah accounts** (immediate `CONFIRMED` on matching email + account-wide shift view via `GET /api/users/me/shifts` & `PATCH /api/users/me/shifts/{assignmentId}`).
+- Adds optional `shiftSummary` (`ShiftCoverageSummary`) to `OrganizerEventSummary` and `OrganizerEventDetail`, and includes all volunteer shift collections (`event_shift_configs`, `shift_tasks`, `shifts`, `shift_assignments`, `volunteer_access_tokens`) in both the +3-month automatic Event purge (`POST /api/internal/player-list-purges`) and `PRIVATE` draft Event deletion. Volunteer assignments never block Account Deletion (`UC-33`).
+
+## Approved v19 changes — Post-Tournament Trainer Feedback Survey (`UC-30`)
 
 - Adds Organizer survey configuration, one-shot invitation dispatch, manual early close, aggregated debrief summary (with per-tournament breakdown & CSV/PDF export data), and manual immediate purge under `/api/organizer/events/{eventId}/survey*`.
 - Adds anonymous single-use respondent endpoints (`POST /api/survey-invitation-previews` and `POST /api/survey-responses`) accepting tokens strictly in JSON request bodies (carried via URL fragment `/survey#token=...` in Brevo emails and stripped in memory by `EmailLinkBoundary`).
@@ -58,8 +66,10 @@ The production web build must set `VITE_SNAPSHOT_BASE_URL` to the direct GCS obj
 | [`paths/public/snapshots.yaml`](./paths/public/snapshots.yaml) | Public, unauthenticated, privacy-stripped snapshot reads |
 | [`paths/identity.yaml`](./paths/identity.yaml) | Registration, sign-in, verification, password reset, and account self-service |
 | [`paths/survey.yaml`](./paths/survey.yaml) | Anonymous single-use token post-tournament feedback survey preview & submission (`UC-30`) |
+| [`paths/volunteers.yaml`](./paths/volunteers.yaml) | Unlisted volunteer shift self-signup, 30-min guest email verification & read-only personal shift view (`UC-24`, `UC-25`) |
 | [`paths/private/trainer.yaml`](./paths/private/trainer.yaml) | Trainer accounts, squads, team registration, and receipts |
 | [`paths/private/organizer/events.yaml`](./paths/private/organizer/events.yaml) | Event settings, publication, co-organizers, and Event registrations |
+| [`paths/private/organizer/shifts.yaml`](./paths/private/organizer/shifts.yaml) | Event-wide volunteer shift plan, tasks, shifts, direct assignments & manual purge (`UC-22`, `UC-23`, `UC-25`) |
 | [`paths/private/organizer/tournaments.yaml`](./paths/private/organizer/tournaments.yaml) | Tournament registrations, rules, schedules, groups, and matches |
 | [`paths/private/platform-admin.yaml`](./paths/private/platform-admin.yaml) | Pilot invitations, user directory, and Platform Admin roles |
 | [`paths/private/matchday-desk.yaml`](./paths/private/matchday-desk.yaml) | Shared Desk sessions, scorekeeping, and Speaker roster reads |
@@ -130,6 +140,10 @@ Every `4xx` / `5xx` response uses a uniform JSON error object:
 | `409` | `RECEIPT_UNAVAILABLE` | Receipt only available for `FINISHED` tournaments with `PAID` registration and `entryFeeChf > 0` |
 | `409` | `SURVEY_ALREADY_SUBMITTED` | Single-use post-tournament feedback survey link was already redeemed |
 | `409` | `SURVEY_CLOSED` | Post-tournament feedback survey has closed (manually or after the 14-day window) |
+| `409` | `SHIFT_FULL` | Selected volunteer shift has no remaining open capacity |
+| `409` | `SHIFT_CAPACITY_CONFLICT` | Attempted to reduce shift `headcountNeeded` below current active assignment count |
+| `409` | `SHIFT_TIME_OVERLAP` | Submitted volunteer email has overlapping shift times (within selection or existing assignments) and `allowOverlaps` was not confirmed |
+| `409` | `SHIFT_VERIFICATION_EXPIRED` | Guest volunteer's 30-minute `PENDING_VERIFICATION` hold expired and slot was released |
 | `409` | `LAST_PLATFORM_ADMIN` | Account deletion blocked because the user is the last active Platform Admin |
 | `429` | `RATE_LIMITED` | Too many auth/login attempts |
 | `502` | `EMAIL_SEND_FAILED` | Transactional email (e.g., pilot invitation or handover notice) could not be delivered; pending action rolled back/revoked |
@@ -159,6 +173,8 @@ Every email address in Pitcheetah must be verified:
 | **Trainer Endpoints** (`/api/trainer/*`) | Own teams only | Own teams only | Own registrations only |
 | **Organizer Endpoints** (`/api/organizer/*`) | Event teams only *(removed by +3-month Event purge)* | Event teams only *(removed by +3-month Event purge)* | Event teams only |
 | **Receipt** (`GET /api/trainer/registrations/{registrationId}/receipt`) | **Never** | **Never** | Club & Coach name only |
+| **Unlisted Shift Signup (`UI-08`)** (`POST /api/volunteer-shift-boards`) | **Never** | **Never** | Event contact & optional Shift Contact (*Ressortleiter*) only; **zero other volunteers' PII** |
+| **Personal Shift View (`UI-09`)** (`POST /api/volunteer-personal-shifts`, `GET /api/users/me/shifts`) | **Never** | **Never** | Own name & shift details + Shift Contact / Event contact only |
 
 ---
 
@@ -296,11 +312,36 @@ No account deactivation or deletion occurs while required handovers are pending.
 
 All survey invitations and responses are permanently deleted during the +3-month automatic Event purge (`POST /api/internal/player-list-purges`) and can also be manually purged sooner by an Event Organizer.
 
+### Event-Wide Shift Planning & Volunteers (`UC-22` – `UC-25`, v20 Review)
+
+| Method | Resource URI | Purpose |
+|---|---|---|
+| `GET` | `/api/organizer/events/{eventId}/shift-plan` | Retrieve full Event shift plan (`config`, `tasks[]`, `shifts[]` with active `assignments[]`, `summary` coverage counts); lazily initializes `shiftSignupToken` and cleans up expired 30-min guest holds (`UI-16`) |
+| `PATCH` | `/api/organizer/events/{eventId}/shift-plan` | Toggle `shiftSignupOpen` open/closed (blocked if `volunteersPurgedAt` is set) |
+| `PUT` | `/api/organizer/events/{eventId}/shift-plan/signup-token` | Rotate unlisted `shiftSignupToken` without affecting existing assignments or `UI-09` links (`UC-22` ext. 4a) |
+| `DELETE` | `/api/organizer/events/{eventId}/shift-plan/volunteers` | Permanently purge all Event volunteer assignment data immediately and block future volunteer signups/assignments (`UC-22` ext. 5a) |
+| `POST` | `/api/organizer/events/{eventId}/shift-tasks` | Create a `ShiftTask` (*Aufgabe*) with role, optional category, location/instructions, optional Shift Contact (*Ressortleiter*), assignment mode, and default arrival offset (`UC-22`) |
+| `PATCH` | `/api/organizer/events/{eventId}/shift-tasks/{taskId}` | Update a `ShiftTask` and optionally email affected `ASSIGNED`/`CONFIRMED` volunteers (`UC-22` ext. 2a) |
+| `DELETE` | `/api/organizer/events/{eventId}/shift-tasks/{taskId}` | Delete a `ShiftTask` and its child shifts/assignments, optionally emailing affected volunteers |
+| `POST` | `/api/organizer/events/{eventId}/shifts` | Create 1..24 `Shift`s (*Schichten*) under a task (single shift or time-block series) (`UC-22`) |
+| `PATCH` | `/api/organizer/events/{eventId}/shifts/{shiftId}` | Update shift timing/capacity/note/tournament link (guards active capacity) and optionally email affected volunteers with updated `.ics` |
+| `DELETE` | `/api/organizer/events/{eventId}/shifts/{shiftId}` | Delete a shift and its assignments, optionally emailing affected volunteers |
+| `POST` | `/api/organizer/events/{eventId}/shifts/{shiftId}/assignments` | Organizer directly assigns volunteer (`ASSIGNED`, never expires); sends Brevo email with `.ics` attachment + `UI-09` personal link (`UC-23`) |
+| `DELETE` | `/api/organizer/events/{eventId}/shift-assignments/{assignmentId}` | Organizer removes volunteer assignment (freeing slot) and optionally emails removed volunteer (`UC-25`) |
+| `POST` | `/api/volunteer-shift-boards` | Unauthenticated (optional session) unlisted shift board lookup (`{ token }` in JSON body); returns ONLY `OPEN_SELF_SIGNUP` tasks and anonymous remaining spot counts (`UI-08`) |
+| `POST` | `/api/volunteer-signups` | Self-signup for 1..12 open shifts (`UC-24`, `UI-08`); immediate `CONFIRMED` for matching verified session, or 30-min `PENDING_VERIFICATION` hold + Brevo verification email for guests; detects time overlaps (`409 SHIFT_TIME_OVERLAP` unless `allowOverlaps: true`) |
+| `POST` | `/api/volunteer-signup-verifications` | Redeem guest 30-min verification token (`{ token }` in JSON body); transitions `PENDING_VERIFICATION -> CONFIRMED`, emails combined `.ics` + `UI-09` link (`UC-24`) |
+| `POST` | `/api/volunteer-personal-shifts` | Read-only personal shift view via bookmarkable `personalAccessToken` (`{ token }` in JSON body; `UI-09`, `UC-25`) |
+| `POST` | `/api/volunteer-personal-shifts/confirmations` | One-click acknowledge on `UI-09` (`ASSIGNED -> CONFIRMED`) via `personalAccessToken` + `assignmentId` (`UC-25`) |
+| `GET` | `/api/users/me/shifts` | Authenticated verified user's active volunteer shifts across all non-purged Events (`UC-23`–`UC-25`) |
+| `PATCH` | `/api/users/me/shifts/{assignmentId}` | Authenticated verified user acknowledges an `ASSIGNED` shift (`{ status: "CONFIRMED" }`) (`UC-25`) |
+
+All volunteer shift data (`event_shift_configs`, `shift_tasks`, `shifts`, `shift_assignments`, `volunteer_access_tokens`) is permanently deleted during the +3-month automatic Event purge (`POST /api/internal/player-list-purges`) and upon `PRIVATE` draft Event deletion. Volunteer assignment data may also be purged early by an Event Organizer.
+
 ---
 
 ## 8. Deferred Endpoints (Explicitly NOT in MVP OpenAPI)
 
 - Event / Tournament Cancellation (`PUT /api/organizer/events/{eventId}/cancellation`, `PUT /api/organizer/tournaments/{tournamentId}/cancellation`) & Refund tracking → **Release 2**
 - Platform event moderation and account recovery (`/api/platform-admin/*` moderation resources) → **Release 2**; Pilot Access Slice endpoints are specified above.
-- Event-Wide Shift Planning & Volunteers (`/api/events/{eventId}/shifts/*`) → **Release 3+**
 - Anonymous Guest Management Tokens & Magic Links → **Dropped (superseded by Unified Account)**

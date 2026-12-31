@@ -1,0 +1,366 @@
+# OpenAPI path items: private/organizer/shifts
+# Shared component references resolve through ../../../openapi.yaml.
+paths:
+  /api/organizer/events/{eventId}/shift-plan:
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Organizer Shifts]
+      summary: Retrieve Event-wide volunteer shift plan, tasks, shifts, assignments & coverage summary (UC-22, UI-16)
+      description: |
+        Returns the Event's shift configuration (lazily initializing `shiftSignupOpen = false` and a cryptographic
+        `shiftSignupToken` on first access), all `ShiftTask` (*Aufgabe*) definitions, all `Shift` (*Schicht*) time slots
+        with active `ShiftAssignment` entries (automatically purging/ignoring expired `PENDING_VERIFICATION` holds
+        where `expiresAt <= now`), and aggregate coverage metrics. Available even while the Event is still `PRIVATE` (draft).
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Organizer shift plan view
+          content:
+            application/json:
+              schema: { $ref: '../../../openapi.yaml#/components/schemas/OrganizerEventShiftPlan' }
+        '401': { $ref: '../../../openapi.yaml#/components/responses/UnauthorizedError' }
+        '403': { $ref: '../../../openapi.yaml#/components/responses/ForbiddenError' }
+        '404': { $ref: '../../../openapi.yaml#/components/responses/NotFoundError' }
+    patch:
+      tags: [Organizer Shifts]
+      summary: Toggle Event-wide unlisted volunteer self-signup open/closed (UC-22, UI-16)
+      description: |
+        Requires verified Organizer account email (`403 EMAIL_NOT_VERIFIED`).
+        Returns `409 INVALID_STATE_TRANSITION` when attempting to open self-signup after volunteer data has been manually purged (`volunteersPurgedAt` set).
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [shiftSignupOpen]
+              properties:
+                shiftSignupOpen: { type: boolean }
+      responses:
+        '200':
+          description: Updated shift plan configuration
+          content:
+            application/json:
+              schema: { $ref: '../../../openapi.yaml#/components/schemas/OrganizerEventShiftPlan' }
+        '400': { $ref: '../../../openapi.yaml#/components/responses/ValidationError' }
+        '401': { $ref: '../../../openapi.yaml#/components/responses/UnauthorizedError' }
+        '403': { $ref: '../../../openapi.yaml#/components/responses/ForbiddenError' }
+        '404': { $ref: '../../../openapi.yaml#/components/responses/NotFoundError' }
+        '409': { $ref: '../../../openapi.yaml#/components/responses/ConflictError' }
+
+  /api/organizer/events/{eventId}/shift-plan/signup-token:
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      tags: [Organizer Shifts]
+      summary: Rotate the Event's unlisted volunteer self-signup token (UC-22 ext. 4a, UI-16)
+      description: |
+        Generates a new cryptographic `shiftSignupToken` and immediately invalidates the previous unlisted signup link
+        without affecting existing shift assignments or volunteers' private personal shift links (`UI-09`).
+        Requires verified Organizer account email.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Rotated unlisted shift signup token
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [shiftSignupToken]
+                properties:
+                  shiftSignupToken: { type: string }
+        '401': { $ref: '../../../openapi.yaml#/components/responses/UnauthorizedError' }
+        '403': { $ref: '../../../openapi.yaml#/components/responses/ForbiddenError' }
+        '404': { $ref: '../../../openapi.yaml#/components/responses/NotFoundError' }
+        '409': { $ref: '../../../openapi.yaml#/components/responses/ConflictError' }
+
+  /api/organizer/events/{eventId}/shift-plan/volunteers:
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: { type: string }
+    delete:
+      tags: [Organizer Shifts]
+      summary: Permanently purge all Event volunteer assignment data immediately (UC-22 ext. 5a, UI-16)
+      description: |
+        Permanently deletes all `ShiftAssignment` and `VolunteerAccessToken` documents for this Event,
+        closes unlisted self-signup (`shiftSignupOpen = false`), and records `volunteersPurgedAt` to permanently
+        block future volunteer signups and assignments for this Event. Idempotent (`204`).
+        Requires verified Organizer account email.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '204': { description: All volunteer assignment data permanently deleted }
+        '401': { $ref: '../../../openapi.yaml#/components/responses/UnauthorizedError' }
+        '403': { $ref: '../../../openapi.yaml#/components/responses/ForbiddenError' }
+        '404': { $ref: '../../../openapi.yaml#/components/responses/NotFoundError' }
+
+  /api/organizer/events/{eventId}/shift-tasks:
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Organizer Shifts]
+      summary: Create a Shift Task / Aufgabe under an Event (UC-22, UI-16)
+      description: Requires verified Organizer account email. Available even while the Event is still `PRIVATE`.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../../../openapi.yaml#/components/schemas/ShiftTaskInput' }
+      responses:
+        '201':
+          description: Shift task created
+          headers:
+            Location:
+              schema: { type: string, example: '/api/organizer/events/ev_123/shift-tasks/st_456' }
+          content:
+            application/json:
+              schema: { $ref: '../../../openapi.yaml#/components/schemas/ShiftTask' }
+        '400': { $ref: '../../../openapi.yaml#/components/responses/ValidationError' }
+        '401': { $ref: '../../../openapi.yaml#/components/responses/UnauthorizedError' }
+        '403': { $ref: '../../../openapi.yaml#/components/responses/ForbiddenError' }
+        '404': { $ref: '../../../openapi.yaml#/components/responses/NotFoundError' }
+        '409': { $ref: '../../../openapi.yaml#/components/responses/ConflictError' }
+
+  /api/organizer/events/{eventId}/shift-tasks/{taskId}:
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: { type: string }
+      - name: taskId
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      tags: [Organizer Shifts]
+      summary: Update a Shift Task / Aufgabe and optionally email affected volunteers (UC-22 ext. 2a, UI-16)
+      description: |
+        Updates shared task properties (`title`, `category`, `location`, `instructions`, `contact`, `assignmentMode`,
+        `defaultArrivalOffsetMinutes`). When `notifyVolunteers` is `true` (default when task title, location,
+        instructions, or contact changes), emails each affected `ASSIGNED`/`CONFIRMED` volunteer (deduplicated per
+        email) with their updated shift details, refreshed `.ics` attachment, and `UI-09` link.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../../../openapi.yaml#/components/schemas/UpdateShiftTaskInput' }
+      responses:
+        '200':
+          description: Shift task updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [task, notifiedCount]
+                properties:
+                  task: { $ref: '../../../openapi.yaml#/components/schemas/ShiftTask' }
+                  notifiedCount: { type: integer, minimum: 0 }
+        '400': { $ref: '../../../openapi.yaml#/components/responses/ValidationError' }
+        '401': { $ref: '../../../openapi.yaml#/components/responses/UnauthorizedError' }
+        '403': { $ref: '../../../openapi.yaml#/components/responses/ForbiddenError' }
+        '404': { $ref: '../../../openapi.yaml#/components/responses/NotFoundError' }
+    delete:
+      tags: [Organizer Shifts]
+      summary: Delete a Shift Task and all its child shifts & assignments (UC-22 ext. 2a, UI-16)
+      description: |
+        Deletes the `ShiftTask`, all child `Shift`s, and their `ShiftAssignment`s.
+        When `notifyVolunteers` query param is `true` (default), emails affected `ASSIGNED`/`CONFIRMED` volunteers
+        with a cancellation notice.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - name: notifyVolunteers
+          in: query
+          required: false
+          schema: { type: boolean, default: true }
+      responses:
+        '204': { description: Shift task and child shifts deleted }
+        '401': { $ref: '../../../openapi.yaml#/components/responses/UnauthorizedError' }
+        '403': { $ref: '../../../openapi.yaml#/components/responses/ForbiddenError' }
+        '404': { $ref: '../../../openapi.yaml#/components/responses/NotFoundError' }
+
+  /api/organizer/events/{eventId}/shifts:
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Organizer Shifts]
+      summary: Create one or more Shifts / Schichten (single shift or time-block series) under a Shift Task (UC-22, UI-16)
+      description: |
+        Creates 1..24 shifts under the specified `taskId` in one atomic request — used both for individual shift
+        creation and the Time-Block Series helper (e.g., `08:00–17:00` in `3h` blocks). Validates `arrivalTime <= startTime < endTime`
+        and verifies any optional `tournamentId` belongs to the same Event.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../../../openapi.yaml#/components/schemas/CreateShiftsInput' }
+      responses:
+        '201':
+          description: Shifts created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '../../../openapi.yaml#/components/schemas/OrganizerShift' }
+        '400': { $ref: '../../../openapi.yaml#/components/responses/ValidationError' }
+        '401': { $ref: '../../../openapi.yaml#/components/responses/UnauthorizedError' }
+        '403': { $ref: '../../../openapi.yaml#/components/responses/ForbiddenError' }
+        '404': { $ref: '../../../openapi.yaml#/components/responses/NotFoundError' }
+        '409': { $ref: '../../../openapi.yaml#/components/responses/ConflictError' }
+
+  /api/organizer/events/{eventId}/shifts/{shiftId}:
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: { type: string }
+      - name: shiftId
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      tags: [Organizer Shifts]
+      summary: Update a Shift / Schicht and optionally notify affected volunteers (UC-22 ext. 2a, UI-16)
+      description: |
+        Updates date, start/end/arrival times, `headcountNeeded`, optional `tournamentId`, or `note`.
+        Returns `409 SHIFT_CAPACITY_CONFLICT` if `headcountNeeded` is lowered below the current active assignment count
+        (including unexpired `PENDING_VERIFICATION` holds). When `notifyVolunteers` is `true` (default when schedule
+        details change), emails all `ASSIGNED`/`CONFIRMED` volunteers on this shift with updated details and `.ics`.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../../../openapi.yaml#/components/schemas/UpdateShiftInput' }
+      responses:
+        '200':
+          description: Shift updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [shift, notifiedCount]
+                properties:
+                  shift: { $ref: '../../../openapi.yaml#/components/schemas/OrganizerShift' }
+                  notifiedCount: { type: integer, minimum: 0 }
+        '400': { $ref: '../../../openapi.yaml#/components/responses/ValidationError' }
+        '401': { $ref: '../../../openapi.yaml#/components/responses/UnauthorizedError' }
+        '403': { $ref: '../../../openapi.yaml#/components/responses/ForbiddenError' }
+        '404': { $ref: '../../../openapi.yaml#/components/responses/NotFoundError' }
+        '409': { $ref: '../../../openapi.yaml#/components/responses/ConflictError' }
+    delete:
+      tags: [Organizer Shifts]
+      summary: Delete a Shift and its assignments (UC-22 ext. 2a, UI-16)
+      description: |
+        Deletes the `Shift` and all its `ShiftAssignment`s. When `notifyVolunteers` query param is `true` (default),
+        emails affected `ASSIGNED`/`CONFIRMED` volunteers with a cancellation notice.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - name: notifyVolunteers
+          in: query
+          required: false
+          schema: { type: boolean, default: true }
+      responses:
+        '204': { description: Shift deleted }
+        '401': { $ref: '../../../openapi.yaml#/components/responses/UnauthorizedError' }
+        '403': { $ref: '../../../openapi.yaml#/components/responses/ForbiddenError' }
+        '404': { $ref: '../../../openapi.yaml#/components/responses/NotFoundError' }
+
+  /api/organizer/events/{eventId}/shifts/{shiftId}/assignments:
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: { type: string }
+      - name: shiftId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Organizer Shifts]
+      summary: Directly assign a volunteer or referee to a Shift (UC-23, UI-16)
+      description: |
+        Locks an open slot immediately in status `ASSIGNED` (never expires, zero Pitcheetah account required),
+        creates or reuses the volunteer's per-Event `VolunteerAccessToken`, and sends an action-triggered Brevo email
+        containing full shift details, an `.ics` calendar attachment, and their private personal link (`UI-09`) where
+        they can click to acknowledge (`ASSIGNED -> CONFIRMED`).
+        Returns `409 SHIFT_FULL` if no open capacity remains, `409 SHIFT_TIME_OVERLAP` if the email already has an
+        overlapping active shift in this Event and `allowOverlaps` is not `true`, or `409 INVALID_STATE_TRANSITION`
+        if volunteer data for this Event has been purged.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../../../openapi.yaml#/components/schemas/DirectAssignVolunteerInput' }
+      responses:
+        '201':
+          description: Volunteer assigned and notified
+          headers:
+            Location:
+              schema: { type: string, example: '/api/organizer/events/ev_123/shift-assignments/sa_456' }
+          content:
+            application/json:
+              schema: { $ref: '../../../openapi.yaml#/components/schemas/ShiftAssignment' }
+        '400': { $ref: '../../../openapi.yaml#/components/responses/ValidationError' }
+        '401': { $ref: '../../../openapi.yaml#/components/responses/UnauthorizedError' }
+        '403': { $ref: '../../../openapi.yaml#/components/responses/ForbiddenError' }
+        '404': { $ref: '../../../openapi.yaml#/components/responses/NotFoundError' }
+        '409': { $ref: '../../../openapi.yaml#/components/responses/ConflictError' }
+        '429': { $ref: '../../../openapi.yaml#/components/responses/RateLimitedError' }
+        '502':
+          description: Assignment email could not be delivered; assignment rolled back
+          content:
+            application/json:
+              schema: { $ref: '../../../openapi.yaml#/components/schemas/ApiError' }
+
+  /api/organizer/events/{eventId}/shift-assignments/{assignmentId}:
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: { type: string }
+      - name: assignmentId
+        in: path
+        required: true
+        schema: { type: string }
+    delete:
+      tags: [Organizer Shifts]
+      summary: Remove a volunteer assignment and free the shift slot (UC-25, UI-16)
+      description: |
+        Only Event Organizers can remove volunteer assignments (online volunteer self-cancellation is strictly disallowed).
+        Frees the shift slot immediately. When `notifyVolunteer` query param is `true` (default) and the removed
+        assignment was `ASSIGNED` or `CONFIRMED`, sends a removal/cancellation email via Brevo.
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - name: notifyVolunteer
+          in: query
+          required: false
+          schema: { type: boolean, default: true }
+      responses:
+        '204': { description: Volunteer assignment removed }
+        '401': { $ref: '../../../openapi.yaml#/components/responses/UnauthorizedError' }
+        '403': { $ref: '../../../openapi.yaml#/components/responses/ForbiddenError' }
+        '404': { $ref: '../../../openapi.yaml#/components/responses/NotFoundError' }

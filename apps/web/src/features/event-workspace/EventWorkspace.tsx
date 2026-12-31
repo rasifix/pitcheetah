@@ -9,12 +9,14 @@ import { ActivityLogTab } from './ActivityLogTab';
 import { RegulationsTab } from './RegulationsTab';
 import { SettingsTab } from './SettingsTab';
 import { RegistrationsTab } from './RegistrationsTab';
+import { ShiftPlanTab } from './shifts/ShiftPlanTab';
 import { SurveyTab } from './survey/SurveyTab';
 
 export type WorkspaceTab =
   | 'overview'
   | 'registrations'
   | 'planner'
+  | 'shifts'
   | 'activity'
   | 'regulations'
   | 'survey'
@@ -42,6 +44,7 @@ export function EventWorkspace({
           )}
           {tab === 'planner' && <DayPlannerTab event={event} />}
           {tab === 'registrations' && <RegistrationsTab event={event} />}
+          <ShiftPlanTab event={event} active={tab === 'shifts'} />
           <ActivityLogTab event={event} active={tab === 'activity'} />
           <RegulationsTab event={event} active={tab === 'regulations'} />
           <SurveyTab event={event} active={tab === 'survey'} />

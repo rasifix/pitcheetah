@@ -4,6 +4,7 @@ import { dashboardDe } from './dashboard';
 import { domainDe } from './domain';
 import { organizerDe } from './organizer';
 import { publicDe } from './public';
+import { shiftsDe } from './shifts';
 import { surveyDe } from './survey';
 import { trainerDe } from './trainer';
 
@@ -13,6 +14,7 @@ export const de = {
   ...accountDe,
   ...trainerDe,
   ...organizerDe,
+  ...shiftsDe,
   ...surveyDe,
   ...dashboardDe,
 };

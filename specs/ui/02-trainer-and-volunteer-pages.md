@@ -138,9 +138,8 @@
 ### Layout & Elements
 1. **Header**: Event Name, Dates, Venue, Organizer Contact Email. *(If signed in with a verified Pitcheetah account, pre-fills Name/Email/Phone and notes that signup confirms immediately without extra email click.)*
 2. **Filters**: Filter by **Date** *(e.g., Saturday / Sunday)* and optional **Category** *(`Spielbetrieb`, `Festwirtschaft`, `Logistik`, `Sonstiges`)*.
-3. **Shift Task (*Aufgabe*) Cards** *(only tasks marked `OPEN_SELF_SIGNUP` are shown; `ORGANIZER_ASSIGNED_ONLY` tasks are hidden)*:
-   - Task Title & Category badge, Location, shared Instructions, and optional **Shift Contact (*Ressortleiter*)**
-   - List of time slots (**Shifts / *Schichten***) under the task, each showing:
+3. **Shift Task (*Aufgabe*) Accordion** *(only tasks marked `OPEN_SELF_SIGNUP` are shown; `ORGANIZER_ASSIGNED_ONLY` tasks are hidden; collapsed by default in accordion style)*:
+   - Collapsed header shows Task Title, Category badge, anonymous remaining spots across the task (`X von Y Plätzen frei` or `Besetzt`), and selected-shift count badge when applicable; expanding reveals Location, shared Instructions, optional **Shift Contact (*Ressortleiter*)**, and the list of time slots (**Shifts / *Schichten***) under the task, each showing:
      - Date, **Start–End Time**, **Arrival Time** *(highlighted clearly)*, optional shift-specific note
      - **Anonymous remaining capacity only**: e.g., `2 of 4 spots left` *(or `Full` badge when 0 left — **never exposes other volunteers' names**)*
      - Multi-select toggle/checkbox to claim **one or more shifts** in a single submission

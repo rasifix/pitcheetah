@@ -1,6 +1,10 @@
 import { MongoClient, MongoServerError } from 'mongodb';
 import type { Collection, Db } from 'mongodb';
-import type { EmailVerificationPurpose, SurveyStatus } from '@pitcheetah/shared';
+import type {
+  EmailVerificationPurpose,
+  ShiftAssignmentStatus,
+  SurveyStatus,
+} from '@pitcheetah/shared';
 import type {
   AccountDeletionRequestDoc,
   ActivityLogDoc,
@@ -8,6 +12,7 @@ import type {
   EmailVerificationDoc,
   EventDoc,
   EventEditGuard,
+  EventShiftConfigDoc,
   EventSurveyDoc,
   OrganizerInvitationDoc,
   PilotInvitationDoc,
@@ -15,10 +20,14 @@ import type {
   RegistrationDoc,
   RegistrationGuard,
   RegistrationRoleRef,
+  ShiftAssignmentDoc,
+  ShiftDoc,
+  ShiftTaskDoc,
   SurveyInvitationDoc,
   SurveyResponseDoc,
   TournamentDoc,
   UserDoc,
+  VolunteerAccessTokenDoc,
 } from './types.js';
 import { MAX_USER_SESSIONS } from './types.js';
 
@@ -55,6 +64,11 @@ export class MongoDatabase implements ApiDatabase {
   private readonly eventSurveysCol: Collection<EventSurveyDoc>;
   private readonly surveyInvitationsCol: Collection<SurveyInvitationDoc>;
   private readonly surveyResponsesCol: Collection<SurveyResponseDoc>;
+  private readonly eventShiftConfigsCol: Collection<EventShiftConfigDoc>;
+  private readonly shiftTasksCol: Collection<ShiftTaskDoc>;
+  private readonly shiftsCol: Collection<ShiftDoc>;
+  private readonly shiftAssignmentsCol: Collection<ShiftAssignmentDoc>;
+  private readonly volunteerAccessTokensCol: Collection<VolunteerAccessTokenDoc>;
 
   private constructor(client: MongoClient, db: Db) {
     this.client = client;
@@ -76,6 +90,11 @@ export class MongoDatabase implements ApiDatabase {
     this.eventSurveysCol = db.collection<EventSurveyDoc>('event_surveys');
     this.surveyInvitationsCol = db.collection<SurveyInvitationDoc>('survey_invitations');
     this.surveyResponsesCol = db.collection<SurveyResponseDoc>('survey_responses');
+    this.eventShiftConfigsCol = db.collection<EventShiftConfigDoc>('event_shift_configs');
+    this.shiftTasksCol = db.collection<ShiftTaskDoc>('shift_tasks');
+    this.shiftsCol = db.collection<ShiftDoc>('shifts');
+    this.shiftAssignmentsCol = db.collection<ShiftAssignmentDoc>('shift_assignments');
+    this.volunteerAccessTokensCol = db.collection<VolunteerAccessTokenDoc>('volunteer_access_tokens');
   }
 
   static async connect(uri: string, dbName: string): Promise<MongoDatabase> {
@@ -596,5 +615,169 @@ export class MongoDatabase implements ApiDatabase {
       this.surveyResponsesCol.find({ eventId }).toArray(),
     deleteByEventId: async (eventId: string) =>
       (await this.surveyResponsesCol.deleteMany({ eventId })).deletedCount,
+  };
+
+  eventShiftConfigs = {
+    findByEventId: async (eventId: string) =>
+      this.eventShiftConfigsCol.findOne({ _id: eventId }),
+    findBySignupTokenHash: async (tokenHash: string) =>
+      this.eventShiftConfigsCol.findOne({ shiftSignupTokenHash: tokenHash }),
+    upsert: async (doc: EventShiftConfigDoc) => {
+      await this.eventShiftConfigsCol.replaceOne({ _id: doc.eventId }, doc, {
+        upsert: true,
+      });
+    },
+    update: async (
+      eventId: string,
+      patch: Partial<Omit<EventShiftConfigDoc, '_id'>>,
+    ) => {
+      const updateOp = buildMongoUpdate(patch);
+      if (Object.keys(updateOp).length === 0) {
+        return this.eventShiftConfigsCol.findOne({ _id: eventId });
+      }
+      return this.eventShiftConfigsCol.findOneAndUpdate(
+        { _id: eventId },
+        updateOp,
+        { returnDocument: 'after' },
+      );
+    },
+    deleteByEventId: async (eventId: string) =>
+      (await this.eventShiftConfigsCol.deleteOne({ _id: eventId })).deletedCount,
+  };
+
+  shiftTasks = {
+    insert: async (doc: ShiftTaskDoc) => {
+      await this.shiftTasksCol.insertOne(doc);
+    },
+    findById: async (taskId: string) =>
+      this.shiftTasksCol.findOne({ _id: taskId }),
+    listByEventId: async (eventId: string) =>
+      this.shiftTasksCol.find({ eventId }).sort({ sortOrder: 1 }).toArray(),
+    update: async (taskId: string, patch: Partial<Omit<ShiftTaskDoc, '_id'>>) => {
+      const updateOp = buildMongoUpdate(patch);
+      if (Object.keys(updateOp).length === 0) {
+        return this.shiftTasksCol.findOne({ _id: taskId });
+      }
+      return this.shiftTasksCol.findOneAndUpdate(
+        { _id: taskId },
+        updateOp,
+        { returnDocument: 'after' },
+      );
+    },
+    delete: async (taskId: string) =>
+      (await this.shiftTasksCol.deleteOne({ _id: taskId })).deletedCount > 0,
+    deleteByEventId: async (eventId: string) =>
+      (await this.shiftTasksCol.deleteMany({ eventId })).deletedCount,
+  };
+
+  shifts = {
+    insertMany: async (docs: ShiftDoc[]) => {
+      if (docs.length === 0) return;
+      await this.shiftsCol.insertMany(docs);
+    },
+    findById: async (shiftId: string) =>
+      this.shiftsCol.findOne({ _id: shiftId }),
+    listByEventId: async (eventId: string) =>
+      this.shiftsCol.find({ eventId }).sort({ date: 1, startTime: 1 }).toArray(),
+    listByTaskId: async (taskId: string) =>
+      this.shiftsCol.find({ taskId }).sort({ date: 1, startTime: 1 }).toArray(),
+    update: async (shiftId: string, patch: Partial<Omit<ShiftDoc, '_id'>>) => {
+      const updateOp = buildMongoUpdate(patch);
+      if (Object.keys(updateOp).length === 0) {
+        return this.shiftsCol.findOne({ _id: shiftId });
+      }
+      return this.shiftsCol.findOneAndUpdate(
+        { _id: shiftId },
+        updateOp,
+        { returnDocument: 'after' },
+      );
+    },
+    delete: async (shiftId: string) =>
+      (await this.shiftsCol.deleteOne({ _id: shiftId })).deletedCount > 0,
+    deleteByTaskId: async (taskId: string) =>
+      (await this.shiftsCol.deleteMany({ taskId })).deletedCount,
+    deleteByEventId: async (eventId: string) =>
+      (await this.shiftsCol.deleteMany({ eventId })).deletedCount,
+  };
+
+  shiftAssignments = {
+    insert: async (doc: ShiftAssignmentDoc) => {
+      await this.shiftAssignmentsCol.insertOne(doc);
+    },
+    insertMany: async (docs: ShiftAssignmentDoc[]) => {
+      if (docs.length === 0) return;
+      await this.shiftAssignmentsCol.insertMany(docs);
+    },
+    findById: async (assignmentId: string) =>
+      this.shiftAssignmentsCol.findOne({ _id: assignmentId }),
+    listByEventId: async (eventId: string) =>
+      this.shiftAssignmentsCol.find({ eventId }).toArray(),
+    listByShiftId: async (shiftId: string) =>
+      this.shiftAssignmentsCol.find({ shiftId }).toArray(),
+    listByTaskId: async (taskId: string) =>
+      this.shiftAssignmentsCol.find({ taskId }).toArray(),
+    listByEmail: async (email: string) =>
+      this.shiftAssignmentsCol
+        .find({ volunteerEmail: email.trim().toLowerCase() })
+        .toArray(),
+    listByEventAndEmail: async (eventId: string, email: string) =>
+      this.shiftAssignmentsCol
+        .find({ eventId, volunteerEmail: email.trim().toLowerCase() })
+        .toArray(),
+    listByVerificationTokenHash: async (tokenHash: string) =>
+      this.shiftAssignmentsCol.find({ verificationTokenHash: tokenHash }).toArray(),
+    update: async (
+      assignmentId: string,
+      patch: Partial<Omit<ShiftAssignmentDoc, '_id'>>,
+      expectedStatus?: ShiftAssignmentStatus,
+    ) => {
+      const updateOp = buildMongoUpdate(patch);
+      if (Object.keys(updateOp).length === 0) {
+        return this.shiftAssignmentsCol.findOne({ _id: assignmentId });
+      }
+      return this.shiftAssignmentsCol.findOneAndUpdate(
+        {
+          _id: assignmentId,
+          ...(expectedStatus ? { status: expectedStatus } : {}),
+        },
+        updateOp,
+        { returnDocument: 'after' },
+      );
+    },
+    delete: async (assignmentId: string) =>
+      (await this.shiftAssignmentsCol.deleteOne({ _id: assignmentId })).deletedCount > 0,
+    deleteByIds: async (ids: string[]) => {
+      if (ids.length === 0) return 0;
+      return (await this.shiftAssignmentsCol.deleteMany({ _id: { $in: ids } }))
+        .deletedCount;
+    },
+    deleteByShiftId: async (shiftId: string) =>
+      (await this.shiftAssignmentsCol.deleteMany({ shiftId })).deletedCount,
+    deleteByTaskId: async (taskId: string) =>
+      (await this.shiftAssignmentsCol.deleteMany({ taskId })).deletedCount,
+    deleteByEventId: async (eventId: string) =>
+      (await this.shiftAssignmentsCol.deleteMany({ eventId })).deletedCount,
+    deleteExpiredPending: async (nowIso: string) =>
+      (
+        await this.shiftAssignmentsCol.deleteMany({
+          status: 'PENDING_VERIFICATION',
+          expiresAt: { $lte: nowIso },
+        })
+      ).deletedCount,
+  };
+
+  volunteerAccessTokens = {
+    findByTokenHash: async (tokenHash: string) =>
+      this.volunteerAccessTokensCol.findOne({ tokenHash }),
+    findByEventAndEmail: async (eventId: string, email: string) =>
+      this.volunteerAccessTokensCol.findOne({
+        eventId,
+        email: email.trim().toLowerCase(),
+      }),
+    insert: async (doc: VolunteerAccessTokenDoc) => {
+      await this.volunteerAccessTokensCol.insertOne(doc);
+    },
+    deleteByEventId: async (eventId: string) =>
+      (await this.volunteerAccessTokensCol.deleteMany({ eventId })).deletedCount,
   };
 }

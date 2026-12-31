@@ -139,6 +139,8 @@ export const organizerDe = {
     railEventHeading: 'Anlass',
     railTournamentsHeading: 'Turniere',
     railMobileToggle: 'Menü',
+    railCollapseLabel: 'Seitenleiste einklappen',
+    railExpandLabel: 'Seitenleiste ausklappen',
     publishEventBtn: 'Anlass veröffentlichen',
     publishModalTitle: 'Anlass jetzt veröffentlichen',
     editRegistrationWindowTitle: 'Anmeldefrist bearbeiten',

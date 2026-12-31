@@ -101,6 +101,7 @@ const sampleEvent: OrganizerEventDetailDto = {
 
 afterEach(() => {
   cleanup();
+  window.localStorage.clear();
 });
 
 describe('OrganizerEventRail', () => {
@@ -163,5 +164,55 @@ describe('OrganizerEventRail', () => {
     expect(settingsLink.getAttribute('href')).toBe('/organizer/events/ev-1?tab=settings');
     const accessLink = within(rail).getByRole('link', { name: 'Zugänge' });
     expect(accessLink.getAttribute('href')).toBe('/organizer/events/ev-1?tab=access');
+  });
+
+  it('collapses to icon-only mode and expands back while keeping icons and accessible labels', () => {
+    const onSelectSection = vi.fn();
+    render(
+      <MemoryRouter>
+        <I18nProvider>
+          <OrganizerEventRail
+            event={sampleEvent}
+            activeSection="overview"
+            onSelectSection={onSelectSection}
+          >
+            <div>Event Content</div>
+          </OrganizerEventRail>
+        </I18nProvider>
+      </MemoryRouter>,
+    );
+
+    const rail = screen.getByTestId('organizer-event-rail');
+    expect(rail.getAttribute('data-collapsed')).toBe('false');
+    expect(within(rail).getByText('Übersicht')).toBeTruthy();
+    expect(within(rail).getByText('8/8')).toBeTruthy();
+
+    // Every nav button/link has an SVG icon
+    const buttons = within(rail).getAllByRole('button');
+    for (const btn of buttons) {
+      expect(btn.querySelector('svg')).not.toBeNull();
+    }
+
+    // Collapse rail -> text labels & counts hidden, icons + aria-labels preserved
+    fireEvent.click(
+      within(rail).getByRole('button', { name: 'Seitenleiste einklappen' }),
+    );
+    expect(rail.getAttribute('data-collapsed')).toBe('true');
+    expect(within(rail).queryByText('Übersicht')).toBeNull();
+    expect(within(rail).queryByText('8/8')).toBeNull();
+
+    const shiftsIconBtn = within(rail).getByRole('button', {
+      name: 'Helferplan',
+    });
+    expect(shiftsIconBtn.querySelector('svg')).not.toBeNull();
+    fireEvent.click(shiftsIconBtn);
+    expect(onSelectSection).toHaveBeenCalledWith('shifts');
+
+    // Expand rail -> labels restored
+    fireEvent.click(
+      within(rail).getByRole('button', { name: 'Seitenleiste ausklappen' }),
+    );
+    expect(rail.getAttribute('data-collapsed')).toBe('false');
+    expect(within(rail).getByText('Übersicht')).toBeTruthy();
   });
 });

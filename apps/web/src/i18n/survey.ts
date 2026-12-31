@@ -81,6 +81,8 @@ export const surveyDe = {
         'Aktiviere oder deaktiviere Standardfragen und füge bis zu 3 eigene Fragen hinzu. Nach dem Versand ist der Fragebogen fixiert.',
       defaultQuestionsHeading: 'Standardfragen',
       customQuestionsHeading: 'Eigene Fragen (max. 3)',
+      questionDisabledBadge: 'Deaktiviert',
+      noCustomQuestionsHint: 'Keine eigenen Fragen konfiguriert.',
       customPromptPlaceholder: 'z. B. Wie war die Parkplatzsituation?',
       customTypeLabel: 'Fragetyp',
       addCustomQuestionBtn: '+ Eigene Frage hinzufügen',

@@ -4,24 +4,78 @@
   padding: var(--space-3) 0 var(--space-6);
 }
 
+.railCollapsed {
+  padding-inline: 0;
+}
+
 .backRow {
-  padding: 0 var(--space-4) var(--space-3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0 var(--space-3) var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--color-border);
+}
+
+.backRowCollapsed {
+  flex-direction: column-reverse;
+  justify-content: center;
+  padding: 0 var(--space-2) var(--space-3);
+  gap: var(--space-2);
 }
 
 .backLink {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
   color: var(--color-text-muted);
   text-decoration: none;
+  min-width: 0;
+}
+
+.backLinkCollapsed {
+  justify-content: center;
+  width: 2.25rem;
+  height: 2rem;
+  border-radius: var(--radius-sm);
 }
 
 .backLink:hover {
   color: var(--color-ink);
   text-decoration: underline;
+}
+
+.backLinkCollapsed:hover {
+  background-color: var(--color-surface-subtle);
+  text-decoration: none;
+}
+
+.collapseBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.collapseBtn:hover {
+  background-color: var(--color-surface-subtle);
+  color: var(--color-ink);
+  border-color: var(--color-border-strong);
+}
+
+.collapseBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .section {
@@ -43,6 +97,12 @@
   padding: 0 var(--space-4) var(--space-2);
 }
 
+.collapsedAddRow {
+  display: flex;
+  justify-content: center;
+  padding-bottom: var(--space-2);
+}
+
 .sectionHeading {
   font-family: var(--font-display);
   font-size: var(--text-xs);
@@ -54,11 +114,15 @@
 }
 
 .addTournamentLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);
   color: var(--color-primary-ink);
   text-decoration: none;
-  padding: 0 var(--space-1);
   border-radius: var(--radius-sm);
 }
 
@@ -95,6 +159,11 @@
   transition: background-color 120ms ease, color 120ms ease;
 }
 
+.navItemCollapsed {
+  justify-content: center;
+  padding: var(--space-2) 0;
+}
+
 .navItem:hover {
   background-color: var(--color-surface-subtle);
   color: var(--color-ink);
@@ -115,6 +184,27 @@
 .navItemActive:hover {
   background-color: var(--color-ink);
   color: var(--color-ink-inverse);
+}
+
+.itemMain {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.itemIcon {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+}
+
+.navItem:hover .itemIcon {
+  color: var(--color-ink);
+}
+
+.navItemActive .itemIcon,
+.navItemActive:hover .itemIcon {
+  color: var(--color-primary);
 }
 
 .itemLabel {

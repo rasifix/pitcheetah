@@ -115,7 +115,7 @@ afterEach(() => {
 });
 
 describe('SurveyTab (UI-15)', () => {
-  it('allows configuring draft questions, toggling live mobile preview, and triggering one-shot send', () => {
+  it('displays questionnaire read-only by default, edits with dirty-gated Save/Cancel, previews on mobile, and triggers one-shot send', () => {
     mocks.surveyData = {
       eventId: 'ev-1',
       status: 'DRAFT',
@@ -132,20 +132,67 @@ describe('SurveyTab (UI-15)', () => {
       submittedCount: 0,
     };
 
+    mocks.saveMutate.mockImplementation((_body, opts) => {
+      opts?.onSuccess?.();
+    });
+
     renderTab();
 
-    // Draft editor + live mobile preview simulator modal
-    expect(screen.getByTestId('survey-draft-editor')).toBeTruthy();
+    // Read-only by default: no interactive checkboxes, Edit button visible
+    const editorCard = screen.getByTestId('survey-draft-editor');
+    expect(within(editorCard).queryByRole('checkbox')).toBeNull();
+    expect(
+      within(editorCard).getByRole('button', { name: 'Bearbeiten' }),
+    ).toBeTruthy();
+
+    // Live mobile preview simulator modal works from read-only view
     fireEvent.click(screen.getByRole('button', { name: /Mobile-Vorschau/i }));
     const previewDialog = screen.getByRole('dialog');
     expect(within(previewDialog).getByTestId('survey-mobile-preview')).toBeTruthy();
     fireEvent.click(within(previewDialog).getByRole('button', { name: /Schliessen/i }));
     expect(screen.queryByRole('dialog')).toBeNull();
 
-    // Save draft
-    fireEvent.click(screen.getByRole('button', { name: /Entwurf speichern/i }));
+    // Enter edit mode -> Save disabled until dirty; Cancel discards changes
+    fireEvent.click(within(editorCard).getByRole('button', { name: 'Bearbeiten' }));
+    const editCard = screen.getByTestId('survey-draft-editor');
+    const saveBtn = within(editCard).getByRole('button', {
+      name: 'Speichern',
+    }) as HTMLButtonElement;
+    expect(saveBtn.disabled).toBe(true);
+
+    const cateringCheckbox = within(editCard).getByLabelText(
+      /Festwirtschaft & Verpflegung/i,
+    ) as HTMLInputElement;
+    fireEvent.click(cateringCheckbox);
+    expect(saveBtn.disabled).toBe(false);
+
+    fireEvent.click(within(editCard).getByRole('button', { name: 'Abbrechen' }));
+    expect(mocks.saveMutate).not.toHaveBeenCalled();
+    expect(
+      within(screen.getByTestId('survey-draft-editor')).queryByRole('checkbox'),
+    ).toBeNull();
+
+    // Re-enter edit mode, toggle a default question, save -> returns to read-only
+    fireEvent.click(
+      within(screen.getByTestId('survey-draft-editor')).getByRole('button', {
+        name: 'Bearbeiten',
+      }),
+    );
+    const editCard2 = screen.getByTestId('survey-draft-editor');
+    fireEvent.click(
+      within(editCard2).getByLabelText(/Festwirtschaft & Verpflegung/i),
+    );
+    fireEvent.click(within(editCard2).getByRole('button', { name: 'Speichern' }));
     expect(mocks.saveMutate).toHaveBeenCalledTimes(1);
-    expect(mocks.saveMutate.mock.calls[0][0].defaultQuestions.overallSatisfaction).toBe(true);
+    expect(
+      mocks.saveMutate.mock.calls[0][0].defaultQuestions.overallSatisfaction,
+    ).toBe(true);
+    expect(
+      mocks.saveMutate.mock.calls[0][0].defaultQuestions.cateringAndHospitality,
+    ).toBe(false);
+    expect(
+      within(screen.getByTestId('survey-draft-editor')).queryByRole('checkbox'),
+    ).toBeNull();
 
     // Trigger one-shot send confirmation
     fireEvent.click(screen.getByRole('button', { name: /Umfrage jetzt versenden \(5\)/i }));

@@ -59,7 +59,8 @@
 - **Purpose**: Central hub for managing an entire tournament weekend.
 
 ### Persistent Event & Tournament Sidebar Rail (`UI-15` & `UI-17`–`UI-20`)
-Event Workspace (`UI-15`) and Tournament Management (`UI-17`–`UI-20`) share a **full-height persistent left sidebar rail** (~256 px on desktop; collapses to a compact context bar + slide-over `Drawer` below `960px`) beneath the top `AppHeader`:
+Event Workspace (`UI-15`) and Tournament Management (`UI-17`–`UI-20`) share a **full-height persistent left sidebar rail** (~256 px expanded / ~60 px collapsed on desktop; collapses to a compact context bar + slide-over `Drawer` below `960px`) beneath the top `AppHeader`:
+- **Collapsible Desktop Rail & Icons**: Every navigation entry (back link, Event sections, add-tournament link, and Tournament entries) displays a semantic FontAwesome icon. A toggle control at the top of the desktop rail collapses/expands the sidebar (persisted locally); in the collapsed state, only centered icons are shown with native tooltips and accessible `aria-label`s (the mobile drawer always renders expanded).
 - **Top Back Link**: Compact `← Meine Anlässe` link at the top of the rail (Event title and publication status stay exclusively in the main `PageHeader` banner; `EventHeader` omits the eyebrow/breadcrumb line and displays the Event title plus a single metadata line with location icon + venue, organizing club name, and tournament dates).
 - **`ANLASS` (Event Sections)** *(clicking switches sections in place on `UI-15`, preserving unsaved drafts, or navigates directly back to the Event section from any Tournament view)*:
   - **Overview (*Übersicht*)** (`UI-15` → Tournament summary cards & lifecycle overview)
@@ -68,7 +69,7 @@ Event Workspace (`UI-15`) and Tournament Management (`UI-17`–`UI-20`) share a 
   - **Event Shift Plan** (`UI-16`) ***(Deferred — Release 3+)***
   - **Event Regulations (*Reglement*)** *(Event-level *Turnierreglement* editor)*
   - **Activity Log (*Ereignisliste*)** *(reverse-chronological, filterable feed of Event & Tournament activities)*
-  - **Feedback Survey (*Umfrage*)** (`UC-30`) *(draft & live mobile preview anytime; one-shot send once all non-cancelled Tournaments are `FINISHED`; 14-day auto-close or manual close; aggregated debrief summary, PDF/CSV export & manual purge)*
+  - **Feedback Survey (*Umfrage*)** (`UC-30`) *(questionnaire configuration displays read-only by default with explicit `Edit` (*Bearbeiten*) → dirty-gated `Save` (*Speichern*) / `Cancel` (*Abbrechen*), plus live mobile preview anytime; one-shot send once all non-cancelled Tournaments are `FINISHED`; 14-day auto-close or manual close; aggregated debrief summary, PDF/CSV export & manual purge)*
   - **Settings (*Einstellungen*)** *(Event Basics incl. Daily Available Time Window, Tournament Days, Regional Association & Registration Window)*
   - **Access (*Zugänge*)** *(Co-Organizers, Pending Invitations & Shared Desk Login)*
 - **`TURNIERE (N)` (Direct 1-Click Tournament Switcher)**:

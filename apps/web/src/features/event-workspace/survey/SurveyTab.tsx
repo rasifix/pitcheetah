@@ -91,10 +91,16 @@ export function SurveyTab({
 
   const survey = surveyQuery.data;
 
-  const handleSaveDraft = (body: SurveyConfigInput) => {
+  const handleSaveDraft = (
+    body: SurveyConfigInput,
+    onSuccess?: () => void,
+  ) => {
     setActionError(null);
     saveConfigMutation.mutate(body, {
-      onSuccess: () => notifySuccess(t.survey.workspace.draftSavedToast),
+      onSuccess: () => {
+        notifySuccess(t.survey.workspace.draftSavedToast);
+        onSuccess?.();
+      },
       onError: (err) => setActionError(readErrorMessage(err, t.survey.genericError)),
     });
   };
@@ -236,7 +242,7 @@ export function SurveyTab({
             sending={sendMutation.isPending}
           />
           <SurveyDraftEditor
-            key={`${event.id}-${survey.config.customQuestions.length}`}
+            key={event.id}
             event={event}
             config={survey.config}
             onSave={handleSaveDraft}

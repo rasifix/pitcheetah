@@ -5,7 +5,8 @@ import { Drawer } from './Drawer';
 import styles from './WorkspaceSidebarLayout.module.css';
 
 export interface WorkspaceSidebarLayoutProps {
-  renderSidebar: (closeMobile: () => void) => ReactNode;
+  renderSidebar: (closeMobile: () => void, isMobileDrawer?: boolean) => ReactNode;
+  collapsed?: boolean;
   activeLabel: string;
   mobileNavTitle: string;
   mobileToggleLabel: string;
@@ -15,6 +16,7 @@ export interface WorkspaceSidebarLayoutProps {
 
 export function WorkspaceSidebarLayout({
   renderSidebar,
+  collapsed = false,
   activeLabel,
   mobileNavTitle,
   mobileToggleLabel,
@@ -25,7 +27,7 @@ export function WorkspaceSidebarLayout({
   const closeMobile = () => setMobileOpen(false);
 
   return (
-    <div className={styles.layout}>
+    <div className={`${styles.layout} ${collapsed ? styles.layoutCollapsed : ''}`}>
       <div className={styles.mobileBar}>
         <span className={styles.mobileActiveLabel}>{activeLabel}</span>
         <Button
@@ -38,7 +40,7 @@ export function WorkspaceSidebarLayout({
         </Button>
       </div>
 
-      <aside className={styles.sidebar}>{renderSidebar(closeMobile)}</aside>
+      <aside className={styles.sidebar}>{renderSidebar(closeMobile, false)}</aside>
 
       <div className={styles.main}>{children}</div>
 
@@ -48,7 +50,7 @@ export function WorkspaceSidebarLayout({
         closeLabel={mobileCloseLabel}
         onClose={closeMobile}
       >
-        {renderSidebar(closeMobile)}
+        {renderSidebar(closeMobile, true)}
       </Drawer>
     </div>
   );

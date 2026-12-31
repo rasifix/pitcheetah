@@ -33,6 +33,7 @@ export const shiftsDe = {
     dashboardCoverage: '{filled}/{total} Helferplätze besetzt',
     viewByTask: 'Nach Aufgabe',
     viewChronological: 'Chronologisch nach Tag',
+    viewByVolunteer: 'Helferliste',
     filterAllDates: 'Alle Tage',
     filterAllCategories: 'Alle Bereiche',
     filterUnfilledOnly: 'Nur offene Schichten',
@@ -158,6 +159,19 @@ export const shiftsDe = {
       'Für diese E-Mail-Adresse besteht bereits eine überschneidende Schicht in diesem Anlass. Du kannst die Anmeldung trotzdem bestätigen (z. B. Familie mit derselben E-Mail-Adresse).',
     allowOverlapAction: 'Trotz Überschneidung einteilen',
     allowOverlapSignupAction: 'Trotz Überschneidung anmelden',
+    autocompleteHint:
+      'Tippe zum Suchen bereits erfasster Helfer/innen oder gib eine neue Person ein.',
+    autocompleteOverlapBadge: 'Überschneidung',
+
+    // Volunteer directory (Helferliste)
+    volunteerListSearchLabel: 'Helferliste durchsuchen',
+    volunteerListSearchPlaceholder: 'Nach Name, E-Mail, Telefon, Team oder Aufgabe suchen...',
+    volunteerListEmptyTitle: 'Noch keine Helfer/innen eingetragen',
+    volunteerListEmptyDescription:
+      'Sobald Helfer/innen sich selbst anmelden oder direkt eingeteilt werden, erscheinen sie hier gesammelt mit allen Schichten.',
+    volunteerListNoMatches: 'Keine Helfer/innen entsprechen deiner Suche.',
+    volunteerSingleShift: '1 Schicht',
+    volunteerMultiShifts: '{count} Schichten',
 
     // Confirm dialogs
     deleteTaskConfirmTitle: 'Aufgabe löschen?',

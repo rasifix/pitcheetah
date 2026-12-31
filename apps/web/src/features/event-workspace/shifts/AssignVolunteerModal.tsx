@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { OrganizerShift } from '@pitcheetah/shared';
 import { HttpApiError } from '../../../api/client';
@@ -14,7 +14,12 @@ import {
   Text,
   useToast,
 } from '../../../components/ui';
-import { formatDateCH } from './shiftPlanSelectors';
+import {
+  findVolunteerSuggestions,
+  formatDateCH,
+  type VolunteerDirectoryEntry,
+} from './shiftPlanSelectors';
+import { VolunteerNameAutocomplete } from './VolunteerNameAutocomplete';
 import styles from './ShiftPlanTab.module.css';
 
 export interface AssignShiftContext {
@@ -25,12 +30,14 @@ export interface AssignShiftContext {
 interface AssignVolunteerModalProps {
   eventId: string;
   context: AssignShiftContext | null;
+  existingVolunteers: VolunteerDirectoryEntry[];
   onClose: () => void;
 }
 
 export function AssignVolunteerModal({
   eventId,
   context,
+  existingVolunteers,
   onClose,
 }: AssignVolunteerModalProps) {
   const { t } = useI18n();
@@ -44,7 +51,28 @@ export function AssignVolunteerModal({
   const [overlapDetected, setOverlapDetected] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const suggestions = useMemo(
+    () =>
+      context
+        ? findVolunteerSuggestions(
+            existingVolunteers,
+            volunteerName,
+            context.shift,
+          )
+        : [],
+    [context, existingVolunteers, volunteerName],
+  );
+
   if (!context) return null;
+
+  const handleSelectVolunteer = (entry: VolunteerDirectoryEntry) => {
+    setVolunteerName(entry.name);
+    setVolunteerEmail(entry.email);
+    setVolunteerPhone(entry.phone ?? '');
+    setClubTeamAffiliation(entry.clubTeamAffiliation ?? '');
+    setOverlapDetected(false);
+    setErrorMessage(null);
+  };
 
   const submitAssignment = (allowOverlaps: boolean) => {
     setErrorMessage(null);
@@ -107,12 +135,24 @@ export function AssignVolunteerModal({
             </Alert>
           )}
 
-          <Input
-            label={t.shifts.volunteerNameLabel}
-            value={volunteerName}
-            onChange={(e) => setVolunteerName(e.target.value)}
-            required
-          />
+          <Stack gap={1}>
+            <VolunteerNameAutocomplete
+              label={t.shifts.volunteerNameLabel}
+              value={volunteerName}
+              suggestions={suggestions}
+              onChange={(next) => {
+                setVolunteerName(next);
+                setOverlapDetected(false);
+              }}
+              onSelect={handleSelectVolunteer}
+            />
+            {existingVolunteers.length > 0 && (
+              <Text size="xs" tone="subtle">
+                {t.shifts.autocompleteHint}
+              </Text>
+            )}
+          </Stack>
+
           <Input
             label={t.shifts.volunteerEmailLabel}
             type="email"

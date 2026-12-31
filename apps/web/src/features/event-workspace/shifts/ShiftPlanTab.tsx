@@ -1,20 +1,11 @@
 import { useMemo, useState } from 'react';
-import { SHIFT_TASK_CATEGORIES } from '@pitcheetah/shared';
-import type { ShiftTask, ShiftTaskCategory } from '@pitcheetah/shared';
+import type { ShiftTask } from '@pitcheetah/shared';
 import type { OrganizerEventDetailDto } from '../../../api/types';
 import { useOrganizerShiftPlan } from '../../../api/queries';
 import { formatTournamentLabel } from '../../../components/domain/formatHelpers';
 import { failedRead, QueryFailure, QueryLoading } from '../../query-feedback';
 import { useI18n } from '../../../i18n/I18nContext';
-import {
-  Button,
-  Checkbox,
-  EmptyState,
-  Inline,
-  Select,
-  Stack,
-  Text,
-} from '../../../components/ui';
+import { Button, EmptyState, Inline, Stack, Text } from '../../../components/ui';
 import { AssignVolunteerModal, type AssignShiftContext } from './AssignVolunteerModal';
 import {
   ShiftDeleteConfirmModal,
@@ -22,21 +13,26 @@ import {
 } from './ShiftDeleteConfirmModal';
 import { ShiftEditorModal, type ShiftEditorMode } from './ShiftEditorModal';
 import {
+  ShiftPlanFilterBar,
+  type ShiftPlanViewMode,
+} from './ShiftPlanFilterBar';
+import {
   ShiftPlanScheduleList,
   type ShiftScheduleListHandlers,
 } from './ShiftPlanScheduleList';
 import { ShiftShareBar } from './ShiftShareBar';
 import { ShiftTaskModal } from './ShiftTaskModal';
 import { TournamentShiftsModal } from './TournamentShiftsModal';
+import { VolunteerListView } from './VolunteerListView';
 import {
+  buildVolunteerDirectory,
   collectShiftDates,
   downloadShiftPlanCsv,
-  formatDateCH,
   groupShiftsByDay,
   groupShiftsByTask,
   printShiftPlanPdf,
+  type ShiftPlanFilters,
 } from './shiftPlanSelectors';
-import styles from './ShiftPlanTab.module.css';
 
 interface ShiftPlanTabProps {
   event: OrganizerEventDetailDto;
@@ -47,12 +43,12 @@ export function ShiftPlanTab({ event, active }: ShiftPlanTabProps) {
   const { t } = useI18n();
   const planQuery = useOrganizerShiftPlan(event.id, active);
 
-  const [viewMode, setViewMode] = useState<'BY_TASK' | 'BY_DAY'>('BY_TASK');
-  const [dateFilter, setDateFilter] = useState('ALL');
-  const [categoryFilter, setCategoryFilter] = useState<ShiftTaskCategory | 'ALL'>(
-    'ALL',
-  );
-  const [unfilledOnly, setUnfilledOnly] = useState(false);
+  const [viewMode, setViewMode] = useState<ShiftPlanViewMode>('BY_TASK');
+  const [filters, setFilters] = useState<ShiftPlanFilters>({
+    date: 'ALL',
+    category: 'ALL',
+    unfilledOnly: false,
+  });
 
   const [taskModalState, setTaskModalState] = useState<{
     open: boolean;
@@ -77,10 +73,6 @@ export function ShiftPlanTab({ event, active }: ShiftPlanTabProps) {
   }, [event.tournaments, t]);
 
   const plan = planQuery.data;
-  const filters = useMemo(
-    () => ({ date: dateFilter, category: categoryFilter, unfilledOnly }),
-    [dateFilter, categoryFilter, unfilledOnly],
-  );
   const availableDates = useMemo(
     () => (plan ? collectShiftDates(event.tournamentDays, plan.shifts) : []),
     [event.tournamentDays, plan],
@@ -93,12 +85,24 @@ export function ShiftPlanTab({ event, active }: ShiftPlanTabProps) {
     () => (plan ? groupShiftsByDay(plan, filters) : []),
     [plan, filters],
   );
+  const allVolunteers = useMemo(
+    () => (plan ? buildVolunteerDirectory(plan) : []),
+    [plan],
+  );
+  const filteredVolunteers = useMemo(
+    () =>
+      plan
+        ? buildVolunteerDirectory(plan, {
+            date: filters.date,
+            category: filters.category,
+          })
+        : [],
+    [plan, filters.date, filters.category],
+  );
 
   if (!active) return null;
   if (failedRead(planQuery)) return <QueryFailure query={planQuery} />;
-  if (planQuery.isLoading || !plan) {
-    return <QueryLoading />;
-  }
+  if (planQuery.isLoading || !plan) return <QueryLoading />;
 
   const isPurged = Boolean(plan.config.volunteersPurgedAt);
 
@@ -167,72 +171,34 @@ export function ShiftPlanTab({ event, active }: ShiftPlanTabProps) {
         />
       ) : (
         <>
-          <div className={styles.filterRow}>
-            <div className={styles.viewSwitch} role="group">
-              <button
-                type="button"
-                className={`${styles.viewBtn} ${viewMode === 'BY_TASK' ? styles.viewBtnActive : ''}`}
-                onClick={() => setViewMode('BY_TASK')}
-              >
-                {t.shifts.viewByTask}
-              </button>
-              <button
-                type="button"
-                className={`${styles.viewBtn} ${viewMode === 'BY_DAY' ? styles.viewBtnActive : ''}`}
-                onClick={() => setViewMode('BY_DAY')}
-              >
-                {t.shifts.viewChronological}
-              </button>
-            </div>
-
-            <div className={styles.filterControls}>
-              <div className={styles.filterSelect}>
-                <Select
-                  aria-label={t.shifts.shiftDateLabel}
-                  value={dateFilter}
-                  onChange={(e) => setDateFilter(e.target.value)}
-                >
-                  <option value="ALL">{t.shifts.filterAllDates}</option>
-                  {availableDates.map((d) => (
-                    <option key={d} value={d}>
-                      {formatDateCH(d)}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <div className={styles.filterSelect}>
-                <Select
-                  aria-label={t.shifts.taskCategoryLabel}
-                  value={categoryFilter}
-                  onChange={(e) =>
-                    setCategoryFilter(
-                      (e.target.value || 'ALL') as ShiftTaskCategory | 'ALL',
-                    )
-                  }
-                >
-                  <option value="ALL">{t.shifts.filterAllCategories}</option>
-                  {SHIFT_TASK_CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {t.shifts.categories[cat]}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <Checkbox
-                label={t.shifts.filterUnfilledOnly}
-                checked={unfilledOnly}
-                onChange={(e) => setUnfilledOnly(e.target.checked)}
-              />
-            </div>
-          </div>
-
-          <ShiftPlanScheduleList
+          <ShiftPlanFilterBar
             viewMode={viewMode}
-            taskGroups={taskGroups}
-            dayGroups={dayGroups}
-            tournamentLabels={tournamentLabelMap}
-            handlers={scheduleHandlers}
+            volunteerCount={allVolunteers.length}
+            availableDates={availableDates}
+            filters={filters}
+            onChange={(next) => {
+              if (next.viewMode) setViewMode(next.viewMode);
+              if (next.filters) setFilters(next.filters);
+            }}
           />
+
+          {viewMode === 'BY_VOLUNTEER' ? (
+            <VolunteerListView
+              volunteers={filteredVolunteers}
+              tournamentLabels={tournamentLabelMap}
+              onRemoveAssignment={(assignment, task) =>
+                setDeleteTarget({ kind: 'assignment', assignment, task })
+              }
+            />
+          ) : (
+            <ShiftPlanScheduleList
+              viewMode={viewMode}
+              taskGroups={taskGroups}
+              dayGroups={dayGroups}
+              tournamentLabels={tournamentLabelMap}
+              handlers={scheduleHandlers}
+            />
+          )}
         </>
       )}
 
@@ -277,6 +243,7 @@ export function ShiftPlanTab({ event, active }: ShiftPlanTabProps) {
         key={assignContext?.shift.id ?? 'assign-closed'}
         eventId={event.id}
         context={assignContext}
+        existingVolunteers={allVolunteers}
         onClose={() => setAssignContext(null)}
       />
 

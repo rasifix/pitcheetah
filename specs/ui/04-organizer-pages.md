@@ -125,7 +125,7 @@ Event Workspace (`UI-15`) and Tournament Management (`UI-17`–`UI-20`) share a 
 ### Layout & Elements
 1. **Top Bar & Sharing Controls**:
    - Coverage summary (`e.g., 22 / 28 slots filled · 18 Confirmed · 4 Assigned · 0 Pending Hold`)
-   - View toggle (**By Task / *Aufgabe*** vs. **Chronological by Day**) + filters by Date / Category / Unfilled Only
+   - View toggle (**By Task / *Aufgabe*** vs. **Chronological by Day** vs. **Volunteers / *Helferliste***) + filters by Date / Category / Unfilled Only *(and volunteer search in the *Helferliste* view showing all unique Event volunteers with contact details, total shifts/hours, status badges, and their chronological shift list)*
    - **"+ Create Task"** button *(Swiss club presets: Schiedsrichter, Festwirtschaft/Kiosk, Grill, Aufbau, Abbau, Turnierleitung/Speaker, Parkplatz, Sanität, or custom; optional grouping category, location/instructions, optional Shift Contact / Ressortleiter, assignment mode, default arrival offset)*
    - **Unlisted Signup Link Bar**: **Open / Closed** toggle, **"Copy Unlisted Signup Link"** (`UI-08`), and **"Rotate Link"** button
    - **Exports & Privacy**: **"Print PDF"** *(wall/matchday binder)*, **"Export CSV"** *(*Helferpflicht* tracking)*, and **"Purge Volunteer Data"** manual retention action.
@@ -135,7 +135,7 @@ Event Workspace (`UI-15`) and Tournament Management (`UI-17`–`UI-20`) share a 
      - Date, **Arrival Time** & **Start–End Time**, optional shift-specific note, optional linked Tournament badge *(e.g., `Referees → D7 2. Stärkeklasse`)*
      - Capacity meter *(e.g., `2 / 3 filled`)* + list of volunteers *(Name, Email, optional Phone, optional Club/Child Team, source: Assigned vs. Self-Signed, and status badge: `Pending 30m` | `Assigned` | `Confirmed`)*.
 3. **Actions per Shift / Assignment**:
-   - **"+ Assign Volunteer"** modal *(Name, Email, optional Phone, optional Club/Child Team → immediately locks slot as `ASSIGNED` with no expiry and emails details + `.ics` + `UI-09` link, `UC-23`)*
+   - **"+ Assign Volunteer"** modal *(Name with **autocomplete suggesting already-entered Event volunteers** to auto-fill Name, Email, Phone, and Child/Club Team Affiliation while flagging any time overlap, Email, optional Phone, optional Club/Child Team → immediately locks slot as `ASSIGNED` with no expiry and emails details + `.ics` + `UI-09` link, `UC-23`)*
    - **Remove / Reassign Volunteer** *(with confirmation & **"Notify affected volunteer by email"** checkbox, checked by default — only Organizers can remove volunteers since self-cancellation is disabled)*
    - **Edit / Delete Task or Shift** *(prompts **"Notify affected volunteers by email"** checked by default whenever time, arrival, location, or deletion impacts assigned volunteers)*.
 

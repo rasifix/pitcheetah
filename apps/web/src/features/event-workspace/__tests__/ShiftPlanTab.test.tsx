@@ -382,4 +382,245 @@ describe('ShiftPlanTab (UI-16)', () => {
       ],
     });
   });
+
+  it('displays deduplicated Helferliste with shift totals/search and autocompletes existing volunteers when assigning', () => {
+    mocks.planData = {
+      config: {
+        eventId: 'ev-1',
+        shiftSignupOpen: true,
+        shiftSignupToken: 'unlisted_token_1234567890',
+      },
+      tasks: [
+        {
+          id: 'st-1',
+          eventId: 'ev-1',
+          title: 'Festwirtschaft / Kiosk',
+          category: 'FESTWIRTSCHAFT',
+          assignmentMode: 'OPEN_SELF_SIGNUP',
+          defaultArrivalOffsetMinutes: 15,
+          sortOrder: 0,
+          createdAt: '2026-06-01T00:00:00.000Z',
+          updatedAt: '2026-06-01T00:00:00.000Z',
+        },
+        {
+          id: 'st-2',
+          eventId: 'ev-1',
+          title: 'Grill',
+          category: 'FESTWIRTSCHAFT',
+          assignmentMode: 'OPEN_SELF_SIGNUP',
+          defaultArrivalOffsetMinutes: 15,
+          sortOrder: 1,
+          createdAt: '2026-06-01T00:00:00.000Z',
+          updatedAt: '2026-06-01T00:00:00.000Z',
+        },
+      ],
+      shifts: [
+        {
+          id: 'sh-1',
+          eventId: 'ev-1',
+          taskId: 'st-1',
+          date: '2026-06-13',
+          arrivalTime: '08:45',
+          startTime: '09:00',
+          endTime: '12:00',
+          headcountNeeded: 2,
+          assignments: [
+            {
+              id: 'sa-1',
+              eventId: 'ev-1',
+              taskId: 'st-1',
+              shiftId: 'sh-1',
+              volunteerName: 'Sandra Keller',
+              volunteerEmail: 'sandra@club.ch',
+              volunteerPhone: '+41 79 111 22 33',
+              clubTeamAffiliation: 'Junioren E1',
+              source: 'SELF_SIGNUP',
+              status: 'CONFIRMED',
+              createdAt: '2026-06-01T00:00:00.000Z',
+              updatedAt: '2026-06-01T00:00:00.000Z',
+            },
+          ],
+          createdAt: '2026-06-01T00:00:00.000Z',
+          updatedAt: '2026-06-01T00:00:00.000Z',
+        },
+        {
+          id: 'sh-2',
+          eventId: 'ev-1',
+          taskId: 'st-2',
+          date: '2026-06-13',
+          arrivalTime: '12:45',
+          startTime: '13:00',
+          endTime: '16:00',
+          headcountNeeded: 2,
+          assignments: [
+            {
+              id: 'sa-2',
+              eventId: 'ev-1',
+              taskId: 'st-2',
+              shiftId: 'sh-2',
+              volunteerName: 'Sandra Keller',
+              volunteerEmail: 'sandra@club.ch',
+              volunteerPhone: '+41 79 111 22 33',
+              clubTeamAffiliation: 'Junioren E1',
+              source: 'ORGANIZER_ASSIGNED',
+              status: 'ASSIGNED',
+              createdAt: '2026-06-01T00:00:00.000Z',
+              updatedAt: '2026-06-01T00:00:00.000Z',
+            },
+            {
+              id: 'sa-3',
+              eventId: 'ev-1',
+              taskId: 'st-2',
+              shiftId: 'sh-2',
+              volunteerName: 'Reto Schmid',
+              volunteerEmail: 'reto@club.ch',
+              source: 'ORGANIZER_ASSIGNED',
+              status: 'CONFIRMED',
+              createdAt: '2026-06-01T00:00:00.000Z',
+              updatedAt: '2026-06-01T00:00:00.000Z',
+            },
+          ],
+          createdAt: '2026-06-01T00:00:00.000Z',
+          updatedAt: '2026-06-01T00:00:00.000Z',
+        },
+      ],
+      summary: {
+        totalSlots: 4,
+        filledSlots: 3,
+        confirmedSlots: 2,
+        assignedSlots: 1,
+        pendingVerificationSlots: 0,
+        openSlots: 1,
+        taskCount: 2,
+        shiftCount: 2,
+      },
+    };
+
+    renderTab();
+
+    // Open Helferliste view
+    fireEvent.click(screen.getByRole('button', { name: 'Helferliste (2)' }));
+    expect(screen.getByTestId('volunteer-card-sandra@club.ch')).toBeTruthy();
+    expect(screen.getByTestId('volunteer-card-reto@club.ch')).toBeTruthy();
+    expect(screen.getByText('2 Schichten · 6 h')).toBeTruthy();
+    expect(screen.getByText('1 Schicht · 3 h')).toBeTruthy();
+
+    // Search filters Helferliste
+    fireEvent.change(screen.getByLabelText('Helferliste durchsuchen'), {
+      target: { value: 'Junioren E1' },
+    });
+    expect(screen.getByTestId('volunteer-card-sandra@club.ch')).toBeTruthy();
+    expect(screen.queryByTestId('volunteer-card-reto@club.ch')).toBeNull();
+
+    // Switch back to By Task, expand Festwirtschaft, and assign using autocomplete
+    fireEvent.click(screen.getByRole('button', { name: 'Nach Aufgabe' }));
+    fireEvent.click(screen.getByRole('button', { name: /Festwirtschaft \/ Kiosk/i }));
+    fireEvent.click(screen.getByRole('button', { name: '+ Helfer/in einteilen' }));
+
+    const nameInput = screen.getByLabelText('Vor- und Nachname');
+    fireEvent.focus(nameInput);
+    fireEvent.change(nameInput, { target: { value: 'Ret' } });
+
+    const option = screen.getByRole('option', { name: /Reto Schmid/i });
+    fireEvent.click(option);
+
+    expect((screen.getByLabelText('E-Mail-Adresse') as HTMLInputElement).value).toBe(
+      'reto@club.ch',
+    );
+
+    fireEvent.click(
+      screen.getAllByRole('button', { name: '+ Helfer/in einteilen' }).at(-1)!,
+    );
+    expect(mocks.assignMutate).toHaveBeenCalledWith(
+      {
+        shiftId: 'sh-1',
+        body: {
+          volunteerName: 'Reto Schmid',
+          volunteerEmail: 'reto@club.ch',
+          allowOverlaps: false,
+        },
+      },
+      expect.any(Object),
+    );
+  });
+
+  it('writes printable HTML into the opened window when clicking "PDF drucken"', () => {
+    vi.useFakeTimers();
+    const docOpen = vi.fn();
+    const docWrite = vi.fn();
+    const docClose = vi.fn();
+    const focus = vi.fn();
+    const print = vi.fn();
+    const fakePopup = {
+      document: { open: docOpen, write: docWrite, close: docClose },
+      opener: window,
+      focus,
+      print,
+    } as unknown as Window;
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(fakePopup);
+
+    mocks.planData = {
+      config: {
+        eventId: 'ev-1',
+        shiftSignupOpen: true,
+        shiftSignupToken: 'unlisted_token_1234567890',
+      },
+      tasks: [
+        {
+          id: 'st-1',
+          eventId: 'ev-1',
+          title: 'Grill',
+          assignmentMode: 'OPEN_SELF_SIGNUP',
+          defaultArrivalOffsetMinutes: 15,
+          sortOrder: 0,
+          createdAt: '2026-06-01T00:00:00.000Z',
+          updatedAt: '2026-06-01T00:00:00.000Z',
+        },
+      ],
+      shifts: [
+        {
+          id: 'sh-1',
+          eventId: 'ev-1',
+          taskId: 'st-1',
+          date: '2026-06-13',
+          arrivalTime: '10:45',
+          startTime: '11:00',
+          endTime: '14:00',
+          headcountNeeded: 2,
+          assignments: [],
+          createdAt: '2026-06-01T00:00:00.000Z',
+          updatedAt: '2026-06-01T00:00:00.000Z',
+        },
+      ],
+      summary: {
+        totalSlots: 2,
+        filledSlots: 0,
+        confirmedSlots: 0,
+        assignedSlots: 0,
+        pendingVerificationSlots: 0,
+        openSlots: 2,
+        taskCount: 1,
+        shiftCount: 1,
+      },
+    };
+
+    try {
+      renderTab();
+      fireEvent.click(screen.getByRole('button', { name: 'PDF drucken' }));
+
+      expect(openSpy).toHaveBeenCalledWith('', '_blank');
+      expect(docOpen).toHaveBeenCalledTimes(1);
+      expect(docWrite).toHaveBeenCalledWith(expect.stringContaining('Helferplan — Hallenturnier FC Muster'));
+      expect(docWrite).toHaveBeenCalledWith(expect.stringContaining('Grill'));
+      expect(docClose).toHaveBeenCalledTimes(1);
+      expect(fakePopup.opener).toBeNull();
+      expect(focus).toHaveBeenCalledTimes(1);
+
+      vi.advanceTimersByTime(200);
+      expect(print).toHaveBeenCalledTimes(1);
+    } finally {
+      openSpy.mockRestore();
+      vi.useRealTimers();
+    }
+  });
 });

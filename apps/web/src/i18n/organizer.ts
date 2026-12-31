@@ -402,7 +402,6 @@ export const organizerDe = {
       fieldsShort: 'F.',
       dailyWindowLabel: 'Verfügbares Zeitfenster pro Tag',
       scheduledCount: '{scheduled} von {total} eingeplant',
-      freeTimeLabel: 'Frei: {time}',
       overflowBadge: 'Passt nicht in den Tag',
       overlapBadge: 'Überschneidung',
       fitWarningBanner:

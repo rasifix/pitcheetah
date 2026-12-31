@@ -114,11 +114,11 @@
 }
 
 .rulerHeader {
-  height: 68px;
+  height: 60px;
   border-bottom: 1px solid var(--color-border-strong);
   padding: var(--space-2);
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
 }
 
@@ -139,6 +139,16 @@
   user-select: none;
 }
 
+.rulerTickTop {
+  transform: none;
+  padding-top: 2px;
+}
+
+.rulerTickBottom {
+  transform: translateY(-100%);
+  padding-bottom: 2px;
+}
+
 /* --- Day Column --- */
 .dayColumn {
   border-right: 1px solid var(--color-border);
@@ -150,13 +160,15 @@
 }
 
 .dayHeader {
-  height: 68px;
+  height: 60px;
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--color-border-strong);
   background: var(--color-surface-subtle);
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
   gap: var(--space-1);
 }
 

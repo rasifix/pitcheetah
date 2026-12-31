@@ -4,7 +4,6 @@ import {
 } from '@pitcheetah/shared/domain/planner';
 import { useI18n } from '../../../i18n/I18nContext';
 import { Badge, Inline, Text } from '../../../components/ui';
-import { formatDurationHoursMinutes } from '../../../components/domain/formatHelpers';
 import type {
   PlannerDraftItem,
   PlannerActions,
@@ -69,28 +68,18 @@ export function DayColumn({
           dayEval.hasIssues ? styles.dayHeaderIssue : ''
         }`}
       >
-        <Inline justify="between" align="center" gap={1}>
-          <Text as="h3" size="sm" weight="bold">
-            {formatDayShortLabel(dayEval.date, locale)}
-          </Text>
-          <Text size="xs" tone="subtle" tabular>
-            {dayEval.date}
-          </Text>
-        </Inline>
-        <Inline gap={1} wrap>
-          {dayEval.hasOverflow ? (
-            <Badge tone="danger">{t.organizer.planner.overflowBadge}</Badge>
-          ) : dayEval.hasOverlap ? (
-            <Badge tone="danger">{t.organizer.planner.overlapBadge}</Badge>
-          ) : (
-            <Badge tone="neutral">
-              {t.organizer.planner.freeTimeLabel.replace(
-                '{time}',
-                formatDurationHoursMinutes(Math.max(0, dayEval.freeMinutes)),
-              )}
-            </Badge>
-          )}
-        </Inline>
+        <Text as="h3" size="sm" weight="bold">
+          {formatDayShortLabel(dayEval.date, locale)}
+        </Text>
+        {(dayEval.hasOverflow || dayEval.hasOverlap) && (
+          <Inline gap={1} justify="center" wrap>
+            {dayEval.hasOverflow ? (
+              <Badge tone="danger">{t.organizer.planner.overflowBadge}</Badge>
+            ) : (
+              <Badge tone="danger">{t.organizer.planner.overlapBadge}</Badge>
+            )}
+          </Inline>
+        )}
       </div>
 
       <div
@@ -114,7 +103,9 @@ export function DayColumn({
           );
           return (
             <div key={min}>
-              <div className={styles.hourLine} style={{ top: `${topPx}px` }} />
+              {topPx > 0 && (
+                <div className={styles.hourLine} style={{ top: `${topPx}px` }} />
+              )}
               {halfTopPx < totalTrackHeightPx && (
                 <div
                   className={styles.halfHourLine}

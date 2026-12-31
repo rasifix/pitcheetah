@@ -101,11 +101,14 @@ describe('event day planner', () => {
     });
     expect(within(track).queryByText(/^10:00 –/)).toBeNull();
   });
-  it('renders the daily operating window read-only without time inputs', () => {
+  it('renders the daily operating window read-only without time inputs, free-time badge, or duplicate ISO date', () => {
     setup();
     expect(screen.getByText(/08:00 – 18:00/)).toBeTruthy();
     expect(screen.queryByLabelText(/Tagesbeginn/i)).toBeNull();
     expect(screen.queryByLabelText(/Tagesende/i)).toBeNull();
+    const dayCol = within(screen.getByTestId(`planner-day-${date}`));
+    expect(dayCol.queryByText(/Frei:/i)).toBeNull();
+    expect(dayCol.queryByText(date)).toBeNull();
   });
 
   it('links to the tournament format tab instead of opening an edit modal', () => {

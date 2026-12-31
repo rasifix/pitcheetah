@@ -24,17 +24,24 @@ export function TimeRuler({
         className={styles.rulerTrack}
         style={{ height: `${totalTrackHeightPx}px` }}
       >
-        {hourTicks.map((min) => (
-          <div
-            key={min}
-            className={styles.rulerTick}
-            style={{
-              top: `${Math.round((min - dayStartMin) * PX_PER_MINUTE)}px`,
-            }}
-          >
-            {formatTimeMinutes(min)}
-          </div>
-        ))}
+        {hourTicks.map((min) => {
+          const topPx = Math.round((min - dayStartMin) * PX_PER_MINUTE);
+          const edgeClass =
+            topPx <= 6
+              ? styles.rulerTickTop
+              : topPx >= totalTrackHeightPx - 6
+                ? styles.rulerTickBottom
+                : '';
+          return (
+            <div
+              key={min}
+              className={`${styles.rulerTick} ${edgeClass}`}
+              style={{ top: `${topPx}px` }}
+            >
+              {formatTimeMinutes(min)}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

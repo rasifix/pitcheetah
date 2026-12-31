@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faLocationDot } from '@fortawesome/free-solid-svg-icons';
 import { formatEventDaysSummary } from '@pitcheetah/shared/domain/planner';
 import { HttpApiError } from '../../api/client';
 import { useDeleteEvent, useUnpublishEvent } from '../../api/queries';
@@ -48,12 +50,19 @@ export function EventHeader({
       <PageHeader
         variant="banner"
         containerSize="lg"
-        breadcrumbs={[
-          { to: '/organizer', label: t.organizer.dashboardTitle },
-          { label: `${event.clubName} · ${event.regionalAssociation}` },
-        ]}
         title={event.name}
-        subtitle={`${event.venue} · ${formatEventDaysSummary(event, locale)}`}
+        subtitle={
+          <span className={styles.metaLine}>
+            <span className={styles.venue}>
+              <FontAwesomeIcon icon={faLocationDot} aria-hidden="true" />
+              <span>{event.venue}</span>
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>{event.clubName}</span>
+            <span aria-hidden="true">·</span>
+            <span>{formatEventDaysSummary(event, locale)}</span>
+          </span>
+        }
         actions={
           <div className={styles.headerSide}>
             <Inline gap={2} wrap align="center">

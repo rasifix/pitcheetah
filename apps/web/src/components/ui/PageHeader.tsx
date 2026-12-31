@@ -12,7 +12,7 @@ export interface PageHeaderProps {
   breadcrumbs?: PageHeaderBreadcrumb[];
   eyebrow?: string;
   title: string;
-  subtitle?: string;
+  subtitle?: ReactNode;
   meta?: ReactNode;
   actions?: ReactNode;
   variant?: 'default' | 'banner';

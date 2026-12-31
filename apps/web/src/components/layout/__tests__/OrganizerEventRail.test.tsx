@@ -121,6 +121,8 @@ describe('OrganizerEventRail', () => {
     );
 
     const rail = screen.getByTestId('organizer-event-rail');
+    const backLink = within(rail).getByRole('link', { name: /Meine Anlässe/ });
+    expect(backLink.getAttribute('href')).toBe('/organizer');
     const surveyBtn = within(rail).getByRole('button', { name: 'Umfrage' });
     expect(surveyBtn.getAttribute('aria-current')).toBe('page');
 

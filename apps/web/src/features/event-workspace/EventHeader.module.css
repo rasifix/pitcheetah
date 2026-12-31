@@ -1,3 +1,16 @@
+.metaLine {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.venue {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
 .headerSide {
   display: flex;
   flex-direction: column;

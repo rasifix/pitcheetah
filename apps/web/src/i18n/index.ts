@@ -1,5 +1,6 @@
 import type { Locale } from '@pitcheetah/shared/domain/types';
 import { accountDe } from './account';
+import { dashboardDe } from './dashboard';
 import { domainDe } from './domain';
 import { organizerDe } from './organizer';
 import { publicDe } from './public';
@@ -13,6 +14,7 @@ export const de = {
   ...trainerDe,
   ...organizerDe,
   ...surveyDe,
+  ...dashboardDe,
 };
 
 export type Dictionary = typeof de;

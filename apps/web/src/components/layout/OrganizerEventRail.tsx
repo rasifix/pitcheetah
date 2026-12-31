@@ -83,6 +83,16 @@ export function OrganizerEventRail({
       aria-label={t.organizer.railNavLabel}
       data-testid="organizer-event-rail"
     >
+      <div className={styles.backRow}>
+        <Link
+          to="/organizer"
+          className={styles.backLink}
+          onClick={closeMobile}
+        >
+          ← {t.organizer.dashboardTitle}
+        </Link>
+      </div>
+
       <div className={styles.section}>
         <div className={styles.sectionHeader}>
           <h2 className={styles.sectionHeading}>

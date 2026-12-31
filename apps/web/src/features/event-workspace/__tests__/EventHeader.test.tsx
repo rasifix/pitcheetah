@@ -76,6 +76,10 @@ describe('EventHeader', () => {
     );
 
     expect(screen.getByText('ENTWURF')).toBeTruthy();
+    expect(screen.getByText('Bodenackerhalle')).toBeTruthy();
+    expect(screen.getByText('SC Münchenbuchsee')).toBeTruthy();
+    expect(screen.queryByText(/FVBJ/)).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Entwurf löschen/i }));
     const delDialog = within(screen.getByRole('dialog'));
     fireEvent.click(delDialog.getByRole('button', { name: /Entwurf löschen/i }));

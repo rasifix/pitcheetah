@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { isTournamentScheduled } from '@pitcheetah/shared/domain/planner';
 import { Alert, Container, Stack } from '../../components/ui';
 import type { OrganizerEventDetailDto } from '../../api/types';
 import { EventHeader } from './EventHeader';
@@ -30,9 +29,6 @@ export function EventWorkspace({
   handleTabChange: (tab: WorkspaceTab) => void;
 }) {
   const [actionError, setActionError] = useState<string | null>(null);
-  const unscheduledCount = event.tournaments.filter(
-    (tour) => !isTournamentScheduled(tour),
-  ).length;
   return (
     <>
       <EventHeader event={event} setActionError={setActionError} />
@@ -42,11 +38,7 @@ export function EventWorkspace({
           <ContactVerification event={event} />
 
           {tab === 'overview' && (
-            <OverviewTab
-              event={event}
-              unscheduledCount={unscheduledCount}
-              onOpenPlanner={() => handleTabChange('planner')}
-            />
+            <OverviewTab event={event} onSelectSection={handleTabChange} />
           )}
           {tab === 'planner' && <DayPlannerTab event={event} />}
           {tab === 'registrations' && <RegistrationsTab event={event} />}

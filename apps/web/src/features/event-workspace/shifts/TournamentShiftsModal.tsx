@@ -14,7 +14,6 @@ import {
   Badge,
   Button,
   Checkbox,
-  Grid,
   Inline,
   Input,
   Modal,
@@ -135,6 +134,7 @@ export function TournamentShiftsModal({
   return (
     <Modal
       open
+      size="lg"
       title={`${t.shifts.tournamentsModalTitle} — ${task.title}`}
       onClose={onClose}
       closeLabel={t.actions.close}
@@ -160,7 +160,7 @@ export function TournamentShiftsModal({
             <Alert tone="info">{t.shifts.tournamentsNoneScheduled}</Alert>
           ) : (
             <>
-              <Grid columns={3} gap={3}>
+              <div className={styles.fieldRowCompact}>
                 <Input
                   label={t.shifts.tournamentsHeadcountLabel}
                   type="number"
@@ -186,7 +186,7 @@ export function TournamentShiftsModal({
                   value={endBuffer}
                   onChange={(e) => setEndBuffer(e.target.value)}
                 />
-              </Grid>
+              </div>
 
               <Checkbox
                 label={t.shifts.tournamentsScaleByFieldsLabel}

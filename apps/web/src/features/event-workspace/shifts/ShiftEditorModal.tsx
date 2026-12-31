@@ -13,7 +13,6 @@ import {
   Alert,
   Button,
   Checkbox,
-  Grid,
   Inline,
   Input,
   Modal,
@@ -163,7 +162,7 @@ export function ShiftEditorModal({ event, mode, onClose }: ShiftEditorModalProps
         : `${t.shifts.shiftModalCreateTitle} — ${task.title}`;
 
   return (
-    <Modal open title={modalTitle} onClose={onClose} closeLabel={t.actions.close}>
+    <Modal open size="lg" title={modalTitle} onClose={onClose} closeLabel={t.actions.close}>
       <form onSubmit={handleSubmit}>
         <Stack gap={4}>
           {errorMessage && <Alert tone="danger">{errorMessage}</Alert>}
@@ -199,7 +198,7 @@ export function ShiftEditorModal({ event, mode, onClose }: ShiftEditorModalProps
               onChange={setSeriesValues}
             />
           ) : (
-            <Grid columns={3} gap={3}>
+            <div className={styles.fieldRowCompact}>
               <Input
                 label={t.shifts.shiftArrivalLabel}
                 type="time"
@@ -221,10 +220,10 @@ export function ShiftEditorModal({ event, mode, onClose }: ShiftEditorModalProps
                 onChange={(e) => setEndTime(e.target.value)}
                 required
               />
-            </Grid>
+            </div>
           )}
 
-          <Grid columns={2} gap={3}>
+          <div className={styles.fieldRow}>
             <Input
               label={t.shifts.shiftHeadcountLabel}
               type="number"
@@ -246,7 +245,7 @@ export function ShiftEditorModal({ event, mode, onClose }: ShiftEditorModalProps
                 </option>
               ))}
             </Select>
-          </Grid>
+          </div>
 
           <Input
             label={t.shifts.shiftNoteLabel}

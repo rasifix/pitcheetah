@@ -178,11 +178,28 @@ describe('OverviewTab OK Action Dashboard', () => {
 
     const kinds = dashboard.actionItems.map((item) => item.kind);
     expect(kinds).toContain('PENDING_REGISTRATIONS');
-    expect(kinds).toContain('MISSING_ROSTERS');
+    expect(kinds).not.toContain('MISSING_ROSTERS');
     expect(kinds).toContain('ROSTER_WARNINGS');
     expect(kinds).toContain('UNPAID_TEAMS');
     expect(kinds).toContain('UNDERFILLED_BEFORE_DEADLINE');
     expect(kinds).toContain('UNVERIFIED_COACHES');
+    expect(dashboard.rows[0]?.rosterMissingCount).toBe(0);
+
+    // After registrationClosesAt, missing player lists are surfaced
+    const afterDeadline = buildEventOverviewDashboard({
+      event,
+      nowMs: Date.parse('2027-01-06T10:00:00.000Z'),
+      registrationsByTournament: {
+        'tour-1': [
+          makeReg({ id: 'r2', status: 'CONFIRMED', players: [] }),
+        ],
+      },
+    });
+    expect(afterDeadline.phase).toBe('PRE_MATCHDAY');
+    expect(afterDeadline.rows[0]?.rosterMissingCount).toBe(1);
+    expect(afterDeadline.actionItems.map((item) => item.kind)).toContain(
+      'MISSING_ROSTERS',
+    );
   });
 
   it('renders KPIs, prioritized actions with section navigation, and compact readiness table', () => {

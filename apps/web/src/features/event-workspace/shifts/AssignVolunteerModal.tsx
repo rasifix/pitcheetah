@@ -7,7 +7,6 @@ import { useI18n } from '../../../i18n/I18nContext';
 import {
   Alert,
   Button,
-  Grid,
   Inline,
   Input,
   Modal,
@@ -16,6 +15,7 @@ import {
   useToast,
 } from '../../../components/ui';
 import { formatDateCH } from './shiftPlanSelectors';
+import styles from './ShiftPlanTab.module.css';
 
 export interface AssignShiftContext {
   shift: OrganizerShift;
@@ -85,6 +85,7 @@ export function AssignVolunteerModal({
   return (
     <Modal
       open
+      size="lg"
       title={`${t.shifts.assignModalTitle} — ${context.taskTitle}`}
       onClose={onClose}
       closeLabel={t.actions.close}
@@ -122,7 +123,7 @@ export function AssignVolunteerModal({
             }}
             required
           />
-          <Grid columns={2} gap={3}>
+          <div className={styles.fieldRow}>
             <Input
               label={t.shifts.volunteerPhoneLabel}
               value={volunteerPhone}
@@ -134,7 +135,7 @@ export function AssignVolunteerModal({
               onChange={(e) => setClubTeamAffiliation(e.target.value)}
               placeholder={t.shifts.volunteerAffiliationPlaceholder}
             />
-          </Grid>
+          </div>
 
           <Inline justify="end" gap={2}>
             <Button type="button" variant="secondary" onClick={onClose}>

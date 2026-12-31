@@ -1,6 +1,6 @@
 import type { GeneratedShiftBlock } from '@pitcheetah/shared';
 import { useI18n } from '../../../i18n/I18nContext';
-import { Grid, Input, Select, Text } from '../../../components/ui';
+import { Input, Select, Text } from '../../../components/ui';
 import styles from './ShiftPlanTab.module.css';
 
 export interface ShiftSeriesValues {
@@ -24,7 +24,7 @@ export function ShiftSeriesFields({
 
   return (
     <>
-      <Grid columns={3} gap={3}>
+      <div className={styles.fieldRowCompact}>
         <Input
           label={t.shifts.seriesFromLabel}
           type="time"
@@ -51,7 +51,7 @@ export function ShiftSeriesFields({
           <option value="180">3 h</option>
           <option value="240">4 h</option>
         </Select>
-      </Grid>
+      </div>
 
       <div className={styles.seriesPreview}>
         <Text size="xs" weight="semibold">

@@ -178,6 +178,11 @@ export function buildEventOverviewDashboard(params: {
   const nowMs = params.nowMs ?? Date.now();
   const phase = deriveEventLifecyclePhase(event, nowMs);
   const rostersPurged = Boolean(event.playerListsPurgedAt);
+  const registrationClosesMs = event.registrationClosesAt
+    ? Date.parse(event.registrationClosesAt)
+    : Number.NaN;
+  const isBeforeRegistrationEnd =
+    !Number.isNaN(registrationClosesMs) && nowMs < registrationClosesMs;
 
   const rows: TournamentReadinessRow[] = event.tournaments.map((tournament) => {
     const scheduled = isTournamentScheduled(tournament);
@@ -211,7 +216,9 @@ export function buildEventOverviewDashboard(params: {
     if (rosterRequired && loadedRegs) {
       for (const reg of activeRegs) {
         if (reg.players.length === 0) {
-          rosterMissingCount += 1;
+          if (!isBeforeRegistrationEnd) {
+            rosterMissingCount += 1;
+          }
         } else {
           rosterSubmittedCount += 1;
           if (hasRosterIssues(reg, tournament, event.startDate)) {
@@ -397,11 +404,15 @@ export function buildEventOverviewDashboard(params: {
       (sum, r) => sum + r.rosterMissingCount,
       0,
     );
-    if (totalMissingRosters > 0 && phase !== 'POST_EVENT') {
+    if (
+      totalMissingRosters > 0 &&
+      !isBeforeRegistrationEnd &&
+      phase !== 'POST_EVENT'
+    ) {
       actionItems.push({
         id: 'missing-rosters',
         kind: 'MISSING_ROSTERS',
-        severity: phase === 'REGISTRATION_OPEN' ? 'warning' : 'urgent',
+        severity: 'urgent',
         count: totalMissingRosters,
         tournamentIds: missingRosterRows.map((r) => r.tournament.id),
         target: {

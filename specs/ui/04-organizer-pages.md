@@ -80,7 +80,7 @@ Event Workspace (`UI-15`) and Tournament Management (`UI-17`–`UI-20`) share a 
    - **Compact Top KPI Strip** *(4 scannable metrics)*:
      - **Team Capacity (*Belegung*)**: `confirmedTeams / totalMaxTeams` with pending and waitlist sub-counts.
      - **Entry Fees (*Startgelder*)**: Count of unpaid `CONFIRMED` teams and total open CHF across fee-bearing Tournaments *(shows green "All paid" when 0)*.
-     - **Player Lists (*Spielerlisten*)**: Submitted vs. required rosters across `playerListRequired` Tournaments *(flags missing lists and SFV birth-year / duplicate jersey issues; shows purge status once purged)*.
+     - **Player Lists (*Spielerlisten*)**: Submitted vs. required rosters across `playerListRequired` Tournaments *(flags missing lists only after `registrationClosesAt`, plus SFV birth-year / duplicate jersey issues; shows purge status once purged)*.
      - **Next Milestone (*Status / Frist*)**: Phase-aware indicator (`Entwurf`, days until `registrationClosesAt`, published schedules `X/Y`, live count, or post-event survey status).
    - **Prioritized Action Queue (*Handlungsbedarf*)**: Adapts automatically to the Event's current phase (`DRAFT` → `REGISTRATION_OPEN` → `PRE_MATCHDAY` → `MATCHDAY` → `POST_EVENT`) and surfaces only concrete pending actions with 1-click deep-links, collapsing to a green *"All on track"* confirmation card when empty:
      - *Draft*: Unverified OK contact email, unscheduled Tournaments (`Open Day Planner →`), playing-time (`< 50 min`) / presence-time (`> 3h`) guideline warnings, or "Ready to Publish" prompt.

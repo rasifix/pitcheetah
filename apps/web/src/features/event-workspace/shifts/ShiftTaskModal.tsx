@@ -15,7 +15,6 @@ import {
   Alert,
   Button,
   Checkbox,
-  Grid,
   Inline,
   Input,
   Modal,
@@ -137,6 +136,7 @@ export function ShiftTaskModal({
   return (
     <Modal
       open={open}
+      size="lg"
       title={editingTask ? t.shifts.taskModalEditTitle : t.shifts.taskModalCreateTitle}
       onClose={onClose}
       closeLabel={t.actions.close}
@@ -173,7 +173,7 @@ export function ShiftTaskModal({
             required
           />
 
-          <Grid columns={2} gap={3}>
+          <div className={styles.fieldRow}>
             <Select
               label={t.shifts.taskCategoryLabel}
               value={category}
@@ -197,7 +197,7 @@ export function ShiftTaskModal({
               value={arrivalOffset}
               onChange={(e) => setArrivalOffset(e.target.value)}
             />
-          </Grid>
+          </div>
 
           <Stack gap={1}>
             <Select
@@ -245,7 +245,7 @@ export function ShiftTaskModal({
               value={contactName}
               onChange={(e) => setContactName(e.target.value)}
             />
-            <Grid columns={2} gap={3}>
+            <div className={styles.fieldRow}>
               <Input
                 label={t.shifts.taskContactPhoneLabel}
                 value={contactPhone}
@@ -257,7 +257,7 @@ export function ShiftTaskModal({
                 value={contactEmail}
                 onChange={(e) => setContactEmail(e.target.value)}
               />
-            </Grid>
+            </div>
           </Stack>
 
           {editingTask && (

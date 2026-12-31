@@ -5,6 +5,7 @@ import styles from './Modal.module.css';
 export interface ModalProps {
   open: boolean;
   busy?: boolean;
+  size?: 'md' | 'lg';
   title: string;
   closeLabel: string;
   onClose: () => void;
@@ -15,6 +16,7 @@ export interface ModalProps {
 export function Modal({
   open,
   busy = false,
+  size = 'md',
   title,
   closeLabel,
   onClose,
@@ -42,7 +44,7 @@ export function Modal({
         if (!busy && event.target === event.currentTarget) onClose();
       }}
     >
-      <div className={styles.dialog}>
+      <div className={`${styles.dialog} ${size === 'lg' ? styles.dialogLg : ''}`}>
         <div className={styles.header}>
           <h2 className={styles.title}>{title}</h2>
           <button

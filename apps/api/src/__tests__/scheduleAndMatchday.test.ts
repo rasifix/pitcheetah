@@ -378,7 +378,13 @@ describe('Schedule, Matchday Desk, Public Snapshots & Retention Purge API', () =
     expect(tourSnap.statusCode).toBe(200);
     expect(tourSnap.headers['cache-control']).toBe(SNAPSHOT_CACHE_CONTROL);
     expect(tourSnap.headers.etag).toBeTruthy();
-    expect(tourSnap.json().groupStandings).toHaveLength(1);
+    // Standings stay omitted until the first match starts (status !== 'SCHEDULED')
+    expect(tourSnap.json().groupStandings).toBeUndefined();
+    expect(tourSnap.json().finalStandings).toBeUndefined();
+    expect(tourSnap.json().tournament.groupCount).toBe(1);
+    expect(tourSnap.json().tournament.playingMode).toBe('GROUP_AND_PLACEMENT');
+    expect(tourSnap.json().tournament.minMatchesPerTeam).toBe(4);
+    expect(tourSnap.json().tournament.minPlayTimeMinutes).toBe(40);
     expect(tourSnap.body).not.toContain('2016-04-12');
     expect(tourSnap.body).not.toContain('Lukas');
     expect(tourSnap.body).not.toContain('GROUP_PRIVATE_TEST_MARKER');
@@ -550,6 +556,14 @@ describe('Schedule, Matchday Desk, Public Snapshots & Retention Purge API', () =
     });
     expect(startR0.statusCode).toBe(200);
     expect(startR0.json().tournament.registrationStatus).toBe('LIVE');
+
+    // Once the first match starts (LIVE), public standings appear in the snapshot
+    const liveTourSnap = await app.inject({
+      method: 'GET',
+      url: `/snapshots/tournaments/${tourId}.json`,
+    });
+    expect(liveTourSnap.statusCode).toBe(200);
+    expect(liveTourSnap.json().groupStandings).toHaveLength(1);
 
     // Cannot complete Round 0 while matches are still LIVE
     const prematureAdvance = await app.inject({
@@ -1063,23 +1077,48 @@ describe('Schedule, Matchday Desk, Public Snapshots & Retention Purge API', () =
     expect(adaptedTour.groups).toHaveLength(1);
     expect(adaptedTour.matches).toHaveLength(10); // 5 teams round-robin = 10 matches
 
-    // Public snapshot immediately reflects the resized 5-team schedule
+    // Before schedulePublished === true, public snapshot exposes generic format & timing
+    // plus flat confirmed teams, while keeping draft groups, unofficial matches, and standings hidden.
     const snap = await app.inject({
       method: 'GET',
       url: `/snapshots/tournaments/${tourId}.json`,
     });
     expect(snap.statusCode).toBe(200);
     expect(snap.json().tournament.maxTeams).toBe(5);
+    expect(snap.json().tournament.groupCount).toBe(1);
+    expect(snap.json().tournament.playingMode).toBe('GROUP_ONLY');
+    expect(snap.json().tournament.minMatchesPerTeam).toBe(4);
+    expect(snap.json().tournament.minPlayTimeMinutes).toBe(40);
+    expect(snap.json().tournament.totalDurationMinutes).toBeGreaterThan(0);
+    expect(snap.json().tournament.estimatedEndTime).toMatch(/^\d{2}:\d{2}$/);
     expect(snap.json().teams).toHaveLength(5);
-    expect(snap.json().matches).toHaveLength(10);
+    expect(
+      snap.json().teams.map((t: { name: string }) => t.name),
+    ).toEqual(['FC A', 'FC B', 'FC C', 'FC D', 'FC E']);
+    expect(
+      snap.json().teams.every((t: { groupId: string }) => t.groupId === ''),
+    ).toBe(true);
+    expect(snap.json().groups).toEqual([]);
+    expect(snap.json().matches).toEqual([]);
+    expect(snap.json().groupStandings).toBeUndefined();
 
-    // Once schedulePublished === true, structural format edits are locked
+    // Once schedulePublished === true, official groups & matches appear (standings stay hidden until kickoff)
+    // and structural format edits are locked.
     const pubSched = await app.inject({
       method: 'PUT',
       url: `/api/organizer/tournaments/${tourId}/schedule/publication`,
       headers: { ...CSRF, cookie: org.cookie },
     });
     expect(pubSched.statusCode).toBe(200);
+
+    const publishedSnap = await app.inject({
+      method: 'GET',
+      url: `/snapshots/tournaments/${tourId}.json`,
+    });
+    expect(publishedSnap.statusCode).toBe(200);
+    expect(publishedSnap.json().groups).toHaveLength(1);
+    expect(publishedSnap.json().matches).toHaveLength(10);
+    expect(publishedSnap.json().groupStandings).toBeUndefined();
 
     const lockedFormat = await app.inject({
       method: 'PATCH',
@@ -1089,6 +1128,120 @@ describe('Schedule, Matchday Desk, Public Snapshots & Retention Purge API', () =
     });
     expect(lockedFormat.statusCode).toBe(409);
     expect(lockedFormat.json().error.code).toBe('INVALID_STATE_TRANSITION');
+  });
+
+  it('publishes an Event without pre-generated schedules and exposes confirmed teams without leaking pending registrations or draft matchups', async () => {
+    const org = await createVerifiedOrganizer(
+      app,
+      emailService,
+      db,
+      'org-presched@example.ch',
+    );
+    const eventRes = await app.inject({
+      method: 'POST',
+      url: '/api/organizer/events',
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: {
+        name: 'Pre-Schedule Cup',
+        clubName: 'FC Buchsi',
+        regionalAssociation: 'FVBJ',
+        venue: 'Sportplatz Bodenacker',
+        contactEmail: 'org-presched@example.ch',
+        tournamentDays: ['2027-09-12'],
+      },
+    });
+    expect(eventRes.statusCode).toBe(201);
+    const eventId = eventRes.json().id as string;
+
+    const tourRes = await app.inject({
+      method: 'POST',
+      url: `/api/organizer/events/${eventId}/tournaments`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: {
+        customName: 'Junioren E',
+        sfvCategory: 'JUNIOREN_E',
+        strengthLevels: ['LEVEL_2'],
+        date: '2027-09-12',
+        startTime: '09:00',
+        maxTeams: 6,
+        groupCount: 2,
+        fieldCount: 2,
+        playersOnPitch: '5v5',
+        maxSquadSize: 9,
+        withReferee: true,
+        entryFeeChf: 120,
+        playingMode: 'GROUP_AND_PLACEMENT',
+        includeLowerPlacementGames: true,
+        playTimeMinutes: 12,
+        pauseMinutes: 3,
+        tiebreakers: ['POINTS', 'GOAL_DIFFERENCE', 'GOALS_SCORED'],
+        showScoresPublicly: true,
+        playerListRequired: false,
+        rules: createDefaultTournamentRules(BUILTIN_TEMPLATE_IDS.SFV_INDOOR_FUTSAL),
+      },
+    });
+    expect(tourRes.statusCode).toBe(201);
+    const tourId = tourRes.json().id as string;
+
+    // Publish Event directly WITHOUT generating a placeholder schedule first!
+    const pubEvRes = await app.inject({
+      method: 'PUT',
+      url: `/api/organizer/events/${eventId}/publication`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: {
+        registrationOpensAt: '2026-01-01T08:00:00Z',
+        registrationClosesAt: '2027-09-01T18:00:00Z',
+      },
+    });
+    expect(pubEvRes.statusCode).toBe(200);
+
+    // Register 2 confirmed teams + 1 pending team
+    for (const entry of [
+      { clubName: 'SC Münchenbuchsee', teamSuffix: 'a', status: 'CONFIRMED' },
+      { clubName: 'FC Zollikofen', status: 'PAID' },
+      { clubName: 'FC Secret Pending', status: 'PENDING' },
+    ]) {
+      const regRes = await app.inject({
+        method: 'POST',
+        url: `/api/organizer/tournaments/${tourId}/registrations`,
+        headers: { ...CSRF, cookie: org.cookie },
+        payload: entry,
+      });
+      expect(regRes.statusCode).toBe(201);
+    }
+
+    const snap = await app.inject({
+      method: 'GET',
+      url: `/snapshots/tournaments/${tourId}.json`,
+    });
+    expect(snap.statusCode).toBe(200);
+    const body = snap.json();
+    expect(body.tournament.schedulePublished).toBe(false);
+    expect(body.tournament.confirmedTeamsCount).toBe(2);
+    expect(body.tournament.groupCount).toBe(2);
+    expect(body.tournament.playingMode).toBe('GROUP_AND_PLACEMENT');
+    expect(body.tournament.includeLowerPlacementGames).toBe(true);
+    expect(body.tournament.minMatchesPerTeam).toBe(3);
+    expect(body.tournament.minPlayTimeMinutes).toBe(36);
+    expect(body.tournament.totalDurationMinutes).toBeGreaterThan(0);
+    expect(body.tournament.estimatedEndTime).toMatch(/^\d{2}:\d{2}$/);
+    expect(body.teams).toEqual([
+      expect.objectContaining({
+        name: 'FC Zollikofen',
+        clubName: 'FC Zollikofen',
+        groupId: '',
+      }),
+      expect.objectContaining({
+        name: 'SC Münchenbuchsee a',
+        clubName: 'SC Münchenbuchsee',
+        groupId: '',
+      }),
+    ]);
+    expect(snap.body).not.toContain('FC Secret Pending');
+    expect(body.groups).toEqual([]);
+    expect(body.matches).toEqual([]);
+    expect(body.groupStandings).toBeUndefined();
+    expect(body.finalStandings).toBeUndefined();
   });
 
   it('accepts deleted or absent GCS objects and propagates storage failures', async () => {

@@ -7,7 +7,7 @@
 ## `UC-26`: View Live Public Tournament Page (No Login)
 
 - **Primary Actor**: Spectator / Parent / Player, Team Coach / Trainer
-- **Preconditions**: Parent Event is published (`UC-02`, with generated Tournament schedules per `UC-13`; `schedulePublished` is not required to view the schedule with masked `Team 1..N` placeholders, and once published via `UC-15` confirmed team names appear).
+- **Preconditions**: Parent Event is published (`UC-02`). Before a Tournament's schedule is officially published (`UC-15`), public visitors see its generic format/timing summary, *Turnierreglement*, and approved/confirmed participating teams (with no draft groups or unofficial matchups). Once `schedulePublished === true`, official matchups appear; live standings appear once the first match starts (when `showScoresPublicly === true`).
 - **Trigger**: Parent, spectator, player, or trainer opens the public link, finds the tournament in the directory (`UC-07`), or scans the venue QR code.
 - **Main Success Scenario**:
   1. Visitor opens the public Tournament page with **no account or login required** *(German `DE` in Pilot MVP; `FR` & `EN` language selector **Deferred — Release 2**)*.

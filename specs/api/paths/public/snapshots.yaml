@@ -50,20 +50,24 @@ paths:
       tags: [Public Snapshots]
       summary: Public Tournament Detail, Live & Venue TV Snapshot (UI-03, UI-05 — zero auth, zero DB read)
       description: |
-        A snapshot exists for every Tournament in a published Event with its format, resolved PublicTournamentRules, registration state,
-        scheduled teams, groups, and matches. At API startup, legacy published Tournaments missing matches receive a
-        persisted maxTeams placeholder schedule before their snapshots are written. New Event publication requires every
-        Tournament schedule to be generated with matches. Registration may remain open because generating the schedule
-        does not publish it or close signup.
-        When confirmedTeamsCount is less than maxTeams, every public team name is replaced with a deterministic Team N
-        placeholder and clubName is empty. The same placeholders are used in matchups and standings. Actual team and
-        club names are public only when all maxTeams places are confirmed. The snapshot is refreshed on Event publication,
-        Tournament detail/rules edits,
-        registration state or team assignment changes, and schedule/match/score changes; it is removed when the Event is
-        unpublished or the Tournament is deleted. Strictly omits all player data and omits Organizer template/override
-        provenance metadata. Team, group, match, slot, Event, PublicEventRegulations, and PublicTournamentRules objects
-        use closed allowlists. When showScoresPublicly is false, regularScore, penaltyScore,
-        groupStandings, and finalStandings are omitted.
+        A snapshot exists for every Tournament in a published Event with its generic format & timing summary
+        (`groupCount`, `playingMode`, `totalDurationMinutes`, `estimatedEndTime`, `minMatchesPerTeam`, `minPlayTimeMinutes`),
+        resolved `PublicTournamentRules`, and registration state.
+        - Before `schedulePublished === true`: `teams[]` contains ONLY approved/confirmed teams (`CONFIRMED`, `PAID`,
+          or matchday `NO_SHOW`) with their real `name` and `clubName` (flat list, `groupId: ""`, sorted cleanly — never
+          leaking draft group assignments), while `groups: []`, `matches: []`, and standings are omitted so unofficial
+          matchups and empty pre-kickoff tables are never shown publicly.
+        - Once `schedulePublished === true` (`UC-15`): `teams[]`, `groups[]`, and `matches[]` expose the official
+          published schedule with real team and club names (and deterministic `Team N` placeholders only for any
+          unfilled slot).
+        - Standings (`groupStandings`, `finalStandings`) are included ONLY when `schedulePublished === true`,
+          `showScoresPublicly === true`, AND at least one match has started (`status !== 'SCHEDULED'`).
+        `PENDING`, `WAITLISTED`, and `CANCELLED` registrations and all player data (`players[]`) are strictly omitted.
+        The snapshot is refreshed on Event publication, Tournament detail/rules edits, registration status or team
+        assignment changes, and schedule/match/score changes; it is removed when the Event is unpublished or the
+        Tournament is deleted. Team, group, match, slot, Event, PublicEventRegulations, and PublicTournamentRules
+        objects use closed allowlists. When `showScoresPublicly` is false, `regularScore`, `penaltyScore`,
+        `groupStandings`, and `finalStandings` are omitted.
         Includes the Event registration opening and closing timestamps; the closing time blocks new registrations
         Event-wide at or after the deadline (until extended by an Organizer while the Event has not concluded).
       responses:

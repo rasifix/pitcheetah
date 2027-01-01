@@ -200,4 +200,78 @@ describe('PublicTournamentSchedule', () => {
       'Turnierreglement',
     ]);
   });
+
+  it('hides Ranglisten when schedule is published but no match has started yet (standings omitted)', () => {
+    const preKickoffSnapshot: PublicTournamentSnapshotDto = {
+      ...makeSnapshot({ registrationStatus: 'CLOSED', schedulePublished: true }),
+      groupStandings: undefined,
+      finalStandings: undefined,
+    };
+    render(
+      <I18nProvider>
+        <PublicTournamentSchedule
+          snapshot={preKickoffSnapshot}
+          resolvedMatches={[{ ...sampleMatch, status: 'SCHEDULED', regularScore: undefined }]}
+          selectedTeamId="ALL"
+          onSelectedTeamChange={vi.fn()}
+          rulesContent={<div>Reglement-Inhalt</div>}
+        />
+      </I18nProvider>,
+    );
+
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Spielplan',
+      'Turnierreglement',
+    ]);
+  });
+
+  it('renders format overview and confirmed teams under Übersicht before schedulePublished is true', () => {
+    const preScheduleSnapshot: PublicTournamentSnapshotDto = {
+      ...makeSnapshot({
+        schedulePublished: false,
+        registrationStatus: 'OPEN',
+        maxTeams: 8,
+        confirmedTeamsCount: 2,
+        groupCount: 2,
+        playingMode: 'GROUP_AND_KNOCKOUT',
+        includeLowerPlacementGames: true,
+        totalDurationMinutes: 180,
+        estimatedEndTime: '12:00',
+        minMatchesPerTeam: 4,
+        minPlayTimeMinutes: 48,
+      }),
+      teams: [
+        { id: 'reg-1', name: 'FC Belp', clubName: 'FC Belp', groupId: '' },
+        { id: 'reg-2', name: 'SC Bern', clubName: 'SC Bern', groupId: '' },
+      ],
+      groups: [],
+      matches: [],
+      groupStandings: undefined,
+      finalStandings: undefined,
+    };
+    render(
+      <I18nProvider>
+        <PublicTournamentSchedule
+          snapshot={preScheduleSnapshot}
+          resolvedMatches={[]}
+          selectedTeamId="ALL"
+          onSelectedTeamChange={vi.fn()}
+          rulesContent={<div>Reglement-Inhalt</div>}
+        />
+      </I18nProvider>,
+    );
+
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Übersicht',
+      'Turnierreglement',
+    ]);
+    expect(screen.getByText('Turnierformat & Zeitrahmen')).toBeTruthy();
+    expect(screen.getByText('2 Gruppe(n) · max. 8 Teams')).toBeTruthy();
+    expect(screen.getByText('Mind. 48 Min. Spielzeit/Team (4 Spiele)')).toBeTruthy();
+    expect(screen.getByText('ca. 09:00 – 12:00 (180 Min.)')).toBeTruthy();
+    expect(screen.getByText('Bestätigte Teams')).toBeTruthy();
+    expect(screen.getByText('FC Belp')).toBeTruthy();
+    expect(screen.getByText('SC Bern')).toBeTruthy();
+    expect(screen.queryByLabelText('Mein Team filtern')).toBeNull();
+  });
 });

@@ -95,7 +95,7 @@ jobs:
       MCP_SERVICE: pitcheetah-mcp
       MCP_RUNTIME_SERVICE_ACCOUNT: mcp-runtime@pitcheetah.iam.gserviceaccount.com
       SNAPSHOT_BUCKET: pitcheetah-public-snapshots-pitcheetah
-      FIREBASE_SITE_URL: https://pitcheetah.web.app
+      FIREBASE_SITE_URL: https://pitcheetah.ch
       PURGE_OIDC_AUDIENCE: https://pitcheetah-api-zayin5vhta-oa.a.run.app/api/internal/player-list-purges
       PURGE_OIDC_SERVICE_ACCOUNT: scheduler-purge@pitcheetah.iam.gserviceaccount.com
       FIRESTORE_MONGODB_URI: mongodb://015e7183-9792-44ea-a97a-01a7c9cb3021.europe-west6.firestore.goog:443/pitcheetah?loadBalanced=true&tls=true&retryWrites=false&authMechanism=MONGODB-OIDC&authMechanismProperties=ENVIRONMENT:gcp,TOKEN_RESOURCE:FIRESTORE

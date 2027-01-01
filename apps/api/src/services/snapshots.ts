@@ -6,8 +6,12 @@ import type { FastifyInstance } from 'fastify';
 import {
   calculateFinalRankings,
   calculateGroupStandings,
+  calculateTournamentDurationMinutes,
+  evaluateTournamentTimeGuidelines,
+  formatTimeMinutes,
   normalizeEventRegulations,
   normalizeTournamentRules,
+  parseTimeMinutes,
   resolveTournamentMatches,
   toPublicEventRegulations,
   toPublicTournamentRules,
@@ -166,6 +170,24 @@ export class GcsSnapshotStore implements SnapshotStore {
 }
 
 export function toPublicTournamentSummary(tour: TournamentDoc, event: EventDoc) {
+  const durationInput = {
+    id: tour._id,
+    startTime: tour.startTime || '09:00',
+    maxTeams: tour.maxTeams,
+    groupCount: tour.groupCount,
+    fieldCount: tour.fieldCount,
+    playingMode: tour.playingMode,
+    includeLowerPlacementGames: tour.includeLowerPlacementGames,
+    playTimeMinutes: tour.playTimeMinutes,
+    pauseMinutes: tour.pauseMinutes,
+  };
+  const totalDurationMinutes = calculateTournamentDurationMinutes(durationInput);
+  const estimatedEndTime =
+    tour.startTime && tour.startTime.includes(':')
+      ? formatTimeMinutes(parseTimeMinutes(tour.startTime) + totalDurationMinutes)
+      : undefined;
+  const guidelines = evaluateTournamentTimeGuidelines(durationInput);
+
   return {
     id: tour._id,
     eventId: tour.eventId,
@@ -176,13 +198,20 @@ export function toPublicTournamentSummary(tour: TournamentDoc, event: EventDoc) 
     startTime: tour.startTime,
     maxTeams: tour.maxTeams,
     confirmedTeamsCount: tour.confirmedTeamsCount,
+    groupCount: tour.groupCount,
     fieldCount: tour.fieldCount,
     playersOnPitch: tour.playersOnPitch,
     maxSquadSize: tour.maxSquadSize,
     withReferee: tour.withReferee,
     ...(tour.entryFeeChf !== undefined ? { entryFeeChf: tour.entryFeeChf } : {}),
+    playingMode: tour.playingMode,
+    includeLowerPlacementGames: tour.includeLowerPlacementGames,
     playTimeMinutes: tour.playTimeMinutes,
     pauseMinutes: tour.pauseMinutes,
+    totalDurationMinutes,
+    ...(estimatedEndTime ? { estimatedEndTime } : {}),
+    minMatchesPerTeam: guidelines.minMatchesPerTeam,
+    minPlayTimeMinutes: guidelines.minPlayTimeMinutes,
     showScoresPublicly: tour.showScoresPublicly,
     schedulePublished: tour.schedulePublished,
     registrationOpen: tour.registrationOpen,
@@ -290,31 +319,70 @@ export function buildPublicTournamentSnapshotPayload(
   tour: TournamentDoc,
   ruleTemplates: RuleTemplateService = getDefaultRuleTemplateService(),
 ) {
+  const baseEvent = {
+    id: event._id,
+    name: event.name,
+    clubName: event.clubName,
+    regionalAssociation: event.regionalAssociation,
+    venue: event.venue,
+    ...(event.registrationOpensAt
+      ? { registrationOpensAt: event.registrationOpensAt }
+      : {}),
+    ...(event.registrationClosesAt
+      ? { registrationClosesAt: event.registrationClosesAt }
+      : {}),
+  };
+
+  // Before the official schedule is published (UC-15), publish ONLY the approved/confirmed
+  // participating teams (flat list, no draft group assignments) with empty groups/matches
+  // and no standings so unofficial matchups are never leaked publicly.
+  if (!tour.schedulePublished) {
+    const approvedTeams = tour.teams
+      .filter((team) => Boolean(team.registrationId) || Boolean(team.clubName))
+      .map((team) => ({
+        id: team.id,
+        name: team.name,
+        clubName: team.clubName,
+        groupId: '',
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'de-CH'));
+
+    return {
+      generatedAt: new Date().toISOString(),
+      event: baseEvent,
+      tournament: toPublicTournamentSummary(tour, event),
+      rules: projectPublicTournamentRules(tour, ruleTemplates),
+      teams: approvedTeams,
+      groups: [],
+      matches: [],
+    };
+  }
+
   const showScores = tour.showScoresPublicly;
-  const assignedTeamsCount = tour.teams.filter(
-    (team) => Boolean(team.registrationId),
-  ).length;
-  const anonymizeTeams =
-    Math.max(tour.confirmedTeamsCount, assignedTeamsCount) < tour.maxTeams;
+  const hasStarted = tour.matches.some((match) => match.status !== 'SCHEDULED');
   const participantIds = new Set([
     ...tour.teams.map((team) => team.id),
     ...tour.groups.flatMap((group) => group.teamIds),
-    ...tour.matches.flatMap((match) => [match.homeSlot, match.awaySlot])
-      .filter((slot): slot is Extract<SlotSource, { type: 'TEAM' }> => slot.type === 'TEAM')
+    ...tour.matches
+      .flatMap((match) => [match.homeSlot, match.awaySlot])
+      .filter(
+        (slot): slot is Extract<SlotSource, { type: 'TEAM' }> =>
+          slot.type === 'TEAM',
+      )
       .map((slot) => slot.teamId),
   ]);
+  const teamById = new Map(tour.teams.map((team) => [team.id, team]));
   const publicTeamNames = new Map<string, string>(
     [...participantIds]
       .sort((left, right) => left.localeCompare(right))
-      .map(
-        (teamId, index): [string, string] => [
+      .map((teamId, index): [string, string] => {
+        const team = teamById.get(teamId);
+        const isAssigned = Boolean(team?.registrationId || team?.clubName);
+        return [
           teamId,
-          anonymizeTeams
-            ? `Team ${index + 1}`
-            : tour.teams.find((team) => team.id === teamId)?.name ??
-              `Team ${index + 1}`,
-        ],
-      ),
+          isAssigned && team?.name ? team.name : `Team ${index + 1}`,
+        ];
+      }),
   );
   const toPublicSlot = (slot: SlotSource): SlotSource => {
     switch (slot.type) {
@@ -364,61 +432,47 @@ export function buildPublicTournamentSnapshotPayload(
       : {}),
   }));
 
-  const teamById = new Map(tour.teams.map((team) => [team.id, team]));
   const groupByTeamId = new Map(
     tour.groups.flatMap((group) =>
       group.teamIds.map((teamId) => [teamId, group.id] as const),
     ),
   );
 
-  const standings = showScores ? computeTournamentStandings(tour) : null;
+  // Standings are only published once public scores are enabled AND at least one match has started.
+  const standings =
+    showScores && hasStarted ? computeTournamentStandings(tour) : null;
   const publicStandings = standings
     ? {
         groupStandings: standings.groupStandings.map((group) => ({
           ...group,
           rows: group.rows.map((row) => ({
             ...row,
-            teamName:
-              publicTeamNames.get(row.teamId) ??
-              (anonymizeTeams ? 'Team' : row.teamName),
-            clubName: anonymizeTeams ? '' : row.clubName,
+            teamName: publicTeamNames.get(row.teamId) ?? row.teamName,
+            clubName: teamById.get(row.teamId)?.clubName ?? row.clubName,
           })),
         })),
         finalStandings: standings.finalStandings.map((row) => ({
           ...row,
-          teamName:
-            publicTeamNames.get(row.teamId) ??
-            (anonymizeTeams ? 'Team' : row.teamName),
-          clubName: anonymizeTeams ? '' : row.clubName,
+          teamName: publicTeamNames.get(row.teamId) ?? row.teamName,
+          clubName: teamById.get(row.teamId)?.clubName ?? row.clubName,
         })),
       }
     : null;
 
   return {
     generatedAt: new Date().toISOString(),
-    event: {
-      id: event._id,
-      name: event.name,
-      clubName: event.clubName,
-      regionalAssociation: event.regionalAssociation,
-      venue: event.venue,
-      ...(event.registrationOpensAt
-        ? { registrationOpensAt: event.registrationOpensAt }
-        : {}),
-      ...(event.registrationClosesAt
-        ? { registrationClosesAt: event.registrationClosesAt }
-        : {}),
-    },
+    event: baseEvent,
     tournament: toPublicTournamentSummary(tour, event),
     rules: projectPublicTournamentRules(tour, ruleTemplates),
     teams: [...participantIds]
       .sort((left, right) => left.localeCompare(right))
       .map((teamId) => {
         const team = teamById.get(teamId);
+        const isAssigned = Boolean(team?.registrationId || team?.clubName);
         return {
           id: teamId,
           name: publicTeamNames.get(teamId) ?? 'Team',
-          clubName: anonymizeTeams ? '' : team?.clubName ?? '',
+          clubName: isAssigned ? team?.clubName ?? '' : '',
           groupId: team?.groupId || groupByTeamId.get(teamId) || '',
         };
       }),

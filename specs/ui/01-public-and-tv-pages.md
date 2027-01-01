@@ -80,10 +80,11 @@
    - Prominent SFV Category & Strength Level(s) title, Organizing Club & Venue subtitle, and metadata badges for Playing Format, Tournament Date / Start Time, and Venue. Custom tournament names are never shown in the UI.
    - Compact **Register** (*Anmelden*, or *Für Warteliste anmelden* when waitlisted) banner button (`sm` primary button matching other banner actions) linking to `UI-06` while the Event deadline has not passed and Tournament registration is open or on the waitlist; at/after the Event deadline, show that registration is closed even if the Tournament toggle remains open.
 2. **Primary View Switcher (single flat tab bar — no nested tabs)**:
-   - Up to three top-level tabs: **Schedule** (*Spielplan*, selected by default), **Standings** (*Ranglisten*, shown only when public scores are enabled and matches exist), and **Tournament Regulations** (*Turnierreglement*).
-   - **Schedule** shows planned matches. Until places are assigned, show stable placeholders such as `Team 1 — Team 2`.
-   - **Standings** shows group and final standings when public scores are enabled. Schedule and standings never appear together; selecting one replaces the other.
-   - Hide the **Standings** tab when the Organizer disabled public scores. In that case show the schedule normally, without scores, and a short notice that standings are hidden.
+   - Up to three top-level tabs: **Overview / Schedule** (*Übersicht* before `schedulePublished`, *Spielplan* once `schedulePublished === true`, selected by default), **Standings** (*Ranglisten*, shown ONLY when `schedulePublished === true`, public scores are enabled, AND at least one match has started), and **Tournament Regulations** (*Turnierreglement*).
+   - **Pre-schedule Overview (`schedulePublished === false`)** shows the generic tournament format & timing summary (groups, playing mode, match/pause duration, fields, estimated time window, minimum playing time per team) and the list of **approved/confirmed teams** (`CONFIRMED`/`PAID` with real Team & Club names + open places remaining) without leaking draft group assignments or unofficial matchups.
+   - **Schedule (`schedulePublished === true`)** shows official published matches.
+   - **Standings** shows group and final standings once the first match has started and public scores are enabled. Schedule and standings never appear together; selecting one replaces the other.
+   - Hide the **Standings** tab when the Organizer disabled public scores or before the first match starts. When public scores are disabled on a live/finished tournament, show a short notice that standings are hidden.
    - Do not show a separate group membership listing above the schedule or standings.
    - **Tournament Regulations (*Turnierreglement*)** shows the selected Tournament's category rules and Organizer custom notes using the same public rules projection as `UI-04`.
    - Keep the Event-wide house rules accessible through the `UI-04` regulations link.
@@ -91,10 +92,10 @@
    - Dropdown / quick picker: **"All Teams"** or select a specific team *(e.g., `FC Muster a`)*
    - When a team is selected, a compact **Next Match Highlight Card** pins directly below the filter: *"Next Match: 10:24 · Field 2 · vs. SC Beispiel"* (persists across reload in browser session).
    - Show the team filter on the Schedule and Standings tabs only when the schedule contains matches; omit it on the Regulations tab and when there is no planned schedule.
-4. **Schedule view**:
+4. **Schedule view (`schedulePublished === true`)**:
    - Chronological list grouped by stage (*Group Stage*, *Semifinals*, *Placement Games*, *Final*)
    - Each match row clearly shows: **Kickoff Time**, **Field badge** (`Field 1`, `Field 2`), **Home vs. Away Team**, **Status badge** (`LIVE` pulsing indicator, `FORFEIT`, or upcoming), and **Score** *(including penalty shootout e.g. `1–1 (4–3 p.)`)*.
-   - Until every `maxTeams` place is assigned, suppress all real Team and Club names for the entire schedule and display stable generic names (`Team 1`, `Team 2`, …) instead. Reveal real names only once every place is assigned.
+   - Official published matchups display real Team and Club names (with `Team N` only if an organizer intentionally published with an unfilled slot). `PENDING`, `WAITLISTED`, and `CANCELLED` registrations remain private.
    - Live matches highlighted clearly; auto-updates without manual refresh *(via **10–15 s HTTP auto-polling** in MVP; WebSocket/SSE real-time push **Deferred — Release 2**)*.
    - Do not repeat group membership here; match rows remain grouped by stage.
    - On phone widths, use two compact rows: the top row keeps the small stage label on the left and right-aligns the small field badge and live indicator when applicable; the second row aligns kickoff time, two-team matchup, and score. Match team names are plain text without a surrounding box and stay on one line with clean truncation.

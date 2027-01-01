@@ -6,8 +6,8 @@ import type { PublicTournamentSnapshot } from '../types.js';
 import {
   READ_ONLY_ANNOTATIONS,
   STANDARD_CANCELLATION_POLICY,
-  areTeamsAnonymized,
   formatPublicMatch,
+  formatTournamentTimingSummary,
   isoDateSchema,
   matchStageSchema,
   matchStatusSchema,
@@ -59,8 +59,12 @@ function extractMatchedTeamsFromSnapshot(
   if (matchedTeams.length === 0) return [];
 
   const showScores = snapshot.tournament.showScoresPublicly;
+  const schedulePublished = snapshot.tournament.schedulePublished;
   const groupNameById = new Map(snapshot.groups.map((g) => [g.id, g.name]));
-  const resolvedMatches = resolveSnapshotMatches(snapshot);
+  const resolvedMatches =
+    schedulePublished && snapshot.matches.length > 0
+      ? resolveSnapshotMatches(snapshot)
+      : [];
   const effectiveStatus = deriveEffectivePublicRegistrationStatus(
     snapshot.event,
     snapshot.tournament,
@@ -111,6 +115,7 @@ function extractMatchedTeamsFromSnapshot(
         date: snapshot.tournament.date,
         startTime: snapshot.tournament.startTime,
         registrationStatus: effectiveStatus,
+        schedulePublished,
         showScoresPublicly: showScores,
       },
       urls: {
@@ -155,9 +160,9 @@ export function registerTournamentTools(
   server.registerTool(
     'get_tournament',
     {
-      title: 'Get Public Tournament Schedule & Standings',
+      title: 'Get Public Tournament Overview, Schedule & Standings',
       description:
-        'Retrieve public schedule, teams, groups, human-resolved matches, and live standings for a Pitcheetah tournament. Respects child privacy (zero player data), team anonymization when not yet full, and hidden scores when showScoresPublicly is false.',
+        'Retrieve public format & timing summary, approved/confirmed teams, and (once the schedule is published) official groups, human-resolved matches, and live standings (once the first match starts) for a Pitcheetah tournament. Respects child privacy (zero player data), keeps draft matchups private until schedulePublished is true, and hides scores when showScoresPublicly is false.',
       inputSchema: {
         tournamentId: z
           .string()
@@ -209,7 +214,7 @@ export function registerTournamentTools(
         const snapshot = await deps.snapshots.getTournament(args.tournamentId);
         const now = getNow();
         const showScores = snapshot.tournament.showScoresPublicly;
-        const teamsAnonymized = areTeamsAnonymized(snapshot);
+        const schedulePublished = snapshot.tournament.schedulePublished;
         const effectiveStatus = deriveEffectivePublicRegistrationStatus(
           snapshot.event,
           snapshot.tournament,
@@ -227,8 +232,27 @@ export function registerTournamentTools(
           ? normalizeSearchText(args.teamQuery)
           : undefined;
 
+        const filteredTeams = snapshot.teams
+          .filter((team) => {
+            if (!teamFilterNorm) return true;
+            return normalizeSearchText(`${team.name} ${team.clubName}`).includes(
+              teamFilterNorm,
+            );
+          })
+          .map((team) => ({
+            id: team.id,
+            name: team.name,
+            ...(team.clubName ? { clubName: team.clubName } : {}),
+            ...(team.groupId
+              ? { groupName: groupNameById.get(team.groupId) ?? team.groupId }
+              : {}),
+          }));
+
         const resolvedMatches = args.includeMatches
-          ? resolveSnapshotMatches(snapshot)
+          ? (schedulePublished && snapshot.matches.length > 0
+              ? resolveSnapshotMatches(snapshot)
+              : []
+            )
               .filter((m) => {
                 if (args.stage && m.stage !== args.stage) return false;
                 if (args.matchStatus && m.status !== args.matchStatus) {
@@ -261,8 +285,23 @@ export function registerTournamentTools(
               .map((m) => formatPublicMatch(m, groupNameById, showScores))
           : undefined;
 
+        const hasStandings =
+          schedulePublished &&
+          showScores &&
+          Boolean(
+            snapshot.groupStandings && snapshot.groupStandings.length > 0,
+          );
+
+        const standingsHiddenReason = !schedulePublished
+          ? 'SCHEDULE_NOT_PUBLISHED'
+          : !showScores
+            ? 'SCORES_HIDDEN'
+            : !hasStandings
+              ? 'NOT_STARTED'
+              : undefined;
+
         const filteredGroupStandings =
-          args.includeStandings && showScores && snapshot.groupStandings
+          args.includeStandings && hasStandings && snapshot.groupStandings
             ? snapshot.groupStandings.filter((gs) =>
                 groupFilterNorm
                   ? normalizeSearchText(gs.groupName) === groupFilterNorm
@@ -308,16 +347,17 @@ export function registerTournamentTools(
               : {}),
             playTimeMinutes: snapshot.tournament.playTimeMinutes,
             pauseMinutes: snapshot.tournament.pauseMinutes,
+            ...formatTournamentTimingSummary(snapshot.tournament),
             showScoresPublicly: showScores,
-            schedulePublished: snapshot.tournament.schedulePublished,
+            schedulePublished,
             registrationStatus: effectiveStatus,
           },
           scoresHiddenPublicly: !showScores,
-          teamsAnonymized,
-          ...(teamsAnonymized
+          ...(standingsHiddenReason ? { standingsHiddenReason } : {}),
+          ...(!schedulePublished
             ? {
-                teamsAnonymizedNote:
-                  'Actual team and club names stay hidden behind Team 1..N placeholders until all tournament spots are confirmed.',
+                scheduleNotPublishedNote:
+                  'The official match schedule and group assignments have not been published yet. Generic format/timing metadata and approved/confirmed teams are shown; draft matchups and PENDING/WAITLISTED registrations remain private.',
               }
             : {}),
           ...(!showScores
@@ -332,6 +372,7 @@ export function registerTournamentTools(
             eventUrl: deps.urls.eventUrl(snapshot.event.id),
             regulationsUrl: deps.urls.regulationsUrl(snapshot.event.id),
           },
+          teams: filteredTeams,
           groups: snapshot.groups.map((g) => ({
             id: g.id,
             name: g.name,
@@ -346,7 +387,9 @@ export function registerTournamentTools(
           })),
           ...(resolvedMatches !== undefined
             ? {
-                totalMatchesInTournament: snapshot.matches.length,
+                totalMatchesInTournament: schedulePublished
+                  ? snapshot.matches.length
+                  : 0,
                 matches: resolvedMatches,
               }
             : {}),
@@ -354,7 +397,7 @@ export function registerTournamentTools(
             ? { groupStandings: filteredGroupStandings }
             : {}),
           ...(args.includeStandings &&
-          showScores &&
+          hasStandings &&
           snapshot.finalStandings !== undefined
             ? { finalStandings: snapshot.finalStandings }
             : {}),
@@ -463,9 +506,9 @@ export function registerTournamentTools(
   server.registerTool(
     'find_team_in_event',
     {
-      title: 'Find Team Schedule & Standing in Event',
+      title: 'Find Team Participation, Schedule & Standing in Event',
       description:
-        'Matchday helper: find a team or club by name across a specific published Pitcheetah Event and return its group, current live standing (when scores are public), live match, next upcoming match (kickoff time & field), and full match list.',
+        'Matchday & registration helper: find an approved/confirmed team or club by name across a specific published Pitcheetah Event. Works even before the match schedule is published (returning participation info with matches: []); once published, returns its group, current live standing (once matches start and scores are public), live match, next upcoming match, and full match list.',
       inputSchema: {
         eventId: z
           .string()
@@ -513,13 +556,9 @@ export function registerTournamentTools(
         );
         const needle = normalizeSearchText(args.teamQuery);
 
-        let anonymizedTournamentsCount = 0;
         const matchesFound: Array<Record<string, unknown>> = [];
 
         for (const snapshot of loadedSnapshots) {
-          if (areTeamsAnonymized(snapshot)) {
-            anonymizedTournamentsCount += 1;
-          }
           matchesFound.push(
             ...extractMatchedTeamsFromSnapshot(snapshot, needle, deps, now, {
               includeEvent: false,
@@ -537,12 +576,6 @@ export function registerTournamentTools(
           },
           teamQuery: args.teamQuery,
           tournamentsSearched: loadedSnapshots.length,
-          anonymizedTournamentsCount,
-          ...(anonymizedTournamentsCount > 0 && matchesFound.length === 0
-            ? {
-                note: 'One or more tournaments in this event still hide team names behind Team 1..N placeholders because not all spots are confirmed yet.',
-              }
-            : {}),
           matchesFoundCount: matchesFound.length,
           results: matchesFound,
         });
@@ -557,7 +590,7 @@ export function registerTournamentTools(
     {
       title: 'Find All Tournaments for a Team or Club',
       description:
-        'Cross-event team lookup in a single tool call: find all published tournaments where a team or club (e.g. "SC Münchenbuchsee") is participating. Automatically skips not-yet-full tournaments whose participating team lists are anonymized (Team 1..N) and scans remaining full tournaments in parallel.',
+        'Cross-event team lookup in a single tool call: find all published tournaments where a team or club (e.g. "SC Münchenbuchsee") has an approved/confirmed registration. Works even before the tournament is full or the schedule is published (PENDING/WAITLISTED registrations remain private). Automatically skips tournaments with 0 confirmed teams.',
       inputSchema: {
         teamQuery: z
           .string()
@@ -573,7 +606,7 @@ export function registerTournamentTools(
           .describe('Optional SFV youth category filter (e.g. JUNIOREN_E, JUNIOREN_D7).'),
         registrationStatus: registrationStatusSchema
           .optional()
-          .describe('Optional live tournament status filter (WAITLIST, CLOSED, LIVE, FINISHED).'),
+          .describe('Optional live tournament status filter (OPEN, WAITLIST, CLOSED, LIVE, FINISHED).'),
         dateFrom: isoDateSchema
           .optional()
           .describe('Include tournaments on or after this date (YYYY-MM-DD).'),
@@ -584,7 +617,7 @@ export function registerTournamentTools(
           .boolean()
           .default(false)
           .describe(
-            'Whether to include each team’s full match list (default false for compact cross-event summaries; liveMatch and nextMatch are always included).',
+            'Whether to include each team’s full match list (default false for compact cross-event summaries; liveMatch and nextMatch are always included when the schedule is published).',
           ),
         limit: z
           .number()
@@ -602,8 +635,8 @@ export function registerTournamentTools(
         const now = getNow();
         const needle = normalizeSearchText(args.teamQuery);
 
-        let anonymizedTournamentsSkipped = 0;
-        const fullCandidates: Array<{
+        let emptyTournamentsSkipped = 0;
+        const candidates: Array<{
           tournamentId: string;
           sortKey: string;
         }> = [];
@@ -641,22 +674,22 @@ export function registerTournamentTools(
               continue;
             }
 
-            // Public snapshots anonymize team names behind Team 1..N while confirmedTeamsCount < maxTeams.
-            if (tournament.confirmedTeamsCount < tournament.maxTeams) {
-              anonymizedTournamentsSkipped += 1;
+            // Skip tournaments with zero confirmed teams without fetching their snapshot.
+            if (tournament.confirmedTeamsCount === 0) {
+              emptyTournamentsSkipped += 1;
               continue;
             }
 
-            fullCandidates.push({
+            candidates.push({
               tournamentId: tournament.id,
               sortKey: `${effectiveDate}|${tournament.startTime || ''}|${tournament.id}`,
             });
           }
         }
 
-        fullCandidates.sort((a, b) => a.sortKey.localeCompare(b.sortKey));
-        const scanTruncated = fullCandidates.length > MAX_TOURNAMENT_SCAN_LIMIT;
-        const toScan = fullCandidates.slice(0, MAX_TOURNAMENT_SCAN_LIMIT);
+        candidates.sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+        const scanTruncated = candidates.length > MAX_TOURNAMENT_SCAN_LIMIT;
+        const toScan = candidates.slice(0, MAX_TOURNAMENT_SCAN_LIMIT);
 
         const scannedSnapshots = await mapWithConcurrency(
           toScan,
@@ -677,10 +710,6 @@ export function registerTournamentTools(
         for (const snapshot of scannedSnapshots) {
           if (!snapshot) continue;
           tournamentsChecked += 1;
-          if (areTeamsAnonymized(snapshot)) {
-            anonymizedTournamentsSkipped += 1;
-            continue;
-          }
           allMatches.push(
             ...extractMatchedTeamsFromSnapshot(snapshot, needle, deps, now, {
               includeEvent: true,
@@ -694,18 +723,15 @@ export function registerTournamentTools(
           generatedAt: directory.generatedAt,
           teamQuery: args.teamQuery,
           tournamentsChecked,
-          anonymizedTournamentsSkipped,
+          emptyTournamentsSkipped,
           ...(scanTruncated
             ? {
                 scanTruncated: true,
-                scanTruncatedNote: `Scanned the first ${MAX_TOURNAMENT_SCAN_LIMIT} matching full tournaments. Narrow results with regionalAssociation, sfvCategory, or dateFrom/dateTo.`,
+                scanTruncatedNote: `Scanned the first ${MAX_TOURNAMENT_SCAN_LIMIT} matching tournaments with confirmed teams. Narrow results with regionalAssociation, sfvCategory, or dateFrom/dateTo.`,
               }
             : {}),
-          ...(anonymizedTournamentsSkipped > 0
-            ? {
-                anonymizationNote: `${anonymizedTournamentsSkipped} tournament(s) were skipped because participating team names stay anonymized behind Team 1..N placeholders until all spots are confirmed.`,
-              }
-            : {}),
+          privacyNote:
+            'Only approved/confirmed teams (CONFIRMED/PAID) appear in public snapshots; PENDING and WAITLISTED registrations remain private.',
           totalMatches: allMatches.length,
           returnedCount: limited.length,
           results: limited,

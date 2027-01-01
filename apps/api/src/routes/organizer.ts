@@ -518,13 +518,11 @@ export async function registerOrganizerRoutes(
           'Der Anmeldestart kann nach seiner Öffnung nicht mehr geändert werden.',
         );
       }
-      if (tours.length === 0 || tours.some((tour) => tour.matches.length === 0)) {
+      if (tours.length === 0) {
         throw new ApiError(
           409,
           'INVALID_STATE_TRANSITION',
-          tours.length === 0
-            ? 'Füge mindestens ein Turnier hinzu und erstelle dessen Spielplan, bevor du den Anlass veröffentlichst.'
-            : 'Erstelle zuerst den Spielplan für alle Turniere, bevor du den Anlass veröffentlichst.',
+          'Füge mindestens ein Turnier hinzu, bevor du den Anlass veröffentlichst.',
         );
       }
       const updated = (await deps.db.events.update(event._id, {
@@ -1157,17 +1155,15 @@ export async function registerOrganizerRoutes(
       }
       patch.registrationStatus = deriveStatusForDoc(event, merged);
 
+      const hadSchedule = tour.matches.length > 0;
       let updated = await updateTournamentPolicy(deps.db, tour, patch);
 
       if (event.published) {
-        if (structuralChange && !updated.schedulePublished) {
+        if (structuralChange && !updated.schedulePublished && hadSchedule) {
           updated = await generateTournamentScheduleDraft(deps.db, event, updated);
         }
         await deps.snapshots.publishEvent(event._id);
         await deps.snapshots.publishDirectory();
-        if (updated.matches.length > 0) {
-          await deps.snapshots.publishTournament(updated._id);
-        }
       }
 
       return toOrganizerTournamentDto(updated);

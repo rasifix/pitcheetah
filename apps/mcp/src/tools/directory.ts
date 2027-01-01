@@ -3,6 +3,7 @@ import { deriveEffectivePublicRegistrationStatus } from '@pitcheetah/shared';
 import { z } from 'zod';
 import {
   READ_ONLY_ANNOTATIONS,
+  formatTournamentTimingSummary,
   isoDateSchema,
   normalizeSearchText,
   registrationStatusSchema,
@@ -214,6 +215,7 @@ export function registerDirectoryTools(
                   : {}),
                 playTimeMinutes: tournament.playTimeMinutes,
                 pauseMinutes: tournament.pauseMinutes,
+                ...formatTournamentTimingSummary(tournament),
                 showScoresPublicly: tournament.showScoresPublicly,
                 schedulePublished: tournament.schedulePublished,
                 registrationStatus: effectiveStatus,
@@ -323,6 +325,7 @@ export function registerDirectoryTools(
                 : {}),
               playTimeMinutes: t.playTimeMinutes,
               pauseMinutes: t.pauseMinutes,
+              ...formatTournamentTimingSummary(t),
               showScoresPublicly: t.showScoresPublicly,
               schedulePublished: t.schedulePublished,
               registrationStatus: effectiveStatus,

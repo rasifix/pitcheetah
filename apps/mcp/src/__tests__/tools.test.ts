@@ -36,6 +36,13 @@ function createFixtureSnapshots(): {
     entryFeeChf: 120,
     playTimeMinutes: 10,
     pauseMinutes: 2,
+    groupCount: 1,
+    playingMode: 'GROUP_AND_PLACEMENT' as const,
+    includeLowerPlacementGames: true,
+    totalDurationMinutes: 110,
+    estimatedEndTime: '10:50',
+    minMatchesPerTeam: 4,
+    minPlayTimeMinutes: 40,
     showScoresPublicly: true,
     schedulePublished: true,
     registrationOpen: false,
@@ -59,6 +66,13 @@ function createFixtureSnapshots(): {
     entryFeeChf: 80,
     playTimeMinutes: 10,
     pauseMinutes: 2,
+    groupCount: 1,
+    playingMode: 'GROUP_ONLY' as const,
+    includeLowerPlacementGames: false,
+    totalDurationMinutes: 108,
+    estimatedEndTime: '11:48',
+    minMatchesPerTeam: 5,
+    minPlayTimeMinutes: 50,
     showScoresPublicly: false,
     schedulePublished: false,
     registrationOpen: true,
@@ -74,7 +88,7 @@ function createFixtureSnapshots(): {
     date: '2026-11-21',
     startTime: '08:30',
     maxTeams: 8,
-    confirmedTeamsCount: 6,
+    confirmedTeamsCount: 0,
     fieldCount: 1,
     playersOnPitch: '7v7' as const,
     maxSquadSize: 11,
@@ -82,6 +96,13 @@ function createFixtureSnapshots(): {
     entryFeeChf: 150,
     playTimeMinutes: 12,
     pauseMinutes: 3,
+    groupCount: 2,
+    playingMode: 'GROUP_AND_KNOCKOUT' as const,
+    includeLowerPlacementGames: true,
+    totalDurationMinutes: 240,
+    estimatedEndTime: '12:30',
+    minMatchesPerTeam: 4,
+    minPlayTimeMinutes: 48,
     showScoresPublicly: true,
     schedulePublished: false,
     registrationOpen: true,
@@ -301,23 +322,12 @@ function createFixtureSnapshots(): {
     tournament: { ...tourG, strengthLevels: [...tourG.strengthLevels] },
     rules: eventWinterthur.tournaments[1].rules,
     teams: [
-      { id: 'slot-1', name: 'Team 1', clubName: '', groupId: 'gG' },
-      { id: 'slot-2', name: 'Team 2', clubName: '', groupId: 'gG' },
+      { id: 'reg-g1', name: 'FC Töss G', clubName: 'FC Töss', groupId: '' },
+      { id: 'reg-g2', name: 'FC Winterthur weiss', clubName: 'FC Winterthur', groupId: '' },
+      { id: 'reg-g3', name: 'SC Veltheim G', clubName: 'SC Veltheim', groupId: '' },
     ],
-    groups: [{ id: 'gG', name: 'A', teamIds: ['slot-1', 'slot-2'] }],
-    matches: [
-      {
-        id: 'mg1',
-        tournamentId: 'tour-g1',
-        stage: 'GROUP',
-        groupId: 'gG',
-        fieldNumber: 1,
-        kickoffTime: '10:00',
-        homeSlot: { type: 'TEAM', teamId: 'slot-1' },
-        awaySlot: { type: 'TEAM', teamId: 'slot-2' },
-        status: 'SCHEDULED',
-      },
-    ],
+    groups: [],
+    matches: [],
   };
 
   return {
@@ -610,7 +620,7 @@ describe('Pitcheetah public MCP tools', () => {
     expect((badPayload.error as Record<string, string>).code).toBe('INVALID_ID');
   });
 
-  it('resolves match teams and respects hidden scores and anonymized teams', async () => {
+  it('resolves match teams, exposes pre-schedule format & confirmed teams, and respects hidden scores', async () => {
     const client = await connectTestClient();
 
     const resE = await client.callTool({
@@ -619,7 +629,9 @@ describe('Pitcheetah public MCP tools', () => {
     });
     const payloadE = parseToolPayload(resE as never);
     expect(payloadE.scoresHiddenPublicly).toBe(false);
-    expect(payloadE.teamsAnonymized).toBe(false);
+    expect(payloadE.standingsHiddenReason).toBeUndefined();
+    expect((payloadE.tournament as Record<string, unknown>).groupCount).toBe(1);
+    expect((payloadE.tournament as Record<string, unknown>).minPlayTimeMinutes).toBe(40);
 
     const matches = payloadE.matches as Array<Record<string, unknown>>;
     expect(matches[0].homeTeam).toBe('FC Winterthur rot');
@@ -630,14 +642,26 @@ describe('Pitcheetah public MCP tools', () => {
     expect(matches[3].awayTeam).toBe('2. Gruppe A');
     expect((payloadE.groupStandings as unknown[]).length).toBe(1);
 
-    // Non-competitive tournament with hidden scores & anonymized teams
+    // Pre-schedule tournament: shows generic format & confirmed teams, hides draft matchups & standings
     const resG = await client.callTool({
       name: 'get_tournament',
       arguments: { tournamentId: 'tour-g1' },
     });
     const payloadG = parseToolPayload(resG as never);
     expect(payloadG.scoresHiddenPublicly).toBe(true);
-    expect(payloadG.teamsAnonymized).toBe(true);
+    expect(payloadG.standingsHiddenReason).toBe('SCHEDULE_NOT_PUBLISHED');
+    expect(payloadG.scheduleNotPublishedNote).toBeTruthy();
+    expect((payloadG.tournament as Record<string, unknown>).playingMode).toBe('GROUP_ONLY');
+    expect((payloadG.tournament as Record<string, unknown>).minMatchesPerTeam).toBe(5);
+    expect((payloadG.tournament as Record<string, unknown>).minPlayTimeMinutes).toBe(50);
+    expect((payloadG.tournament as Record<string, unknown>).estimatedEndTime).toBe('11:48');
+    expect((payloadG.teams as Array<{ name: string }>).map((t) => t.name)).toEqual([
+      'FC Töss G',
+      'FC Winterthur weiss',
+      'SC Veltheim G',
+    ]);
+    expect(payloadG.groups).toEqual([]);
+    expect(payloadG.matches).toEqual([]);
     expect(payloadG.groupStandings).toBeUndefined();
     expect(payloadG.finalStandings).toBeUndefined();
   });
@@ -658,7 +682,7 @@ describe('Pitcheetah public MCP tools', () => {
     expect(tours[0].forfeitScore).toEqual({ winner: 3, loser: 0 });
   });
 
-  it('finds a team across an event with live standing, live match, and next match', async () => {
+  it('finds a team across an event including both published and pre-schedule tournaments', async () => {
     const client = await connectTestClient();
 
     const res = await client.callTool({
@@ -666,18 +690,29 @@ describe('Pitcheetah public MCP tools', () => {
       arguments: { eventId: 'ev-winterthur', teamQuery: 'Winterthur' },
     });
     const payload = parseToolPayload(res as never);
-    expect(payload.matchesFoundCount).toBe(1);
-    expect(payload.anonymizedTournamentsCount).toBe(1);
+    expect(payload.matchesFoundCount).toBe(2);
 
-    const matchEntry = (payload.results as Array<Record<string, unknown>>)[0];
-    expect((matchEntry.team as Record<string, string>).name).toBe('FC Winterthur rot');
-    expect((matchEntry.groupStanding as Record<string, number>).points).toBe(6);
-    expect((matchEntry.liveMatch as Record<string, unknown>).awayTeam).toBe('SC Veltheim');
-    expect((matchEntry.nextMatch as Record<string, unknown>).awayTeam).toBe('FC Phönix Seen');
-    expect((matchEntry.nextMatch as Record<string, unknown>).fieldNumber).toBe(1);
+    const results = payload.results as Array<Record<string, unknown>>;
+    const publishedEntry = results.find(
+      (r) => (r.tournament as Record<string, string>).id === 'tour-e1',
+    )!;
+    expect((publishedEntry.team as Record<string, string>).name).toBe('FC Winterthur rot');
+    expect((publishedEntry.groupStanding as Record<string, number>).points).toBe(6);
+    expect((publishedEntry.liveMatch as Record<string, unknown>).awayTeam).toBe('SC Veltheim');
+    expect((publishedEntry.nextMatch as Record<string, unknown>).awayTeam).toBe('FC Phönix Seen');
+    expect((publishedEntry.nextMatch as Record<string, unknown>).fieldNumber).toBe(1);
+
+    const preScheduleEntry = results.find(
+      (r) => (r.tournament as Record<string, string>).id === 'tour-g1',
+    )!;
+    expect((preScheduleEntry.team as Record<string, string>).name).toBe('FC Winterthur weiss');
+    expect((preScheduleEntry.tournament as Record<string, unknown>).schedulePublished).toBe(false);
+    expect(preScheduleEntry.matches).toEqual([]);
+    expect(preScheduleEntry.liveMatch).toBeNull();
+    expect(preScheduleEntry.nextMatch).toBeNull();
   });
 
-  it('finds all tournaments for a club in a single call while skipping not-yet-full anonymized tournaments', async () => {
+  it('finds all tournaments for a club in a single call including pre-schedule tournaments while skipping empty ones', async () => {
     const fetchedTournamentIds: string[] = [];
     const client = await connectTestClient(
       '2026-11-14T09:15:00.000Z',
@@ -690,20 +725,26 @@ describe('Pitcheetah public MCP tools', () => {
     });
     const payload = parseToolPayload(res as never);
 
-    // Only tour-e1 is full (4/4); tour-g1 (3/6) and tour-d7-baden (6/8) are skipped without fetching!
-    expect(fetchedTournamentIds).toEqual(['tour-e1']);
-    expect(payload.tournamentsChecked).toBe(1);
-    expect(payload.anonymizedTournamentsSkipped).toBe(2);
-    expect(payload.totalMatches).toBe(1);
-    expect(payload.returnedCount).toBe(1);
+    // tour-e1 (4/4) and tour-g1 (3/6, confirmed teams visible!) are scanned; tour-d7-baden (0/8) is skipped!
+    expect(fetchedTournamentIds).toEqual(['tour-e1', 'tour-g1']);
+    expect(payload.tournamentsChecked).toBe(2);
+    expect(payload.emptyTournamentsSkipped).toBe(1);
+    expect(payload.totalMatches).toBe(2);
+    expect(payload.returnedCount).toBe(2);
 
-    const entry = (payload.results as Array<Record<string, unknown>>)[0];
+    const results = payload.results as Array<Record<string, unknown>>;
+    const entry = results[0];
     expect((entry.event as Record<string, string>).id).toBe('ev-winterthur');
     expect((entry.tournament as Record<string, string>).id).toBe('tour-e1');
     expect((entry.team as Record<string, string>).name).toBe('FC Winterthur rot');
     expect(entry.matches).toBeUndefined();
     expect(entry.totalTeamMatches).toBe(3);
     expect((entry.nextMatch as Record<string, unknown>).awayTeam).toBe('FC Phönix Seen');
+
+    const preScheduleEntry = results[1];
+    expect((preScheduleEntry.tournament as Record<string, string>).id).toBe('tour-g1');
+    expect((preScheduleEntry.team as Record<string, string>).name).toBe('FC Winterthur weiss');
+    expect(preScheduleEntry.totalTeamMatches).toBe(0);
 
     // includeMatches=true returns full resolved match list
     const withMatchesRes = await client.callTool({

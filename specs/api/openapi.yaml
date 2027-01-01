@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Pitcheetah MVP API & Public Snapshot Contracts
-  version: 0.8.0-v21-review
+  version: 0.9.0-v22
   description: |
     Resource-oriented REST API (strictly noun-only URIs, standard HTTP methods/statuses)
     and Public Static Snapshot JSON specification for Pitcheetah.
@@ -1178,13 +1178,20 @@ components:
         startTime: { type: string }
         maxTeams: { type: integer }
         confirmedTeamsCount: { type: integer }
+        groupCount: { type: integer, minimum: 1, maximum: 4 }
         fieldCount: { type: integer }
         playersOnPitch: { $ref: '#/components/schemas/PlayingFormat' }
         maxSquadSize: { type: integer }
         withReferee: { type: boolean }
         entryFeeChf: { type: number }
+        playingMode: { $ref: '#/components/schemas/PlayingMode' }
+        includeLowerPlacementGames: { type: boolean }
         playTimeMinutes: { type: integer }
         pauseMinutes: { type: integer }
+        totalDurationMinutes: { type: integer, minimum: 0 }
+        estimatedEndTime: { type: string, description: 'HH:MM estimated final whistle when startTime is set' }
+        minMatchesPerTeam: { type: integer, minimum: 0 }
+        minPlayTimeMinutes: { type: integer, minimum: 0 }
         showScoresPublicly: { type: boolean }
         schedulePublished: { type: boolean }
         registrationOpen: { type: boolean }

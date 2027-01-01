@@ -3000,7 +3000,9 @@ describe('Pitcheetah MVP Frontend (TanStack Query + REST API + Snapshots)', () =
       within(main)
         .getAllByRole('tab')
         .map((tab) => tab.textContent),
-    ).toEqual(['Spielplan', 'Ranglisten', 'Turnierreglement']);
+    ).toEqual(['Übersicht', 'Turnierreglement']);
+    expect(within(main).getByText('Turnierformat & Zeitrahmen')).toBeTruthy();
+    expect(within(main).getByText('Bestätigte Teams')).toBeTruthy();
   });
 
   it('isolates PublicTournamentPage team filter state and sessionStorage across tournament route transitions', async () => {

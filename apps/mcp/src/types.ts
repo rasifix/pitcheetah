@@ -4,6 +4,7 @@ import type {
   GroupStandingResult,
   Match,
   PlayingFormat,
+  PlayingMode,
   PublicEventRegulations,
   PublicTournamentRules,
   RegistrationStatus,
@@ -36,6 +37,13 @@ export interface PublicTournamentSummarySnapshot {
   entryFeeChf?: number;
   playTimeMinutes: number;
   pauseMinutes: number;
+  groupCount?: number;
+  playingMode?: PlayingMode;
+  includeLowerPlacementGames?: boolean;
+  totalDurationMinutes?: number;
+  estimatedEndTime?: string;
+  minMatchesPerTeam?: number;
+  minPlayTimeMinutes?: number;
   showScoresPublicly: boolean;
   schedulePublished: boolean;
   registrationOpen: boolean;

@@ -30,7 +30,10 @@ import {
   SnapshotNotFoundError,
 } from '../snapshots.js';
 import type { SnapshotClient } from '../snapshots.js';
-import type { PublicTournamentSnapshot } from '../types.js';
+import type {
+  PublicTournamentSnapshot,
+  PublicTournamentSummarySnapshot,
+} from '../types.js';
 import type { PitcheetahUrlBuilder } from '../urls.js';
 
 export interface AccountToolContext {
@@ -170,11 +173,32 @@ export function toolError(err: unknown) {
   };
 }
 
-export function areTeamsAnonymized(snapshot: PublicTournamentSnapshot): boolean {
-  if (snapshot.tournament.confirmedTeamsCount >= snapshot.tournament.maxTeams) {
-    return false;
-  }
-  return snapshot.teams.length > 0 && snapshot.teams.every((t) => !t.clubName);
+export function formatTournamentTimingSummary(
+  tournament: PublicTournamentSummarySnapshot,
+) {
+  return {
+    ...(tournament.groupCount !== undefined
+      ? { groupCount: tournament.groupCount }
+      : {}),
+    ...(tournament.playingMode !== undefined
+      ? { playingMode: tournament.playingMode }
+      : {}),
+    ...(tournament.includeLowerPlacementGames !== undefined
+      ? { includeLowerPlacementGames: tournament.includeLowerPlacementGames }
+      : {}),
+    ...(tournament.totalDurationMinutes !== undefined
+      ? { totalDurationMinutes: tournament.totalDurationMinutes }
+      : {}),
+    ...(tournament.estimatedEndTime !== undefined
+      ? { estimatedEndTime: tournament.estimatedEndTime }
+      : {}),
+    ...(tournament.minMatchesPerTeam !== undefined
+      ? { minMatchesPerTeam: tournament.minMatchesPerTeam }
+      : {}),
+    ...(tournament.minPlayTimeMinutes !== undefined
+      ? { minPlayTimeMinutes: tournament.minPlayTimeMinutes }
+      : {}),
+  };
 }
 
 function formatMatchReference(match: Match | undefined, fallbackId: string): string {

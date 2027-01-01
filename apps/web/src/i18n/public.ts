@@ -51,6 +51,18 @@ export const publicDe = {
       'Punkt- und torgleich nach allen Kriterien — endgültige Reihenfolge wird durch die Turnierleitung festgelegt.',
     regulationsFooterLink: 'Turnierreglement anzeigen / als PDF drucken',
     scheduleNotPublished: 'Der Spielplan ist noch nicht veröffentlicht.',
+    overviewTab: 'Übersicht',
+    formatSummaryHeading: 'Turnierformat & Zeitrahmen',
+    confirmedTeamsHeading: 'Bestätigte Teams',
+    confirmedTeamsCount: '{confirmed} von {max} Plätzen bestätigt',
+    openSpotsCount: '{open} Plätze frei',
+    noConfirmedTeamsYet: 'Noch keine Teams bestätigt.',
+    schedulePendingHint:
+      'Der offizielle Spielplan mit den genauen Paarungen wird vor Turnierbeginn veröffentlicht.',
+    groupsSummary: '{groups} Gruppe(n) · max. {max} Teams',
+    matchTimingSummary: '{play} Min. Spielzeit + {pause} Min. Pause · {fields} Feld(er)',
+    estimatedTimeWindow: 'ca. {start} – {end} ({duration} Min.)',
+    minPlayTimeSummary: 'Mind. {minutes} Min. Spielzeit/Team ({matches} Spiele)',
     noMatchesForTeam: 'Keine Spiele für das gewählte Team gefunden.',
     tableHeaders: {
       pos: '#',

@@ -28,6 +28,8 @@ import {
   calculateGroupStandings,
   calculateTournamentDurationMinutes,
   deriveTournamentRegistrationStatus,
+  evaluateTournamentTimeGuidelines,
+  formatTimeMinutes,
   getDefaultFieldCountForCategory,
   getSfvAllowedBirthYears,
   getSwissClubs,
@@ -38,6 +40,7 @@ import {
   localizeTournamentRuleTemplate,
   normalizeEventRegulations,
   normalizeTournamentRules,
+  parseTimeMinutes,
   rawEventRuleTemplateSchema,
   rawTournamentRuleTemplateSchema,
   resolveTournamentMatches,
@@ -543,6 +546,25 @@ async function rebuildLocalSnapshots(
         })),
       } as unknown as Tournament;
 
+      const durationInput = {
+        id: String(tour._id),
+        startTime: String(tour.startTime ?? '') || '09:00',
+        maxTeams: Number(tour.maxTeams),
+        groupCount: Number(tour.groupCount ?? 1),
+        fieldCount: Number(tour.fieldCount),
+        playingMode: (tour.playingMode ?? 'GROUP_ONLY') as PlayingMode,
+        includeLowerPlacementGames: Boolean(tour.includeLowerPlacementGames),
+        playTimeMinutes: Number(tour.playTimeMinutes),
+        pauseMinutes: Number(tour.pauseMinutes),
+      };
+      const totalDurationMinutes = calculateTournamentDurationMinutes(durationInput);
+      const startTimeStr = String(tour.startTime ?? '');
+      const estimatedEndTime =
+        startTimeStr && startTimeStr.includes(':')
+          ? formatTimeMinutes(parseTimeMinutes(startTimeStr) + totalDurationMinutes)
+          : undefined;
+      const guidelines = evaluateTournamentTimeGuidelines(durationInput);
+
       return {
         id: String(tour._id),
         eventId: String(tour.eventId),
@@ -550,16 +572,23 @@ async function rebuildLocalSnapshots(
         sfvCategory: tour.sfvCategory as SfvCategory,
         strengthLevels: (tour.strengthLevels ?? ['OPEN']) as StrengthLevel[],
         date: String(tour.date ?? ''),
-        startTime: String(tour.startTime ?? ''),
+        startTime: startTimeStr,
         maxTeams: Number(tour.maxTeams),
         confirmedTeamsCount,
+        groupCount: Number(tour.groupCount ?? 1),
         fieldCount: Number(tour.fieldCount),
         playersOnPitch: tour.playersOnPitch as PlayingFormat,
         maxSquadSize: Number(tour.maxSquadSize),
         withReferee: Boolean(tour.withReferee),
         ...(tour.entryFeeChf !== undefined ? { entryFeeChf: Number(tour.entryFeeChf) } : {}),
+        playingMode: (tour.playingMode ?? 'GROUP_ONLY') as PlayingMode,
+        includeLowerPlacementGames: Boolean(tour.includeLowerPlacementGames),
         playTimeMinutes: Number(tour.playTimeMinutes),
         pauseMinutes: Number(tour.pauseMinutes),
+        totalDurationMinutes,
+        ...(estimatedEndTime ? { estimatedEndTime } : {}),
+        minMatchesPerTeam: guidelines.minMatchesPerTeam,
+        minPlayTimeMinutes: guidelines.minPlayTimeMinutes,
         showScoresPublicly: Boolean(tour.showScoresPublicly),
         schedulePublished: Boolean(tour.schedulePublished),
         registrationOpen: Boolean(tour.registrationOpen),
@@ -634,6 +663,7 @@ async function rebuildLocalSnapshots(
     for (const tour of tours) {
       const tourId = String(tour._id);
       const showScores = Boolean(tour.showScoresPublicly);
+      const schedulePublished = Boolean(tour.schedulePublished);
       const tourTeams = (tour.teams ?? []) as Array<{
         id: string;
         name: string;
@@ -643,10 +673,46 @@ async function rebuildLocalSnapshots(
       }>;
       const tourGroups = (tour.groups ?? []) as Group[];
       const tourMatches = (tour.matches ?? []) as Match[];
-      const assignedTeamsCount = tourTeams.filter((t) => Boolean(t.registrationId)).length;
-      const anonymizeTeams =
-        Math.max(Number(tour.confirmedTeamsCount ?? 0), assignedTeamsCount) <
-        Number(tour.maxTeams);
+
+      if (!schedulePublished) {
+        const approvedTeams = tourTeams
+          .filter((t) => Boolean(t.registrationId) || Boolean(t.clubName))
+          .map((t) => ({
+            id: t.id,
+            name: t.name,
+            clubName: t.clubName,
+            groupId: '',
+          }))
+          .sort((a, b) => a.name.localeCompare(b.name, 'de-CH'));
+
+        const tourPayload = {
+          generatedAt: new Date().toISOString(),
+          event: {
+            id: eventId,
+            name: ev.name,
+            clubName: ev.clubName,
+            regionalAssociation: ev.regionalAssociation,
+            venue: ev.venue,
+            ...(ev.registrationOpensAt ? { registrationOpensAt: ev.registrationOpensAt } : {}),
+            ...(ev.registrationClosesAt ? { registrationClosesAt: ev.registrationClosesAt } : {}),
+          },
+          tournament: toSummary(tour),
+          rules: projectTourRules(tour),
+          teams: approvedTeams,
+          groups: [],
+          matches: [],
+        };
+
+        await writeFile(
+          path.join(snapshotDir, 'tournaments', `${tourId}.json`),
+          JSON.stringify(tourPayload),
+          'utf8',
+        );
+        tournamentSnapshotsWritten += 1;
+        continue;
+      }
+
+      const hasStarted = tourMatches.some((m) => m.status !== 'SCHEDULED');
 
       const participantIds = new Set([
         ...tourTeams.map((t) => t.id),
@@ -668,12 +734,14 @@ async function rebuildLocalSnapshots(
         tourGroups.flatMap((g) => g.teamIds.map((id) => [id, g.id] as const)),
       );
       const publicTeamNames = new Map<string, string>(
-        sortedParticipantIds.map((teamId, idx) => [
-          teamId,
-          anonymizeTeams
-            ? `Team ${idx + 1}`
-            : teamById.get(teamId)?.name ?? `Team ${idx + 1}`,
-        ]),
+        sortedParticipantIds.map((teamId, idx) => {
+          const team = teamById.get(teamId);
+          const isAssigned = Boolean(team?.registrationId || team?.clubName);
+          return [
+            teamId,
+            isAssigned && team?.name ? team.name : `Team ${idx + 1}`,
+          ];
+        }),
       );
 
       let publicStandings:
@@ -683,7 +751,7 @@ async function rebuildLocalSnapshots(
           }
         | undefined;
 
-      if (showScores) {
+      if (showScores && hasStarted) {
         const domainTeams: Team[] = tourTeams.map((t) => ({
           id: t.id,
           name: t.name,
@@ -728,18 +796,14 @@ async function rebuildLocalSnapshots(
             ...gs,
             rows: gs.rows.map((row) => ({
               ...row,
-              teamName:
-                publicTeamNames.get(row.teamId) ??
-                (anonymizeTeams ? 'Team' : row.teamName),
-              clubName: anonymizeTeams ? '' : row.clubName,
+              teamName: publicTeamNames.get(row.teamId) ?? row.teamName,
+              clubName: teamById.get(row.teamId)?.clubName ?? row.clubName,
             })),
           })),
           finalStandings: finalStandings.map((row) => ({
             ...row,
-            teamName:
-              publicTeamNames.get(row.teamId) ??
-              (anonymizeTeams ? 'Team' : row.teamName),
-            clubName: anonymizeTeams ? '' : row.clubName,
+            teamName: publicTeamNames.get(row.teamId) ?? row.teamName,
+            clubName: teamById.get(row.teamId)?.clubName ?? row.clubName,
           })),
         };
       }
@@ -759,10 +823,11 @@ async function rebuildLocalSnapshots(
         rules: projectTourRules(tour),
         teams: sortedParticipantIds.map((teamId) => {
           const t = teamById.get(teamId);
+          const isAssigned = Boolean(t?.registrationId || t?.clubName);
           return {
             id: teamId,
             name: publicTeamNames.get(teamId) ?? 'Team',
-            clubName: anonymizeTeams ? '' : t?.clubName ?? '',
+            clubName: isAssigned ? t?.clubName ?? '' : '',
             groupId: t?.groupId || groupByTeamId.get(teamId) || '',
           };
         }),

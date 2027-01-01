@@ -19,6 +19,7 @@ import {
 } from '../../components/ui';
 import type { TabItem } from '../../components/ui';
 import { useI18n } from '../../i18n/I18nContext';
+import { PublicTournamentPreSchedule } from './PublicTournamentPreSchedule';
 import { selectPublicSchedule } from './selectPublicSchedule';
 import styles from './PublicTournamentSchedule.module.css';
 
@@ -48,11 +49,20 @@ export function PublicTournamentSchedule({
     hasTeam,
   } = selectPublicSchedule(snapshot, resolvedMatches, selectedTeamId);
 
+  const hasPublishedSchedule =
+    tournament.schedulePublished && resolvedMatches.length > 0;
   const showStandingsTab =
-    tournament.showScoresPublicly && resolvedMatches.length > 0;
+    hasPublishedSchedule &&
+    tournament.showScoresPublicly &&
+    Boolean(snapshot.groupStandings && snapshot.groupStandings.length > 0);
   const showRulesTab = Boolean(rulesContent);
   const tabs: TabItem<PublicTournamentTab>[] = [
-    { id: 'schedule', label: t.fields.schedule },
+    {
+      id: 'schedule',
+      label: hasPublishedSchedule
+        ? t.fields.schedule
+        : t.publicTournament.overviewTab,
+    },
     ...(showStandingsTab
       ? [{ id: 'standings' as const, label: t.publicTournament.standingsTab }]
       : []),
@@ -89,8 +99,8 @@ export function PublicTournamentSchedule({
 
       {effectiveTab === 'rules' ? (
         rulesContent
-      ) : resolvedMatches.length === 0 ? (
-        <EmptyState title={t.publicTournament.scheduleNotPublished} />
+      ) : !hasPublishedSchedule ? (
+        <PublicTournamentPreSchedule snapshot={snapshot} />
       ) : (
         <>
           <div className={styles.stickyFilter}>

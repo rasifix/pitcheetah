@@ -26,7 +26,7 @@ flowchart LR
 
 ---
 
-## 2. Exposed Tools (7 Read-Only Tools)
+## 2. Exposed Tools (8 Read-Only Tools)
 
 | Tool | Data Source | Inputs | Output Summary |
 |---|---|---|---|
@@ -35,6 +35,7 @@ flowchart LR
 | `get_tournament` | `tournaments/{tournamentId}.json` | `tournamentId`, optional: `groupName`, `stage`, `matchStatus`, `teamQuery`, `includeMatches` (default `true`), `includeStandings` (default `true`) | Tournament metadata, teams, groups, human-resolved matches (`homeDisplayName`, `awayDisplayName` resolved via `@pitcheetah/shared`), `groupStandings` / `finalStandings` (when `showScoresPublicly` is `true`), `scoresHiddenPublicly`, and canonical live/TV URLs. |
 | `get_regulations` | `events/{eventId}.json` *(+ optional `tournamentId`)* | `eventId`, optional `tournamentId` | Resolved *Turnierreglement*: Event-level house/venue rules, pinned standardized trainer cancellation fee schedule (`0%` until `registrationClosesAt`, `50%` `>= 14` days prior, `100%` `0–13` days prior, plus CHF 100.– offline no-show fine) + optional `cancellationAddendum`, and Tournament football rules (`forfeitScore`, `externalReference`, resolved rule entries). |
 | `find_team_in_event` | `events/{eventId}.json` + matching `tournaments/{id}.json` | `eventId`, `teamQuery`, optional `sfvCategory` | Cross-tournament matchday helper: finds matching team(s) across the Event's tournaments and returns group assignment, current live standing (when `showScoresPublicly` is `true`), played results, live match, and next upcoming match (kickoff time + field number). Flags tournaments whose team names are still anonymized (`Team 1..N`). |
+| `find_team_tournaments` | `directory.json` + bounded-parallel `tournaments/{id}.json` (full tournaments only) | `teamQuery`, optional: `regionalAssociation`, `sfvCategory`, `registrationStatus`, `dateFrom`, `dateTo`, `includeMatches` (default `false`), `limit` (default `25`, max `100`) | Cross-event team lookup in a single tool call: pre-filters published tournaments from `directory.json`, skips not-yet-full tournaments whose team names are anonymized (`confirmedTeamsCount < maxTeams`) without fetching them, scans remaining full tournament snapshots with bounded concurrency, and returns matching teams with event/tournament info, live/final standing (when public), live/next match, optional full match list, and `anonymizedTournamentsSkipped` count. |
 | `lookup_swiss_club` | `@pitcheetah/shared` (`findSwissClubs`) | `query`, optional `limit` (default `10`, max `25`) | Matching Swiss football clubs with official SFV club number and normalized `regionalAssociation` code (ready to pass into `search_tournaments`). |
 | `get_sfv_category_eligibility` | `@pitcheetah/shared` (`sfv.ts`) | Optional `date` (`YYYY-MM-DD`, defaults to today), optional `sfvCategory`, optional `birthYear` | Official SFV season (`July 1 – June 30`) and eligible birth years (regular range + allowed `+1` playing-up year) for a category, all categories matching a `birthYear`, or the full category eligibility table when neither is provided. |
 

@@ -8,15 +8,143 @@ import {
   STANDARD_CANCELLATION_POLICY,
   areTeamsAnonymized,
   formatPublicMatch,
+  isoDateSchema,
   matchStageSchema,
   matchStatusSchema,
   normalizeSearchText,
+  registrationStatusSchema,
   resolveSnapshotMatches,
+  sfvAssociationSchema,
   sfvCategorySchema,
   toolError,
   toolJson,
 } from './common.js';
 import type { McpToolDeps } from './common.js';
+
+const TOURNAMENT_SCAN_CONCURRENCY = 12;
+const MAX_TOURNAMENT_SCAN_LIMIT = 250;
+
+async function mapWithConcurrency<T, R>(
+  items: readonly T[],
+  concurrency: number,
+  mapper: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let nextIndex = 0;
+
+  async function worker() {
+    while (nextIndex < items.length) {
+      const idx = nextIndex;
+      nextIndex += 1;
+      results[idx] = await mapper(items[idx]!);
+    }
+  }
+
+  const workerCount = Math.min(Math.max(1, concurrency), items.length);
+  await Promise.all(Array.from({ length: workerCount }, () => worker()));
+  return results;
+}
+
+function extractMatchedTeamsFromSnapshot(
+  snapshot: PublicTournamentSnapshot,
+  needle: string,
+  deps: McpToolDeps,
+  now: Date,
+  options: { includeEvent: boolean; includeMatches: boolean },
+): Array<Record<string, unknown>> {
+  const matchedTeams = snapshot.teams.filter((team) => {
+    const haystack = normalizeSearchText(`${team.name} ${team.clubName}`);
+    return haystack.includes(needle);
+  });
+  if (matchedTeams.length === 0) return [];
+
+  const showScores = snapshot.tournament.showScoresPublicly;
+  const groupNameById = new Map(snapshot.groups.map((g) => [g.id, g.name]));
+  const resolvedMatches = resolveSnapshotMatches(snapshot);
+  const effectiveStatus = deriveEffectivePublicRegistrationStatus(
+    snapshot.event,
+    snapshot.tournament,
+    now,
+  );
+
+  return matchedTeams.map((team) => {
+    const teamMatches = resolvedMatches
+      .filter((m) => m.homeTeamId === team.id || m.awayTeamId === team.id)
+      .map((m) => formatPublicMatch(m, groupNameById, showScores));
+
+    const liveMatch = teamMatches.find((m) => m.status === 'LIVE') ?? null;
+    const nextMatch =
+      teamMatches.find((m) => m.status === 'SCHEDULED') ?? null;
+
+    const groupStanding = showScores
+      ? snapshot.groupStandings
+          ?.flatMap((gs) =>
+            gs.rows.map((row) => ({
+              groupName: gs.groupName,
+              ...row,
+            })),
+          )
+          .find((row) => row.teamId === team.id) ?? null
+      : null;
+
+    const finalStanding = showScores
+      ? snapshot.finalStandings?.find((row) => row.teamId === team.id) ?? null
+      : null;
+
+    return {
+      ...(options.includeEvent
+        ? {
+            event: {
+              id: snapshot.event.id,
+              name: snapshot.event.name,
+              organizingClub: snapshot.event.clubName,
+              regionalAssociation: snapshot.event.regionalAssociation,
+              venue: snapshot.event.venue,
+            },
+          }
+        : {}),
+      tournament: {
+        id: snapshot.tournament.id,
+        name: snapshot.tournament.customName,
+        sfvCategory: snapshot.tournament.sfvCategory,
+        strengthLevels: snapshot.tournament.strengthLevels,
+        date: snapshot.tournament.date,
+        startTime: snapshot.tournament.startTime,
+        registrationStatus: effectiveStatus,
+        showScoresPublicly: showScores,
+      },
+      urls: {
+        ...(options.includeEvent
+          ? { eventUrl: deps.urls.eventUrl(snapshot.event.id) }
+          : {}),
+        tournamentUrl: deps.urls.tournamentUrl(snapshot.tournament.id),
+        tvUrl: deps.urls.tvUrl(snapshot.tournament.id),
+      },
+      team: {
+        id: team.id,
+        name: team.name,
+        ...(team.clubName ? { clubName: team.clubName } : {}),
+        ...(team.groupId
+          ? {
+              groupName: groupNameById.get(team.groupId) ?? team.groupId,
+            }
+          : {}),
+      },
+      scoresHiddenPublicly: !showScores,
+      ...(showScores
+        ? {
+            groupStanding,
+            finalStanding,
+          }
+        : {}),
+      liveMatch,
+      nextMatch,
+      ...(options.includeMatches
+        ? { matches: teamMatches }
+        : { totalTeamMatches: teamMatches.length }),
+    };
+  });
+}
 
 export function registerTournamentTools(
   server: McpServer,
@@ -43,13 +171,19 @@ export function registerTournamentTools(
           .min(1)
           .max(32)
           .optional()
-          .describe('Optional filter to matches/standings of a single group (e.g. "A").'),
+          .describe(
+            'Optional filter to matches/standings of a single group (e.g. "A").',
+          ),
         stage: matchStageSchema
           .optional()
-          .describe('Optional filter to a specific match stage (e.g. GROUP, SEMIFINAL, FINAL).'),
+          .describe(
+            'Optional filter to a specific match stage (e.g. GROUP, SEMIFINAL, FINAL).',
+          ),
         matchStatus: matchStatusSchema
           .optional()
-          .describe('Optional filter to match status (SCHEDULED, LIVE, FINISHED, FORFEITED).'),
+          .describe(
+            'Optional filter to match status (SCHEDULED, LIVE, FINISHED, FORFEITED).',
+          ),
         teamQuery: z
           .string()
           .trim()
@@ -64,7 +198,9 @@ export function registerTournamentTools(
         includeStandings: z
           .boolean()
           .default(true)
-          .describe('Whether to include group and final standings when publicly visible (default true).'),
+          .describe(
+            'Whether to include group and final standings when publicly visible (default true).',
+          ),
       },
       annotations: READ_ONLY_ANNOTATIONS,
     },
@@ -329,7 +465,7 @@ export function registerTournamentTools(
     {
       title: 'Find Team Schedule & Standing in Event',
       description:
-        'Matchday helper: find a team or club by name across a published Pitcheetah Event and return its group, current live standing (when scores are public), live match, next upcoming match (kickoff time & field), and full match list.',
+        'Matchday helper: find a team or club by name across a specific published Pitcheetah Event and return its group, current live standing (when scores are public), live match, next upcoming match (kickoff time & field), and full match list.',
       inputSchema: {
         eventId: z
           .string()
@@ -345,7 +481,9 @@ export function registerTournamentTools(
           .describe('Team or club name (or substring) to search for.'),
         sfvCategory: sfvCategorySchema
           .optional()
-          .describe('Optional SFV category to narrow the search within the Event.'),
+          .describe(
+            'Optional SFV category to narrow the search within the Event.',
+          ),
       },
       annotations: READ_ONLY_ANNOTATIONS,
     },
@@ -357,15 +495,17 @@ export function registerTournamentTools(
           ? event.tournaments.filter((t) => t.sfvCategory === args.sfvCategory)
           : event.tournaments;
 
-        const snapshots = await Promise.all(
-          candidateTournaments.map(async (t) => {
+        const snapshots = await mapWithConcurrency(
+          candidateTournaments,
+          TOURNAMENT_SCAN_CONCURRENCY,
+          async (t) => {
             try {
               return await deps.snapshots.getTournament(t.id);
             } catch (err) {
               if (err instanceof SnapshotNotFoundError) return null;
               throw err;
             }
-          }),
+          },
         );
 
         const loadedSnapshots = snapshots.filter(
@@ -377,98 +517,15 @@ export function registerTournamentTools(
         const matchesFound: Array<Record<string, unknown>> = [];
 
         for (const snapshot of loadedSnapshots) {
-          const anonymized = areTeamsAnonymized(snapshot);
-          if (anonymized) {
+          if (areTeamsAnonymized(snapshot)) {
             anonymizedTournamentsCount += 1;
           }
-
-          const matchedTeams = snapshot.teams.filter((team) => {
-            const haystack = normalizeSearchText(
-              `${team.name} ${team.clubName}`,
-            );
-            return haystack.includes(needle);
-          });
-
-          if (matchedTeams.length === 0) continue;
-
-          const showScores = snapshot.tournament.showScoresPublicly;
-          const groupNameById = new Map(
-            snapshot.groups.map((g) => [g.id, g.name]),
+          matchesFound.push(
+            ...extractMatchedTeamsFromSnapshot(snapshot, needle, deps, now, {
+              includeEvent: false,
+              includeMatches: true,
+            }),
           );
-          const resolvedMatches = resolveSnapshotMatches(snapshot);
-          const effectiveStatus = deriveEffectivePublicRegistrationStatus(
-            snapshot.event,
-            snapshot.tournament,
-            now,
-          );
-
-          for (const team of matchedTeams) {
-            const teamMatches = resolvedMatches
-              .filter(
-                (m) => m.homeTeamId === team.id || m.awayTeamId === team.id,
-              )
-              .map((m) => formatPublicMatch(m, groupNameById, showScores));
-
-            const liveMatch =
-              teamMatches.find((m) => m.status === 'LIVE') ?? null;
-            const nextMatch =
-              teamMatches.find((m) => m.status === 'SCHEDULED') ?? null;
-
-            const groupStanding = showScores
-              ? snapshot.groupStandings
-                  ?.flatMap((gs) =>
-                    gs.rows.map((row) => ({
-                      groupName: gs.groupName,
-                      ...row,
-                    })),
-                  )
-                  .find((row) => row.teamId === team.id) ?? null
-              : null;
-
-            const finalStanding = showScores
-              ? snapshot.finalStandings?.find(
-                  (row) => row.teamId === team.id,
-                ) ?? null
-              : null;
-
-            matchesFound.push({
-              tournament: {
-                id: snapshot.tournament.id,
-                name: snapshot.tournament.customName,
-                sfvCategory: snapshot.tournament.sfvCategory,
-                strengthLevels: snapshot.tournament.strengthLevels,
-                date: snapshot.tournament.date,
-                startTime: snapshot.tournament.startTime,
-                registrationStatus: effectiveStatus,
-                showScoresPublicly: showScores,
-              },
-              urls: {
-                tournamentUrl: deps.urls.tournamentUrl(snapshot.tournament.id),
-                tvUrl: deps.urls.tvUrl(snapshot.tournament.id),
-              },
-              team: {
-                id: team.id,
-                name: team.name,
-                ...(team.clubName ? { clubName: team.clubName } : {}),
-                ...(team.groupId
-                  ? {
-                      groupName:
-                        groupNameById.get(team.groupId) ?? team.groupId,
-                    }
-                  : {}),
-              },
-              scoresHiddenPublicly: !showScores,
-              ...(showScores
-                ? {
-                    groupStanding,
-                    finalStanding,
-                  }
-                : {}),
-              liveMatch,
-              nextMatch,
-              matches: teamMatches,
-            });
-          }
         }
 
         return toolJson({
@@ -488,6 +545,170 @@ export function registerTournamentTools(
             : {}),
           matchesFoundCount: matchesFound.length,
           results: matchesFound,
+        });
+      } catch (err) {
+        return toolError(err);
+      }
+    },
+  );
+
+  server.registerTool(
+    'find_team_tournaments',
+    {
+      title: 'Find All Tournaments for a Team or Club',
+      description:
+        'Cross-event team lookup in a single tool call: find all published tournaments where a team or club (e.g. "SC Münchenbuchsee") is participating. Automatically skips not-yet-full tournaments whose participating team lists are anonymized (Team 1..N) and scans remaining full tournaments in parallel.',
+      inputSchema: {
+        teamQuery: z
+          .string()
+          .trim()
+          .min(1)
+          .max(120)
+          .describe('Team or club name (or substring) to search for across all published events.'),
+        regionalAssociation: sfvAssociationSchema
+          .optional()
+          .describe('Optional SFV regional association filter (e.g. FVBJ, FVRZ).'),
+        sfvCategory: sfvCategorySchema
+          .optional()
+          .describe('Optional SFV youth category filter (e.g. JUNIOREN_E, JUNIOREN_D7).'),
+        registrationStatus: registrationStatusSchema
+          .optional()
+          .describe('Optional live tournament status filter (WAITLIST, CLOSED, LIVE, FINISHED).'),
+        dateFrom: isoDateSchema
+          .optional()
+          .describe('Include tournaments on or after this date (YYYY-MM-DD).'),
+        dateTo: isoDateSchema
+          .optional()
+          .describe('Include tournaments on or before this date (YYYY-MM-DD).'),
+        includeMatches: z
+          .boolean()
+          .default(false)
+          .describe(
+            'Whether to include each team’s full match list (default false for compact cross-event summaries; liveMatch and nextMatch are always included).',
+          ),
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(100)
+          .default(25)
+          .describe('Maximum number of team entries to return (default 25, max 100).'),
+      },
+      annotations: READ_ONLY_ANNOTATIONS,
+    },
+    async (args) => {
+      try {
+        const directory = await deps.snapshots.getDirectory();
+        const now = getNow();
+        const needle = normalizeSearchText(args.teamQuery);
+
+        let anonymizedTournamentsSkipped = 0;
+        const fullCandidates: Array<{
+          tournamentId: string;
+          sortKey: string;
+        }> = [];
+
+        for (const event of directory.items) {
+          if (
+            args.regionalAssociation &&
+            event.regionalAssociation !== args.regionalAssociation
+          ) {
+            continue;
+          }
+
+          for (const tournament of event.tournaments) {
+            if (args.sfvCategory && tournament.sfvCategory !== args.sfvCategory) {
+              continue;
+            }
+
+            const effectiveStatus = deriveEffectivePublicRegistrationStatus(
+              event,
+              tournament,
+              now,
+            );
+            if (
+              args.registrationStatus &&
+              effectiveStatus !== args.registrationStatus
+            ) {
+              continue;
+            }
+
+            const effectiveDate = tournament.date || event.startDate;
+            if (args.dateFrom && effectiveDate && effectiveDate < args.dateFrom) {
+              continue;
+            }
+            if (args.dateTo && effectiveDate && effectiveDate > args.dateTo) {
+              continue;
+            }
+
+            // Public snapshots anonymize team names behind Team 1..N while confirmedTeamsCount < maxTeams.
+            if (tournament.confirmedTeamsCount < tournament.maxTeams) {
+              anonymizedTournamentsSkipped += 1;
+              continue;
+            }
+
+            fullCandidates.push({
+              tournamentId: tournament.id,
+              sortKey: `${effectiveDate}|${tournament.startTime || ''}|${tournament.id}`,
+            });
+          }
+        }
+
+        fullCandidates.sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+        const scanTruncated = fullCandidates.length > MAX_TOURNAMENT_SCAN_LIMIT;
+        const toScan = fullCandidates.slice(0, MAX_TOURNAMENT_SCAN_LIMIT);
+
+        const scannedSnapshots = await mapWithConcurrency(
+          toScan,
+          TOURNAMENT_SCAN_CONCURRENCY,
+          async (candidate) => {
+            try {
+              return await deps.snapshots.getTournament(candidate.tournamentId);
+            } catch (err) {
+              if (err instanceof SnapshotNotFoundError) return null;
+              throw err;
+            }
+          },
+        );
+
+        const allMatches: Array<Record<string, unknown>> = [];
+        let tournamentsChecked = 0;
+
+        for (const snapshot of scannedSnapshots) {
+          if (!snapshot) continue;
+          tournamentsChecked += 1;
+          if (areTeamsAnonymized(snapshot)) {
+            anonymizedTournamentsSkipped += 1;
+            continue;
+          }
+          allMatches.push(
+            ...extractMatchedTeamsFromSnapshot(snapshot, needle, deps, now, {
+              includeEvent: true,
+              includeMatches: args.includeMatches,
+            }),
+          );
+        }
+
+        const limited = allMatches.slice(0, args.limit);
+        return toolJson({
+          generatedAt: directory.generatedAt,
+          teamQuery: args.teamQuery,
+          tournamentsChecked,
+          anonymizedTournamentsSkipped,
+          ...(scanTruncated
+            ? {
+                scanTruncated: true,
+                scanTruncatedNote: `Scanned the first ${MAX_TOURNAMENT_SCAN_LIMIT} matching full tournaments. Narrow results with regionalAssociation, sfvCategory, or dateFrom/dateTo.`,
+              }
+            : {}),
+          ...(anonymizedTournamentsSkipped > 0
+            ? {
+                anonymizationNote: `${anonymizedTournamentsSkipped} tournament(s) were skipped because participating team names stay anonymized behind Team 1..N placeholders until all spots are confirmed.`,
+              }
+            : {}),
+          totalMatches: allMatches.length,
+          returnedCount: limited.length,
+          results: limited,
         });
       } catch (err) {
         return toolError(err);

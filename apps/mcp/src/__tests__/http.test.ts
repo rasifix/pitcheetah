@@ -164,7 +164,7 @@ describe('Pitcheetah MCP Streamable HTTP server', () => {
     await client.connect(transport);
     try {
       const tools = await client.listTools();
-      expect(tools.tools).toHaveLength(7);
+      expect(tools.tools).toHaveLength(8);
 
       const dirCall = await client.callTool({
         name: 'search_tournaments',

@@ -330,7 +330,9 @@ function createFixtureSnapshots(): {
   };
 }
 
-function createFakeSnapshotClient(): SnapshotClient {
+function createFakeSnapshotClient(
+  onFetchTournament?: (tournamentId: string) => void,
+): SnapshotClient {
   const fixtures = createFixtureSnapshots();
   return {
     async getDirectory() {
@@ -344,6 +346,7 @@ function createFakeSnapshotClient(): SnapshotClient {
     },
     async getTournament(tournamentId: string) {
       const safe = assertSafeSnapshotId('tournamentId', tournamentId);
+      onFetchTournament?.(safe);
       const found = fixtures.tournaments[safe];
       if (!found) throw new SnapshotNotFoundError(`tournament "${safe}"`);
       return found;
@@ -369,9 +372,12 @@ describe('Pitcheetah public MCP tools', () => {
     }
   });
 
-  async function connectTestClient(nowIso = '2026-11-14T09:15:00.000Z') {
+  async function connectTestClient(
+    nowIso = '2026-11-14T09:15:00.000Z',
+    onFetchTournament?: (tournamentId: string) => void,
+  ) {
     const server = createPitcheetahMcpServer({
-      snapshots: createFakeSnapshotClient(),
+      snapshots: createFakeSnapshotClient(onFetchTournament),
       urls: createUrlBuilder('https://pitcheetah.ch'),
       now: () => new Date(nowIso),
     });
@@ -389,13 +395,14 @@ describe('Pitcheetah public MCP tools', () => {
     return client;
   }
 
-  it('registers all 7 read-only tools with proper annotations', async () => {
+  it('registers all 8 read-only tools with proper annotations', async () => {
     const client = await connectTestClient();
     const listed = await client.listTools();
     const names = listed.tools.map((t) => t.name).sort();
 
     expect(names).toEqual([
       'find_team_in_event',
+      'find_team_tournaments',
       'get_event',
       'get_regulations',
       'get_sfv_category_eligibility',
@@ -531,6 +538,48 @@ describe('Pitcheetah public MCP tools', () => {
     expect((matchEntry.liveMatch as Record<string, unknown>).awayTeam).toBe('SC Veltheim');
     expect((matchEntry.nextMatch as Record<string, unknown>).awayTeam).toBe('FC Phönix Seen');
     expect((matchEntry.nextMatch as Record<string, unknown>).fieldNumber).toBe(1);
+  });
+
+  it('finds all tournaments for a club in a single call while skipping not-yet-full anonymized tournaments', async () => {
+    const fetchedTournamentIds: string[] = [];
+    const client = await connectTestClient(
+      '2026-11-14T09:15:00.000Z',
+      (id) => fetchedTournamentIds.push(id),
+    );
+
+    const res = await client.callTool({
+      name: 'find_team_tournaments',
+      arguments: { teamQuery: 'FC Winterthur' },
+    });
+    const payload = parseToolPayload(res as never);
+
+    // Only tour-e1 is full (4/4); tour-g1 (3/6) and tour-d7-baden (6/8) are skipped without fetching!
+    expect(fetchedTournamentIds).toEqual(['tour-e1']);
+    expect(payload.tournamentsChecked).toBe(1);
+    expect(payload.anonymizedTournamentsSkipped).toBe(2);
+    expect(payload.totalMatches).toBe(1);
+    expect(payload.returnedCount).toBe(1);
+
+    const entry = (payload.results as Array<Record<string, unknown>>)[0];
+    expect((entry.event as Record<string, string>).id).toBe('ev-winterthur');
+    expect((entry.tournament as Record<string, string>).id).toBe('tour-e1');
+    expect((entry.team as Record<string, string>).name).toBe('FC Winterthur rot');
+    expect(entry.matches).toBeUndefined();
+    expect(entry.totalTeamMatches).toBe(3);
+    expect((entry.nextMatch as Record<string, unknown>).awayTeam).toBe('FC Phönix Seen');
+
+    // includeMatches=true returns full resolved match list
+    const withMatchesRes = await client.callTool({
+      name: 'find_team_tournaments',
+      arguments: {
+        teamQuery: 'FC Winterthur',
+        sfvCategory: 'JUNIOREN_E',
+        includeMatches: true,
+      },
+    });
+    const withMatchesPayload = parseToolPayload(withMatchesRes as never);
+    const fullEntry = (withMatchesPayload.results as Array<Record<string, unknown>>)[0];
+    expect((fullEntry.matches as unknown[]).length).toBe(3);
   });
 
   it('looks up Swiss clubs and computes SFV birth-year eligibility via @pitcheetah/shared', async () => {

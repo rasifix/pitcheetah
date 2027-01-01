@@ -98,7 +98,7 @@ pitcheetah/
 │   │   └── src/
 │   │       ├── config.ts         # Env validation via Zod (SNAPSHOT_BASE_URL, PUBLIC_WEB_BASE_URL, TTL)
 │   │       ├── snapshots.ts      # Safe-ID snapshot fetcher with 5 s TTL cache & single-flight dedup
-│   │       ├── tools/            # 7 read-only public snapshot & SFV reference MCP tools
+│   │       ├── tools/            # 8 read-only public snapshot & SFV reference MCP tools
 │   │       ├── server.ts         # Fastify + Streamable HTTP (/mcp) + /health
 │   │       └── stdio.ts          # Local stdio MCP transport entrypoint
 │   └── api/                      # Node.js 22 + TypeScript + Fastify backend (Cloud Run)

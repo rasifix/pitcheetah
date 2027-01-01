@@ -40,12 +40,17 @@ flowchart LR
 
 ---
 
-## 3. Transports, Caching & Runtime Configuration
+## 3. Transports, Caching, Hardening & Runtime Configuration
 
 - **Remote HTTP Transport (Cloud Run — `mcp.pitcheetah.ch`)**:
-  - Stateless **Streamable HTTP** endpoint at `POST /mcp` (returning `405` on unsupported `GET`/`DELETE` unless stateful sessions are enabled in a future release), plus `GET /health` liveness check.
-  - Per-request fresh `McpServer` + `StreamableHTTPServerTransport` instance so Cloud Run scales cleanly to `0` (`min-instances=0`) with zero shared session state between clients.
-  - Security headers (`X-Content-Type-Options: nosniff`, `Cache-Control: no-store` on `/mcp`), permissive CORS for browser-based MCP inspectors/clients if configured, and strict request body limit.
+  - Stateless **Streamable HTTP** endpoint at `POST /mcp` (returning `405` on unsupported `GET`/`DELETE`), `OPTIONS /mcp` CORS preflight, and `GET /health` liveness check.
+  - Per-request fresh `McpServer` + `StreamableHTTPServerTransport` instance so Cloud Run scales cleanly to `0` (`min-instances=0`, `max-instances=2`, `256Mi` RAM) with zero shared session state between clients.
+  - Runs under a dedicated zero-privilege GCP runtime service account (`mcp-runtime@pitcheetah.iam.gserviceaccount.com`) with zero Secret Manager, Firestore, or GCS write permissions.
+  - Dedicated custom subdomain `mcp.pitcheetah.ch` mapped directly to Cloud Run (`europe-west6`) via Google-managed TLS.
+  - **Hardening**:
+    - Per-IP rate limiting via `@fastify/rate-limit` (`RATE_LIMIT_MAX` requests/minute on `/mcp`, default `60`, exempting `/health`), returning HTTP `429` with `Retry-After` and a JSON-RPC error payload.
+    - Configurable proxy hop trust (`TRUST_PROXY_HOPS`, default `0` locally, `1` behind Cloud Run ingress) so direct connections ignore spoofed `X-Forwarded-For` headers.
+    - Security headers (`X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, `Cache-Control: no-store` on `/mcp`), `256 KiB` body limit, and redacted structured logging.
 - **Local Stdio Transport**:
   - Dedicated entrypoint (`dist/stdio.js` / `npm run start:stdio -w @pitcheetah/mcp`) for local testing with Claude Desktop, Cursor, or CLI clients.
 - **Snapshot Caching**:
@@ -57,3 +62,5 @@ flowchart LR
   - `PUBLIC_WEB_BASE_URL` (default `https://pitcheetah.ch`)
   - `SNAPSHOT_CACHE_TTL_MS` (default `5000`)
   - `SNAPSHOT_FETCH_TIMEOUT_MS` (default `5000`)
+  - `TRUST_PROXY_HOPS` (default `0` locally; `1` in Cloud Run)
+  - `RATE_LIMIT_MAX` (default `60` requests/minute per IP on `/mcp`)

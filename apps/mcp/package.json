@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fastify/rate-limit": "^10.2.2",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@pitcheetah/shared": "*",
     "fastify": "^5.2.1",

@@ -100,7 +100,7 @@ describe('Pitcheetah MCP Streamable HTTP server', () => {
       PUBLIC_WEB_BASE_URL: 'https://pitcheetah.ch',
     });
 
-    app = buildHttpServer({
+    app = await buildHttpServer({
       config,
       snapshots: createStubSnapshotClient(),
       logger: false,
@@ -111,6 +111,7 @@ describe('Pitcheetah MCP Streamable HTTP server', () => {
     const healthRes = await app.inject({ method: 'GET', url: '/health' });
     expect(healthRes.statusCode).toBe(200);
     expect(healthRes.headers['x-content-type-options']).toBe('nosniff');
+    expect(healthRes.headers['x-frame-options']).toBe('DENY');
     expect(healthRes.json()).toEqual({
       status: 'ok',
       service: 'pitcheetah-mcp',
@@ -150,6 +151,7 @@ describe('Pitcheetah MCP Streamable HTTP server', () => {
     });
     expect(initRes.statusCode).toBe(200);
     expect(initRes.headers['x-content-type-options']).toBe('nosniff');
+    expect(initRes.headers['x-frame-options']).toBe('DENY');
     expect(initRes.headers['cache-control']).toBe('no-store');
 
     // End-to-end MCP client over Streamable HTTP transport
@@ -189,5 +191,73 @@ describe('Pitcheetah MCP Streamable HTTP server', () => {
     } finally {
       await client.close();
     }
+  });
+
+  it('enforces per-IP rate limiting on /mcp with Retry-After while exempting /health and respecting TRUST_PROXY_HOPS', async () => {
+    const config = loadConfig({
+      NODE_ENV: 'test',
+      PORT: '8081',
+      HOST: '127.0.0.1',
+      SNAPSHOT_BASE_URL: 'http://127.0.0.1:3000/snapshots',
+      PUBLIC_WEB_BASE_URL: 'https://pitcheetah.ch',
+      TRUST_PROXY_HOPS: '1',
+      RATE_LIMIT_MAX: '2',
+    });
+
+    app = await buildHttpServer({
+      config,
+      snapshots: createStubSnapshotClient(),
+      logger: false,
+      enableRateLimit: true,
+    });
+    await app.ready();
+
+    const initPayload = JSON.stringify({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'initialize',
+      params: {
+        protocolVersion: '2025-03-26',
+        capabilities: {},
+        clientInfo: { name: 'rate-limit-test', version: '1.0.0' },
+      },
+    });
+
+    const postAs = (ip: string) =>
+      app!.inject({
+        method: 'POST',
+        url: '/mcp',
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+          'x-forwarded-for': ip,
+        },
+        payload: initPayload,
+      });
+
+    // First two requests from IP A succeed
+    expect((await postAs('198.51.100.10')).statusCode).toBe(200);
+    expect((await postAs('198.51.100.10')).statusCode).toBe(200);
+
+    // Third request from IP A hits 429 with Retry-After and JSON-RPC error
+    const blocked = await postAs('198.51.100.10');
+    expect(blocked.statusCode).toBe(429);
+    expect(blocked.headers['retry-after']).toBeDefined();
+    expect(blocked.json()).toMatchObject({
+      jsonrpc: '2.0',
+      error: { code: -32000 },
+      id: null,
+    });
+
+    // Distinct client IP B still succeeds (TRUST_PROXY_HOPS=1)
+    expect((await postAs('198.51.100.20')).statusCode).toBe(200);
+
+    // /health remains exempt from rate limiting even from blocked IP A
+    const health = await app.inject({
+      method: 'GET',
+      url: '/health',
+      headers: { 'x-forwarded-for': '198.51.100.10' },
+    });
+    expect(health.statusCode).toBe(200);
   });
 });

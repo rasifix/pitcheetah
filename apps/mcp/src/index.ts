@@ -3,7 +3,7 @@ import { buildHttpServer } from './server.js';
 
 async function main() {
   const config = loadConfig();
-  const app = buildHttpServer({ config });
+  const app = await buildHttpServer({ config });
 
   const shutdown = async (signal: string) => {
     app.log.info({ signal }, 'Shutting down Pitcheetah MCP server');

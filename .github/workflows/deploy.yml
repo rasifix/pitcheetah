@@ -14,6 +14,7 @@ concurrency:
 
 env:
   API_IMAGE: europe-west6-docker.pkg.dev/pitcheetah/pitcheetah/api:${{ github.sha }}
+  MCP_IMAGE: europe-west6-docker.pkg.dev/pitcheetah/pitcheetah/mcp:${{ github.sha }}
 
 jobs:
   verify:
@@ -63,8 +64,10 @@ jobs:
         id: bundle
         run: |
           docker build -f apps/api/Dockerfile -t "$API_IMAGE" .
+          docker build -f apps/mcp/Dockerfile -t "$MCP_IMAGE" .
           docker save "$API_IMAGE" -o "$RUNNER_TEMP/api.tar"
-          tar -czf "$RUNNER_TEMP/release.tar.gz" apps/web/dist -C "$RUNNER_TEMP" api.tar
+          docker save "$MCP_IMAGE" -o "$RUNNER_TEMP/mcp.tar"
+          tar -czf "$RUNNER_TEMP/release.tar.gz" apps/web/dist -C "$RUNNER_TEMP" api.tar mcp.tar
           echo "checksum=$(sha256sum "$RUNNER_TEMP/release.tar.gz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
       - name: Upload release
@@ -89,6 +92,8 @@ jobs:
       GCP_REGION: europe-west6
       API_SERVICE: pitcheetah-api
       API_RUNTIME_SERVICE_ACCOUNT: api-runtime@pitcheetah.iam.gserviceaccount.com
+      MCP_SERVICE: pitcheetah-mcp
+      MCP_RUNTIME_SERVICE_ACCOUNT: mcp-runtime@pitcheetah.iam.gserviceaccount.com
       SNAPSHOT_BUCKET: pitcheetah-public-snapshots-pitcheetah
       FIREBASE_SITE_URL: https://pitcheetah.web.app
       PURGE_OIDC_AUDIENCE: https://pitcheetah-api-zayin5vhta-oa.a.run.app/api/internal/player-list-purges
@@ -125,6 +130,8 @@ jobs:
           test -s apps/web/dist/index.html
           docker load -i api.tar
           docker image inspect "$API_IMAGE" >/dev/null
+          docker load -i mcp.tar
+          docker image inspect "$MCP_IMAGE" >/dev/null
           curl -fsSL --retry 3 https://github.com/firebase/firebase-tools/releases/download/v16.0.1/firebase-tools-linux -o "$RUNNER_TEMP/firebase"
           echo "78207532fd321d63dece43cb0a226fb21bb507af6981f4d26b58eb1577e0d4cf  $RUNNER_TEMP/firebase" | sha256sum --check -
           chmod 700 "$RUNNER_TEMP/firebase"
@@ -145,8 +152,10 @@ jobs:
       - name: Configure Docker for Artifact Registry
         run: gcloud auth configure-docker europe-west6-docker.pkg.dev --quiet
 
-      - name: Push prebuilt API image
-        run: docker push "$API_IMAGE"
+      - name: Push prebuilt API and MCP images
+        run: |
+          docker push "$API_IMAGE"
+          docker push "$MCP_IMAGE"
 
       - name: Ensure Firestore indexes are ready
         run: node scripts/ensure-firestore-indexes.mjs
@@ -172,4 +181,22 @@ jobs:
             --allow-unauthenticated \
             --set-env-vars="^|^NODE_ENV=production|HOST=0.0.0.0|TRUST_PROXY_HOPS=1|DB_DRIVER=mongo|MONGODB_URI=$FIRESTORE_MONGODB_URI|MONGODB_DB=pitcheetah|APP_BASE_URL=$FIREBASE_SITE_URL|SNAPSHOT_STORAGE=gcs|SNAPSHOT_GCS_BUCKET=$SNAPSHOT_BUCKET|BREVO_SENDER_EMAIL=noreply@pitcheetah.ch|BREVO_SENDER_NAME=Pitcheetah|INTERNAL_JOB_OIDC_AUDIENCE=$PURGE_OIDC_AUDIENCE|INTERNAL_JOB_OIDC_SERVICE_ACCOUNT=$PURGE_OIDC_SERVICE_ACCOUNT" \
             --set-secrets="SESSION_SECRET=session-secret:latest,BREVO_API_KEY=brevo-api-key:latest" \
+            --quiet
+
+      - name: Deploy Public MCP Server to Cloud Run
+        run: |
+          gcloud run deploy "$MCP_SERVICE" \
+            --project="$GCP_PROJECT_ID" \
+            --region="$GCP_REGION" \
+            --image="$MCP_IMAGE" \
+            --service-account="$MCP_RUNTIME_SERVICE_ACCOUNT" \
+            --min=0 \
+            --max=2 \
+            --cpu=1 \
+            --memory=256Mi \
+            --concurrency=80 \
+            --timeout=60s \
+            --ingress=all \
+            --allow-unauthenticated \
+            --set-env-vars="^|^NODE_ENV=production|HOST=0.0.0.0|TRUST_PROXY_HOPS=1|RATE_LIMIT_MAX=60|SNAPSHOT_BASE_URL=https://storage.googleapis.com/$SNAPSHOT_BUCKET/snapshots|PUBLIC_WEB_BASE_URL=$FIREBASE_SITE_URL|SNAPSHOT_CACHE_TTL_MS=5000|SNAPSHOT_FETCH_TIMEOUT_MS=5000" \
             --quiet

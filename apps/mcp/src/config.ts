@@ -20,6 +20,8 @@ const envSchema = z.object({
     .min(500)
     .max(30_000)
     .default(5_000),
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
+  RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(10_000).default(60),
   CORS_ORIGIN: z.string().default('*'),
 });
 
@@ -31,6 +33,8 @@ export interface McpAppConfig {
   publicWebBaseUrl: string;
   snapshotCacheTtlMs: number;
   snapshotFetchTimeoutMs: number;
+  trustProxyHops: number;
+  rateLimitMax: number;
   corsOrigin: string;
 }
 
@@ -59,6 +63,8 @@ export function loadConfig(
     publicWebBaseUrl: stripTrailingSlashes(parsed.PUBLIC_WEB_BASE_URL),
     snapshotCacheTtlMs: parsed.SNAPSHOT_CACHE_TTL_MS,
     snapshotFetchTimeoutMs: parsed.SNAPSHOT_FETCH_TIMEOUT_MS,
+    trustProxyHops: parsed.TRUST_PROXY_HOPS,
+    rateLimitMax: parsed.RATE_LIMIT_MAX,
     corsOrigin: parsed.CORS_ORIGIN,
   };
 }

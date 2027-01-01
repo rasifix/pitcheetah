@@ -1,3 +1,4 @@
+import rateLimit from '@fastify/rate-limit';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import Fastify from 'fastify';
 import type { FastifyInstance } from 'fastify';
@@ -12,11 +13,19 @@ export interface BuildHttpServerOptions {
   snapshots?: SnapshotClient;
   now?: () => Date;
   logger?: boolean;
+  enableRateLimit?: boolean;
 }
 
-export function buildHttpServer(
+const SECURITY_HEADERS: Record<string, string> = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'X-Frame-Options': 'DENY',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+};
+
+export async function buildHttpServer(
   options: BuildHttpServerOptions,
-): FastifyInstance {
+): Promise<FastifyInstance> {
   const { config } = options;
   const snapshots =
     options.snapshots ??
@@ -28,37 +37,110 @@ export function buildHttpServer(
   const urls = createUrlBuilder(config.publicWebBaseUrl);
   const deps = { snapshots, urls, now: options.now };
 
+  const enableLogger = options.logger ?? config.nodeEnv !== 'test';
   const app = Fastify({
-    logger: options.logger ?? config.nodeEnv !== 'test',
+    logController: new Fastify.LogController({ disableRequestLogging: true }),
+    logger: enableLogger
+      ? {
+          serializers: {
+            req: (request) => ({ method: request.method }),
+            err: () => ({ type: 'Error', message: 'Redacted', stack: '' }),
+          },
+          redact: {
+            paths: [
+              'req.headers.authorization',
+              'req.headers.cookie',
+              'res.headers["set-cookie"]',
+            ],
+            remove: true,
+          },
+        }
+      : false,
+    trustProxy: config.trustProxyHops
+      ? (_address, hop) => hop < config.trustProxyHops
+      : false,
     bodyLimit: 256 * 1024,
   });
 
+  app.addHook('onResponse', async (request, reply) => {
+    request.log.info(
+      {
+        method: request.method,
+        route: request.routeOptions.url ?? 'unmatched',
+        statusCode: reply.statusCode,
+        responseTime: reply.elapsedTime,
+      },
+      'Request completed',
+    );
+  });
+
+  const shouldEnableRateLimit =
+    options.enableRateLimit ?? config.nodeEnv !== 'test';
+  if (shouldEnableRateLimit) {
+    await app.register(rateLimit, {
+      max: config.rateLimitMax,
+      timeWindow: '1 minute',
+      addHeadersOnExceeding: {
+        'x-ratelimit-limit': true,
+        'x-ratelimit-remaining': true,
+        'x-ratelimit-reset': true,
+      },
+      addHeaders: {
+        'x-ratelimit-limit': true,
+        'x-ratelimit-remaining': true,
+        'x-ratelimit-reset': true,
+        'retry-after': true,
+      },
+      errorResponseBuilder: (_request, context) => {
+        const retryAfterSeconds = Math.max(1, Math.ceil(context.ttl / 1000));
+        return {
+          statusCode: 429,
+          jsonrpc: '2.0',
+          error: {
+            code: -32000,
+            message: `Rate limit exceeded. Retry after ${retryAfterSeconds}s.`,
+          },
+          id: null,
+        };
+      },
+    });
+  }
+
   app.addHook('onSend', async (_request, reply, payload) => {
-    reply.header('X-Content-Type-Options', 'nosniff');
-    reply.header('Referrer-Policy', 'no-referrer');
+    for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
+      reply.header(key, value);
+    }
     if (config.corsOrigin) {
       reply.header('Access-Control-Allow-Origin', config.corsOrigin);
     }
     return payload;
   });
 
-  app.get('/health', async () => ({
-    status: 'ok',
-    service: 'pitcheetah-mcp',
-  }));
+  app.get(
+    '/health',
+    { config: { rateLimit: false } },
+    async () => ({
+      status: 'ok',
+      service: 'pitcheetah-mcp',
+    }),
+  );
 
-  app.options('/mcp', async (_request, reply) => {
-    if (config.corsOrigin) {
-      reply.header('Access-Control-Allow-Origin', config.corsOrigin);
-    }
-    reply.header('Access-Control-Allow-Methods', 'POST, OPTIONS');
-    reply.header(
-      'Access-Control-Allow-Headers',
-      'Content-Type, Accept, MCP-Protocol-Version',
-    );
-    reply.header('Access-Control-Max-Age', '600');
-    return reply.status(204).send();
-  });
+  app.options(
+    '/mcp',
+    { config: { rateLimit: false } },
+    async (_request, reply) => {
+      if (config.corsOrigin) {
+        reply.header('Access-Control-Allow-Origin', config.corsOrigin);
+      }
+      reply.header('Access-Control-Allow-Methods', 'POST, OPTIONS');
+      reply.header(
+        'Access-Control-Allow-Headers',
+        'Content-Type, Accept, MCP-Protocol-Version',
+      );
+      reply.header('Access-Control-Max-Age', '600');
+      return reply.status(204).send();
+    },
+  );
 
   app.post('/mcp', async (request, reply) => {
     const mcpServer = createPitcheetahMcpServer(deps);
@@ -67,8 +149,9 @@ export function buildHttpServer(
       enableJsonResponse: true,
     });
 
-    reply.raw.setHeader('X-Content-Type-Options', 'nosniff');
-    reply.raw.setHeader('Referrer-Policy', 'no-referrer');
+    for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
+      reply.raw.setHeader(key, value);
+    }
     reply.raw.setHeader('Cache-Control', 'no-store');
     if (config.corsOrigin) {
       reply.raw.setHeader('Access-Control-Allow-Origin', config.corsOrigin);
@@ -108,7 +191,14 @@ export function buildHttpServer(
     }
   });
 
-  const methodNotAllowed = async (_request: unknown, reply: { status: (code: number) => { header: (k: string, v: string) => { send: (body: unknown) => unknown } } }) =>
+  const methodNotAllowed = async (
+    _request: unknown,
+    reply: {
+      status: (code: number) => {
+        header: (k: string, v: string) => { send: (body: unknown) => unknown };
+      };
+    },
+  ) =>
     reply
       .status(405)
       .header('Allow', 'POST, OPTIONS')

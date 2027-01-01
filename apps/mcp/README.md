@@ -18,6 +18,8 @@ See [specs/mcp.md](../../specs/mcp.md) for the full specification.
 | `PUBLIC_WEB_BASE_URL` | `https://pitcheetah.ch` | Base URL for canonical web links returned by tools |
 | `SNAPSHOT_CACHE_TTL_MS` | `5000` | In-memory TTL cache duration matching GCS `max-age=5` |
 | `SNAPSHOT_FETCH_TIMEOUT_MS` | `5000` | Upstream snapshot fetch timeout in milliseconds |
+| `TRUST_PROXY_HOPS` | `0` (`1` on Cloud Run) | Number of trusted reverse-proxy hops for client IP extraction |
+| `RATE_LIMIT_MAX` | `60` | Maximum requests per IP per minute on `/mcp` (`/health` is exempt) |
 
 ## Running Locally
 

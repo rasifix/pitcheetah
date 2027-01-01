@@ -10,15 +10,18 @@
   "scripts": {
     "dev:web": "npm run dev --workspace=@pitcheetah/web",
     "dev:api": "npm run dev --workspace=@pitcheetah/api",
+    "dev:mcp": "npm run dev --workspace=@pitcheetah/mcp",
     "build:shared": "npm run build --workspace=@pitcheetah/shared",
     "build:web": "npm run build --workspace=@pitcheetah/web",
     "build:api": "npm run build --workspace=@pitcheetah/api",
+    "build:mcp": "npm run build --workspace=@pitcheetah/mcp",
     "bootstrap:platform-admin": "npm run bootstrap:platform-admin --prefix apps/api",
-    "build": "npm run build:shared && npm run build:api && npm run build:web",
+    "build": "npm run build:shared && npm run build:api && npm run build:mcp && npm run build:web",
     "test:shared": "npm run test --workspace=@pitcheetah/shared",
     "test:api": "npm run test --workspace=@pitcheetah/api",
+    "test:mcp": "npm run test --workspace=@pitcheetah/mcp",
     "test:web": "npm run test --workspace=@pitcheetah/web",
-    "test": "npm run build:shared && npm run test:shared && npm run test:api && npm run test:web",
+    "test": "npm run build:shared && npm run test:shared && npm run test:api && npm run test:mcp && npm run test:web",
     "lint": "npm run lint --workspace=@pitcheetah/web"
   }
 }

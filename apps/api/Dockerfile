@@ -5,6 +5,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/shared/package.json packages/shared/package.json
 COPY apps/api/package.json apps/api/package.json
+COPY apps/mcp/package.json apps/mcp/package.json
 COPY apps/web/package.json apps/web/package.json
 
 RUN npm ci --workspace=@pitcheetah/shared --workspace=@pitcheetah/api --include-workspace-root=false
@@ -23,6 +24,7 @@ ENV HOST=0.0.0.0
 COPY package.json package-lock.json ./
 COPY packages/shared/package.json packages/shared/package.json
 COPY apps/api/package.json apps/api/package.json
+COPY apps/mcp/package.json apps/mcp/package.json
 COPY apps/web/package.json apps/web/package.json
 
 RUN npm ci --omit=dev --workspace=@pitcheetah/shared --workspace=@pitcheetah/api --include-workspace-root=false

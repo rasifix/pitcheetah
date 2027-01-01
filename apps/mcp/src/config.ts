@@ -1,0 +1,64 @@
+import { z } from 'zod';
+
+const envSchema = z.object({
+  NODE_ENV: z
+    .enum(['development', 'test', 'production'])
+    .default('development'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(8081),
+  HOST: z.string().min(1).default('127.0.0.1'),
+  SNAPSHOT_BASE_URL: z.string().url().optional(),
+  PUBLIC_WEB_BASE_URL: z.string().url().default('https://pitcheetah.ch'),
+  SNAPSHOT_CACHE_TTL_MS: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(300_000)
+    .default(5_000),
+  SNAPSHOT_FETCH_TIMEOUT_MS: z.coerce
+    .number()
+    .int()
+    .min(500)
+    .max(30_000)
+    .default(5_000),
+  CORS_ORIGIN: z.string().default('*'),
+});
+
+export interface McpAppConfig {
+  nodeEnv: 'development' | 'test' | 'production';
+  port: number;
+  host: string;
+  snapshotBaseUrl: string;
+  publicWebBaseUrl: string;
+  snapshotCacheTtlMs: number;
+  snapshotFetchTimeoutMs: number;
+  corsOrigin: string;
+}
+
+function stripTrailingSlashes(url: string): string {
+  return url.replace(/\/+$/, '');
+}
+
+export function loadConfig(
+  env: NodeJS.ProcessEnv = process.env,
+): McpAppConfig {
+  const parsed = envSchema.parse(env);
+
+  if (parsed.NODE_ENV === 'production' && !parsed.SNAPSHOT_BASE_URL) {
+    throw new Error(
+      'SNAPSHOT_BASE_URL is required when NODE_ENV=production',
+    );
+  }
+
+  return {
+    nodeEnv: parsed.NODE_ENV,
+    port: parsed.PORT,
+    host: parsed.HOST,
+    snapshotBaseUrl: stripTrailingSlashes(
+      parsed.SNAPSHOT_BASE_URL ?? 'http://127.0.0.1:3000/snapshots',
+    ),
+    publicWebBaseUrl: stripTrailingSlashes(parsed.PUBLIC_WEB_BASE_URL),
+    snapshotCacheTtlMs: parsed.SNAPSHOT_CACHE_TTL_MS,
+    snapshotFetchTimeoutMs: parsed.SNAPSHOT_FETCH_TIMEOUT_MS,
+    corsOrigin: parsed.CORS_ORIGIN,
+  };
+}

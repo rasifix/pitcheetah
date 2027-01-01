@@ -93,6 +93,14 @@ pitcheetah/
 │   │   │   ├── pages/
 │   │   │   └── i18n/             # German (DE) only in MVP (FR/EN removed to keep maintenance lean)
 │   │   └── vite.config.ts
+│   ├── mcp/                      # Standalone Read-Only Public MCP Server (mcp.pitcheetah.ch · Cloud Run + local stdio)
+│   │   ├── Dockerfile            # Multi-stage alpine image (Node.js 22, zero DB/API secrets)
+│   │   └── src/
+│   │       ├── config.ts         # Env validation via Zod (SNAPSHOT_BASE_URL, PUBLIC_WEB_BASE_URL, TTL)
+│   │       ├── snapshots.ts      # Safe-ID snapshot fetcher with 5 s TTL cache & single-flight dedup
+│   │       ├── tools/            # 7 read-only public snapshot & SFV reference MCP tools
+│   │       ├── server.ts         # Fastify + Streamable HTTP (/mcp) + /health
+│   │       └── stdio.ts          # Local stdio MCP transport entrypoint
 │   └── api/                      # Node.js 22 + TypeScript + Fastify backend (Cloud Run)
 │       ├── Dockerfile            # Multi-stage alpine image (~45 MB, fast cold start)
 │       └── src/
@@ -390,3 +398,7 @@ Production requires Brevo configuration and a configured Cloud Scheduler OIDC au
 Firebase Hosting prevents framing, MIME sniffing, referrer disclosure and unneeded camera, microphone and location access. Validate a report-only Content Security Policy against web assets, fonts, snapshots and all display modes before enforcing it. Keep local MongoDB, Mailpit and the development API on loopback by default. Use separate local database credentials. Cloud Run listens on all container interfaces.
 
 Run verification and builds without cloud identity permissions. Only the protected production deployment job can request OIDC credentials. Ship validated artifacts, pin actions to commit hashes and pin the deployment tools. Restrict cloud trust to the production workflow on the main branch of the intended repository and its production environment.
+
+## Public MCP Server (`apps/mcp`)
+
+Pitcheetah exposes a standalone, zero-auth, read-only Model Context Protocol server (`apps/mcp`, deployed to Cloud Run at `mcp.pitcheetah.ch`) backed exclusively by the public GCS snapshots (`directory.json`, `events/{eventId}.json`, `tournaments/{tournamentId}.json`) and pure in-process helpers from `@pitcheetah/shared`. It has no database credentials, no private API access, and zero access to private player lists. See [specs/mcp.md](./mcp.md) for the full tool catalog, privacy invariants, caching, and transport details.

@@ -46,7 +46,7 @@ flowchart LR
   - Stateless **Streamable HTTP** endpoint at `POST /mcp` (returning `405` on unsupported `GET`/`DELETE`), `OPTIONS /mcp` CORS preflight, and `GET /health` liveness check.
   - Per-request fresh `McpServer` + `StreamableHTTPServerTransport` instance so Cloud Run scales cleanly to `0` (`min-instances=0`, `max-instances=2`, `256Mi` RAM) with zero shared session state between clients.
   - Runs under a dedicated zero-privilege GCP runtime service account (`mcp-runtime@pitcheetah.iam.gserviceaccount.com`) with zero Secret Manager, Firestore, or GCS write permissions.
-  - Dedicated custom subdomain `mcp.pitcheetah.ch` mapped directly to Cloud Run (`europe-west6`) via Google-managed TLS.
+  - Dedicated custom subdomain `mcp.pitcheetah.ch` routed via a second Firebase Hosting site (`pitcheetah-mcp`) rewriting `/**` to Cloud Run (`pitcheetah-mcp`, `europe-west6`) with Google-managed TLS at zero Load Balancer cost.
   - **Hardening**:
     - Per-IP rate limiting via `@fastify/rate-limit` (`RATE_LIMIT_MAX` requests/minute on `/mcp`, default `60`, exempting `/health`), returning HTTP `429` with `Retry-After` and a JSON-RPC error payload.
     - Configurable proxy hop trust (`TRUST_PROXY_HOPS`, default `0` locally, `1` behind Cloud Run ingress) so direct connections ignore spoofed `X-Forwarded-For` headers.

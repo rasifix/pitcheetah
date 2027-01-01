@@ -205,4 +205,51 @@ export const accountDe = {
     pilotInvitationLoadFailed:
       'Piloteinladung konnte nicht geladen werden oder ist abgelaufen.',
   },
+  oauth: {
+    title: 'Zugriff für KI-Client freigeben',
+    subtitle: 'Prüfe die angeforderten Berechtigungen, bevor du dein Pitcheetah-Konto verbindest.',
+    clientRequestHeading: '{clientName} möchte auf dein Pitcheetah-Konto zugreifen',
+    signedInAs: 'Angemeldet als',
+    privacyNotice:
+      'Datenschutz-Garantie: Spielerlisten mit Namen und Geburtsdaten von Kindern werden niemals über KI-/MCP-Verbindungen geteilt. Veröffentlichen, Stornieren oder Löschen bleibt der Web-App vorbehalten.',
+    selectScopesLabel: 'Berechtigungen auswählen',
+    approveBtn: 'Zugriff erlauben',
+    denyBtn: 'Ablehnen',
+    redirecting: 'Weiterleitung läuft …',
+    invalidRequest:
+      'Ungültige oder unvollständige OAuth-Anfrage. Bitte starte die Verbindung erneut in deinem KI-Client.',
+    verifyEmailRequired:
+      'Bitte bestätige zuerst deine E-Mail-Adresse, bevor du einen KI-Client verbindest.',
+    selectAtLeastOneScope: 'Bitte wähle mindestens eine Berechtigung aus.',
+    scopes: {
+      'trainer:read': {
+        label: 'Gespeicherte Teams & Anmeldungen lesen',
+        description:
+          'Sieht deine gespeicherten Teams (nur Kadergrösse, keine Spielernamen/-geburtsdaten) und deine Turnieranmeldungen.',
+      },
+      'trainer:register': {
+        label: 'Teams für offene Turniere anmelden',
+        description:
+          'Darf Teams für veröffentlichte Anlässe mit offenem Anmeldefenster anmelden (ohne Spielerlisten).',
+      },
+      'organizer:read': {
+        label: 'Eigene Anlässe, Turniere & Regelvorlagen lesen',
+        description:
+          'Sieht deine mitverwalteten Anlässe, Turniere und Regelvorlagen (keine Spielerlisten).',
+      },
+      'organizer:draft': {
+        label: 'Entwurfs-Anlässe & -Turniere erstellen und planen',
+        description:
+          'Darf neue private Entwurfs-Anlässe und -Turniere anlegen und Spielpläne entwerfen. Veröffentlichte Anlässe bleiben geschützt.',
+      },
+    },
+    grantsTitle: 'Verbundene KI- & MCP-Clients',
+    grantsSubtitle:
+      'Externe KI-Assistenten, die aktuell über OAuth 2.1 mit deinem Konto verbunden sind.',
+    grantsEmpty: 'Aktuell sind keine externen KI-Clients mit deinem Konto verbunden.',
+    revokeBtn: 'Trennen',
+    revokedToast: 'Verbindung wurde sofort widerrufen.',
+    connectedSince: 'Verbunden am',
+    lastUsed: 'Zuletzt aktiv',
+  },
 };

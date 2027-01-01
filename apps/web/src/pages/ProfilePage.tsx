@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useCurrentUser } from '../api/queries';
-import { ProfileForm } from '../features/profile';
+import { OAuthGrantsCard, ProfileForm } from '../features/profile';
 import { useI18n } from '../i18n/I18nContext';
 import {
   Button,
@@ -84,6 +84,7 @@ export function ProfilePage() {
               </Inline>
             </CardBody>
           </Card>
+          <OAuthGrantsCard />
           <div className={styles.deleteAction}>
             <Link to="/account/deletion">
               <Button variant="danger">{t.actions.deleteAccount}</Button>

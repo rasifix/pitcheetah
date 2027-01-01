@@ -19,6 +19,11 @@ import type {
   Tournament,
 } from '@pitcheetah/shared';
 import { z } from 'zod';
+import { ApiRequestError, ApiUnauthorizedError } from '../apiClient.js';
+import type {
+  AuthenticatedAccountInfo,
+  PitcheetahApiClient,
+} from '../apiClient.js';
 import {
   InvalidSnapshotIdError,
   SnapshotFetchError,
@@ -28,16 +33,30 @@ import type { SnapshotClient } from '../snapshots.js';
 import type { PublicTournamentSnapshot } from '../types.js';
 import type { PitcheetahUrlBuilder } from '../urls.js';
 
+export interface AccountToolContext {
+  bearerToken: string;
+  account: AuthenticatedAccountInfo;
+  api: PitcheetahApiClient;
+}
+
 export interface McpToolDeps {
   snapshots: SnapshotClient;
   urls: PitcheetahUrlBuilder;
   now?: () => Date;
+  account?: AccountToolContext;
 }
 
 export const READ_ONLY_ANNOTATIONS = {
   readOnlyHint: true,
   destructiveHint: false,
   idempotentHint: true,
+  openWorldHint: false,
+} as const;
+
+export const WRITE_NON_DESTRUCTIVE_ANNOTATIONS = {
+  readOnlyHint: false,
+  destructiveHint: false,
+  idempotentHint: false,
   openWorldHint: false,
 } as const;
 
@@ -115,7 +134,9 @@ export function toolError(err: unknown) {
   if (
     err instanceof InvalidSnapshotIdError ||
     err instanceof SnapshotNotFoundError ||
-    err instanceof SnapshotFetchError
+    err instanceof SnapshotFetchError ||
+    err instanceof ApiUnauthorizedError ||
+    err instanceof ApiRequestError
   ) {
     return {
       isError: true,

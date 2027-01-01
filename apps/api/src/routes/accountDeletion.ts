@@ -286,6 +286,7 @@ async function finishAccountDeletion(
   }
 
   await deps.db.emailVerifications.deleteForTarget('ACCOUNT', owner._id);
+  await deps.db.oauthGrants.revokeAllForUser(owner._id, new Date().toISOString());
   await deps.db.users.delete(owner._id);
   if (request) await deps.db.accountDeletionRequests.deleteById(request._id);
 }

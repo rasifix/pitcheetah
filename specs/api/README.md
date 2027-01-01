@@ -1,5 +1,15 @@
 # API & Snapshot Specification — Pitcheetah
 
+## Approved v21 changes — OAuth 2.1 Authorization Server & Scoped Unified Account MCP
+
+- Adds a lean, built-in **OAuth 2.1 + PKCE (`S256`) Authorization Server** inside `apps/api` under [`paths/oauth.yaml`](./paths/oauth.yaml) (`GET /.well-known/oauth-authorization-server`, `POST /api/oauth/register`, `POST /api/oauth/authorization-previews`, `POST /api/oauth/authorizations`, `POST /api/oauth/token`, `POST /api/oauth/revoke`, and `GET/DELETE /api/users/me/oauth-grants*`) so external MCP / AI clients connect to `https://mcp.pitcheetah.ch/account/mcp` using the user's existing Unified Pitcheetah Account — zero external IdP cost and 100% `europe-west6` (Zurich) data residency.
+- Defines **4 explicit OAuth scopes** (`trainer:read`, `trainer:register`, `organizer:read`, `organizer:draft`) with strict API-boundary allowlisting:
+  - `oauthBearer` tokens (15-min signed JWT access tokens + 30-day rotating refresh tokens with reuse detection, revocable per grant, on password reset, and on account deletion) are accepted **only** on explicitly allowlisted endpoints (`GET /api/users/me`, `GET /api/trainer/teams`, `GET /api/trainer/registrations*`, `POST /api/events/{eventId}/registrations`, `GET /api/organizer/rule-templates`, `GET/POST/PATCH /api/organizer/events*`, `POST /api/organizer/events/{eventId}/tournaments`, `PATCH /api/organizer/tournaments/{tournamentId}`, `PUT /api/organizer/tournaments/{tournamentId}/schedule`).
+  - All other endpoints (Platform Admin, Matchday Desk, player-list endpoints, Event publication/deletion, Trainer cancellation, Organizer registration management, shifts/surveys, account deletion) reject `oauthBearer` with `403 INSUFFICIENT_SCOPE`.
+  - `organizer:draft` mutations additionally require `user.canCreateEvents === true` (on Event creation) and **`event.published === false` (`PRIVATE` draft)** — mutating any published Event with `organizer:draft` returns `403 DRAFT_ONLY_SCOPE`.
+- **Hard Child Privacy Guarantee (`nDSG`)**: Whenever authenticated via `oauthBearer`, `apps/api` strips `TrainerTeam.players` and `TeamRegistration.players` to `[]` at the API boundary (populating optional `playerCount` for squad-size visibility), ensuring children's names and dates of birth **never** leave `europe-west6` to external LLM providers.
+- Adds `INSUFFICIENT_SCOPE` and `DRAFT_ONLY_SCOPE` error codes (`403`) and requires a Firebase Hosting rewrite for `/.well-known/oauth-authorization-server` → `pitcheetah-api`.
+
 ## Proposed v20 changes — Event-Wide Shift Planning & Volunteers (`UC-22` – `UC-25`)
 
 - Adds Organizer shift plan management under `/api/organizer/events/{eventId}/shift-plan*`, `/shift-tasks*`, `/shifts*`, and `/shift-assignments/*` (2-level `ShiftTask` → `Shift` hierarchy, time-block series creation, direct assignment `ASSIGNED` with `.ics` attachment + `UI-09` link, change/removal email notifications, rotatable unlisted signup token, and manual immediate volunteer data purge). Available even while the Event is still `PRIVATE` (draft).
@@ -65,6 +75,7 @@ The production web build must set `VITE_SNAPSHOT_BASE_URL` to the direct GCS obj
 |---|---|
 | [`paths/public/snapshots.yaml`](./paths/public/snapshots.yaml) | Public, unauthenticated, privacy-stripped snapshot reads |
 | [`paths/identity.yaml`](./paths/identity.yaml) | Registration, sign-in, verification, password reset, and account self-service |
+| [`paths/oauth.yaml`](./paths/oauth.yaml) | OAuth 2.1 + PKCE Authorization Server discovery, DCR, consent, token, revocation & user grant management (`Proposed v21`) |
 | [`paths/survey.yaml`](./paths/survey.yaml) | Anonymous single-use token post-tournament feedback survey preview & submission (`UC-30`) |
 | [`paths/volunteers.yaml`](./paths/volunteers.yaml) | Unlisted volunteer shift self-signup, 30-min guest email verification & read-only personal shift view (`UC-24`, `UC-25`) |
 | [`paths/private/trainer.yaml`](./paths/private/trainer.yaml) | Trainer accounts, squads, team registration, and receipts |
@@ -126,6 +137,8 @@ Every `4xx` / `5xx` response uses a uniform JSON error object:
 | `403` | `FORBIDDEN` | Authenticated user lacks permission for this Event or registration |
 | `403` | `EMAIL_NOT_VERIFIED` | Account email (or Event `contactEmail` on publish) is not yet verified |
 | `403` | `PILOT_ACCESS_REQUIRED` | A verified account has not accepted a pilot invitation allowing Event creation |
+| `403` | `INSUFFICIENT_SCOPE` | OAuth 2.1 Bearer token lacks the required scope or calls an endpoint disallowed for OAuth clients |
+| `403` | `DRAFT_ONLY_SCOPE` | OAuth 2.1 `organizer:draft` mutation attempted against a published Event (`published === true`) |
 | `404` | `NOT_FOUND` | Resource does not exist (or private Event hidden from non-organizers) |
 | `409` | `INVITATION_EMAIL_MISMATCH` | Signed-in account email does not match the Co-Organizer or Pilot invitation's email |
 | `409` | `INVITATION_EXPIRED_OR_USED` | Co-Organizer or Pilot invitation token has expired, been revoked, or already been accepted |
@@ -175,6 +188,7 @@ Every email address in Pitcheetah must be verified:
 | **Receipt** (`GET /api/trainer/registrations/{registrationId}/receipt`) | **Never** | **Never** | Club & Coach name only |
 | **Unlisted Shift Signup (`UI-08`)** (`POST /api/volunteer-shift-boards`) | **Never** | **Never** | Event contact & optional Shift Contact (*Ressortleiter*) only; **zero other volunteers' PII** |
 | **Personal Shift View (`UI-09`)** (`POST /api/volunteer-personal-shifts`, `GET /api/users/me/shifts`) | **Never** | **Never** | Own name & shift details + Shift Contact / Event contact only |
+| **OAuth 2.1 / Account MCP** (`oauthBearer` on allowlisted Trainer & Organizer endpoints) | **Never** *(`players[]` stripped to `[]`, `playerCount` only)* | **Never** | Own account / own registrations / own co-managed Events only |
 
 ---
 

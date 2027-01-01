@@ -58,3 +58,12 @@ export async function limitVolunteerAccess(
   const limit = kind === 'board' || kind === 'personal' ? 60 : 30;
   await reserve(deps, `volunteer-${kind}-ip`, ip, limit, 1);
 }
+
+export async function limitOAuthAccess(
+  deps: QuotaDeps,
+  ip: string,
+  kind: 'register' | 'authorize' | 'token' | 'revoke',
+) {
+  const limit = kind === 'register' ? 20 : 60;
+  await reserve(deps, `oauth-${kind}-ip`, ip, limit, 1);
+}

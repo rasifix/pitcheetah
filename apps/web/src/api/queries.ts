@@ -9,6 +9,7 @@ import {
 import type {
   CreateShiftsInput,
   DirectAssignVolunteerInput,
+  OAuthScope,
   ShiftTaskInput,
   SubmitSurveyResponseInputDto,
   SurveyConfigInput,
@@ -20,12 +21,14 @@ import {
   cancelSessionReads,
   deskApi,
   identityApi,
+  oauthApi,
   organizerApi,
   platformAdminApi,
   snapshotApi,
   surveyApi,
   trainerApi,
   volunteerApi,
+  type OAuthAuthorizeRequestParams,
 } from './client';
 
 export const LIVE_POLL_INTERVAL_MS = 12_000;
@@ -125,6 +128,7 @@ export const queryKeys = {
   publicTournament: (tournamentId: string) =>
     ['snapshots', 'tournament', tournamentId] as const,
   me: ['auth', 'me'] as const,
+  oauthGrants: ['account', 'oauth-grants'] as const,
   accountDeletionImpact: ['account', 'deletion-impact'] as const,
   accountDeletionRequest: ['account', 'deletion-request'] as const,
   trainerTeams: ['trainer', 'teams'] as const,
@@ -1404,6 +1408,55 @@ export function useConfirmMyShift() {
     mutationFn: (assignmentId: string) => volunteerApi.confirmMyShift(assignmentId),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: queryKeys.myShifts });
+    },
+  });
+}
+
+export function useOAuthAuthorizationPreview(
+  params: OAuthAuthorizeRequestParams | null,
+) {
+  return useQuery({
+    queryKey: [
+      'oauth-authorization-preview',
+      params?.clientId ?? '',
+      params?.redirectUri ?? '',
+      params?.scope ?? '',
+      params?.codeChallenge ?? '',
+    ],
+    queryFn: () => oauthApi.previewAuthorization(params!),
+    enabled: Boolean(params),
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+  });
+}
+
+export function useSubmitOAuthAuthorization() {
+  return useMutation({
+    mutationFn: (
+      body: OAuthAuthorizeRequestParams & {
+        decision: 'APPROVE' | 'DENY';
+        approvedScopes?: OAuthScope[];
+      },
+    ) => oauthApi.submitAuthorization(body),
+  });
+}
+
+export function useOAuthGrants(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.oauthGrants,
+    queryFn: async () => (await oauthApi.listGrants()).items,
+    enabled,
+    staleTime: 10_000,
+  });
+}
+
+export function useRevokeOAuthGrant() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (grantId: string) => oauthApi.revokeGrant(grantId),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: queryKeys.oauthGrants });
     },
   });
 }

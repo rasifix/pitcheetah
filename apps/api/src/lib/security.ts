@@ -5,6 +5,8 @@ import {
   timingSafeEqual,
 } from 'node:crypto';
 import { promisify } from 'node:util';
+import type { OAuthScope } from '@pitcheetah/shared';
+import { OAUTH_SCOPES } from '@pitcheetah/shared';
 import type { FastifyReply } from 'fastify';
 import { jwtVerify, SignJWT } from 'jose';
 
@@ -16,6 +18,16 @@ export const CSRF_HEADER_VALUE = 'pitcheetah';
 
 const SCRYPT_KEY_LENGTH = 64;
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
+export const OAUTH_ACCESS_TOKEN_TTL_SECONDS = 15 * 60; // 15 minutes
+
+export interface OAuthAccessTokenPayload {
+  typ: 'oauth_access';
+  sub: string;
+  grantId: string;
+  clientId: string;
+  scopes: OAuthScope[];
+  aud?: string;
+}
 
 export interface UserSessionPayload {
   typ: 'user';
@@ -105,6 +117,88 @@ export async function verifySessionToken(
   } catch {
     return null;
   }
+}
+
+export async function signOAuthAccessToken(
+  payload: OAuthAccessTokenPayload,
+  secret: string,
+  issuer: string,
+): Promise<string> {
+  const key = new TextEncoder().encode(secret);
+  const jwt = new SignJWT({
+    typ: payload.typ,
+    sub: payload.sub,
+    grantId: payload.grantId,
+    clientId: payload.clientId,
+    scopes: payload.scopes,
+  })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setIssuer(issuer)
+    .setIssuedAt()
+    .setExpirationTime(`${OAUTH_ACCESS_TOKEN_TTL_SECONDS}s`);
+  if (payload.aud) {
+    jwt.setAudience(payload.aud);
+  }
+  return jwt.sign(key);
+}
+
+export async function verifyOAuthAccessToken(
+  token: string,
+  secret: string,
+): Promise<OAuthAccessTokenPayload | null> {
+  try {
+    const key = new TextEncoder().encode(secret);
+    const { payload } = await jwtVerify(token, key, { algorithms: ['HS256'] });
+    if (
+      payload.typ !== 'oauth_access' ||
+      typeof payload.sub !== 'string' ||
+      typeof payload.grantId !== 'string' ||
+      typeof payload.clientId !== 'string' ||
+      !Array.isArray(payload.scopes)
+    ) {
+      return null;
+    }
+    const scopes = payload.scopes.filter(
+      (s): s is OAuthScope =>
+        typeof s === 'string' &&
+        (OAUTH_SCOPES as readonly string[]).includes(s),
+    );
+    const aud =
+      typeof payload.aud === 'string'
+        ? payload.aud
+        : Array.isArray(payload.aud) && typeof payload.aud[0] === 'string'
+          ? payload.aud[0]
+          : undefined;
+    return {
+      typ: 'oauth_access',
+      sub: payload.sub,
+      grantId: payload.grantId,
+      clientId: payload.clientId,
+      scopes,
+      ...(aud ? { aud } : {}),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function verifyPkceS256(
+  codeVerifier: string,
+  expectedCodeChallenge: string,
+): boolean {
+  const computed = createHash('sha256')
+    .update(codeVerifier)
+    .digest('base64url');
+  const a = Buffer.from(computed);
+  const b = Buffer.from(expectedCodeChallenge);
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
+
+export function extractBearerToken(authHeader?: string): string | null {
+  if (!authHeader) return null;
+  const match = /^Bearer\s+([^\s]+)$/i.exec(authHeader.trim());
+  return match ? match[1]! : null;
 }
 
 export function setSessionCookie(

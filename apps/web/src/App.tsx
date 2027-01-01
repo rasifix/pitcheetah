@@ -47,6 +47,7 @@ import { TournamentManagePage } from './pages/TournamentManagePage';
 import { VerifyEmailPage } from './pages/VerifyEmailPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { InvitationPage } from './pages/InvitationPage';
+import { OAuthAuthorizePage } from './pages/OAuthAuthorizePage';
 import { PlatformAdminPage } from './pages/PlatformAdminPage';
 import { PilotInvitationPage } from './pages/PilotInvitationPage';
 import { AccountDeletionPage } from './pages/AccountDeletionPage';
@@ -152,6 +153,7 @@ export function AppRoutes() {
             <Routes>
               <Route path="/" element={<PublicDirectoryPage />} />
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/oauth/authorize" element={<OAuthAuthorizePage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/verify-email" element={<VerifyEmailPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />

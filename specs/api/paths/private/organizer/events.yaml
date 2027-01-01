@@ -10,7 +10,9 @@ paths:
     get:
       tags: [Organizer Events]
       summary: Retrieve full Event Workspace detail (UI-15)
-      security: [{ sessionCookie: [] }]
+      security:
+        - sessionCookie: []
+        - oauthBearer: ['organizer:read']
       responses:
         '200':
           description: Event detail
@@ -22,8 +24,10 @@ paths:
     patch:
       tags: [Organizer Events]
       summary: Partially update Event metadata, description, days, default entry fee, association, or regulations (UC-02, UC-04)
-      description: Requires verified account email (403 EMAIL_NOT_VERIFIED). Changing contactEmail to an address not matching a verified Event Organizer resets contactEmailVerified to false and triggers a verification email. Only verified addresses appear in snapshots. Changing concluded Event days returns 409.
-      security: [{ sessionCookie: [] }]
+      description: Requires verified account email (403 EMAIL_NOT_VERIFIED). Changing contactEmail to an address not matching a verified Event Organizer resets contactEmailVerified to false and triggers a verification email. Only verified addresses appear in snapshots. Changing concluded Event days returns 409. When authenticated via `oauthBearer` (`organizer:draft`), allowed ONLY while `event.published === false` (returns `403 DRAFT_ONLY_SCOPE` on published Events).
+      security:
+        - sessionCookie: []
+        - oauthBearer: ['organizer:draft']
       requestBody:
         required: true
         content:
@@ -405,8 +409,10 @@ paths:
     post:
       tags: [Organizer Tournaments]
       summary: Create an Age-Group Tournament (UC-03, UI-14b)
-      description: Only allowed while the parent Event is private; adding a Tournament after Event publication would violate the invariant that every public Tournament has a generated schedule and returns 409 INVALID_STATE_TRANSITION.
-      security: [{ sessionCookie: [] }]
+      description: Only allowed while the parent Event is private; adding a Tournament after Event publication would violate the invariant that every public Tournament has a generated schedule and returns 409 INVALID_STATE_TRANSITION. Accepts `oauthBearer` with `organizer:draft` scope.
+      security:
+        - sessionCookie: []
+        - oauthBearer: ['organizer:draft']
       requestBody:
         required: true
         content:
@@ -476,7 +482,9 @@ paths:
     get:
       tags: [Organizer Events]
       summary: List Events co-managed by the signed-in user (UI-13)
-      security: [{ sessionCookie: [] }]
+      security:
+        - sessionCookie: []
+        - oauthBearer: ['organizer:read']
       responses:
         '200':
           description: Organizer Events collection
@@ -492,8 +500,10 @@ paths:
     post:
       tags: [Organizer Events]
       summary: Create a new Private Event (UC-02, UI-14a)
-      description: Requires a verified account with `canCreateEvents=true`, granted by an accepted pilot invitation. Platform Admin status alone does not grant Event-creation permission.
-      security: [{ sessionCookie: [] }]
+      description: Requires a verified account with `canCreateEvents=true`, granted by an accepted pilot invitation. Platform Admin status alone does not grant Event-creation permission. Accepts `oauthBearer` with `organizer:draft` scope (always creates a PRIVATE draft Event).
+      security:
+        - sessionCookie: []
+        - oauthBearer: ['organizer:draft']
       requestBody:
         required: true
         content:
@@ -531,8 +541,10 @@ paths:
     get:
       tags: [Organizer Events]
       summary: List externalized Event and Tournament rule templates (UC-03, UC-04, UI-14b, UI-15, UI-20)
-      description: Returns all externalized Tournament rule templates loaded from the configured JSON template directory (default `packages/shared/rule-templates/tournaments/*.json` or `RULE_TEMPLATES_DIR`) alongside the default Event-rules template (`event/default.json`), localized for the requested locale (`de` in MVP). Used exclusively by authenticated Organizer screens; public pages read pre-resolved static snapshots and never call this endpoint.
-      security: [{ sessionCookie: [] }]
+      description: Returns all externalized Tournament rule templates loaded from the configured JSON template directory (default `packages/shared/rule-templates/tournaments/*.json` or `RULE_TEMPLATES_DIR`) alongside the default Event-rules template (`event/default.json`), localized for the requested locale (`de` in MVP). Used exclusively by authenticated Organizer screens (and `organizer:read` OAuth MCP clients); public pages read pre-resolved static snapshots and never call this endpoint.
+      security:
+        - sessionCookie: []
+        - oauthBearer: ['organizer:read']
       parameters:
         - name: locale
           in: query

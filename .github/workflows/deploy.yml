@@ -175,7 +175,7 @@ jobs:
             --timeout=60s \
             --ingress=all \
             --allow-unauthenticated \
-            --set-env-vars="^|^NODE_ENV=production|HOST=0.0.0.0|TRUST_PROXY_HOPS=1|RATE_LIMIT_MAX=60|SNAPSHOT_BASE_URL=https://storage.googleapis.com/$SNAPSHOT_BUCKET/snapshots|PUBLIC_WEB_BASE_URL=$FIREBASE_SITE_URL|SNAPSHOT_CACHE_TTL_MS=5000|SNAPSHOT_FETCH_TIMEOUT_MS=5000" \
+            --set-env-vars="^|^NODE_ENV=production|HOST=0.0.0.0|TRUST_PROXY_HOPS=1|RATE_LIMIT_MAX=60|SNAPSHOT_BASE_URL=https://storage.googleapis.com/$SNAPSHOT_BUCKET/snapshots|API_BASE_URL=$FIREBASE_SITE_URL|PUBLIC_WEB_BASE_URL=$FIREBASE_SITE_URL|MCP_PUBLIC_BASE_URL=https://mcp.pitcheetah.ch|SNAPSHOT_CACHE_TTL_MS=5000|SNAPSHOT_FETCH_TIMEOUT_MS=5000" \
             --quiet
 
       # Roll out the reader for fragment links before the API starts sending them.

@@ -29,7 +29,26 @@ import {
 import type { RouteDeps } from '../services/domainSync.js';
 import { buildRegistrationReceivedEmail } from '../services/email.js';
 import { isVerifiedCoach, verifiedContact } from '../db/types.js';
-import { requireVerifiedUser } from './identity.js';
+import { requireVerifiedAuth, requireVerifiedUser } from './identity.js';
+
+function projectTeamForAuth(team: TrainerTeam, authType: 'cookie' | 'oauth') {
+  return {
+    ...team,
+    playerCount: team.players.length,
+    players: authType === 'oauth' ? [] : team.players,
+  };
+}
+
+function projectRegistrationForAuth(
+  dto: ReturnType<typeof toRegistrationDto>,
+  authType: 'cookie' | 'oauth',
+) {
+  return {
+    ...dto,
+    playerCount: dto.players.length,
+    players: authType === 'oauth' ? [] : dto.players,
+  };
+}
 
 function assertTrainerCanAccessRegistration(
   user: UserDoc,
@@ -50,8 +69,12 @@ export async function registerTrainerRoutes(
 
   // GET /api/trainer/teams
   app.get('/api/trainer/teams', async (request) => {
-    const user = await requireVerifiedUser(request, deps);
-    return { items: user.savedTeams };
+    const auth = await requireVerifiedAuth(request, deps, 'trainer:read');
+    return {
+      items: auth.user.savedTeams.map((team) =>
+        projectTeamForAuth(team, auth.authType),
+      ),
+    };
   });
 
   // POST /api/trainer/teams
@@ -224,7 +247,8 @@ export async function registerTrainerRoutes(
   app.post<{ Params: { eventId: string } }>(
     '/api/events/:eventId/registrations',
     async (request, reply) => {
-      const user = await requireVerifiedUser(request, deps);
+      const auth = await requireVerifiedAuth(request, deps, 'trainer:register');
+      const user = auth.user;
       const body = parseWithSchema(
         submitEventRegistrationsBodySchema,
         request.body,
@@ -354,13 +378,21 @@ export async function registerTrainerRoutes(
       await deps.snapshots.publishEvent(event._id);
       await deps.snapshots.publishDirectory();
 
-      return reply.code(201).send({ items: created.map((reg) => toRegistrationDto(reg, event, tourById.get(reg.tournamentId)!)) });
+      return reply.code(201).send({
+        items: created.map((reg) =>
+          projectRegistrationForAuth(
+            toRegistrationDto(reg, event, tourById.get(reg.tournamentId)!),
+            auth.authType,
+          ),
+        ),
+      });
     },
   );
 
   // GET /api/trainer/registrations
   app.get('/api/trainer/registrations', async (request) => {
-    const user = await requireVerifiedUser(request, deps);
+    const auth = await requireVerifiedAuth(request, deps, 'trainer:read');
+    const user = auth.user;
     const regs = await deps.db.registrations.listForUser(user._id, user.email);
 
     const eventCache = new Map<string, Awaited<ReturnType<typeof deps.db.events.findById>>>();
@@ -409,7 +441,10 @@ export async function registerTrainerRoutes(
           schedulePublished: tour.schedulePublished,
           showScoresPublicly: tour.showScoresPublicly,
         },
-        registration: toRegistrationDto(reg, event, tour),
+        registration: projectRegistrationForAuth(
+          toRegistrationDto(reg, event, tour),
+          auth.authType,
+        ),
       });
     }
 
@@ -425,7 +460,8 @@ export async function registerTrainerRoutes(
   app.get<{ Params: { registrationId: string } }>(
     '/api/trainer/registrations/:registrationId',
     async (request) => {
-      const user = await requireVerifiedUser(request, deps);
+      const auth = await requireVerifiedAuth(request, deps, 'trainer:read');
+      const user = auth.user;
       const reg = await deps.db.registrations.findById(
         request.params.registrationId,
       );
@@ -469,7 +505,10 @@ export async function registerTrainerRoutes(
           schedulePublished: tour.schedulePublished,
           showScoresPublicly: tour.showScoresPublicly,
         },
-        registration: toRegistrationDto(reg, event, tour),
+        registration: projectRegistrationForAuth(
+          toRegistrationDto(reg, event, tour),
+          auth.authType,
+        ),
       };
     },
   );

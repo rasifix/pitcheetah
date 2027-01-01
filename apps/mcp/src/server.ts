@@ -1,16 +1,21 @@
 import rateLimit from '@fastify/rate-limit';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { OAUTH_SCOPES } from '@pitcheetah/shared';
 import Fastify from 'fastify';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { ApiUnauthorizedError, HttpPitcheetahApiClient } from './apiClient.js';
+import type { PitcheetahApiClient } from './apiClient.js';
 import type { McpAppConfig } from './config.js';
 import { createPitcheetahMcpServer } from './mcpServer.js';
 import { HttpSnapshotClient } from './snapshots.js';
 import type { SnapshotClient } from './snapshots.js';
+import type { McpToolDeps } from './tools/common.js';
 import { createUrlBuilder } from './urls.js';
 
 export interface BuildHttpServerOptions {
   config: McpAppConfig;
   snapshots?: SnapshotClient;
+  apiClient?: PitcheetahApiClient;
   now?: () => Date;
   logger?: boolean;
   enableRateLimit?: boolean;
@@ -23,6 +28,12 @@ const SECURITY_HEADERS: Record<string, string> = {
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
 };
 
+function extractBearerToken(authHeader?: string): string | null {
+  if (!authHeader) return null;
+  const match = /^Bearer\s+([^\s]+)$/i.exec(authHeader.trim());
+  return match ? match[1]! : null;
+}
+
 export async function buildHttpServer(
   options: BuildHttpServerOptions,
 ): Promise<FastifyInstance> {
@@ -34,8 +45,14 @@ export async function buildHttpServer(
       cacheTtlMs: config.snapshotCacheTtlMs,
       fetchTimeoutMs: config.snapshotFetchTimeoutMs,
     });
+  const apiClient =
+    options.apiClient ??
+    new HttpPitcheetahApiClient({
+      baseUrl: config.apiBaseUrl,
+      fetchTimeoutMs: Math.max(config.snapshotFetchTimeoutMs, 10_000),
+    });
   const urls = createUrlBuilder(config.publicWebBaseUrl);
-  const deps = { snapshots, urls, now: options.now };
+  const publicDeps: McpToolDeps = { snapshots, urls, now: options.now };
 
   const enableLogger = options.logger ?? config.nodeEnv !== 'test';
   const app = Fastify({
@@ -116,33 +133,67 @@ export async function buildHttpServer(
     return payload;
   });
 
+  app.get('/health', { config: { rateLimit: false } }, async () => ({
+    status: 'ok',
+    service: 'pitcheetah-mcp',
+  }));
+
+  // RFC 9728 OAuth 2.1 Protected Resource Metadata for /account/mcp
+  const resourceMetadata = {
+    resource: `${config.mcpPublicBaseUrl}/account/mcp`,
+    authorization_servers: [config.publicWebBaseUrl],
+    scopes_supported: [...OAUTH_SCOPES],
+    bearer_methods_supported: ['header'],
+  };
+
+  const serveResourceMetadata = async (
+    _request: FastifyRequest,
+    reply: FastifyReply,
+  ) => {
+    reply.header('Cache-Control', 'public, max-age=300');
+    return resourceMetadata;
+  };
+
   app.get(
-    '/health',
+    '/.well-known/oauth-protected-resource',
     { config: { rateLimit: false } },
-    async () => ({
-      status: 'ok',
-      service: 'pitcheetah-mcp',
-    }),
+    serveResourceMetadata,
+  );
+  app.get(
+    '/.well-known/oauth-protected-resource/account/mcp',
+    { config: { rateLimit: false } },
+    serveResourceMetadata,
   );
 
+  const handleCorsPreflight = async (
+    _request: FastifyRequest,
+    reply: FastifyReply,
+  ) => {
+    if (config.corsOrigin) {
+      reply.header('Access-Control-Allow-Origin', config.corsOrigin);
+    }
+    reply.header('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    reply.header(
+      'Access-Control-Allow-Headers',
+      'Content-Type, Accept, Authorization, MCP-Protocol-Version',
+    );
+    reply.header('Access-Control-Max-Age', '600');
+    return reply.status(204).send();
+  };
+
+  app.options('/mcp', { config: { rateLimit: false } }, handleCorsPreflight);
   app.options(
-    '/mcp',
+    '/account/mcp',
     { config: { rateLimit: false } },
-    async (_request, reply) => {
-      if (config.corsOrigin) {
-        reply.header('Access-Control-Allow-Origin', config.corsOrigin);
-      }
-      reply.header('Access-Control-Allow-Methods', 'POST, OPTIONS');
-      reply.header(
-        'Access-Control-Allow-Headers',
-        'Content-Type, Accept, MCP-Protocol-Version',
-      );
-      reply.header('Access-Control-Max-Age', '600');
-      return reply.status(204).send();
-    },
+    handleCorsPreflight,
   );
 
-  app.post('/mcp', async (request, reply) => {
+  async function dispatchMcpRequest(
+    request: FastifyRequest,
+    reply: FastifyReply,
+    deps: McpToolDeps,
+    cacheControl: string,
+  ) {
     const mcpServer = createPitcheetahMcpServer(deps);
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
@@ -152,7 +203,7 @@ export async function buildHttpServer(
     for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
       reply.raw.setHeader(key, value);
     }
-    reply.raw.setHeader('Cache-Control', 'no-store');
+    reply.raw.setHeader('Cache-Control', cacheControl);
     if (config.corsOrigin) {
       reply.raw.setHeader('Access-Control-Allow-Origin', config.corsOrigin);
     }
@@ -189,15 +240,75 @@ export async function buildHttpServer(
       }
       cleanup();
     }
+  }
+
+  // Public zero-auth MCP surface
+  app.post('/mcp', async (request, reply) => {
+    await dispatchMcpRequest(request, reply, publicDeps, 'no-store');
+  });
+
+  // Authenticated Unified Account MCP surface (OAuth 2.1 Bearer)
+  app.post('/account/mcp', async (request, reply) => {
+    const wwwAuth = `Bearer resource_metadata="${config.mcpPublicBaseUrl}/.well-known/oauth-protected-resource/account/mcp", scope="${OAUTH_SCOPES.join(' ')}"`;
+    const bearerToken = extractBearerToken(request.headers.authorization);
+    if (!bearerToken) {
+      reply.header('WWW-Authenticate', wwwAuth);
+      reply.header('Cache-Control', 'private, no-store');
+      return reply.status(401).send({
+        jsonrpc: '2.0',
+        error: {
+          code: -32001,
+          message: 'OAuth 2.1 authentication required.',
+        },
+        id: null,
+      });
+    }
+
+    let account;
+    try {
+      account = await apiClient.getMe(bearerToken);
+    } catch (err) {
+      if (err instanceof ApiUnauthorizedError) {
+        reply.header('WWW-Authenticate', wwwAuth);
+        reply.header('Cache-Control', 'private, no-store');
+        return reply.status(401).send({
+          jsonrpc: '2.0',
+          error: {
+            code: -32001,
+            message: 'Invalid, expired, or revoked OAuth 2.1 access token.',
+          },
+          id: null,
+        });
+      }
+      reply.header('Cache-Control', 'private, no-store');
+      return reply.status(502).send({
+        jsonrpc: '2.0',
+        error: {
+          code: -32603,
+          message: 'Unable to validate OAuth session with Pitcheetah API.',
+        },
+        id: null,
+      });
+    }
+
+    await dispatchMcpRequest(
+      request,
+      reply,
+      {
+        ...publicDeps,
+        account: {
+          bearerToken,
+          account,
+          api: apiClient,
+        },
+      },
+      'private, no-store',
+    );
   });
 
   const methodNotAllowed = async (
-    _request: unknown,
-    reply: {
-      status: (code: number) => {
-        header: (k: string, v: string) => { send: (body: unknown) => unknown };
-      };
-    },
+    _request: FastifyRequest,
+    reply: FastifyReply,
   ) =>
     reply
       .status(405)
@@ -207,13 +318,15 @@ export async function buildHttpServer(
         error: {
           code: -32000,
           message:
-            'Method not allowed. This stateless MCP server accepts POST /mcp requests.',
+            'Method not allowed. This stateless MCP server accepts POST requests.',
         },
         id: null,
       });
 
   app.get('/mcp', methodNotAllowed);
   app.delete('/mcp', methodNotAllowed);
+  app.get('/account/mcp', methodNotAllowed);
+  app.delete('/account/mcp', methodNotAllowed);
 
   return app;
 }

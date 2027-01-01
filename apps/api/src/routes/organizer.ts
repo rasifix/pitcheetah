@@ -61,7 +61,24 @@ import {
 } from '../services/email.js';
 import { purgeEventPlayers, savePlayers, updateTournamentPolicy } from '../services/rosters.js';
 import { generateTournamentScheduleDraft } from '../services/scheduleGeneration.js';
-import { requireUserSession, requireVerifiedUser } from './identity.js';
+import {
+  requireAuthContext,
+  requireVerifiedAuth,
+  requireVerifiedUser,
+} from './identity.js';
+
+function assertDraftAllowedForOAuth(
+  authType: 'cookie' | 'oauth',
+  event: EventDoc,
+): void {
+  if (authType === 'oauth' && event.published) {
+    throw new ApiError(
+      403,
+      'DRAFT_ONLY_SCOPE',
+      'OAuth-Clients mit organizer:draft dürfen nur unveröffentlichte Entwurfs-Anlässe bearbeiten.',
+    );
+  }
+}
 
 const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
@@ -170,7 +187,10 @@ export async function registerOrganizerRoutes(
   app.get<{ Querystring: { locale?: string } }>(
     '/api/organizer/rule-templates',
     async (request) => {
-      await requireUserSession(request, deps);
+      await requireAuthContext(request, deps, {
+        oauthScope: 'organizer:read',
+        requireVerified: false,
+      });
       const locale =
         request.query?.locale === 'de' || !request.query?.locale ? 'de' : null;
       if (!locale) {
@@ -182,7 +202,7 @@ export async function registerOrganizerRoutes(
 
   // GET /api/organizer/events
   app.get('/api/organizer/events', async (request) => {
-    const user = await requireVerifiedUser(request, deps);
+    const { user } = await requireVerifiedAuth(request, deps, 'organizer:read');
     const events = await deps.db.events.listByOrganizerUserId(user._id);
     const items = await Promise.all(
       events.map(async (ev) => {
@@ -216,7 +236,7 @@ export async function registerOrganizerRoutes(
 
   // POST /api/organizer/events
   app.post('/api/organizer/events', async (request, reply) => {
-    const user = await requireVerifiedUser(request, deps);
+    const { user } = await requireVerifiedAuth(request, deps, 'organizer:draft');
     if (user.canCreateEvents !== true) {
       throw new ApiError(403, 'PILOT_ACCESS_REQUIRED', 'Zum Erstellen eines Anlasses ist eine Pilot-Einladung erforderlich.');
     }
@@ -295,7 +315,11 @@ export async function registerOrganizerRoutes(
   app.get<{ Params: { eventId: string } }>(
     '/api/organizer/events/:eventId',
     async (request) => {
-      const user = await requireVerifiedUser(request, deps);
+      const { user } = await requireVerifiedAuth(
+        request,
+        deps,
+        'organizer:read',
+      );
       const event = await requireEventOrganizer(
         deps,
         request.params.eventId,
@@ -309,12 +333,14 @@ export async function registerOrganizerRoutes(
   app.patch<{ Params: { eventId: string } }>(
     '/api/organizer/events/:eventId',
     async (request) => {
-      const user = await requireVerifiedUser(request, deps);
+      const auth = await requireVerifiedAuth(request, deps, 'organizer:draft');
+      const user = auth.user;
       const event = await requireEventOrganizer(
         deps,
         request.params.eventId,
         user._id,
       );
+      assertDraftAllowedForOAuth(auth.authType, event);
       const body = parseWithSchema(updateEventBodySchema, request.body);
 
       const patch: Partial<Omit<EventDoc, '_id'>> = {
@@ -905,12 +931,14 @@ export async function registerOrganizerRoutes(
   app.post<{ Params: { eventId: string } }>(
     '/api/organizer/events/:eventId/tournaments',
     async (request, reply) => {
-      const user = await requireVerifiedUser(request, deps);
+      const auth = await requireVerifiedAuth(request, deps, 'organizer:draft');
+      const user = auth.user;
       const event = await requireEventOrganizer(
         deps,
         request.params.eventId,
         user._id,
       );
+      assertDraftAllowedForOAuth(auth.authType, event);
       if (event.published) {
         throw new ApiError(
           409,
@@ -1013,7 +1041,8 @@ export async function registerOrganizerRoutes(
   app.patch<{ Params: { tournamentId: string } }>(
     '/api/organizer/tournaments/:tournamentId',
     async (request) => {
-      const user = await requireVerifiedUser(request, deps);
+      const auth = await requireVerifiedAuth(request, deps, 'organizer:draft');
+      const user = auth.user;
       const tour = await deps.db.tournaments.findById(
         request.params.tournamentId,
       );
@@ -1021,6 +1050,7 @@ export async function registerOrganizerRoutes(
         throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
       }
       const event = await requireEventOrganizer(deps, tour.eventId, user._id);
+      assertDraftAllowedForOAuth(auth.authType, event);
       if (
         request.body !== null &&
         typeof request.body === 'object' &&
@@ -1509,7 +1539,8 @@ export async function registerOrganizerRoutes(
   app.put<{ Params: { tournamentId: string } }>(
     '/api/organizer/tournaments/:tournamentId/schedule',
     async (request) => {
-      const user = await requireVerifiedUser(request, deps);
+      const auth = await requireVerifiedAuth(request, deps, 'organizer:draft');
+      const user = auth.user;
       const tour = await deps.db.tournaments.findById(
         request.params.tournamentId,
       );
@@ -1517,6 +1548,7 @@ export async function registerOrganizerRoutes(
         throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
       }
       const event = await requireEventOrganizer(deps, tour.eventId, user._id);
+      assertDraftAllowedForOAuth(auth.authType, event);
       if (tour.schedulePublished || hasTournamentStarted(tour)) {
         throw new ApiError(
           409,

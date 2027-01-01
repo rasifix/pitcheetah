@@ -395,7 +395,7 @@ describe('Pitcheetah public MCP tools', () => {
     return client;
   }
 
-  it('registers all 8 read-only tools with proper annotations', async () => {
+  it('registers all 9 public read-only tools with proper annotations', async () => {
     const client = await connectTestClient();
     const listed = await client.listTools();
     const names = listed.tools.map((t) => t.name).sort();
@@ -408,6 +408,7 @@ describe('Pitcheetah public MCP tools', () => {
       'get_sfv_category_eligibility',
       'get_tournament',
       'lookup_swiss_club',
+      'plan_event_schedule',
       'search_tournaments',
     ]);
 
@@ -449,6 +450,142 @@ describe('Pitcheetah public MCP tools', () => {
     expect((gTour.urls as Record<string, string>).registerUrl).toBe(
       'https://pitcheetah.ch/events/ev-winterthur/register',
     );
+
+    // Multi-level strengthLevels[] and minOpenSpots filter
+    const multiLevelRes = await client.callTool({
+      name: 'search_tournaments',
+      arguments: {
+        strengthLevels: ['LEVEL_2', 'LEVEL_3'],
+        sfvCategory: 'JUNIOREN_E',
+      },
+    });
+    const multiLevelPayload = parseToolPayload(multiLevelRes as never);
+    expect(multiLevelPayload.totalMatches).toBe(1);
+
+    const minSpotsRes = await client.callTool({
+      name: 'search_tournaments',
+      arguments: { minOpenSpots: 3, registrationStatus: 'OPEN' },
+    });
+    const minSpotsPayload = parseToolPayload(minSpotsRes as never);
+    expect(minSpotsPayload.totalMatches).toBe(1);
+  });
+
+  it('simulates and packs a multi-tournament Buchsicup 2028 weekend via plan_event_schedule', async () => {
+    const client = await connectTestClient();
+    const res = await client.callTool({
+      name: 'plan_event_schedule',
+      arguments: {
+        tournamentDays: ['2028-01-15', '2028-01-16'],
+        dayStartTime: '08:30',
+        dayEndTime: '19:00',
+        tournaments: [
+          {
+            label: 'Junioren G (1)',
+            sfvCategory: 'JUNIOREN_G',
+            strengthLevels: ['OPEN'],
+            maxTeams: 6,
+            groupCount: 1,
+            fieldCount: 3,
+            playingMode: 'GROUP_ONLY',
+            playTimeMinutes: 10,
+            pauseMinutes: 2,
+            minPlayTimeMinutesTarget: 50,
+          },
+          {
+            label: 'Junioren G (2)',
+            sfvCategory: 'JUNIOREN_G',
+            strengthLevels: ['OPEN'],
+            maxTeams: 6,
+            groupCount: 1,
+            fieldCount: 3,
+            playingMode: 'GROUP_ONLY',
+            playTimeMinutes: 10,
+            pauseMinutes: 2,
+            minPlayTimeMinutesTarget: 50,
+          },
+          {
+            label: 'Junioren F · 1. SK',
+            sfvCategory: 'JUNIOREN_F',
+            strengthLevels: ['LEVEL_1'],
+            maxTeams: 6,
+            groupCount: 1,
+            fieldCount: 3,
+            playingMode: 'GROUP_ONLY',
+            playTimeMinutes: 12,
+            pauseMinutes: 2,
+            minPlayTimeMinutesTarget: 60,
+          },
+          {
+            label: 'Junioren F · 2. SK',
+            sfvCategory: 'JUNIOREN_F',
+            strengthLevels: ['LEVEL_2'],
+            maxTeams: 6,
+            groupCount: 1,
+            fieldCount: 3,
+            playingMode: 'GROUP_ONLY',
+            playTimeMinutes: 12,
+            pauseMinutes: 2,
+            minPlayTimeMinutesTarget: 60,
+          },
+          {
+            label: 'Junioren F · 3. SK',
+            sfvCategory: 'JUNIOREN_F',
+            strengthLevels: ['LEVEL_3'],
+            maxTeams: 6,
+            groupCount: 1,
+            fieldCount: 3,
+            playingMode: 'GROUP_ONLY',
+            playTimeMinutes: 12,
+            pauseMinutes: 2,
+            minPlayTimeMinutesTarget: 60,
+          },
+          {
+            label: 'Junioren E · 1. SK',
+            sfvCategory: 'JUNIOREN_E',
+            strengthLevels: ['LEVEL_1'],
+            maxTeams: 6,
+            groupCount: 1,
+            fieldCount: 3,
+            playingMode: 'GROUP_ONLY',
+            playTimeMinutes: 12,
+            pauseMinutes: 2,
+            minPlayTimeMinutesTarget: 60,
+          },
+          {
+            label: 'Junioren E · 2. SK',
+            sfvCategory: 'JUNIOREN_E',
+            strengthLevels: ['LEVEL_2'],
+            maxTeams: 6,
+            groupCount: 1,
+            fieldCount: 3,
+            playingMode: 'GROUP_ONLY',
+            playTimeMinutes: 12,
+            pauseMinutes: 2,
+            minPlayTimeMinutesTarget: 60,
+          },
+          {
+            label: 'Junioren E · 3. SK',
+            sfvCategory: 'JUNIOREN_E',
+            strengthLevels: ['LEVEL_3'],
+            maxTeams: 6,
+            groupCount: 1,
+            fieldCount: 3,
+            playingMode: 'GROUP_ONLY',
+            playTimeMinutes: 12,
+            pauseMinutes: 2,
+            minPlayTimeMinutesTarget: 60,
+          },
+        ],
+      },
+    });
+    const payload = parseToolPayload(res as never);
+    expect(payload.allTournamentsFit).toBe(true);
+    expect(payload.allGuidelinesMet).toBe(true);
+    const planned = payload.tournaments as Array<Record<string, unknown>>;
+    expect(planned).toHaveLength(8);
+    expect(planned[0].minPlayTimeMinutesPerTeam).toBe(50);
+    expect(planned[2].minPlayTimeMinutesPerTeam).toBe(60);
+    expect(planned.every((t) => t.fitsInOperatingWindow === true)).toBe(true);
   });
 
   it('returns compact event overview and rejects invalid IDs', async () => {

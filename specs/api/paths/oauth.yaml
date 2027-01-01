@@ -1,0 +1,191 @@
+# OpenAPI path items: OAuth 2.1 Authorization Server (MCP Account Access)
+# Shared component references resolve through ../openapi.yaml.
+paths:
+  /.well-known/oauth-authorization-server:
+    get:
+      tags: [OAuth 2.1]
+      summary: OAuth 2.1 Authorization Server Metadata (RFC 8414)
+      description: |
+        Public discovery document consumed by MCP clients (e.g., Claude, ChatGPT, Antigravity, Cursor)
+        after receiving `WWW-Authenticate: Bearer resource_metadata=...` from `mcp.pitcheetah.ch/account/mcp`.
+        Advertises Authorization Code + PKCE (`S256` only), rotating Refresh Tokens, Dynamic Client Registration
+        for public PKCE clients, and the 4 supported Pitcheetah MCP scopes (`trainer:read`, `trainer:register`,
+        `organizer:read`, `organizer:draft`).
+      responses:
+        '200':
+          description: RFC 8414 Authorization Server Metadata
+          content:
+            application/json:
+              schema: { $ref: '../openapi.yaml#/components/schemas/OAuthAuthorizationServerMetadata' }
+
+  /api/oauth/register:
+    post:
+      tags: [OAuth 2.1]
+      summary: Dynamic Client Registration for public PKCE clients (RFC 7591)
+      description: |
+        Registers an OAuth 2.1 public client (MCP client) for Authorization Code + PKCE (`token_endpoint_auth_method: "none"`).
+        Redirect URIs are restricted to HTTPS URLs or loopback HTTP (`http://127.0.0.1`, `http://localhost`, `http://[::1]`)
+        per OAuth 2.1 / RFC 8252. IP rate-limited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../openapi.yaml#/components/schemas/OAuthClientRegistrationInput' }
+      responses:
+        '201':
+          description: OAuth client registered
+          content:
+            application/json:
+              schema: { $ref: '../openapi.yaml#/components/schemas/OAuthClientRegistrationResponse' }
+        '400': { $ref: '../openapi.yaml#/components/responses/ValidationError' }
+        '429': { $ref: '../openapi.yaml#/components/responses/RateLimitedError' }
+
+  /api/oauth/authorization-previews:
+    post:
+      tags: [OAuth 2.1]
+      summary: Validate an OAuth 2.1 authorization request for the web consent screen (/oauth/authorize)
+      description: |
+        Called by the Pitcheetah web consent page (`/oauth/authorize`) using the signed-in user's `__session` cookie.
+        Validates `client_id`, `redirect_uri`, `response_type: "code"`, `code_challenge` (`S256` required), `scope`,
+        and optional `resource` (RFC 8707 audience), and returns client details alongside the scopes eligible for the
+        signed-in user (e.g., `organizer:draft` is marked unavailable unless `user.canCreateEvents === true`).
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../openapi.yaml#/components/schemas/OAuthAuthorizationRequestInput' }
+      responses:
+        '200':
+          description: Valid authorization request preview
+          content:
+            application/json:
+              schema: { $ref: '../openapi.yaml#/components/schemas/OAuthAuthorizationPreview' }
+        '400': { $ref: '../openapi.yaml#/components/responses/ValidationError' }
+        '401': { $ref: '../openapi.yaml#/components/responses/UnauthorizedError' }
+
+  /api/oauth/authorizations:
+    post:
+      tags: [OAuth 2.1]
+      summary: Approve or deny an OAuth 2.1 consent request (/oauth/authorize)
+      description: |
+        Requires an email-verified Unified Account (`__session` cookie + `X-Requested-With: pitcheetah` CSRF header).
+        - On `decision: "APPROVE"`: intersects `approvedScopes` with the requested scopes and account permissions
+          (requiring `canCreateEvents === true` for `organizer:draft`), stores a single-use SHA-256-hashed
+          authorization code (5-minute TTL) bound to `clientId`, `redirectUri`, `codeChallenge`, `approvedScopes`,
+          and `resource`, and returns the client `redirectUrl` containing `?code=...&state=...`.
+        - On `decision: "DENY"`: returns `redirectUrl` with `?error=access_denied&state=...`.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '../openapi.yaml#/components/schemas/OAuthAuthorizationDecisionInput' }
+      responses:
+        '200':
+          description: Redirect URL for completing the OAuth 2.1 flow
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [redirectUrl]
+                properties:
+                  redirectUrl: { type: string, format: uri }
+        '400': { $ref: '../openapi.yaml#/components/responses/ValidationError' }
+        '401': { $ref: '../openapi.yaml#/components/responses/UnauthorizedError' }
+        '403': { $ref: '../openapi.yaml#/components/responses/ForbiddenError' }
+        '429': { $ref: '../openapi.yaml#/components/responses/RateLimitedError' }
+
+  /api/oauth/token:
+    post:
+      tags: [OAuth 2.1]
+      summary: OAuth 2.1 Token Endpoint (Authorization Code + PKCE S256 & Rotating Refresh Token)
+      description: |
+        Standard OAuth 2.1 token endpoint accepting `application/x-www-form-urlencoded` (primary RFC 6749 format)
+        and `application/json`. Does not use cookies or CSRF headers.
+        - `grant_type: "authorization_code"`: atomically consumes the single-use code, verifies `S256(code_verifier) === code_challenge`,
+          `client_id`, `redirect_uri`, and `resource` match, verifies user existence and `emailVerified === true`,
+          creates a revocable `oauth_grants` record, and returns a 15-minute signed JWT access token (`typ: "oauth_access"`)
+          plus a 30-day rotating opaque refresh token.
+        - `grant_type: "refresh_token"`: atomically rotates the refresh token in `oauth_grants`. Replaying a previously
+          rotated refresh token revokes the entire grant immediately (refresh token reuse detection). Re-evaluates
+          `emailVerified` and `canCreateEvents` on every refresh.
+        Always sets `Cache-Control: no-store` and `Pragma: no-cache`. Returns standard OAuth 2.1 error objects
+        (`{ "error": "invalid_grant", "error_description": "..." }`) on OAuth failures.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema: { $ref: '../openapi.yaml#/components/schemas/OAuthTokenRequest' }
+          application/json:
+            schema: { $ref: '../openapi.yaml#/components/schemas/OAuthTokenRequest' }
+      responses:
+        '200':
+          description: Issued OAuth 2.1 access token and rotating refresh token
+          content:
+            application/json:
+              schema: { $ref: '../openapi.yaml#/components/schemas/OAuthTokenResponse' }
+        '400':
+          description: OAuth 2.1 token error (invalid_request, invalid_grant, invalid_client, unsupported_grant_type)
+          content:
+            application/json:
+              schema: { $ref: '../openapi.yaml#/components/schemas/OAuthErrorResponse' }
+        '429': { $ref: '../openapi.yaml#/components/responses/RateLimitedError' }
+
+  /api/oauth/revoke:
+    post:
+      tags: [OAuth 2.1]
+      summary: OAuth 2.1 Token Revocation (RFC 7009)
+      description: |
+        Revokes the OAuth grant associated with the supplied refresh token (or access token `grantId`),
+        immediately invalidating both future refreshes and any active access tokens bound to that grant.
+        Per RFC 7009, always returns `200 OK` even if the token is unknown or already revoked.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema: { $ref: '../openapi.yaml#/components/schemas/OAuthRevokeRequest' }
+          application/json:
+            schema: { $ref: '../openapi.yaml#/components/schemas/OAuthRevokeRequest' }
+      responses:
+        '200':
+          description: Token revoked (or already invalid)
+        '429': { $ref: '../openapi.yaml#/components/responses/RateLimitedError' }
+
+  /api/users/me/oauth-grants:
+    get:
+      tags: [OAuth 2.1]
+      summary: List active connected OAuth / AI clients for the signed-in user (UI-06 Profile)
+      description: Cookie-authenticated only (`__session`). Allows users to inspect all active AI / MCP connections granted to their account.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200':
+          description: Active OAuth grants for this user
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '../openapi.yaml#/components/schemas/OAuthGrantSummary' }
+        '401': { $ref: '../openapi.yaml#/components/responses/UnauthorizedError' }
+
+  /api/users/me/oauth-grants/{grantId}:
+    parameters:
+      - name: grantId
+        in: path
+        required: true
+        schema: { type: string }
+    delete:
+      tags: [OAuth 2.1]
+      summary: Revoke a connected OAuth / AI client grant immediately (UI-06 Profile)
+      description: Cookie-authenticated only (`__session` + CSRF header). Immediately revokes the grant, invalidating its refresh token and all active access tokens bound to it.
+      security: [{ sessionCookie: [] }]
+      responses:
+        '204': { description: Grant revoked }
+        '401': { $ref: '../openapi.yaml#/components/responses/UnauthorizedError' }
+        '404': { $ref: '../openapi.yaml#/components/responses/NotFoundError' }

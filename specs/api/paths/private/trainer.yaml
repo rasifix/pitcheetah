@@ -5,7 +5,10 @@ paths:
     get:
       tags: [Trainer]
       summary: List signed-in user's saved teams & master squads (UI-07b)
-      security: [{ sessionCookie: [] }]
+      description: When authenticated via `oauthBearer` (`trainer:read`), `players[]` is stripped to `[]` at the API boundary and `playerCount` reports the squad count.
+      security:
+        - sessionCookie: []
+        - oauthBearer: ['trainer:read']
       responses:
         '200':
           description: Saved teams collection
@@ -152,8 +155,10 @@ paths:
     post:
       tags: [Trainer]
       summary: Create 1..N team registrations for a published Event (UC-08)
-      description: Requires Unified Account. Sets initial status to PENDING (spots available) or WAITLISTED (full), records activity log entries, sends Brevo confirmation emails, and refreshes public snapshots.
-      security: [{ sessionCookie: [] }]
+      description: Requires Unified Account. Sets initial status to PENDING (spots available) or WAITLISTED (full), records activity log entries, sends Brevo confirmation emails, and refreshes public snapshots. Accepts `oauthBearer` with `trainer:register` scope (zero player PII returned).
+      security:
+        - sessionCookie: []
+        - oauthBearer: ['trainer:register']
       requestBody:
         required: true
         content:
@@ -201,8 +206,10 @@ paths:
     get:
       tags: [Trainer]
       summary: List all tournament registrations for the signed-in Trainer (UI-07b)
-      description: Returns registrations where the signed-in user is the Submitter or the assigned Coach (assigned-coach matching requires both the user's account email and trainerEmailVerified to be verified). Includes CANCELLED registrations so the UI can display them in the dedicated Cancelled tab while filtering them out of active lists by default.
-      security: [{ sessionCookie: [] }]
+      description: Returns registrations where the signed-in user is the Submitter or the assigned Coach (assigned-coach matching requires both the user's account email and trainerEmailVerified to be verified). Includes CANCELLED registrations so the UI can display them in the dedicated Cancelled tab while filtering them out of active lists by default. When authenticated via `oauthBearer` (`trainer:read`), `registration.players` is stripped to `[]` and `registration.playerCount` reports the roster count.
+      security:
+        - sessionCookie: []
+        - oauthBearer: ['trainer:read']
       responses:
         '200':
           description: Registrations collection with Event & Tournament summaries
@@ -225,7 +232,10 @@ paths:
     get:
       tags: [Trainer]
       summary: Retrieve a single team registration & private player list (UI-07)
-      security: [{ sessionCookie: [] }]
+      description: When authenticated via `oauthBearer` (`trainer:read`), `registration.players` is stripped to `[]` and `registration.playerCount` reports the roster count.
+      security:
+        - sessionCookie: []
+        - oauthBearer: ['trainer:read']
       responses:
         '200':
           description: Registration detail

@@ -2,6 +2,7 @@ import { MongoClient, MongoServerError } from 'mongodb';
 import type { Collection, Db } from 'mongodb';
 import type {
   EmailVerificationPurpose,
+  OAuthScope,
   ShiftAssignmentStatus,
   SurveyStatus,
 } from '@pitcheetah/shared';
@@ -14,6 +15,9 @@ import type {
   EventEditGuard,
   EventShiftConfigDoc,
   EventSurveyDoc,
+  OAuthAuthorizationCodeDoc,
+  OAuthClientDoc,
+  OAuthGrantDoc,
   OrganizerInvitationDoc,
   PilotInvitationDoc,
   PlatformAdminAuditDoc,
@@ -69,6 +73,9 @@ export class MongoDatabase implements ApiDatabase {
   private readonly shiftsCol: Collection<ShiftDoc>;
   private readonly shiftAssignmentsCol: Collection<ShiftAssignmentDoc>;
   private readonly volunteerAccessTokensCol: Collection<VolunteerAccessTokenDoc>;
+  private readonly oauthClientsCol: Collection<OAuthClientDoc>;
+  private readonly oauthCodesCol: Collection<OAuthAuthorizationCodeDoc>;
+  private readonly oauthGrantsCol: Collection<OAuthGrantDoc>;
 
   private constructor(client: MongoClient, db: Db) {
     this.client = client;
@@ -95,6 +102,9 @@ export class MongoDatabase implements ApiDatabase {
     this.shiftsCol = db.collection<ShiftDoc>('shifts');
     this.shiftAssignmentsCol = db.collection<ShiftAssignmentDoc>('shift_assignments');
     this.volunteerAccessTokensCol = db.collection<VolunteerAccessTokenDoc>('volunteer_access_tokens');
+    this.oauthClientsCol = db.collection<OAuthClientDoc>('oauth_clients');
+    this.oauthCodesCol = db.collection<OAuthAuthorizationCodeDoc>('oauth_authorization_codes');
+    this.oauthGrantsCol = db.collection<OAuthGrantDoc>('oauth_grants');
   }
 
   static async connect(uri: string, dbName: string): Promise<MongoDatabase> {
@@ -779,5 +789,111 @@ export class MongoDatabase implements ApiDatabase {
     },
     deleteByEventId: async (eventId: string) =>
       (await this.volunteerAccessTokensCol.deleteMany({ eventId })).deletedCount,
+  };
+
+  oauthClients = {
+    insert: async (doc: OAuthClientDoc) => {
+      await this.oauthClientsCol.insertOne(doc);
+    },
+    findById: async (clientId: string) =>
+      this.oauthClientsCol.findOne({ _id: clientId }),
+  };
+
+  oauthAuthorizationCodes = {
+    insert: async (doc: OAuthAuthorizationCodeDoc) => {
+      await this.oauthCodesCol.insertOne(doc);
+    },
+    consumeByCodeHash: async (codeHash: string, nowIso: string) =>
+      this.oauthCodesCol.findOneAndUpdate(
+        {
+          codeHash,
+          usedAt: { $exists: false },
+          expiresAt: { $gt: nowIso },
+        },
+        { $set: { usedAt: nowIso } },
+        { returnDocument: 'after' },
+      ),
+  };
+
+  oauthGrants = {
+    insert: async (doc: OAuthGrantDoc) => {
+      await this.oauthGrantsCol.insertOne(doc);
+    },
+    findById: async (grantId: string) =>
+      this.oauthGrantsCol.findOne({ _id: grantId }),
+    findByRefreshTokenHash: async (tokenHash: string) =>
+      this.oauthGrantsCol.findOne({ refreshTokenHash: tokenHash }),
+    findByPreviousRefreshTokenHash: async (tokenHash: string) =>
+      this.oauthGrantsCol.findOne({ previousRefreshTokenHashes: tokenHash }),
+    listActiveByUserId: async (userId: string, nowIso: string) => {
+      const docs = await this.oauthGrantsCol
+        .find({ userId, revokedAt: { $exists: false } })
+        .toArray();
+      return docs
+        .filter((d) => d.expiresAt > nowIso)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    },
+    rotateRefreshToken: async (
+      grantId: string,
+      expectedRefreshTokenHash: string,
+      nextRefreshTokenHash: string,
+      nextScopes: OAuthScope[],
+      nextExpiresAt: string,
+      nowIso: string,
+    ) =>
+      this.oauthGrantsCol.findOneAndUpdate(
+        {
+          _id: grantId,
+          refreshTokenHash: expectedRefreshTokenHash,
+          revokedAt: { $exists: false },
+          expiresAt: { $gt: nowIso },
+        },
+        {
+          $set: {
+            refreshTokenHash: nextRefreshTokenHash,
+            scopes: nextScopes,
+            lastUsedAt: nowIso,
+            expiresAt: nextExpiresAt,
+          },
+          $push: {
+            previousRefreshTokenHashes: {
+              $each: [expectedRefreshTokenHash],
+              $slice: -16,
+            },
+          },
+        },
+        { returnDocument: 'after' },
+      ),
+    touchLastUsed: async (grantId: string, nowIso: string) => {
+      await this.oauthGrantsCol.updateOne(
+        { _id: grantId, revokedAt: { $exists: false } },
+        { $set: { lastUsedAt: nowIso } },
+      );
+    },
+    revokeById: async (grantId: string, nowIso: string) =>
+      (
+        await this.oauthGrantsCol.updateOne(
+          { _id: grantId, revokedAt: { $exists: false } },
+          { $set: { revokedAt: nowIso } },
+        )
+      ).modifiedCount > 0,
+    revokeByIdForUser: async (
+      grantId: string,
+      userId: string,
+      nowIso: string,
+    ) =>
+      (
+        await this.oauthGrantsCol.updateOne(
+          { _id: grantId, userId, revokedAt: { $exists: false } },
+          { $set: { revokedAt: nowIso } },
+        )
+      ).modifiedCount > 0,
+    revokeAllForUser: async (userId: string, nowIso: string) =>
+      (
+        await this.oauthGrantsCol.updateMany(
+          { userId, revokedAt: { $exists: false } },
+          { $set: { revokedAt: nowIso } },
+        )
+      ).modifiedCount,
   };
 }

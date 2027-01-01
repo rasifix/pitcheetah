@@ -49,12 +49,29 @@ export function registerDirectoryTools(
         strengthLevel: strengthLevelSchema
           .optional()
           .describe(
-            'Filter by strength level (PROMOTION, LEVEL_1, LEVEL_2, LEVEL_3, OPEN).',
+            'Filter by a single strength level (PROMOTION, LEVEL_1, LEVEL_2, LEVEL_3, OPEN). For multiple levels, use strengthLevels.',
+          ),
+        strengthLevels: z
+          .array(strengthLevelSchema)
+          .min(1)
+          .max(5)
+          .optional()
+          .describe(
+            'Filter tournaments matching ANY of these strength levels (e.g. ["LEVEL_2", "LEVEL_3"] for 2. and/or 3. Stärkeklasse).',
           ),
         registrationStatus: registrationStatusSchema
           .optional()
           .describe(
             'Filter by live-evaluated tournament status (OPEN, WAITLIST, CLOSED, LIVE, FINISHED, CANCELLED).',
+          ),
+        minOpenSpots: z
+          .number()
+          .int()
+          .min(1)
+          .max(32)
+          .optional()
+          .describe(
+            'Include only tournaments with at least this many remaining open spots (maxTeams - confirmedTeamsCount >= minOpenSpots).',
           ),
         dateFrom: isoDateSchema
           .optional()
@@ -101,6 +118,26 @@ export function registerDirectoryTools(
             if (
               args.strengthLevel &&
               !tournament.strengthLevels.includes(args.strengthLevel)
+            ) {
+              return [];
+            }
+            if (
+              args.strengthLevels &&
+              args.strengthLevels.length > 0 &&
+              !args.strengthLevels.some((level) =>
+                tournament.strengthLevels.includes(level),
+              )
+            ) {
+              return [];
+            }
+
+            const openSpots = Math.max(
+              0,
+              tournament.maxTeams - tournament.confirmedTeamsCount,
+            );
+            if (
+              args.minOpenSpots !== undefined &&
+              openSpots < args.minOpenSpots
             ) {
               return [];
             }

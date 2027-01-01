@@ -134,7 +134,9 @@ paths:
     get:
       tags: [Identity & Sessions]
       summary: Retrieve the authenticated user profile
-      security: [{ sessionCookie: [] }]
+      security:
+        - sessionCookie: []
+        - oauthBearer: []
       responses:
         '200':
           description: Current authenticated user

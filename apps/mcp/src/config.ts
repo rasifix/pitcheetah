@@ -7,7 +7,9 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(8081),
   HOST: z.string().min(1).default('127.0.0.1'),
   SNAPSHOT_BASE_URL: z.string().url().optional(),
+  API_BASE_URL: z.string().url().optional(),
   PUBLIC_WEB_BASE_URL: z.string().url().default('https://pitcheetah.ch'),
+  MCP_PUBLIC_BASE_URL: z.string().url().default('https://mcp.pitcheetah.ch'),
   SNAPSHOT_CACHE_TTL_MS: z.coerce
     .number()
     .int()
@@ -30,7 +32,9 @@ export interface McpAppConfig {
   port: number;
   host: string;
   snapshotBaseUrl: string;
+  apiBaseUrl: string;
   publicWebBaseUrl: string;
+  mcpPublicBaseUrl: string;
   snapshotCacheTtlMs: number;
   snapshotFetchTimeoutMs: number;
   trustProxyHops: number;
@@ -53,6 +57,12 @@ export function loadConfig(
     );
   }
 
+  const publicWebBaseUrl = stripTrailingSlashes(parsed.PUBLIC_WEB_BASE_URL);
+  const defaultApiBaseUrl =
+    parsed.NODE_ENV === 'production'
+      ? publicWebBaseUrl
+      : 'http://127.0.0.1:3000';
+
   return {
     nodeEnv: parsed.NODE_ENV,
     port: parsed.PORT,
@@ -60,7 +70,9 @@ export function loadConfig(
     snapshotBaseUrl: stripTrailingSlashes(
       parsed.SNAPSHOT_BASE_URL ?? 'http://127.0.0.1:3000/snapshots',
     ),
-    publicWebBaseUrl: stripTrailingSlashes(parsed.PUBLIC_WEB_BASE_URL),
+    apiBaseUrl: stripTrailingSlashes(parsed.API_BASE_URL ?? defaultApiBaseUrl),
+    publicWebBaseUrl,
+    mcpPublicBaseUrl: stripTrailingSlashes(parsed.MCP_PUBLIC_BASE_URL),
     snapshotCacheTtlMs: parsed.SNAPSHOT_CACHE_TTL_MS,
     snapshotFetchTimeoutMs: parsed.SNAPSHOT_FETCH_TIMEOUT_MS,
     trustProxyHops: parsed.TRUST_PROXY_HOPS,

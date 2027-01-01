@@ -150,6 +150,9 @@ Required MongoDB-compatible indexes are provisioned by the GitHub Actions deploy
 | `shifts` | **Volunteer Shifts / Schichten (`UC-22`)** (`_id`, `eventId`, `taskId`, `date`, `startTime`, `endTime`, `arrivalTime`, `headcountNeeded`, optional `tournamentId`, optional `note`, `createdAt`, `updatedAt`) | `{ eventId: 1, date: 1, startTime: 1 }`, `{ taskId: 1, date: 1, startTime: 1 }` |
 | `shift_assignments` | **Volunteer Shift Assignments (`UC-23`–`UC-25`)** (`_id`, `eventId`, `taskId`, `shiftId`, `volunteerName`, `volunteerEmail` lowercase, optional `volunteerPhone`, optional `clubTeamAffiliation`, `source`, `status`, optional `expiresAt`, optional `verificationTokenHash`, optional `confirmedAt`, `createdAt`, `updatedAt`; deleted on manual volunteer purge, draft Event deletion & +3-month Event purge) | `{ eventId: 1, status: 1 }`, `{ shiftId: 1, status: 1 }`, `{ volunteerEmail: 1, status: 1 }`, `{ verificationTokenHash: 1 }` (sparse) |
 | `volunteer_access_tokens` | **Per-Event Volunteer Personal Shift Tokens (`UC-23`–`UC-25`)** (`_id`, `eventId`, `email` lowercase, `token`, `tokenHash`, `createdAt`; reused across all shifts for the same email/Event; deleted on manual volunteer purge & +3-month Event purge) | `{ tokenHash: 1 }` (unique), `{ eventId: 1, email: 1 }` (unique) |
+| `oauth_clients` | **OAuth 2.1 Public PKCE Clients (`Proposed v21`)** (`_id` = `clientId`, `clientName`, `redirectUris[]`, `grantTypes[]`, `responseTypes[]`, `tokenEndpointAuthMethod: "none"`, `createdAt`) | `_id` |
+| `oauth_authorization_codes` | **Single-Use OAuth 2.1 Auth Codes (`Proposed v21`)** (`_id`, `codeHash` unique, `clientId`, `userId`, `redirectUri`, `codeChallenge`, `scopes[]`, `resource`, `expiresAt` (5-min TTL), `usedAt`, `createdAt`) | `{ codeHash: 1 }` (unique), `{ expiresAt: 1 }` |
+| `oauth_grants` | **Revocable OAuth 2.1 User Grants & Rotating Refresh Tokens (`Proposed v21`)** (`_id` = `grantId`, `userId`, `clientId`, `clientName`, `scopes[]`, `resource`, `refreshTokenHash` unique, `previousRefreshTokenHashes[]` for reuse detection, `revokedAt`, `lastUsedAt`, `expiresAt` (30-day TTL), `createdAt`) | `{ userId: 1, revokedAt: 1 }`, `{ refreshTokenHash: 1 }` (unique) |
 
 ### Child Privacy Guarantee in Data Modeling
 - Close roster writes before clearing an Event or disabling collection. Change the write revision on affected registrations, including empty rosters, so that writes authorized under the previous policy cannot complete afterward. Retry interrupted operations without exposing players.
@@ -399,6 +402,10 @@ Firebase Hosting prevents framing, MIME sniffing, referrer disclosure and unneed
 
 Run verification and builds without cloud identity permissions. Only the protected production deployment job can request OIDC credentials. Ship validated artifacts, pin actions to commit hashes and pin the deployment tools. Restrict cloud trust to the production workflow on the main branch of the intended repository and its production environment.
 
-## Public MCP Server (`apps/mcp`)
+## MCP Server (`apps/mcp`)
 
-Pitcheetah exposes a standalone, zero-auth, read-only Model Context Protocol server (`apps/mcp`, deployed to Cloud Run at `mcp.pitcheetah.ch`) backed exclusively by the public GCS snapshots (`directory.json`, `events/{eventId}.json`, `tournaments/{tournamentId}.json`) and pure in-process helpers from `@pitcheetah/shared`. It has no database credentials, no private API access, and zero access to private player lists. See [specs/mcp.md](./mcp.md) for the full tool catalog, privacy invariants, caching, and transport details.
+Pitcheetah exposes a standalone Model Context Protocol server (`apps/mcp`, deployed to Cloud Run at `mcp.pitcheetah.ch` via Firebase Hosting multi-site `pitcheetah-mcp`, running under zero-privilege `mcp-runtime@pitcheetah.iam.gserviceaccount.com`):
+- **Public surface (`POST /mcp`)**: Zero auth, zero DB reads — backed exclusively by public GCS snapshots and `@pitcheetah/shared` (including pure schedule planning).
+- **Unified Account surface (`POST /account/mcp`, Proposed v21)**: OAuth 2.1 + PKCE (`S256`) Protected Resource forwarding scoped Bearer tokens (`trainer:read`, `trainer:register`, `organizer:read`, `organizer:draft`) to `apps/api` with child PII (`players[]`) stripped at the API boundary and `organizer:draft` restricted strictly to `PRIVATE` draft Events.
+
+See [specs/mcp.md](./mcp.md) and [specs/api/paths/oauth.yaml](./api/paths/oauth.yaml) for full details.

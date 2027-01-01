@@ -17,6 +17,7 @@ export * from './domain/surveyExport.js';
 export * from './domain/shifts.js';
 export * from './domain/shiftExport.js';
 export * from './schemas/auth.js';
+export * from './schemas/oauth.js';
 export * from './schemas/accountDeletion.js';
 export * from './schemas/events.js';
 export * from './schemas/registrations.js';

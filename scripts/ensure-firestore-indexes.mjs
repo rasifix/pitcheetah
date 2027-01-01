@@ -44,6 +44,11 @@ const indexes = [
   { collection: 'shift_assignments', fields: [['verificationTokenHash', 1]], density: 'sparse-any' },
   { collection: 'volunteer_access_tokens', fields: [['tokenHash', 1]], unique: true },
   { collection: 'volunteer_access_tokens', fields: [['eventId', 1], ['email', 1]], unique: true },
+  { collection: 'oauth_authorization_codes', fields: [['codeHash', 1]], unique: true },
+  { collection: 'oauth_authorization_codes', fields: [['expiresAt', 1]] },
+  { collection: 'oauth_grants', fields: [['userId', 1], ['revokedAt', 1]] },
+  { collection: 'oauth_grants', fields: [['refreshTokenHash', 1]], unique: true },
+  { collection: 'oauth_grants', fields: [['previousRefreshTokenHashes', 1]], multikey: true },
 ];
 
 function gcloud(args) {

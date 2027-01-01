@@ -12,6 +12,7 @@ import { registerDeskRoutes } from './routes/desk.js';
 import { registerAccountDeletionRoutes } from './routes/accountDeletion.js';
 import { registerIdentityRoutes } from './routes/identity.js';
 import { registerInternalRoutes } from './routes/internal.js';
+import { registerOAuthRoutes } from './routes/oauth.js';
 import { registerOrganizerRoutes } from './routes/organizer.js';
 import { registerPlatformAdminRoutes } from './routes/platformAdmin.js';
 import { registerShiftRoutes } from './routes/shifts.js';
@@ -94,6 +95,24 @@ export async function buildApp(
 
   await app.register(cookie);
 
+  // Support application/x-www-form-urlencoded for RFC 6749 / OAuth 2.1 /api/oauth/token & /revoke
+  app.addContentTypeParser(
+    'application/x-www-form-urlencoded',
+    { parseAs: 'string' },
+    (_request, body, done) => {
+      try {
+        const params = new URLSearchParams(String(body));
+        const obj: Record<string, string> = {};
+        for (const [k, v] of params.entries()) {
+          obj[k] = v;
+        }
+        done(null, obj);
+      } catch (err) {
+        done(err instanceof Error ? err : new Error('Invalid form payload'));
+      }
+    },
+  );
+
   if (opts.config.NODE_ENV !== 'test') {
     await app.register(rateLimit, {
       max: opts.config.RATE_LIMIT_MAX,
@@ -112,10 +131,21 @@ export async function buildApp(
     return payload;
   });
 
-  // CSRF guard on mutating cookie-based API routes (exempts OIDC internal jobs)
+  // CSRF guard on mutating cookie-based API routes (exempts OIDC internal jobs,
+  // public OAuth 2.1 protocol endpoints, and Bearer-authenticated requests).
   app.addHook('preHandler', async (request) => {
     if (!MUTATING_METHODS.has(request.method)) return;
     if (request.url.startsWith('/api/internal/')) return;
+    if (
+      request.url === '/api/oauth/register' ||
+      request.url === '/api/oauth/token' ||
+      request.url === '/api/oauth/revoke'
+    ) {
+      return;
+    }
+    if (request.headers.authorization?.toLowerCase().startsWith('bearer ')) {
+      return;
+    }
     const headerVal = request.headers[CSRF_HEADER_NAME];
     if (headerVal !== CSRF_HEADER_VALUE) {
       throw new ApiError(
@@ -182,6 +212,7 @@ export async function buildApp(
   };
 
   await registerIdentityRoutes(app, deps);
+  await registerOAuthRoutes(app, deps);
   await registerAccountDeletionRoutes(app, deps);
   await registerPlatformAdminRoutes(app, deps);
   await registerTrainerRoutes(app, deps);

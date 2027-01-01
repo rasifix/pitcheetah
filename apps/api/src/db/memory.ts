@@ -1,5 +1,6 @@
 import type {
   EmailVerificationPurpose,
+  OAuthScope,
   ShiftAssignmentStatus,
   SurveyStatus,
 } from '@pitcheetah/shared';
@@ -12,6 +13,9 @@ import type {
   EventEditGuard,
   EventShiftConfigDoc,
   EventSurveyDoc,
+  OAuthAuthorizationCodeDoc,
+  OAuthClientDoc,
+  OAuthGrantDoc,
   OrganizerInvitationDoc,
   PilotInvitationDoc,
   PlatformAdminAuditDoc,
@@ -61,6 +65,9 @@ export class InMemoryDatabase implements ApiDatabase {
   readonly shiftStore = new Map<string, ShiftDoc>();
   readonly shiftAssignmentStore = new Map<string, ShiftAssignmentDoc>();
   readonly volunteerAccessTokenStore = new Map<string, VolunteerAccessTokenDoc>();
+  readonly oauthClientStore = new Map<string, OAuthClientDoc>();
+  readonly oauthCodeStore = new Map<string, OAuthAuthorizationCodeDoc>();
+  readonly oauthGrantStore = new Map<string, OAuthGrantDoc>();
 
   async ping(): Promise<boolean> {
     return true;
@@ -1013,6 +1020,130 @@ export class InMemoryDatabase implements ApiDatabase {
         }
       }
       return deleted;
+    },
+  };
+
+  oauthClients = {
+    insert: async (doc: OAuthClientDoc) => {
+      this.oauthClientStore.set(doc._id, structuredClone(doc));
+    },
+    findById: async (clientId: string) => {
+      const found = this.oauthClientStore.get(clientId);
+      return found ? structuredClone(found) : null;
+    },
+  };
+
+  oauthAuthorizationCodes = {
+    insert: async (doc: OAuthAuthorizationCodeDoc) => {
+      this.oauthCodeStore.set(doc._id, structuredClone(doc));
+    },
+    consumeByCodeHash: async (codeHash: string, nowIso: string) => {
+      for (const [id, doc] of this.oauthCodeStore) {
+        if (doc.codeHash === codeHash && !doc.usedAt && doc.expiresAt > nowIso) {
+          const updated: OAuthAuthorizationCodeDoc = { ...doc, usedAt: nowIso };
+          this.oauthCodeStore.set(id, updated);
+          return structuredClone(updated);
+        }
+      }
+      return null;
+    },
+  };
+
+  oauthGrants = {
+    insert: async (doc: OAuthGrantDoc) => {
+      this.oauthGrantStore.set(doc._id, structuredClone(doc));
+    },
+    findById: async (grantId: string) => {
+      const found = this.oauthGrantStore.get(grantId);
+      return found ? structuredClone(found) : null;
+    },
+    findByRefreshTokenHash: async (tokenHash: string) => {
+      for (const doc of this.oauthGrantStore.values()) {
+        if (doc.refreshTokenHash === tokenHash) return structuredClone(doc);
+      }
+      return null;
+    },
+    findByPreviousRefreshTokenHash: async (tokenHash: string) => {
+      for (const doc of this.oauthGrantStore.values()) {
+        if (doc.previousRefreshTokenHashes.includes(tokenHash)) {
+          return structuredClone(doc);
+        }
+      }
+      return null;
+    },
+    listActiveByUserId: async (userId: string, nowIso: string) => {
+      return [...this.oauthGrantStore.values()]
+        .filter(
+          (doc) =>
+            doc.userId === userId && !doc.revokedAt && doc.expiresAt > nowIso,
+        )
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .map((doc) => structuredClone(doc));
+    },
+    rotateRefreshToken: async (
+      grantId: string,
+      expectedRefreshTokenHash: string,
+      nextRefreshTokenHash: string,
+      nextScopes: OAuthScope[],
+      nextExpiresAt: string,
+      nowIso: string,
+    ) => {
+      const existing = this.oauthGrantStore.get(grantId);
+      if (
+        !existing ||
+        existing.revokedAt ||
+        existing.expiresAt <= nowIso ||
+        existing.refreshTokenHash !== expectedRefreshTokenHash
+      ) {
+        return null;
+      }
+      const nextHistory = [
+        ...existing.previousRefreshTokenHashes,
+        expectedRefreshTokenHash,
+      ].slice(-16);
+      const updated: OAuthGrantDoc = {
+        ...existing,
+        refreshTokenHash: nextRefreshTokenHash,
+        previousRefreshTokenHashes: nextHistory,
+        scopes: nextScopes,
+        lastUsedAt: nowIso,
+        expiresAt: nextExpiresAt,
+      };
+      this.oauthGrantStore.set(grantId, updated);
+      return structuredClone(updated);
+    },
+    touchLastUsed: async (grantId: string, nowIso: string) => {
+      const existing = this.oauthGrantStore.get(grantId);
+      if (!existing || existing.revokedAt) return;
+      this.oauthGrantStore.set(grantId, { ...existing, lastUsedAt: nowIso });
+    },
+    revokeById: async (grantId: string, nowIso: string) => {
+      const existing = this.oauthGrantStore.get(grantId);
+      if (!existing || existing.revokedAt) return false;
+      this.oauthGrantStore.set(grantId, { ...existing, revokedAt: nowIso });
+      return true;
+    },
+    revokeByIdForUser: async (
+      grantId: string,
+      userId: string,
+      nowIso: string,
+    ) => {
+      const existing = this.oauthGrantStore.get(grantId);
+      if (!existing || existing.userId !== userId || existing.revokedAt) {
+        return false;
+      }
+      this.oauthGrantStore.set(grantId, { ...existing, revokedAt: nowIso });
+      return true;
+    },
+    revokeAllForUser: async (userId: string, nowIso: string) => {
+      let count = 0;
+      for (const [id, doc] of this.oauthGrantStore) {
+        if (doc.userId === userId && !doc.revokedAt) {
+          this.oauthGrantStore.set(id, { ...doc, revokedAt: nowIso });
+          count += 1;
+        }
+      }
+      return count;
     },
   };
 }

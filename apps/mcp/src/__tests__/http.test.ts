@@ -1,7 +1,9 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import type { FastifyInstance } from 'fastify';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ApiUnauthorizedError } from '../apiClient.js';
+import type { PitcheetahApiClient } from '../apiClient.js';
 import { loadConfig } from '../config.js';
 import { buildHttpServer } from '../server.js';
 import { SnapshotNotFoundError } from '../snapshots.js';
@@ -164,7 +166,7 @@ describe('Pitcheetah MCP Streamable HTTP server', () => {
     await client.connect(transport);
     try {
       const tools = await client.listTools();
-      expect(tools.tools).toHaveLength(8);
+      expect(tools.tools).toHaveLength(9);
 
       const dirCall = await client.callTool({
         name: 'search_tournaments',
@@ -259,5 +261,153 @@ describe('Pitcheetah MCP Streamable HTTP server', () => {
       headers: { 'x-forwarded-for': '198.51.100.10' },
     });
     expect(health.statusCode).toBe(200);
+  });
+
+  it('publishes RFC 9728 metadata, challenges unauthenticated /account/mcp with 401, and exposes scoped Trainer & Draft Organizer tools', async () => {
+    const config = loadConfig({
+      NODE_ENV: 'test',
+      PORT: '8081',
+      HOST: '127.0.0.1',
+      SNAPSHOT_BASE_URL: 'http://127.0.0.1:3000/snapshots',
+      API_BASE_URL: 'http://127.0.0.1:3000',
+      PUBLIC_WEB_BASE_URL: 'https://pitcheetah.ch',
+      MCP_PUBLIC_BASE_URL: 'https://mcp.pitcheetah.ch',
+    });
+
+    const apiStub: PitcheetahApiClient = {
+      getMe: vi.fn(async (token: string) => {
+        if (token !== 'valid-oauth-token') throw new ApiUnauthorizedError();
+        return {
+          id: 'u_1',
+          email: 'coach@example.ch',
+          firstName: 'Lukas',
+          lastName: 'Meier',
+          name: 'Lukas Meier',
+          phone: '+41 79 111 22 33',
+          defaultClubName: 'SC Münchenbuchsee',
+          emailVerified: true,
+          platformAdmin: false,
+          canCreateEvents: true,
+          oauthScopes: [
+            'trainer:read',
+            'trainer:register',
+            'organizer:read',
+            'organizer:draft',
+          ],
+        };
+      }),
+      listMyTeams: vi.fn(async () => ({
+        items: [
+          {
+            id: 'team_1',
+            clubName: 'SC Münchenbuchsee',
+            teamSuffix: 'a',
+            sfvCategory: 'JUNIOREN_D7',
+            playerCount: 10,
+          },
+        ],
+      })),
+      listMyRegistrations: vi.fn(async () => ({ items: [] })),
+      registerTeams: vi.fn(async () => ({
+        items: [{ id: 'reg_1', status: 'PENDING', teamName: 'SC Münchenbuchsee a' }],
+      })),
+      listMyEvents: vi.fn(async () => ({ items: [] })),
+      getMyEvent: vi.fn(async () => ({ id: 'ev_1', published: false })),
+      listRuleTemplates: vi.fn(async () => ({ tournamentTemplates: [] })),
+      createDraftEvent: vi.fn(async (_t, body) => ({
+        id: 'ev_buchsicup_2028',
+        name: body.name,
+        published: false,
+      })),
+      updateDraftEvent: vi.fn(async () => ({ id: 'ev_buchsicup_2028', published: false })),
+      createDraftTournament: vi.fn(async (_t, _ev, body) => ({
+        id: 'tour_e1',
+        customName: body.customName,
+      })),
+      updateDraftTournament: vi.fn(async () => ({ id: 'tour_e1' })),
+      generateDraftSchedule: vi.fn(async () => ({ id: 'tour_e1', matches: [] })),
+    };
+
+    app = await buildHttpServer({
+      config,
+      snapshots: createStubSnapshotClient(),
+      apiClient: apiStub,
+      logger: false,
+    });
+    await app.ready();
+
+    // RFC 9728 Protected Resource Metadata
+    const prm = await app.inject({
+      method: 'GET',
+      url: '/.well-known/oauth-protected-resource/account/mcp',
+    });
+    expect(prm.statusCode).toBe(200);
+    expect(prm.json()).toMatchObject({
+      resource: 'https://mcp.pitcheetah.ch/account/mcp',
+      authorization_servers: ['https://pitcheetah.ch'],
+      scopes_supported: [
+        'trainer:read',
+        'trainer:register',
+        'organizer:read',
+        'organizer:draft',
+      ],
+    });
+
+    // Unauthenticated POST /account/mcp returns 401 with WWW-Authenticate
+    const unauth = await app.inject({
+      method: 'POST',
+      url: '/account/mcp',
+      headers: { 'content-type': 'application/json' },
+      payload: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
+    });
+    expect(unauth.statusCode).toBe(401);
+    expect(String(unauth.headers['www-authenticate'])).toContain(
+      'resource_metadata="https://mcp.pitcheetah.ch/.well-known/oauth-protected-resource/account/mcp"',
+    );
+
+    // Authenticated Streamable HTTP client sees 9 public + 11 account tools = 20 tools
+    const client = new Client({ name: 'oauth-mcp-client', version: '1.0.0' });
+    const transport = new StreamableHTTPClientTransport(
+      new URL('http://mcp.pitcheetah.local/account/mcp'),
+      {
+        fetch: createFastifyInjectFetch(app),
+        requestInit: {
+          headers: { Authorization: 'Bearer valid-oauth-token' },
+        },
+      },
+    );
+
+    await client.connect(transport);
+    try {
+      const tools = await client.listTools();
+      const names = tools.tools.map((t) => t.name);
+      expect(names).toHaveLength(20);
+      expect(names).toContain('list_my_teams');
+      expect(names).toContain('register_team');
+      expect(names).toContain('create_draft_event');
+      expect(names).toContain('add_draft_tournament');
+
+      const draftEvRes = await client.callTool({
+        name: 'create_draft_event',
+        arguments: {
+          name: 'Buchsicup 2028',
+          clubName: 'SC Münchenbuchsee',
+          regionalAssociation: 'FVBJ',
+          venue: 'Sporthalle Bodenacker',
+          tournamentDays: ['2028-01-15', '2028-01-16'],
+          dayStartTime: '08:30',
+          dayEndTime: '19:00',
+        },
+      });
+      expect(draftEvRes.isError).toBeFalsy();
+      const draftPayload = JSON.parse(
+        (draftEvRes.content as Array<{ text: string }>)[0].text,
+      ) as Record<string, unknown>;
+      expect((draftPayload.urls as Record<string, string>).dayPlannerUrl).toBe(
+        'https://pitcheetah.ch/organizer/events/ev_buchsicup_2028?tab=planner',
+      );
+    } finally {
+      await client.close();
+    }
   });
 });

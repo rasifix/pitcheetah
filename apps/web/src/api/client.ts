@@ -7,6 +7,9 @@ import type {
   EventRegulations,
   Group,
   MatchStatus,
+  OAuthAuthorizationPreviewDto,
+  OAuthGrantSummaryDto,
+  OAuthScope,
   OrganizerEventShiftPlan,
   OrganizerEventSurveyView,
   OrganizerShift,
@@ -936,5 +939,43 @@ export const volunteerApi = {
     apiRequest<VolunteerPersonalShiftItem>(`/api/users/me/shifts/${assignmentId}`, {
       method: 'PATCH',
       body: { status: 'CONFIRMED' },
+    }),
+};
+
+export interface OAuthAuthorizeRequestParams {
+  clientId: string;
+  redirectUri: string;
+  responseType: 'code';
+  codeChallenge: string;
+  codeChallengeMethod: 'S256';
+  scope?: string;
+  state?: string;
+  resource?: string;
+}
+
+export const oauthApi = {
+  previewAuthorization: (body: OAuthAuthorizeRequestParams) =>
+    apiRequest<OAuthAuthorizationPreviewDto>('/api/oauth/authorization-previews', {
+      method: 'POST',
+      body,
+    }),
+
+  submitAuthorization: (
+    body: OAuthAuthorizeRequestParams & {
+      decision: 'APPROVE' | 'DENY';
+      approvedScopes?: OAuthScope[];
+    },
+  ) =>
+    apiRequest<{ redirectUrl: string }>('/api/oauth/authorizations', {
+      method: 'POST',
+      body,
+    }),
+
+  listGrants: () =>
+    apiRequest<{ items: OAuthGrantSummaryDto[] }>('/api/users/me/oauth-grants'),
+
+  revokeGrant: (grantId: string) =>
+    apiRequest<void>(`/api/users/me/oauth-grants/${encodeURIComponent(grantId)}`, {
+      method: 'DELETE',
     }),
 };

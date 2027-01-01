@@ -6,6 +6,7 @@ import type {
   EventRegulations,
   Group,
   Match,
+  OAuthScope,
   PlayingFormat,
   PlayingMode,
   PrivatePlayer,
@@ -662,4 +663,82 @@ export interface ApiDatabase {
     insert(doc: VolunteerAccessTokenDoc): Promise<void>;
     deleteByEventId(eventId: string): Promise<number>;
   };
+
+  oauthClients: {
+    insert(doc: OAuthClientDoc): Promise<void>;
+    findById(clientId: string): Promise<OAuthClientDoc | null>;
+  };
+
+  oauthAuthorizationCodes: {
+    insert(doc: OAuthAuthorizationCodeDoc): Promise<void>;
+    consumeByCodeHash(
+      codeHash: string,
+      nowIso: string,
+    ): Promise<OAuthAuthorizationCodeDoc | null>;
+  };
+
+  oauthGrants: {
+    insert(doc: OAuthGrantDoc): Promise<void>;
+    findById(grantId: string): Promise<OAuthGrantDoc | null>;
+    findByRefreshTokenHash(tokenHash: string): Promise<OAuthGrantDoc | null>;
+    findByPreviousRefreshTokenHash(
+      tokenHash: string,
+    ): Promise<OAuthGrantDoc | null>;
+    listActiveByUserId(userId: string, nowIso: string): Promise<OAuthGrantDoc[]>;
+    rotateRefreshToken(
+      grantId: string,
+      expectedRefreshTokenHash: string,
+      nextRefreshTokenHash: string,
+      nextScopes: OAuthScope[],
+      nextExpiresAt: string,
+      nowIso: string,
+    ): Promise<OAuthGrantDoc | null>;
+    touchLastUsed(grantId: string, nowIso: string): Promise<void>;
+    revokeById(grantId: string, nowIso: string): Promise<boolean>;
+    revokeByIdForUser(
+      grantId: string,
+      userId: string,
+      nowIso: string,
+    ): Promise<boolean>;
+    revokeAllForUser(userId: string, nowIso: string): Promise<number>;
+  };
+}
+
+export interface OAuthClientDoc {
+  _id: string;
+  clientName: string;
+  redirectUris: string[];
+  grantTypes: Array<'authorization_code' | 'refresh_token'>;
+  responseTypes: ['code'];
+  tokenEndpointAuthMethod: 'none';
+  createdAt: string;
+}
+
+export interface OAuthAuthorizationCodeDoc {
+  _id: string;
+  codeHash: string;
+  clientId: string;
+  userId: string;
+  redirectUri: string;
+  codeChallenge: string;
+  scopes: OAuthScope[];
+  resource?: string;
+  expiresAt: string;
+  usedAt?: string;
+  createdAt: string;
+}
+
+export interface OAuthGrantDoc {
+  _id: string;
+  userId: string;
+  clientId: string;
+  clientName: string;
+  scopes: OAuthScope[];
+  resource?: string;
+  refreshTokenHash: string;
+  previousRefreshTokenHashes: string[];
+  revokedAt?: string;
+  lastUsedAt?: string;
+  expiresAt: string;
+  createdAt: string;
 }

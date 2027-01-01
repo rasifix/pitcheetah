@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Pitcheetah MVP API & Public Snapshot Contracts
-  version: 0.7.0-v20-review
+  version: 0.8.0-v21-review
   description: |
     Resource-oriented REST API (strictly noun-only URIs, standard HTTP methods/statuses)
     and Public Static Snapshot JSON specification for Pitcheetah.
@@ -17,6 +17,8 @@ tags:
     description: Health & readiness checks (Phase 1)
   - name: Identity & Sessions
     description: Unified Pitcheetah Account users, sessions, email verifications & password resets (Phase 1)
+  - name: OAuth 2.1
+    description: OAuth 2.1 + PKCE Authorization Server & connected AI/MCP grant management (Proposed v21)
   - name: Platform Admin
     description: Pilot invitations, user/Event role directory, and global Platform Admin appointment (Pilot Access Slice; bootstrap is out-of-band)
   - name: Trainer
@@ -43,13 +45,15 @@ x-tagGroups:
   - name: Public API
     tags: [Public Snapshots]
   - name: Account, Identity, Surveys & Volunteers
-    tags: [Identity & Sessions, Feedback Survey, Volunteers]
+    tags: [Identity & Sessions, OAuth 2.1, Feedback Survey, Volunteers]
   - name: Private API — Role Workspaces
     tags: [Trainer, Organizer Events, Organizer Shifts, Organizer Tournaments, Platform Admin, Matchday Desk]
   - name: Operations
     tags: [System, Internal Jobs]
 
 paths:
+  "/.well-known/oauth-authorization-server":
+    $ref: './paths/oauth.yaml#/paths/~1.well-known~1oauth-authorization-server'
   "/api/account-deletion-handover-acceptances":
     $ref: './paths/identity.yaml#/paths/~1api~1account-deletion-handover-acceptances'
   "/api/account-deletion-impact":
@@ -78,6 +82,16 @@ paths:
     $ref: './paths/operations.yaml#/paths/~1api~1health'
   "/api/internal/player-list-purges":
     $ref: './paths/operations.yaml#/paths/~1api~1internal~1player-list-purges'
+  "/api/oauth/authorization-previews":
+    $ref: './paths/oauth.yaml#/paths/~1api~1oauth~1authorization-previews'
+  "/api/oauth/authorizations":
+    $ref: './paths/oauth.yaml#/paths/~1api~1oauth~1authorizations'
+  "/api/oauth/register":
+    $ref: './paths/oauth.yaml#/paths/~1api~1oauth~1register'
+  "/api/oauth/revoke":
+    $ref: './paths/oauth.yaml#/paths/~1api~1oauth~1revoke'
+  "/api/oauth/token":
+    $ref: './paths/oauth.yaml#/paths/~1api~1oauth~1token'
   "/api/organizer-invitation-acceptances":
     $ref: './paths/identity.yaml#/paths/~1api~1organizer-invitation-acceptances'
   "/api/organizer-invitation-previews":
@@ -200,6 +214,10 @@ paths:
     $ref: './paths/identity.yaml#/paths/~1api~1users~1me~1account-deletion-requests'
   "/api/users/me/account-deletion-requests/{requestId}/handovers/{handoverId}":
     $ref: './paths/identity.yaml#/paths/~1api~1users~1me~1account-deletion-requests~1{requestId}~1handovers~1{handoverId}'
+  "/api/users/me/oauth-grants":
+    $ref: './paths/oauth.yaml#/paths/~1api~1users~1me~1oauth-grants'
+  "/api/users/me/oauth-grants/{grantId}":
+    $ref: './paths/oauth.yaml#/paths/~1api~1users~1me~1oauth-grants~1{grantId}'
   "/api/users/me/shifts":
     $ref: './paths/identity.yaml#/paths/~1api~1users~1me~1shifts'
   "/api/users/me/shifts/{assignmentId}":
@@ -228,6 +246,23 @@ components:
       in: cookie
       name: __session
       description: HttpOnly Secure SameSite=Lax JWT cookie (required cookie name for Firebase Hosting Cloud Run rewrites). Account sessions are revocable and checked on every authenticated request.
+    oauthBearer:
+      type: oauth2
+      description: |
+        OAuth 2.1 Authorization Code + PKCE (S256) short-lived Bearer JWT (`typ: "oauth_access"`, 15-minute TTL, revocable via `oauth_grants`)
+        for external MCP / AI clients. Strictly allowlisted to non-PII Trainer and Organizer Draft endpoints; never accepted on
+        Platform Admin, Matchday Desk, player-list, publication, cancellation, or account-deletion endpoints.
+        Whenever authenticated via `oauthBearer`, `TrainerTeam.players` and `TeamRegistration.players` are stripped to `[]` at the API boundary
+        (zero child names or dates of birth leave `europe-west6`), while `playerCount` reports the squad count.
+      flows:
+        authorizationCode:
+          authorizationUrl: https://pitcheetah.ch/oauth/authorize
+          tokenUrl: https://pitcheetah.ch/api/oauth/token
+          scopes:
+            trainer:read: View saved teams (no player PII) and own tournament registrations.
+            trainer:register: Submit team registrations for published Events with open registration windows.
+            organizer:read: View co-managed Events, draft/published Tournament details, and rule templates (no player PII).
+            organizer:draft: Create and edit PRIVATE draft Events, draft Tournaments, and draft schedules (requires canCreateEvents=true; never publishes, deletes, sends emails, or mutates published Events).
     cloudSchedulerOidc:
       type: http
       scheme: bearer
@@ -527,8 +562,13 @@ components:
         clubName: { type: string }
         teamSuffix: { type: string }
         sfvCategory: { $ref: '#/components/schemas/SfvCategory' }
+        playerCount:
+          type: integer
+          minimum: 0
+          description: Total master-squad player count (always populated; allows OAuth MCP callers to see squad size while `players` is stripped to `[]`).
         players:
           type: array
+          description: Always stripped to `[]` when authenticated via `oauthBearer` (child privacy boundary).
           items: { $ref: '#/components/schemas/PrivatePlayer' }
 
     TeamCoachInput:
@@ -559,9 +599,13 @@ components:
         cancelledAt: { type: string, format: date-time }
         cancellationChargePercent: { type: integer, enum: [0, 50, 100] }
         cancellationFeeChf: { type: number, minimum: 0 }
+        playerCount:
+          type: integer
+          minimum: 0
+          description: Count of entered tournament players (populated even when `players` is stripped to `[]` for `oauthBearer` callers).
         players:
           type: array
-          description: Always empty when collection is disabled or Event player lists have been purged.
+          description: Always empty when collection is disabled, Event player lists have been purged, or the request is authenticated via `oauthBearer`.
           items: { $ref: '#/components/schemas/PrivatePlayer' }
 
     TrainerRegistrationEntry:
@@ -2052,3 +2096,200 @@ components:
         confirmedCount: { type: integer, minimum: 1 }
         personalAccessToken: { type: string }
         personalShifts: { $ref: '#/components/schemas/VolunteerPersonalShiftsView' }
+
+    OAuthScope:
+      type: string
+      enum:
+        - trainer:read
+        - trainer:register
+        - organizer:read
+        - organizer:draft
+
+    OAuthAuthorizationServerMetadata:
+      type: object
+      required:
+        - issuer
+        - authorization_endpoint
+        - token_endpoint
+        - registration_endpoint
+        - revocation_endpoint
+        - response_types_supported
+        - grant_types_supported
+        - code_challenge_methods_supported
+        - token_endpoint_auth_methods_supported
+        - scopes_supported
+      properties:
+        issuer: { type: string, format: uri }
+        authorization_endpoint: { type: string, format: uri }
+        token_endpoint: { type: string, format: uri }
+        registration_endpoint: { type: string, format: uri }
+        revocation_endpoint: { type: string, format: uri }
+        response_types_supported:
+          type: array
+          items: { type: string, enum: [code] }
+        grant_types_supported:
+          type: array
+          items: { type: string, enum: [authorization_code, refresh_token] }
+        code_challenge_methods_supported:
+          type: array
+          items: { type: string, enum: [S256] }
+        token_endpoint_auth_methods_supported:
+          type: array
+          items: { type: string, enum: [none] }
+        scopes_supported:
+          type: array
+          items: { $ref: '#/components/schemas/OAuthScope' }
+
+    OAuthClientRegistrationInput:
+      type: object
+      required: [redirect_uris]
+      properties:
+        client_name: { type: string, minLength: 1, maxLength: 120 }
+        redirect_uris:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items: { type: string, format: uri }
+        grant_types:
+          type: array
+          items: { type: string, enum: [authorization_code, refresh_token] }
+        response_types:
+          type: array
+          items: { type: string, enum: [code] }
+        token_endpoint_auth_method:
+          type: string
+          enum: [none]
+        scope: { type: string, maxLength: 256 }
+
+    OAuthClientRegistrationResponse:
+      type: object
+      required: [client_id, client_name, redirect_uris, grant_types, response_types, token_endpoint_auth_method, client_id_issued_at]
+      properties:
+        client_id: { type: string }
+        client_name: { type: string }
+        redirect_uris:
+          type: array
+          items: { type: string, format: uri }
+        grant_types:
+          type: array
+          items: { type: string }
+        response_types:
+          type: array
+          items: { type: string }
+        token_endpoint_auth_method: { type: string, enum: [none] }
+        client_id_issued_at: { type: integer }
+
+    OAuthAuthorizationRequestInput:
+      type: object
+      additionalProperties: false
+      required: [clientId, redirectUri, responseType, codeChallenge, codeChallengeMethod]
+      properties:
+        clientId: { type: string, minLength: 1, maxLength: 128 }
+        redirectUri: { type: string, format: uri }
+        responseType: { type: string, enum: [code] }
+        codeChallenge: { type: string, minLength: 43, maxLength: 128 }
+        codeChallengeMethod: { type: string, enum: [S256] }
+        scope: { type: string, maxLength: 256 }
+        state: { type: string, maxLength: 512 }
+        resource: { type: string, format: uri }
+
+    OAuthAuthorizationPreview:
+      type: object
+      additionalProperties: false
+      required: [clientId, clientName, redirectUri, requestedScopes, user]
+      properties:
+        clientId: { type: string }
+        clientName: { type: string }
+        redirectUri: { type: string, format: uri }
+        resource: { type: string, format: uri }
+        requestedScopes:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [scope, eligible]
+            properties:
+              scope: { $ref: '#/components/schemas/OAuthScope' }
+              eligible: { type: boolean }
+              ineligibleReason: { type: string }
+        user:
+          type: object
+          additionalProperties: false
+          required: [email, name, emailVerified, canCreateEvents]
+          properties:
+            email: { type: string, format: email }
+            name: { type: string }
+            emailVerified: { type: boolean }
+            canCreateEvents: { type: boolean }
+
+    OAuthAuthorizationDecisionInput:
+      type: object
+      additionalProperties: false
+      required: [clientId, redirectUri, responseType, codeChallenge, codeChallengeMethod, decision]
+      properties:
+        clientId: { type: string, minLength: 1, maxLength: 128 }
+        redirectUri: { type: string, format: uri }
+        responseType: { type: string, enum: [code] }
+        codeChallenge: { type: string, minLength: 43, maxLength: 128 }
+        codeChallengeMethod: { type: string, enum: [S256] }
+        scope: { type: string, maxLength: 256 }
+        state: { type: string, maxLength: 512 }
+        resource: { type: string, format: uri }
+        decision: { type: string, enum: [APPROVE, DENY] }
+        approvedScopes:
+          type: array
+          items: { $ref: '#/components/schemas/OAuthScope' }
+
+    OAuthTokenRequest:
+      type: object
+      required: [grant_type, client_id]
+      properties:
+        grant_type: { type: string, enum: [authorization_code, refresh_token] }
+        client_id: { type: string }
+        code: { type: string }
+        redirect_uri: { type: string, format: uri }
+        code_verifier: { type: string, minLength: 43, maxLength: 128 }
+        refresh_token: { type: string }
+        resource: { type: string, format: uri }
+
+    OAuthTokenResponse:
+      type: object
+      required: [access_token, token_type, expires_in, refresh_token, scope]
+      properties:
+        access_token: { type: string }
+        token_type: { type: string, enum: [Bearer] }
+        expires_in: { type: integer, example: 900 }
+        refresh_token: { type: string }
+        scope: { type: string, example: 'trainer:read trainer:register organizer:read organizer:draft' }
+
+    OAuthErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          enum: [invalid_request, invalid_client, invalid_grant, unauthorized_client, unsupported_grant_type, invalid_scope]
+        error_description: { type: string }
+
+    OAuthRevokeRequest:
+      type: object
+      required: [token]
+      properties:
+        token: { type: string, minLength: 1 }
+        token_type_hint: { type: string, enum: [refresh_token, access_token] }
+        client_id: { type: string }
+
+    OAuthGrantSummary:
+      type: object
+      additionalProperties: false
+      required: [id, clientId, clientName, scopes, createdAt]
+      properties:
+        id: { type: string }
+        clientId: { type: string }
+        clientName: { type: string }
+        scopes:
+          type: array
+          items: { $ref: '#/components/schemas/OAuthScope' }
+        createdAt: { type: string, format: date-time }
+        lastUsedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }

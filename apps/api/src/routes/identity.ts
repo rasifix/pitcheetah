@@ -12,12 +12,14 @@ import {
   invitationTokenBodySchema,
   updateUserProfileBodySchema,
 } from '@pitcheetah/shared';
+import type { OAuthScope } from '@pitcheetah/shared';
 import type { UserSessionPayload } from '../lib/security.js';
 import type { OrganizerInvitationDoc, UserDoc } from '../db/types.js';
 import { toAuthUserDto } from '../db/types.js';
 import { ApiError, parseWithSchema } from '../lib/errors.js';
 import {
   clearSessionCookie,
+  extractBearerToken,
   generateId,
   generateOpaqueToken,
   hashPassword,
@@ -25,6 +27,7 @@ import {
   SESSION_COOKIE_NAME,
   setSessionCookie,
   signSessionToken,
+  verifyOAuthAccessToken,
   verifyPassword,
   verifySessionToken,
 } from '../lib/security.js';
@@ -56,10 +59,80 @@ async function issueUserSession(reply: FastifyReply, deps: RouteDeps, user: User
   setSessionCookie(reply, jwt, deps.config.NODE_ENV === 'production');
 }
 
-export async function requireUserSession(
+export interface RequestAuthContext {
+  user: UserDoc;
+  authType: 'cookie' | 'oauth';
+  scopes?: OAuthScope[];
+  grantId?: string;
+}
+
+export interface AuthGuardOptions {
+  oauthScope?: OAuthScope | 'any';
+  requireVerified?: boolean;
+}
+
+export async function requireAuthContext(
   request: FastifyRequest,
   deps: RouteDeps,
-): Promise<UserDoc> {
+  options: AuthGuardOptions = {},
+): Promise<RequestAuthContext> {
+  const bearerToken = extractBearerToken(request.headers.authorization);
+  if (bearerToken) {
+    if (!options.oauthScope) {
+      throw new ApiError(
+        403,
+        'INSUFFICIENT_SCOPE',
+        'Dieser Endpunkt ist für OAuth-Clients nicht freigegeben.',
+      );
+    }
+    const payload = await verifyOAuthAccessToken(
+      bearerToken,
+      deps.config.SESSION_SECRET,
+    );
+    if (!payload) {
+      throw new ApiError(401, 'UNAUTHORIZED', 'Ungültiges oder abgelaufenes OAuth-Token.');
+    }
+    const nowIso = new Date().toISOString();
+    const grant = await deps.db.oauthGrants.findById(payload.grantId);
+    if (
+      !grant ||
+      grant.revokedAt ||
+      grant.expiresAt <= nowIso ||
+      grant.userId !== payload.sub
+    ) {
+      throw new ApiError(401, 'UNAUTHORIZED', 'OAuth-Verbindung wurde widerrufen oder ist abgelaufen.');
+    }
+    const user = await deps.db.users.findById(payload.sub);
+    if (!user) {
+      throw new ApiError(401, 'UNAUTHORIZED', 'Konto nicht gefunden.');
+    }
+    if (!user.emailVerified) {
+      throw new ApiError(
+        403,
+        'EMAIL_NOT_VERIFIED',
+        'Bitte bestätige zuerst deine E-Mail-Adresse.',
+      );
+    }
+    const activeScopes = grant.scopes.filter((s) => payload.scopes.includes(s));
+    if (
+      options.oauthScope !== 'any' &&
+      !activeScopes.includes(options.oauthScope)
+    ) {
+      throw new ApiError(
+        403,
+        'INSUFFICIENT_SCOPE',
+        `Fehlende OAuth-Berechtigung: ${options.oauthScope}.`,
+      );
+    }
+    void deps.db.oauthGrants.touchLastUsed(grant._id, nowIso);
+    return {
+      user,
+      authType: 'oauth',
+      scopes: activeScopes,
+      grantId: grant._id,
+    };
+  }
+
   const cookieToken = request.cookies[SESSION_COOKIE_NAME];
   if (!cookieToken) {
     throw new ApiError(401, 'UNAUTHORIZED', 'Anmeldung erforderlich.');
@@ -71,7 +144,22 @@ export async function requireUserSession(
   if (!session || session.typ !== 'user') {
     throw new ApiError(401, 'UNAUTHORIZED', 'Ungültige oder abgelaufene Sitzung.');
   }
-  return requireActiveAccount(session, deps);
+  const user = await requireActiveAccount(session, deps);
+  if (options.requireVerified && !user.emailVerified) {
+    throw new ApiError(
+      403,
+      'EMAIL_NOT_VERIFIED',
+      'Bitte bestätige zuerst deine E-Mail-Adresse.',
+    );
+  }
+  return { user, authType: 'cookie' };
+}
+
+export async function requireUserSession(
+  request: FastifyRequest,
+  deps: RouteDeps,
+): Promise<UserDoc> {
+  return (await requireAuthContext(request, deps, { requireVerified: false })).user;
 }
 
 export async function requireActiveAccount(session: UserSessionPayload, deps: RouteDeps): Promise<UserDoc> {
@@ -86,15 +174,18 @@ export async function requireVerifiedUser(
   request: FastifyRequest,
   deps: RouteDeps,
 ): Promise<UserDoc> {
-  const user = await requireUserSession(request, deps);
-  if (!user.emailVerified) {
-    throw new ApiError(
-      403,
-      'EMAIL_NOT_VERIFIED',
-      'Bitte bestätige zuerst deine E-Mail-Adresse.',
-    );
-  }
-  return user;
+  return (await requireAuthContext(request, deps, { requireVerified: true })).user;
+}
+
+export async function requireVerifiedAuth(
+  request: FastifyRequest,
+  deps: RouteDeps,
+  oauthScope: OAuthScope | 'any',
+): Promise<RequestAuthContext> {
+  return requireAuthContext(request, deps, {
+    oauthScope,
+    requireVerified: true,
+  });
 }
 
 export async function getOptionalVerifiedUser(
@@ -304,8 +395,12 @@ export async function registerIdentityRoutes(
 
   // GET /api/users/me
   app.get('/api/users/me', async (request) => {
-    const user = await requireUserSession(request, deps);
-    return toAuthUserDto(user);
+    const { user, authType, scopes } = await requireAuthContext(request, deps, {
+      oauthScope: 'any',
+      requireVerified: false,
+    });
+    const dto = toAuthUserDto(user);
+    return authType === 'oauth' ? { ...dto, oauthScopes: scopes } : dto;
   });
 
   // PATCH /api/users/me
@@ -550,12 +645,14 @@ export async function registerIdentityRoutes(
     }
 
     const passwordHash = await hashPassword(body.newPassword);
+    const resetAt = new Date().toISOString();
     const changed = await deps.db.users.resetPassword(
-      user._id, hashToken(body.token), passwordHash, new Date().toISOString(),
+      user._id, hashToken(body.token), passwordHash, resetAt,
     );
     if (!changed) {
       throw new ApiError(400, 'VALIDATION_ERROR', 'Der Passwort-Reset-Link ist ungültig oder abgelaufen.');
     }
+    await deps.db.oauthGrants.revokeAllForUser(user._id, resetAt);
 
     return reply.code(201).send({ updated: true });
   });

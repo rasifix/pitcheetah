@@ -173,12 +173,17 @@ export class MongoDatabase implements ApiDatabase {
       );
       return result.matchedCount === 1;
     },
-    listPage: async (search: string | undefined, limit: number, offset: number) => {
+    listPage: async (search: string | undefined, limit: number, offset: number, club?: string) => {
       const q = search?.trim();
       const escaped = q?.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const clubQuery = club?.trim();
+      const escapedClub = clubQuery?.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const filters: Record<string, unknown>[] = [];
+      if (escaped) filters.push({ $or: [{ email: { $regex: escaped, $options: 'i' } }, { name: { $regex: escaped, $options: 'i' } }] });
+      if (escapedClub) filters.push({ $or: [{ defaultClubName: { $regex: escapedClub, $options: 'i' } }, { defaultClubSfvClubNumber: { $regex: escapedClub, $options: 'i' } }] });
       return this.usersCol
-        .find(escaped ? { $or: [{ email: { $regex: escaped, $options: 'i' } }, { name: { $regex: escaped, $options: 'i' } }] } : {})
-        .sort({ createdAt: -1, _id: 1 })
+        .find(filters.length ? { $and: filters } : {})
+        .sort({ name: 1, _id: 1 })
         .skip(offset)
         .limit(limit)
         .toArray();
@@ -447,6 +452,14 @@ export class MongoDatabase implements ApiDatabase {
         ),
       );
     },
+    countByEventIds: async (eventIds: string[]) => {
+      if (eventIds.length === 0) return {};
+      const counts = await this.tournamentsCol.aggregate<{ _id: string; count: number }>([
+        { $match: { eventId: { $in: eventIds } } },
+        { $group: { _id: '$eventId', count: { $sum: 1 } } },
+      ]).toArray();
+      return Object.fromEntries(counts.map(({ _id, count }) => [_id, count]));
+    },
     update: async (
       tournamentId: string,
       patch: Partial<Omit<TournamentDoc, '_id'>>,
@@ -503,7 +516,7 @@ export class MongoDatabase implements ApiDatabase {
       if (clauses.length === 0) return [];
       return this.registrationsCol
         .find({ $or: clauses })
-        .project<RegistrationRoleRef>({ _id: 1, eventId: 1, submitterUserId: 1, trainerEmail: 1, trainerEmailVerified: 1 })
+        .project<RegistrationRoleRef>({ _id: 1, eventId: 1, submitterUserId: 1, trainerEmail: 1, trainerEmailVerified: 1, status: 1 })
         .toArray();
     },
     countByEventId: async (eventId: string) =>

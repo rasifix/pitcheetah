@@ -311,6 +311,8 @@ export const identityApi = {
 export interface PlatformAdminUser {
   id: string; email: string; name: string; createdAt: string; emailVerified: boolean;
   platformAdmin: boolean; canCreateEvents: boolean;
+  organizedTournamentCount: number; registeredTeamCount: number;
+  defaultClubName?: string; defaultClubSfvClubNumber?: string;
   eventRoles: Array<{ eventId: string; eventName: string; roles: Array<'ORGANIZER' | 'TRAINER'>; trainerRelationship?: 'SUBMITTER' | 'ASSIGNED_COACH' | 'BOTH' }>;
 }
 export interface PilotInvitation {
@@ -346,11 +348,12 @@ export const platformAdminApi = {
     }),
   listUsers: (
     q: string,
-    opts?: { pageSize?: number; pageToken?: string },
+    opts?: { pageSize?: number; pageToken?: string; club?: string },
   ) => {
     const params = new URLSearchParams();
     params.set('pageSize', String(opts?.pageSize ?? 25));
     if (q) params.set('q', q);
+    if (opts?.club) params.set('club', opts.club);
     if (opts?.pageToken) params.set('pageToken', opts.pageToken);
     return apiRequest<{ items: PlatformAdminUser[]; nextPageToken?: string }>(
       `/api/platform-admin/users?${params.toString()}`,

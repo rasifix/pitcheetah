@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../app.js';
 import { loadConfig } from '../config.js';
 import { InMemoryDatabase } from '../db/memory.js';
+import type { EventDoc, RegistrationDoc, TournamentDoc } from '../db/types.js';
 import { CSRF_HEADER_NAME, CSRF_HEADER_VALUE, hashToken, SESSION_COOKIE_NAME } from '../lib/security.js';
 import { MemoryEmailService } from '../services/email.js';
 
@@ -76,8 +77,36 @@ describe('Platform Admin pilot access', () => {
     const appoint = await app.inject({ method: 'PUT', url: `/api/platform-admin/users/${invited.json().user.id}/platform-admin`, headers: { ...csrf, cookie: adminCookie }, payload: {} });
     expect(appoint.statusCode).toBe(200);
     expect(appoint.json().platformAdmin).toBe(true);
+    await db.users.update(invited.json().user.id as string, {
+      defaultClubName: 'FC Test',
+      defaultClubSfvClubNumber: '12345',
+    });
+    const userId = invited.json().user.id as string;
+    db.eventStore.set('evt_admin_counts', {
+      _id: 'evt_admin_counts', name: 'Pilot Cup', organizerUserIds: [userId],
+      sharedDesk: { eventCode: 'CNT001', passwordHash: '', tokenVersion: 0 },
+    } as EventDoc);
+    await db.tournaments.insert({ _id: 'tour_admin_counts_1', eventId: 'evt_admin_counts' } as TournamentDoc);
+    await db.tournaments.insert({ _id: 'tour_admin_counts_2', eventId: 'evt_admin_counts' } as TournamentDoc);
+    await db.registrations.insert({
+      _id: 'reg_admin_counts_1', eventId: 'evt_admin_counts', tournamentId: 'tour_admin_counts_1',
+      submitterUserId: userId, teamName: 'FC Test U11', trainerEmail: 'lead@example.ch', trainerEmailVerified: false,
+      status: 'CONFIRMED',
+    } as RegistrationDoc);
+    await db.registrations.insert({
+      _id: 'reg_admin_counts_2', eventId: 'evt_admin_counts', tournamentId: 'tour_admin_counts_2',
+      submitterUserId: userId, teamName: 'FC Test U12', trainerEmail: 'lead@example.ch', trainerEmailVerified: false,
+      status: 'CANCELLED',
+    } as RegistrationDoc);
     const directory = await app.inject({ method: 'GET', url: '/api/platform-admin/users', headers: { cookie: adminCookie } });
-    expect(directory.json().items).toEqual(expect.arrayContaining([expect.objectContaining({ email: 'lead@example.ch', platformAdmin: true, canCreateEvents: true })]));
+    expect(directory.json().items.map((user: { name: string }) => user.name)).toEqual(['Ada Admin', 'Lee Lead']);
+    expect(directory.json().items).toEqual(expect.arrayContaining([expect.objectContaining({
+      email: 'lead@example.ch', platformAdmin: true, canCreateEvents: true,
+      defaultClubName: 'FC Test', defaultClubSfvClubNumber: '12345',
+      organizedTournamentCount: 2, registeredTeamCount: 1,
+    })]));
+    const clubFilter = await app.inject({ method: 'GET', url: '/api/platform-admin/users?club=12345', headers: { cookie: adminCookie } });
+    expect(clubFilter.json().items.map((user: { email: string }) => user.email)).toEqual(['lead@example.ch']);
     expect(JSON.stringify(directory.json())).not.toContain('phone');
   });
 

@@ -141,11 +141,13 @@ export class InMemoryDatabase implements ApiDatabase {
       delete user.resetExpiresAt;
       return true;
     },
-    listPage: async (search: string | undefined, limit: number, offset: number) => {
+    listPage: async (search: string | undefined, limit: number, offset: number, club?: string) => {
       const q = search?.trim().toLowerCase();
+      const clubQuery = club?.trim().toLowerCase();
       return Array.from(this.userStore.values())
-        .filter((user) => !q || user.email.includes(q) || user.name.toLowerCase().includes(q))
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a._id.localeCompare(b._id))
+        .filter((user) => (!q || user.email.includes(q) || user.name.toLowerCase().includes(q)) &&
+          (!clubQuery || `${user.defaultClubName ?? ''} ${user.defaultClubSfvClubNumber ?? ''}`.toLowerCase().includes(clubQuery)))
+        .sort((a, b) => a.name.localeCompare(b.name, 'de-CH', { sensitivity: 'base' }) || a._id.localeCompare(b._id))
         .slice(offset, offset + limit)
         .map((user) => structuredClone(user));
     },
@@ -488,6 +490,16 @@ export class InMemoryDatabase implements ApiDatabase {
           ),
         )
         .map((t) => structuredClone(t)),
+    countByEventIds: async (eventIds: string[]) => {
+      const eventIdSet = new Set(eventIds);
+      const counts: Record<string, number> = {};
+      for (const tournament of this.tournamentStore.values()) {
+        if (eventIdSet.has(tournament.eventId)) {
+          counts[tournament.eventId] = (counts[tournament.eventId] ?? 0) + 1;
+        }
+      }
+      return counts;
+    },
     update: async (
       tournamentId: string,
       patch: Partial<Omit<TournamentDoc, '_id'>>,
@@ -536,7 +548,7 @@ export class InMemoryDatabase implements ApiDatabase {
       const idSet = new Set(userIds);
       return Array.from(this.registrationStore.values())
         .filter((registration) => idSet.has(registration.submitterUserId) || (registration.trainerEmailVerified && normalized.has(registration.trainerEmail.toLowerCase())))
-        .map(({ _id, eventId, submitterUserId, trainerEmail, trainerEmailVerified }) => ({ _id, eventId, submitterUserId, trainerEmail, trainerEmailVerified }));
+        .map(({ _id, eventId, submitterUserId, trainerEmail, trainerEmailVerified, status }) => ({ _id, eventId, submitterUserId, trainerEmail, trainerEmailVerified, status }));
     },
     countByEventId: async (eventId: string) => {
       let count = 0;

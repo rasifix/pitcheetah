@@ -381,13 +381,14 @@ export function usePlatformAdminInvitations(
 export function usePlatformAdminUsers(
   search: string,
   enabled = true,
-  opts?: { pageToken?: string; pageSize?: number },
+  opts?: { pageToken?: string; pageSize?: number; club?: string },
 ) {
   return useQuery({
     queryKey: [
       'platform-admin',
       'users',
       search,
+      opts?.club ?? '',
       opts?.pageToken ?? '',
       opts?.pageSize ?? 25,
     ],

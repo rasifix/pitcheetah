@@ -72,7 +72,7 @@ export function Table<T>({
                       ? styles.alignRight
                       : undefined
                 }
-                data-column-key={mobileCompact ? col.key : undefined}
+                data-column-key={col.key}
               >
                 <span className={styles.headerDefault}>{col.header}</span>
                 <span className={styles.headerMobile}>
@@ -85,12 +85,14 @@ export function Table<T>({
         <tbody>
           {rows.map((row, index) => {
             const focused = Boolean(isRowFocused?.(row));
+            const highlighted = Boolean(isRowHighlighted?.(row));
             return (
               <tr
                 key={rowKey(row)}
                 data-focused={focused ? 'true' : undefined}
+                data-highlighted={highlighted ? 'true' : undefined}
                 className={
-                  !focused && isRowHighlighted?.(row)
+                  !focused && highlighted
                     ? styles.highlighted
                     : undefined
                 }
@@ -110,7 +112,7 @@ export function Table<T>({
                     <td
                       key={col.key}
                       className={classes || undefined}
-                      data-column-key={mobileCompact ? col.key : undefined}
+                      data-column-key={col.key}
                     >
                       {col.render(row, index)}
                     </td>

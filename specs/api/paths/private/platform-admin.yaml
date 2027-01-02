@@ -85,11 +85,15 @@ paths:
     get:
       tags: [Platform Admin]
       summary: List users and their scoped roles (UC-32)
-      description: Platform Admin only. Returns minimum account metadata, global Platform Admin and Event-creation permissions, and Event-scoped Organizer/Trainer roles. Trainer roles are derived from registration submitter identity or a verified registration coach email matching the account. Never returns player names, dates of birth, or phone numbers.
+      description: Platform Admin only. Returns minimum account metadata, saved default club name and SFV club number when set, organizer tournament and submitted team-registration counts, global Platform Admin and Event-creation permissions, and Event-scoped Organizer/Trainer roles. Accounts are sorted by name ascending. Trainer roles are derived from registration submitter identity or a verified registration coach email matching the account. Never returns player names, dates of birth, or phone numbers.
       security: [{ sessionCookie: [] }]
       parameters:
         - name: q
           in: query
+          schema: { type: string, maxLength: 120 }
+        - name: club
+          in: query
+          description: Case-insensitive substring filter for saved default club name or SFV club number.
           schema: { type: string, maxLength: 120 }
         - name: pageSize
           in: query
@@ -117,7 +121,7 @@ paths:
     get:
       tags: [Platform Admin]
       summary: Retrieve a user's global and Event-scoped roles (UC-32)
-      description: Platform Admin only. Returns minimum account metadata and scoped Organizer/Trainer roles. Trainer role is derived from registration submitter identity or verified registration coach email. Never returns phone numbers or player data.
+      description: Platform Admin only. Returns minimum account metadata, saved default club name and SFV club number when set, and scoped Organizer/Trainer roles. Trainer role is derived from registration submitter identity or verified registration coach email. Never returns phone numbers or player data.
       security: [{ sessionCookie: [] }]
       parameters:
         - name: userId

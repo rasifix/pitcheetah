@@ -13,18 +13,18 @@
 
 ### Layout & Elements
 1. **Page Header**: Uses the shared full-width light green start-page banner (`design-system.md`, matching `UI-01`) aligned to the page content container.
-2. **Admin Navigation**: **Pilot Invitations** | **Users & Roles** | **Platform Admins**.
+2. **Admin Navigation**: Standard accessible route tabs with **Users** first at `/platform-admin` and **Pilot Invitations** second at `/platform-admin/pilot-invitations`.
 3. **Pilot Invitations Tab**:
    - Create an invitation for one email address. The UI states that it grants permission to create Events after acceptance and does not grant access to existing Events or Platform Admin status.
    - List invitations with email, status (`Pending`, `Accepted`, `Expired`, `Revoked`), created date, expiry, and inviter.
    - Revoke a pending invite with confirmation; expired/revoked/accepted invites cannot be reused.
-4. **Users & Roles Tab**:
-   - Search by name or email; use server-side pagination.
-   - User table shows name, email, email-verification status, Platform Admin status, and a summary/count of Event-scoped roles. Do not show player data.
-   - Selecting a user opens `UI-22`.
-5. **Platform Admins Tab**:
-   - Show active Platform Admin users and appoint an existing verified user as a Platform Admin.
-   - Explain that this is an additional global role; it does not remove Organizer or Trainer roles.
+4. **Users Tab**:
+   - Search by name or email, filter by default club name or SFV club number, and use server-side pagination. Sort accounts by name in ascending order.
+   - Use a compact data table with name/email, a summary of organized tournaments and registered teams, default club, and icon status columns for pilot/event-creation access, Platform Admin status, and email verification.
+   - Put row actions in a dropdown menu with **Appoint Platform Admin** and **Invite to Pilot**. The open menu overlays table rows without clipping. Appointment requires confirmation; pilot invitations use the existing invitation flow.
+   - Keep the adjacent detail pane closed initially. A double-right-chevron row control opens it, highlights that row, and narrows the table to the account column plus chevron while the wider pane expands to the right. Resize the grid and pane together so the expanding pane pushes the grid smaller and the widening grid pushes the pane out. Stagger the other columns from right to left. Right-align the chevron in a fixed-width account cell so its position stays constant while the other columns collapse. Keep the account row height consistent in both states. The control closes the pane when activated again; a close button in the pane's top-right does the same. Animate the layout and pane with CSS transitions and respect reduced-motion preferences.
+   - The detail pane shows the account summary and Event-scoped roles. Do not show player data.
+   - Show default club name and SFV club number when present.
 
 ### Key States
 - Empty invitation and user lists, invitation send failure, invalid email, duplicate pending invite, and revoke confirmation are all explicit.
@@ -39,7 +39,7 @@
 - **Purpose**: Review one account's global and Event-scoped access and manage its Platform Admin role.
 
 ### Layout & Elements
-1. **Account Summary**: Name, email, email-verification state, account status, and account creation date. Show only fields needed for access support; do not show phone unless later justified.
+1. **Account Summary**: Render in the Users tab's adjacent detail pane. Show name, email, email-verification state, default club when present, and account creation date. Show only fields needed for access support; do not show phone unless later justified.
 2. **Role Assignments**:
    - Global roles: Platform Admin and pilot permission to create Events.
    - Event-scoped roles: list each Event with `Organizer` and/or `Trainer` badges.

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Spinner } from './Spinner';
 import styles from './DropdownMenu.module.css';
 
@@ -15,25 +15,68 @@ export interface DropdownMenuItem {
 
 export interface DropdownMenuProps {
   label: string;
+  ariaLabel?: string;
   items: DropdownMenuItem[];
   align?: 'left' | 'right';
   tone?: 'light' | 'dark';
+  fixed?: boolean;
 }
 
 export function DropdownMenu({
   label,
+  ariaLabel,
   items,
   align = 'right',
   tone = 'dark',
+  fixed = false,
 }: DropdownMenuProps) {
   const [open, setOpen] = useState(false);
+  const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (!open || !fixed) return;
+
+    function updatePosition() {
+      const trigger = rootRef.current?.querySelector('button');
+      const menu = menuRef.current;
+      if (!trigger || !menu) return;
+
+      const triggerRect = trigger.getBoundingClientRect();
+      const menuRect = menu.getBoundingClientRect();
+      const menuWidth = menuRect.width || 224;
+      const menuHeight = menuRect.height;
+      const below = triggerRect.bottom + 8;
+      const maxTop = Math.max(8, window.innerHeight - menuHeight - 8);
+      const top = Math.min(
+        triggerRect.top > menuHeight + 16 && below + menuHeight > window.innerHeight - 8
+          ? triggerRect.top - menuHeight - 8
+          : below,
+        maxTop,
+      );
+      const desiredLeft = align === 'right'
+        ? triggerRect.right - menuWidth
+        : triggerRect.left;
+      const left = Math.max(8, Math.min(desiredLeft, window.innerWidth - menuWidth - 8));
+      setPosition({ top, left });
+    }
+
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+    };
+  }, [align, fixed, open]);
 
   useEffect(() => {
     if (!open) return;
 
     function handlePointerDown(event: MouseEvent) {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (!rootRef.current?.contains(target) && !menuRef.current?.contains(target)) {
         setOpen(false);
       }
     }
@@ -56,6 +99,7 @@ export function DropdownMenu({
     <div ref={rootRef} className={styles.root}>
       <button
         type="button"
+        aria-label={ariaLabel}
         aria-haspopup="menu"
         aria-expanded={open}
         className={`${styles.trigger} ${tone === 'light' ? styles.triggerLight : styles.triggerDark}`}
@@ -69,8 +113,10 @@ export function DropdownMenu({
 
       {open && (
         <div
+          ref={menuRef}
           role="menu"
-          className={`${styles.menu} ${align === 'left' ? styles.alignLeft : styles.alignRight}`}
+          className={`${styles.menu} ${fixed ? styles.menuFixed : align === 'left' ? styles.alignLeft : styles.alignRight}`}
+          style={fixed ? { top: position?.top ?? 0, left: position?.left ?? 0, visibility: position ? 'visible' : 'hidden' } : undefined}
         >
           {items.map((item) => (
             <div key={item.id}>

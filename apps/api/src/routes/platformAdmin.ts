@@ -15,10 +15,10 @@ async function requirePlatformAdmin(request: FastifyRequest, deps: RouteDeps): P
 }
 
 function pageParams(request: FastifyRequest) {
-  const query = request.query as { pageSize?: string; pageToken?: string; q?: string; status?: string };
+  const query = request.query as { pageSize?: string; pageToken?: string; q?: string; club?: string; status?: string };
   const limit = Math.min(100, Math.max(1, Number(query.pageSize) || 25));
   const offset = Math.max(0, Number(query.pageToken) || 0);
-  return { limit, offset, q: query.q?.trim() || undefined, status: query.status };
+  return { limit, offset, q: query.q?.trim() || undefined, club: query.club?.trim() || undefined, status: query.status };
 }
 
 function mergeTrainerRelationship(
@@ -39,6 +39,23 @@ async function accountView(deps: RouteDeps, users: UserDoc[]) {
     deps.db.events.listByOrganizerUserIds(userIds),
     deps.db.registrations.listRoleRefsForUsers(userIds, emails),
   ]);
+  const tournamentCountByEvent = await deps.db.tournaments.countByEventIds(events.map((event) => event._id));
+  const organizerIds = new Set(userIds);
+  const organizedTournamentCounts = new Map<string, number>();
+  for (const event of events) {
+    const count = tournamentCountByEvent[event._id] ?? 0;
+    for (const organizerId of event.organizerUserIds) {
+      if (organizerIds.has(organizerId)) {
+        organizedTournamentCounts.set(organizerId, (organizedTournamentCounts.get(organizerId) ?? 0) + count);
+      }
+    }
+  }
+  const registeredTeamCounts = new Map<string, number>();
+  for (const registration of registrations) {
+    if (organizerIds.has(registration.submitterUserId) && registration.status !== 'CANCELLED') {
+      registeredTeamCounts.set(registration.submitterUserId, (registeredTeamCounts.get(registration.submitterUserId) ?? 0) + 1);
+    }
+  }
   const eventsById = new Map(events.map((event) => [event._id, event]));
   const result = [];
   for (const user of users) {
@@ -72,6 +89,10 @@ async function accountView(deps: RouteDeps, users: UserDoc[]) {
     result.push({
       id: user._id, email: user.email, name: user.name, createdAt: user.createdAt, emailVerified: user.emailVerified,
       platformAdmin: user.platformAdmin === true, canCreateEvents: user.canCreateEvents === true,
+      organizedTournamentCount: organizedTournamentCounts.get(user._id) ?? 0,
+      registeredTeamCount: registeredTeamCounts.get(user._id) ?? 0,
+      ...(user.defaultClubName ? { defaultClubName: user.defaultClubName } : {}),
+      ...(user.defaultClubSfvClubNumber ? { defaultClubSfvClubNumber: user.defaultClubSfvClubNumber } : {}),
       eventRoles: roles,
     });
   }
@@ -172,8 +193,8 @@ export async function registerPlatformAdminRoutes(app: FastifyInstance, deps: Ro
 
   app.get('/api/platform-admin/users', async (request) => {
     await requirePlatformAdmin(request, deps);
-    const { limit, offset, q } = pageParams(request);
-    const records = await deps.db.users.listPage(q, limit + 1, offset);
+    const { limit, offset, q, club } = pageParams(request);
+    const records = await deps.db.users.listPage(q, limit + 1, offset, club);
     const hasMore = records.length > limit;
     return { items: await accountView(deps, records.slice(0, limit)), ...(hasMore ? { nextPageToken: String(offset + limit) } : {}) };
   });

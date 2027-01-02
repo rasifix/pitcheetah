@@ -242,8 +242,8 @@ All `/api/platform-admin/*` endpoints require an authenticated, email-verified u
 | `GET` | `/api/platform-admin/pilot-invitations` | Paginated invitation list, optionally filtered by status |
 | `POST` | `/api/platform-admin/pilot-invitations` | Send email-bound, single-use pilot invitation; default expiry 14 days, configurable 1–30 days |
 | `DELETE` | `/api/platform-admin/pilot-invitations/{invitationId}` | Revoke pending invitation |
-| `GET` | `/api/platform-admin/users` | Paginated searchable account list with global and Event-scoped Organizer/Trainer roles; no player data or phone numbers |
-| `GET` | `/api/platform-admin/users/{userId}` | Single account role detail (global and Event-scoped Organizer/Trainer roles; no player data or phone numbers) |
+| `GET` | `/api/platform-admin/users` | Paginated account list sorted by name, filterable by name/email and default club; includes default club and organizer/registered-team counts, global and Event-scoped roles; no player data or phone numbers |
+| `GET` | `/api/platform-admin/users/{userId}` | Single account detail including default club and organizer/registered-team counts, global and Event-scoped roles; no player data or phone numbers |
 | `PUT` | `/api/platform-admin/users/{userId}/platform-admin` | Appoint verified existing account as a global Platform Admin without changing Event roles |
 
 `GET /api/users/me` includes `platformAdmin` and `canCreateEvents`. `POST /api/organizer/events` requires `canCreateEvents=true`; Event membership remains a separate Event-scoped role. Trainer role for a user/Event is derived from registration submitter identity or a verified registration coach email matching the account. The user/role directory never includes player names or dates of birth.

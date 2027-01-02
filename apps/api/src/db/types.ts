@@ -255,7 +255,7 @@ export function isVerifiedCoach(user: UserDoc, reg: RegistrationRoleRef): boolea
 
 export type RegistrationRoleRef = Pick<
   RegistrationDoc,
-  '_id' | 'eventId' | 'submitterUserId' | 'trainerEmail' | 'trainerEmailVerified'
+  '_id' | 'eventId' | 'submitterUserId' | 'trainerEmail' | 'trainerEmailVerified' | 'status'
 >;
 
 export interface ActivityLogDoc {
@@ -438,7 +438,7 @@ export interface ApiDatabase {
     addSession(id: string, passwordHash: string, sessionId: string): Promise<boolean>;
     revokeSession(id: string, sessionId: string): Promise<void>;
     resetPassword(id: string, tokenHash: string, passwordHash: string, now: string): Promise<boolean>;
-    listPage(search: string | undefined, limit: number, offset: number): Promise<UserDoc[]>;
+    listPage(search: string | undefined, limit: number, offset: number, club?: string): Promise<UserDoc[]>;
     findPlatformAdmins(): Promise<UserDoc[]>;
     assignPlatformAdmin(id: string): Promise<UserDoc | null>;
     insert(user: UserDoc): Promise<void>;
@@ -542,6 +542,7 @@ export interface ApiDatabase {
     insert(tournament: TournamentDoc): Promise<void>;
     findById(tournamentId: string): Promise<TournamentDoc | null>;
     listByEventId(eventId: string): Promise<TournamentDoc[]>;
+    countByEventIds(eventIds: string[]): Promise<Record<string, number>>;
     update(
       tournamentId: string,
       patch: Partial<Omit<TournamentDoc, '_id'>>,

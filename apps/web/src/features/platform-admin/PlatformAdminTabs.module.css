@@ -12,7 +12,185 @@
 .actions { flex-wrap: wrap; justify-content: end; }
 .user { display: grid; gap: 0.4rem; }
 
+.usersLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0fr);
+  align-items: start;
+  column-gap: 0;
+  row-gap: 1rem;
+  transition: grid-template-columns 280ms cubic-bezier(0.2, 0.75, 0.25, 1), column-gap 280ms ease;
+}
+.usersLayoutExpanded {
+  grid-template-columns: minmax(26.75rem, 26.75rem) minmax(26rem, 1fr);
+  column-gap: 1rem;
+}
+.userTableCard { min-width: 0; }
+.userTableCard table { width: 100%; table-layout: fixed; }
+.userTableCard th,
+.userTableCard td {
+  overflow: hidden;
+  white-space: nowrap;
+  transition: width 260ms ease, padding 260ms ease, opacity 180ms ease, visibility 0s;
+}
+.userTableCard th[data-column-key='account'],
+.userTableCard td[data-column-key='account'] { width: 24rem; }
+.userTableCard td[data-column-key='account'] { height: 60px; max-height: 60px; }
+.userTableCard tr[data-highlighted='true'] { font-weight: var(--weight-regular); }
+.userTableCard th[data-column-key='activity'],
+.userTableCard td[data-column-key='activity'] { width: 18%; }
+.userTableCard th[data-column-key='club'],
+.userTableCard td[data-column-key='club'] { width: 13%; }
+.userTableCard th[data-column-key='pilot'],
+.userTableCard td[data-column-key='pilot'] { width: 8%; }
+.userTableCard th[data-column-key='admin'],
+.userTableCard td[data-column-key='admin'] { width: 7%; }
+.userTableCard th[data-column-key='verified'],
+.userTableCard td[data-column-key='verified'] { width: 7%; }
+.userTableCard th[data-column-key='actions'],
+.userTableCard td[data-column-key='actions'] { width: 7%; }
+.usersLayoutExpanded .userTableCard th[data-column-key='actions'],
+.usersLayoutExpanded .userTableCard td[data-column-key='actions'] { --collapse-delay: 0ms; }
+.usersLayoutExpanded .userTableCard th[data-column-key='verified'],
+.usersLayoutExpanded .userTableCard td[data-column-key='verified'] { --collapse-delay: 40ms; }
+.usersLayoutExpanded .userTableCard th[data-column-key='admin'],
+.usersLayoutExpanded .userTableCard td[data-column-key='admin'] { --collapse-delay: 80ms; }
+.usersLayoutExpanded .userTableCard th[data-column-key='pilot'],
+.usersLayoutExpanded .userTableCard td[data-column-key='pilot'] { --collapse-delay: 120ms; }
+.usersLayoutExpanded .userTableCard th[data-column-key='club'],
+.usersLayoutExpanded .userTableCard td[data-column-key='club'] { --collapse-delay: 160ms; }
+.usersLayoutExpanded .userTableCard th[data-column-key='activity'],
+.usersLayoutExpanded .userTableCard td[data-column-key='activity'] { --collapse-delay: 200ms; }
+.usersLayoutExpanded .userTableCard th[data-column-key]:not([data-column-key='account']),
+.usersLayoutExpanded .userTableCard td[data-column-key]:not([data-column-key='account']) {
+  width: 0;
+  padding-left: 0;
+  padding-right: 0;
+  opacity: 0;
+  visibility: hidden;
+  border-bottom-color: transparent;
+  transition:
+    width 260ms ease var(--collapse-delay, 0ms),
+    padding 260ms ease var(--collapse-delay, 0ms),
+    opacity 180ms ease var(--collapse-delay, 0ms),
+    visibility 0s linear calc(var(--collapse-delay, 0ms) + 180ms);
+}
+.accountCell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-width: 0;
+  max-width: 23rem;
+}
+.accountText {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 0.2rem;
+  min-width: 0;
+}
+.accountName {
+  overflow: hidden;
+  font-weight: var(--weight-semibold);
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.accountActivity { display: grid; gap: 0.1rem; color: var(--color-text-muted); font-size: 0.68rem; line-height: var(--leading-tight); }
+.expandRow {
+  display: inline-grid;
+  flex: 0 0 2rem;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-primary-ink);
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 200ms ease;
+}
+.expandRow:hover { border-color: var(--color-primary-border); background: var(--color-primary-soft); }
+.expandRow:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.expandRow[aria-expanded='true'] { background: var(--color-primary-soft); }
+.accountEmail, .clubName { color: var(--color-text-muted); font-size: var(--text-xs); }
+.accountEmail {
+  overflow: hidden;
+  font-weight: var(--weight-regular);
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.clubName { display: block; max-width: 13rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.statusIcon { display: inline-grid; width: 1.5rem; height: 1.5rem; place-items: center; border-radius: 50%; font-size: 0.75rem; }
+.statusOn { color: var(--color-success-strong, #176b3a); background: var(--color-success-soft, #e2f2e7); }
+.statusOff { color: var(--color-text-muted); background: var(--color-surface-subtle); }
+.detailList { display: grid; gap: 0.65rem; margin: 0; }
+.detailHeading { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.detailIdentity { min-width: 0; }
+.closeDetail {
+  display: inline-grid;
+  flex: 0 0 2rem;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+.closeDetail:hover { border-color: var(--color-primary-border); background: var(--color-primary-soft); color: var(--color-primary-ink); }
+.closeDetail:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.detailList > div { display: grid; gap: 0.15rem; }
+.detailList dt { color: var(--color-text-muted); font-size: var(--text-xs); }
+.detailList dd { margin: 0; font-size: var(--text-sm); }
+.roleList { display: grid; gap: 0.75rem; margin: 0.65rem 0 0; padding: 0; list-style: none; }
+.roleList li { display: grid; gap: 0.15rem; padding-bottom: 0.65rem; border-bottom: 1px solid var(--color-border); }
+.roleList li:last-child { padding-bottom: 0; border-bottom: 0; }
+.roleLabels { font-size: var(--text-sm); }
+.roleRelationship { color: var(--color-text-muted); font-size: var(--text-xs); }
+.detailSlot {
+  min-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(1rem);
+  pointer-events: none;
+  transition: opacity 200ms ease, transform 280ms cubic-bezier(0.2, 0.75, 0.25, 1), visibility 0s linear 280ms;
+}
+.usersLayoutExpanded .detailSlot {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(0);
+  pointer-events: auto;
+  transition: opacity 220ms ease, transform 280ms cubic-bezier(0.2, 0.75, 0.25, 1), visibility 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .usersLayout,
+  .userTableCard th,
+  .userTableCard td,
+  .expandRow,
+  .detailSlot {
+    transition-duration: 0.01ms;
+    transition-delay: 0ms;
+  }
+  .usersLayoutExpanded .userTableCard th[data-column-key],
+  .usersLayoutExpanded .userTableCard td[data-column-key] { transition-delay: 0ms; }
+  .usersLayoutExpanded .detailSlot { transition-delay: 0ms; }
+}
+
 @media (max-width: 640px) {
   .row, .userHead { align-items: flex-start; flex-direction: column; }
   .actions { justify-content: flex-start; }
+}
+
+@media (max-width: 900px) {
+  .usersLayoutExpanded { grid-template-columns: minmax(26.75rem, 26.75rem) minmax(21rem, 1fr); }
+}
+
+@media (max-width: 800px) {
+  .usersLayoutExpanded { grid-template-columns: minmax(0, 1fr); }
 }

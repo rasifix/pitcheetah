@@ -166,6 +166,7 @@ export function AppRoutes() {
               <Route path="/account/deletion" element={<AccountDeletionPage />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/platform-admin" element={<PlatformAdminPage />} />
+              <Route path="/platform-admin/pilot-invitations" element={<PlatformAdminPage />} />
               <Route path="/events/:eventId" element={<PublicEventPage />} />
               <Route
                 path="/events/:eventId/regulations"

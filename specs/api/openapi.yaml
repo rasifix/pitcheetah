@@ -497,11 +497,15 @@ components:
 
     PlatformAdminUser:
       type: object
-      required: [id, name, email, emailVerified, platformAdmin, canCreateEvents, createdAt, eventRoles]
+      required: [id, name, email, emailVerified, platformAdmin, canCreateEvents, organizedTournamentCount, registeredTeamCount, createdAt, eventRoles]
       properties:
         id: { type: string }
         name: { type: string }
         email: { type: string, format: email }
+        defaultClubName: { type: string, description: User's saved default club name, when set. }
+        defaultClubSfvClubNumber: { type: string, description: User's saved default club SFV number, when set. }
+        organizedTournamentCount: { type: integer, minimum: 0, description: Number of tournaments in Events where the user is an organizer. }
+        registeredTeamCount: { type: integer, minimum: 0, description: Number of non-cancelled team registrations submitted by the user. }
         emailVerified: { type: boolean }
         platformAdmin: { type: boolean }
         canCreateEvents: { type: boolean }

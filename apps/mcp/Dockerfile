@@ -1,5 +1,5 @@
-# Multi-stage Cloud Run image for @pitcheetah/mcp (Node.js 22 Alpine)
-FROM node:22-alpine AS builder
+# Multi-stage Cloud Run image for @pitcheetah/mcp (Node.js 24 Alpine)
+FROM node:24-alpine AS builder
 WORKDIR /app
 
 COPY package.json package-lock.json ./
@@ -15,7 +15,7 @@ COPY apps/mcp apps/mcp
 
 RUN npm run build --workspace=@pitcheetah/shared && npm run build --workspace=@pitcheetah/mcp
 
-FROM node:22-alpine AS runner
+FROM node:24-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=8080

@@ -18,7 +18,7 @@ flowchart TB
 
     subgraph GCP["Google Cloud Platform — europe-west6 (Zurich)"]
         FH["Firebase Hosting<br/>(React + Vite SPA · Free SSL · /api/** Rewrite)"]
-        CR["Google Cloud Run<br/>pitcheetah-api (Node.js 22 + TS + Fastify)<br/>min-instances = 0"]
+        CR["Google Cloud Run<br/>pitcheetah-api (Node.js 24 + TS + Fastify)<br/>min-instances = 0"]
         DB[("Firestore Enterprise<br/>MongoDB Compatibility<br/>(europe-west6)")]
         GCS["Cloud Storage Bucket<br/>Public Static JSON Snapshots<br/>(Cache-Control: max-age=5)"]
         SCHED["Cloud Scheduler<br/>Daily 03:00 CET (+3-month Event purge)"]
@@ -58,7 +58,7 @@ flowchart TB
 | **Daily Privacy Purge** | **Cloud Scheduler** (1 daily job at 03:00 CET) | **CHF 0** (3 free jobs/month) | OIDC auth directly to Cloud Run |
 | **Container Registry** | **Artifact Registry** (`europe-west6`) | **CHF 0** (< 0.5 GB free tier) | [Tracked cleanup policy](../infra/artifact-registry-cleanup-policy.json): keep the newest 3 versions per image package; delete older versions after a 1-day grace period |
 | **Secrets** | **GCP Secret Manager** (3–4 secrets) | **CHF 0** (6 active secret versions free) | Keep active versions pruned |
-| **Transactional Email** | **Brevo** (existing account, REST API v3) | **CHF 0** (300 emails/day free) | Use native Node 22 `fetch` (zero heavy SDK) |
+| **Transactional Email** | **Brevo** (existing account, REST API v3) | **CHF 0** (300 emails/day free) | Use native Node 24 `fetch` (zero heavy SDK) |
 | **CI/CD** | **GitHub Actions** | **CHF 0** (2,000 min/month free) | Separate verify, build and OIDC deployment jobs |
 
 > **Pilot Budget Alert**: Configure a **GCP Billing Budget Alert** for CHF 20/month with notifications at 50%, 75%, 90%, and 100% of the budget. Budget notifications are not a spending cap. Cap each Cloud Run service at `--max=2` and keep `--min=0`.
@@ -94,14 +94,14 @@ pitcheetah/
 │   │   │   └── i18n/             # German (DE) only in MVP (FR/EN removed to keep maintenance lean)
 │   │   └── vite.config.ts
 │   ├── mcp/                      # Standalone Read-Only Public MCP Server (mcp.pitcheetah.ch · Cloud Run + local stdio)
-│   │   ├── Dockerfile            # Multi-stage alpine image (Node.js 22, zero DB/API secrets)
+│   │   ├── Dockerfile            # Multi-stage alpine image (Node.js 24, zero DB/API secrets)
 │   │   └── src/
 │   │       ├── config.ts         # Env validation via Zod (SNAPSHOT_BASE_URL, PUBLIC_WEB_BASE_URL, TTL)
 │   │       ├── snapshots.ts      # Safe-ID snapshot fetcher with 5 s TTL cache & single-flight dedup
 │   │       ├── tools/            # 8 read-only public snapshot & SFV reference MCP tools
 │   │       ├── server.ts         # Fastify + Streamable HTTP (/mcp) + /health
 │   │       └── stdio.ts          # Local stdio MCP transport entrypoint
-│   └── api/                      # Node.js 22 + TypeScript + Fastify backend (Cloud Run)
+│   └── api/                      # Node.js 24 + TypeScript + Fastify backend (Cloud Run)
 │       ├── Dockerfile            # Multi-stage alpine image (~45 MB, fast cold start)
 │       └── src/
 │           ├── server.ts         # Fastify bootstrap, Zod type provider, cookies, helmet, rate-limit
@@ -241,7 +241,7 @@ Called via native `fetch('https://api.brevo.com/v3/smtp/email', ...)` with `api-
 ## 9. CI/CD Pipeline (GitHub Actions)
 
 1. **`ci.yml` (on every Pull Request)**:
-   - Node 22 + `npm ci`. Use patched, Node 22-compatible MongoDB and Zod releases and test tooling. Check the full lockfile and production dependencies for high and critical advisories.
+   - Node 24 + `npm ci`. Use patched, Node 24-compatible MongoDB and Zod releases and test tooling. Check the full lockfile and production dependencies for high and critical advisories.
    - Run `packages/shared` unit tests, `apps/api` integration tests (against GitHub Actions MongoDB service container), and `apps/web` Vitest + TypeScript + Vite build.
 2. **`deploy.yml` (on push to `main`)**:
    - This is the only path that deploys application code. Production deployment is not run manually from a developer workstation.

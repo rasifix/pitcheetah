@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDefaultSurveyConfig } from '@pitcheetah/shared';
@@ -17,11 +17,18 @@ const mocks = vi.hoisted(() => ({
   regsByTour: {} as Record<string, ApiRegistrationDto[]>,
   surveyData: undefined as OrganizerEventSurveyView | undefined,
   deleteMutate: vi.fn(),
+  cancelMutate: vi.fn(),
 }));
 
 vi.mock('../../../api/queries', () => ({
   useDeleteTournament: () => ({
     mutate: mocks.deleteMutate,
+    reset: vi.fn(),
+    isPending: false,
+    error: null,
+  }),
+  useCancelTournament: () => ({
+    mutate: mocks.cancelMutate,
     reset: vi.fn(),
     isPending: false,
     error: null,
@@ -263,5 +270,55 @@ describe('OverviewTab OK Action Dashboard', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Zur Umfrage/i }));
     expect(onSelectSection).toHaveBeenCalledWith('survey');
+  });
+
+  it('supports individual tournament cancellation and surfaces open refunds in the action queue', () => {
+    const event = makeEvent({
+      tournaments: [
+        makeTournament({
+          id: 'tour-open',
+          registrationStatus: 'OPEN',
+        }),
+      ],
+    });
+    mocks.regsByTour = {
+      'tour-open': [
+        makeReg({
+          id: 'r-paid',
+          tournamentId: 'tour-open',
+          status: 'PAID',
+        }),
+        makeReg({
+          id: 'r-refund',
+          tournamentId: 'tour-open',
+          status: 'CANCELLED',
+          refundRequired: true,
+          refundProcessed: false,
+        }),
+      ],
+    };
+
+    render(
+      <MemoryRouter>
+        <I18nProvider>
+          <ToastProvider dismissLabel="Schliessen">
+            <OverviewTab event={event} onSelectSection={vi.fn()} />
+          </ToastProvider>
+        </I18nProvider>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByTestId('dashboard-action-OPEN_REFUNDS')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Absagen$/i }));
+    const dialog = within(screen.getByRole('dialog'));
+    fireEvent.change(dialog.getByLabelText(/Begründung/i), {
+      target: { value: 'Zu wenige Teams' },
+    });
+    fireEvent.click(dialog.getByRole('button', { name: /Turnier absagen/i }));
+    expect(mocks.cancelMutate).toHaveBeenCalledWith(
+      { tournamentId: 'tour-open', reason: 'Zu wenige Teams' },
+      expect.any(Object),
+    );
   });
 });

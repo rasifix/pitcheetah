@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { canCancelTournament } from '@pitcheetah/shared/domain/sfv';
 import type {
   OrganizerEventDetailDto,
   OrganizerTournamentDto,
@@ -25,12 +26,14 @@ export interface OverviewReadinessTableProps {
   event: OrganizerEventDetailDto;
   rows: TournamentReadinessRow[];
   onRequestDelete: (tournament: OrganizerTournamentDto) => void;
+  onRequestCancel: (tournament: OrganizerTournamentDto) => void;
 }
 
 export function OverviewReadinessTable({
   event,
   rows,
   onRequestDelete,
+  onRequestCancel,
 }: OverviewReadinessTableProps) {
   const { t } = useI18n();
   const mx = t.dashboard.matrix;
@@ -41,7 +44,7 @@ export function OverviewReadinessTable({
         <Text as="h2" size="base" weight="bold">
           {mx.title}
         </Text>
-        {!event.published && (
+        {!event.published && !event.cancelled && (
           <Link to={`/organizer/events/${event.id}/tournaments/new`}>
             <Button variant="primary" size="sm">
               {t.organizer.addTournamentBtn}
@@ -70,7 +73,9 @@ export function OverviewReadinessTable({
                   row.guidelines.maxPresenceMinutes,
                 );
                 const scheduleBadge =
-                  tour.registrationStatus === 'LIVE' ? (
+                  tour.registrationStatus === 'CANCELLED' ? (
+                    <Badge tone="danger">{mx.scheduleCancelled}</Badge>
+                  ) : tour.registrationStatus === 'LIVE' ? (
                     <Badge tone="danger">{mx.scheduleLive}</Badge>
                   ) : tour.registrationStatus === 'FINISHED' ? (
                     <Badge tone="neutral">{mx.scheduleFinished}</Badge>
@@ -180,7 +185,7 @@ export function OverviewReadinessTable({
                     <td>{scheduleBadge}</td>
                     <td className={styles.actionsCell}>
                       <Inline gap={1} justify="end" wrap>
-                        {!event.published && (
+                        {!event.published && !event.cancelled && (
                           <>
                             <Button
                               type="button"
@@ -198,6 +203,16 @@ export function OverviewReadinessTable({
                               </Button>
                             </Link>
                           </>
+                        )}
+                        {event.published && canCancelTournament(event, tour) && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => onRequestCancel(tour)}
+                          >
+                            {t.organizer.cancelTournamentShortBtn}
+                          </Button>
                         )}
                         <Link
                           to={`/organizer/events/${event.id}/tournaments/${tour.id}`}

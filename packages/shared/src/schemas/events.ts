@@ -256,6 +256,15 @@ export const createOrganizerInvitationBodySchema = z.object({
   email: trimmedEmail,
 });
 
+export const cancelReasonBodySchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .max(500)
+    .refine((v) => hasNoControlOrEmoji(v, 500), INVALID_TEXT_CHARS_MSG)
+    .optional(),
+});
+
 export const activityCategoryQuerySchema = z.object({
   category: z
     .enum(['ALL', 'REGISTRATIONS', 'CANCELLATIONS', 'OPERATIONS'])

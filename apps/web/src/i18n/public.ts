@@ -29,6 +29,8 @@ export const publicDe = {
     onlyOpenRegistration: 'Nur Anmeldung offen',
     includeWaitlist: 'Warteliste anzeigen',
     excludeWaitlist: 'Ohne Warteliste',
+    showCancelled: 'Abgesagte anzeigen',
+    cancelledTournamentsHeading: 'Abgesagte Turniere',
     noUpcomingMatchingFilters: 'Keine kommenden Turniere entsprechen diesen Anmeldefiltern.',
   },
   event: {
@@ -36,8 +38,14 @@ export const publicDe = {
     tournamentsHeading: 'Turniere am Anlass',
     regulationsCta: 'Turnierreglement & PDF öffnen',
     contactLabel: 'Kontakt OK',
+    cancelledBannerTitle: 'Dieser Anlass wurde abgesagt',
+    cancelledBannerFallback: 'Für diesen Anlass sind keine Anmeldungen mehr möglich.',
+    cancellationReasonPrefix: 'Begründung',
   },
   publicTournament: {
+    cancelledBannerTitle: 'Dieses Turnier wurde abgesagt',
+    cancelledByEventBannerTitle: 'Dieser Anlass wurde abgesagt',
+    cancelledBannerFallback: 'Dieses Turnier findet nicht statt.',
     filterByTeam: 'Mein Team filtern',
     registerAction: 'Anmelden',
     registrationWaitlist: 'Für Warteliste anmelden',
@@ -120,6 +128,8 @@ export const publicDe = {
     paused: 'Pausiert',
     exitTv: 'TV beenden',
     noLiveMatches: 'Aktuell kein Spiel im Gange — nächste Spiele unten.',
+    cancelledTitle: 'TURNIER ABGESAGT',
+    cancelledSubtitle: 'Dieses Turnier findet leider nicht statt.',
   },
   desk: {
     loadingDesk: 'Turniertisch wird geladen…',

@@ -64,8 +64,10 @@ paths:
           `showScoresPublicly === true`, AND at least one match has started (`status !== 'SCHEDULED'`).
         `PENDING`, `WAITLISTED`, and `CANCELLED` registrations and all player data (`players[]`) are strictly omitted.
         The snapshot is refreshed on Event publication, Tournament detail/rules edits, registration status or team
-        assignment changes, and schedule/match/score changes; it is removed when the Event is unpublished or the
-        Tournament is deleted. Team, group, match, slot, Event, PublicEventRegulations, and PublicTournamentRules
+        assignment changes, Event/Tournament cancellation, and schedule/match/score changes; it is removed when the Event is unpublished or the
+        Tournament is deleted. Published cancelled Events and Tournaments remain accessible with `cancelled: true`,
+        `cancelledAt`, and optional `cancellationReason` until their +3-month retention purge so public pages (`UI-01` – `UI-05`)
+        can render cancellation banners. Team, group, match, slot, Event, PublicEventRegulations, and PublicTournamentRules
         objects use closed allowlists. When `showScoresPublicly` is false, `regularScore`, `penaltyScore`,
         `groupStandings`, and `finalStandings` are omitted.
         Includes the Event registration opening and closing timestamps; the closing time blocks new registrations

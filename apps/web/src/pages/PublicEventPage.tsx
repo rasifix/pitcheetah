@@ -12,6 +12,7 @@ import {
 import { useI18n } from '../i18n/I18nContext';
 import { PublicEventTournamentList } from '../features/public-event';
 import {
+  Alert,
   Button,
   Card,
   CardBody,
@@ -42,6 +43,7 @@ export function PublicEventPage() {
   const regWindowOpen = event
     ? isRegistrationWindowOpen({
         published: true,
+        cancelled: event.cancelled,
         registrationOpensAt: event.registrationOpensAt,
         registrationClosesAt: event.registrationClosesAt,
       }, new Date(registrationNow))
@@ -107,6 +109,13 @@ export function PublicEventPage() {
       />
       <Container size="md">
         <Stack gap={6}>
+          {event.cancelled && (
+            <Alert tone="danger" title={t.event.cancelledBannerTitle}>
+              {event.cancellationReason
+                ? `${t.event.cancellationReasonPrefix}: ${event.cancellationReason}`
+                : t.event.cancelledBannerFallback}
+            </Alert>
+          )}
 
         <Stack gap={4}>
           {event.description && event.description.trim() && (

@@ -171,6 +171,45 @@ export const organizerDe = {
     deleteTournamentConfirmTitle: 'Turnier löschen?',
     deleteTournamentConfirmBody:
       'Möchtest du das Turnier «{name}» aus diesem Entwurf entfernen?',
+    cancelEventBtn: 'Anlass absagen',
+    cancelEventConfirmTitle: 'Anlass endgültig absagen?',
+    cancelEventConfirmBody:
+      'Der Anlass «{name}» wird unwiderruflich abgesagt. Alle noch nicht beendeten Turniere ({tournaments}) und aktiven Anmeldungen ({registrations}) werden annulliert und die betroffenen Trainer per E-Mail informiert.',
+    cancelEventRefundsNote:
+      '{count} bereits bezahlte Anmeldung(en) werden automatisch für eine Rückzahlung vorgemerkt.',
+    cancelEventSuccess: 'Anlass wurde abgesagt ({notified} E-Mail(s) versendet).',
+    eventCancelledBannerTitle: 'Dieser Anlass wurde abgesagt',
+    eventCancelledBannerDesc:
+      'Bearbeitungen und neue Anmeldungen sind gesperrt. Offene Rückzahlungen und das Löschen von Spielerlisten bleiben weiterhin möglich.',
+    cancelTournamentBtn: 'Turnier absagen',
+    cancelTournamentShortBtn: 'Absagen',
+    cancelTournamentConfirmTitle: 'Turnier endgültig absagen?',
+    cancelTournamentConfirmBody:
+      'Das Turnier «{name}» wird unwiderruflich abgesagt. Alle aktiven Anmeldungen ({registrations}) werden annulliert und die betroffenen Trainer per E-Mail informiert.',
+    cancelTournamentLiveWarning:
+      'Achtung: Dieses Turnier läuft bereits (LIVE). Eine Absage bricht den laufenden Spielbetrieb sofort ab.',
+    cancelTournamentRefundsNote:
+      '{count} bereits bezahlte Anmeldung(en) werden automatisch für eine Rückzahlung vorgemerkt.',
+    cancelTournamentSuccess: 'Turnier wurde abgesagt ({notified} E-Mail(s) versendet).',
+    tournamentCancelledBannerTitle: 'Dieses Turnier wurde abgesagt',
+    tournamentCancelledBannerDesc:
+      'Anmeldungen, Spielplan und Resultate sind gesperrt. Offene Rückzahlungen können im Tab «Annulliert» verwaltet werden.',
+    cancellationReasonLabel: 'Begründung (optional)',
+    cancellationReasonPlaceholder:
+      'z. B. Zu wenige Anmeldungen in dieser Kategorie oder Hallensperrung.',
+    cancellationReasonPrefix: 'Begründung',
+    refundOpenBadge: 'Rückzahlung offen',
+    refundProcessedBadge: 'Rückzahlung erledigt',
+    markRefundDoneBtn: 'Rückzahlung erledigt',
+    reopenRefundBtn: 'Rückzahlung wieder öffnen',
+    refundMarkedDoneFeedback: 'Rückzahlung als erledigt markiert.',
+    refundReopenedFeedback: 'Rückzahlung wieder als offen markiert.',
+    cancelledByLabels: {
+      TRAINER: 'Durch Trainer annulliert',
+      ORGANIZER: 'Durch Veranstalter annulliert',
+      TOURNAMENT_CANCELLED: 'Turnier abgesagt',
+      EVENT_CANCELLED: 'Anlass abgesagt',
+    },
     removeOrganizerConfirmTitle: 'Organisator entfernen?',
     removeOrganizerConfirmBody:
       'Möchtest du {name} ({email}) als Co-Organisator dieses Anlasses entfernen?',

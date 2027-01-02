@@ -13,15 +13,12 @@ import {
   useTrainerTeams,
 } from '../../api/queries';
 import { useI18n } from '../../i18n/I18nContext';
-import type {
-  DirectoryFiltersProps,
-  DirectoryResultsProps,
-  RegistrationIndex,
-} from './types';
+import type { DirectoryFiltersProps, DirectoryResultsProps } from './types';
 import { getDirectoryDateWindow } from './directoryDateWindow';
 import {
   computeAssociationCounts,
   computeDirectoryGroups,
+  indexTrainerRegistrations,
 } from './filterDirectory';
 import { inferRegionalAssociation } from '@pitcheetah/shared/domain/swissClubs';
 
@@ -78,6 +75,7 @@ export function useDirectory() {
   >([]);
   const [onlyOpenRegistration, setOnlyOpenRegistration] = useState(false);
   const [includeWaitlist, setIncludeWaitlist] = useState(true);
+  const [showCancelled, setShowCancelled] = useState(false);
 
   useEffect(() => {
     if (!clubKey || !user?.defaultClubName) return;
@@ -146,17 +144,10 @@ export function useDirectory() {
     selectedCategories.length === trainerCategories.length &&
     trainerCategories.every((cat) => selectedCategories.includes(cat));
 
-  const myRegsByTournament = useMemo(() => {
-    const index: RegistrationIndex = new Map();
-    if (verifiedUser)
-      for (const { registration, tournament } of trainerRegs) {
-        if (registration.status === 'CANCELLED') continue;
-        const list = index.get(tournament.id) ?? [];
-        list.push({ id: registration.id, teamName: registration.teamName });
-        index.set(tournament.id, list);
-      }
-    return index;
-  }, [verifiedUser, trainerRegs]);
+  const myRegsByTournament = useMemo(
+    () => (verifiedUser ? indexTrainerRegistrations(trainerRegs) : new Map()),
+    [verifiedUser, trainerRegs],
+  );
 
   const associationCounts = useMemo(
     () =>
@@ -173,6 +164,7 @@ export function useDirectory() {
     allUpcomingEntries,
     filteredUpcomingEntries,
     pastEntries,
+    cancelledEntries,
   } = useMemo(
     () =>
       computeDirectoryGroups({
@@ -183,6 +175,7 @@ export function useDirectory() {
         selectedStrengthLevels,
         onlyOpenRegistration,
         includeWaitlist,
+        showCancelled,
         registrationNow,
         pastFrom,
         upcomingThrough,
@@ -198,6 +191,7 @@ export function useDirectory() {
       selectedStrengthLevels,
       onlyOpenRegistration,
       includeWaitlist,
+      showCancelled,
       registrationNow,
       pastFrom,
       upcomingThrough,
@@ -210,7 +204,8 @@ export function useDirectory() {
   const hasAnyResults =
     liveEntries.length > 0 ||
     allUpcomingEntries.length > 0 ||
-    pastEntries.length > 0;
+    pastEntries.length > 0 ||
+    cancelledEntries.length > 0;
 
   const resetFilters = () => {
     setQuery('');
@@ -219,6 +214,7 @@ export function useDirectory() {
     setSelectedStrengthLevels([]);
     setOnlyOpenRegistration(false);
     setIncludeWaitlist(true);
+    setShowCancelled(false);
   };
 
   const filters: DirectoryFiltersProps = {
@@ -229,6 +225,7 @@ export function useDirectory() {
       selectedStrengthLevels,
       onlyOpenRegistration,
       includeWaitlist,
+      showCancelled,
     },
     defaults: {
       isStandardClubAssociationDefaultActive,
@@ -244,6 +241,7 @@ export function useDirectory() {
       setSelectedStrengthLevels,
       setOnlyOpenRegistration,
       setIncludeWaitlist,
+      setShowCancelled,
     },
   };
 
@@ -253,6 +251,7 @@ export function useDirectory() {
       allUpcoming: allUpcomingEntries,
       filteredUpcoming: filteredUpcomingEntries,
       past: pastEntries,
+      cancelled: cancelledEntries,
     },
     myRegsByTournament,
     onResetUpcomingFilters: () => {

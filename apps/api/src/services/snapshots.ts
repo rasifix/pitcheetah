@@ -216,6 +216,17 @@ export function toPublicTournamentSummary(tour: TournamentDoc, event: EventDoc) 
     schedulePublished: tour.schedulePublished,
     registrationOpen: tour.registrationOpen,
     registrationStatus: deriveStatusForDoc(event, tour),
+    ...(deriveStatusForDoc(event, tour) === 'CANCELLED'
+      ? {
+          cancelled: true,
+          ...(tour.cancelledAt ?? event.cancelledAt
+            ? { cancelledAt: tour.cancelledAt ?? event.cancelledAt }
+            : {}),
+          ...(tour.cancellationReason ?? event.cancellationReason
+            ? { cancellationReason: tour.cancellationReason ?? event.cancellationReason }
+            : {}),
+        }
+      : {}),
   };
 }
 
@@ -303,6 +314,11 @@ export function buildPublicEventSnapshotPayload(
     ...(event.registrationClosesAt
       ? { registrationClosesAt: event.registrationClosesAt }
       : {}),
+    ...(event.cancelled ? { cancelled: true } : {}),
+    ...(event.cancelledAt ? { cancelledAt: event.cancelledAt } : {}),
+    ...(event.cancellationReason
+      ? { cancellationReason: event.cancellationReason }
+      : {}),
     regulations: projectPublicEventRegulations(
       event.regulations,
       ruleTemplates,
@@ -330,6 +346,11 @@ export function buildPublicTournamentSnapshotPayload(
       : {}),
     ...(event.registrationClosesAt
       ? { registrationClosesAt: event.registrationClosesAt }
+      : {}),
+    ...(event.cancelled ? { cancelled: true } : {}),
+    ...(event.cancelledAt ? { cancelledAt: event.cancelledAt } : {}),
+    ...(event.cancellationReason
+      ? { cancellationReason: event.cancellationReason }
       : {}),
   };
 
@@ -521,6 +542,11 @@ export class PitcheetahSnapshotPublisher implements SnapshotPublisher {
             : {}),
           ...(ev.registrationClosesAt
             ? { registrationClosesAt: ev.registrationClosesAt }
+            : {}),
+          ...(ev.cancelled ? { cancelled: true } : {}),
+          ...(ev.cancelledAt ? { cancelledAt: ev.cancelledAt } : {}),
+          ...(ev.cancellationReason
+            ? { cancellationReason: ev.cancellationReason }
             : {}),
           tournaments: tours.map((tour) => toPublicTournamentSummary(tour, ev)),
         };

@@ -778,6 +778,56 @@ export function useDeleteTournament(eventId: string) {
   });
 }
 
+export function useCancelTournament(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      tournamentId,
+      reason,
+    }: {
+      tournamentId: string;
+      reason?: string;
+    }) => organizerApi.cancelTournament(tournamentId, reason),
+    onSuccess: (result) => {
+      qc.invalidateQueries({ queryKey: queryKeys.organizerEvent(eventId) });
+      qc.invalidateQueries({ queryKey: queryKeys.organizerEvents });
+      qc.invalidateQueries({
+        queryKey: queryKeys.organizerRegistrations(result.tournament.id),
+      });
+      qc.invalidateQueries({
+        queryKey: ['organizer', 'activities', eventId],
+      });
+      qc.invalidateQueries({ queryKey: queryKeys.publicEvent(eventId) });
+      qc.invalidateQueries({
+        queryKey: queryKeys.publicTournament(result.tournament.id),
+      });
+      qc.invalidateQueries({ queryKey: queryKeys.directory });
+      qc.invalidateQueries({ queryKey: queryKeys.trainerRegistrations });
+    },
+  });
+}
+
+export function useCancelEvent(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (reason?: string) => organizerApi.cancelEvent(eventId, reason),
+    onSuccess: (result) => {
+      qc.invalidateQueries({ queryKey: queryKeys.organizerEvent(eventId) });
+      qc.invalidateQueries({ queryKey: queryKeys.organizerEvents });
+      qc.invalidateQueries({ queryKey: ['organizer', 'registrations'] });
+      qc.invalidateQueries({
+        queryKey: ['organizer', 'activities', eventId],
+      });
+      qc.invalidateQueries({ queryKey: queryKeys.publicEvent(eventId) });
+      for (const tour of result.event.tournaments) {
+        qc.invalidateQueries({ queryKey: queryKeys.publicTournament(tour.id) });
+      }
+      qc.invalidateQueries({ queryKey: queryKeys.directory });
+      qc.invalidateQueries({ queryKey: queryKeys.trainerRegistrations });
+    },
+  });
+}
+
 export function useOrganizerReplaceRegistrationPlayers(
   eventId: string,
   tournamentId: string,

@@ -4,9 +4,25 @@ import type {
   SfvRegionalAssociation,
   StrengthLevel,
 } from '@pitcheetah/shared/domain/types';
-import type { PublicDirectoryEventDto } from '../../api/types';
+import type {
+  PublicDirectoryEventDto,
+  TrainerRegistrationEntryDto,
+} from '../../api/types';
 import { formatTournamentLabel } from '../../components/domain/formatHelpers';
-import type { DirectoryTournamentEntry } from './types';
+import type { DirectoryTournamentEntry, RegistrationIndex } from './types';
+
+export function indexTrainerRegistrations(
+  trainerRegs: TrainerRegistrationEntryDto[],
+): RegistrationIndex {
+  const index: RegistrationIndex = new Map();
+  for (const { registration, tournament } of trainerRegs) {
+    if (registration.status === 'CANCELLED') continue;
+    const list = index.get(tournament.id) ?? [];
+    list.push({ id: registration.id, teamName: registration.teamName });
+    index.set(tournament.id, list);
+  }
+  return index;
+}
 
 function sortChronologically(
   a: DirectoryTournamentEntry,
@@ -62,6 +78,7 @@ export function computeDirectoryGroups(params: {
   selectedStrengthLevels: StrengthLevel[];
   onlyOpenRegistration: boolean;
   includeWaitlist: boolean;
+  showCancelled: boolean;
   registrationNow: number;
   pastFrom: string;
   upcomingThrough: string;
@@ -96,7 +113,7 @@ export function computeDirectoryGroups(params: {
         tour,
         nowDate,
       );
-      if (effectiveStatus === 'CANCELLED') continue;
+      if (effectiveStatus === 'CANCELLED' && !params.showCancelled) continue;
       const tourLabel = formatTournamentLabel(tour, params).toLowerCase();
       const textOk =
         eventMatchesText ||
@@ -135,6 +152,7 @@ export function computeDirectoryGroups(params: {
       (item) =>
         item.tournament.registrationStatus !== 'LIVE' &&
         item.tournament.registrationStatus !== 'FINISHED' &&
+        item.tournament.registrationStatus !== 'CANCELLED' &&
         (item.tournament.date || item.event.startDate) <=
           params.upcomingThrough,
     )
@@ -161,11 +179,15 @@ export function computeDirectoryGroups(params: {
         (item.tournament.date || item.event.startDate) >= params.pastFrom,
     )
     .sort((a, b) => compare(b, a));
+  const cancelledEntries = matched
+    .filter((item) => item.tournament.registrationStatus === 'CANCELLED')
+    .sort(compare);
 
   return {
     liveEntries,
     allUpcomingEntries,
     filteredUpcomingEntries,
     pastEntries,
+    cancelledEntries,
   };
 }

@@ -2,7 +2,10 @@ import { pruneObsoleteHandovers } from './accountDeletion.js';
 import { timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
-import { getCancelledTournamentPurgeDate, getEventDataPurgeDate } from '@pitcheetah/shared';
+import {
+  getCancelledTournamentPurgeDate,
+  getEffectiveEventPurgeDate,
+} from '@pitcheetah/shared';
 import { purgeEventPlayers } from '../services/rosters.js';
 import { ApiError } from '../lib/errors.js';
 import { deleteEventShiftData } from '../services/domainSync.js';
@@ -96,7 +99,10 @@ export async function registerInternalRoutes(
 
     for (const ev of events) {
       try {
-        const purgeDate = getEventDataPurgeDate(ev.endDate);
+        const purgeDate = getEffectiveEventPurgeDate(
+          ev.endDate,
+          ev.cancelled ? (ev.cancelledAt ?? ev.updatedAt) : undefined,
+        );
         if (ev.retentionPurgePending || (purgeDate && purgeDate <= todayIso)) {
           await deps.db.events.update(ev._id, { published: false, retentionPurgePending: true });
           const eventTournaments = await deps.db.tournaments.listByEventId(ev._id);

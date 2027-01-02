@@ -181,6 +181,8 @@ export async function registerDeskRoutes(
       const event = await requireDeskEvent(request, deps, tour.eventId);
       if (
         !tour.schedulePublished ||
+        event.cancelled ||
+        tour.cancelled ||
         tour.registrationStatus === 'FINISHED' ||
         tour.registrationStatus === 'CANCELLED'
       ) {
@@ -285,6 +287,8 @@ export async function registerDeskRoutes(
       const event = await requireDeskEvent(request, deps, tour.eventId);
       if (
         !tour.schedulePublished ||
+        event.cancelled ||
+        tour.cancelled ||
         tour.registrationStatus === 'FINISHED' ||
         tour.registrationStatus === 'CANCELLED'
       ) {

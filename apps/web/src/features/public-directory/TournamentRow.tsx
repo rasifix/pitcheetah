@@ -15,17 +15,20 @@ export function TournamentRow({ event, tournament }: DirectoryTournamentEntry) {
     tournament.maxTeams - tournament.confirmedTeamsCount,
   );
   const isFinished = tournament.registrationStatus === 'FINISHED';
-  const dateTone = isFinished ? 'muted' : 'default';
-  const label =
-    isFinished && tournament.showScoresPublicly
+  const isCancelled = tournament.registrationStatus === 'CANCELLED';
+  const dateTone = isCancelled ? 'danger' : isFinished ? 'muted' : 'default';
+  const label = isCancelled
+    ? t.common.cancelled
+    : isFinished && tournament.showScoresPublicly
       ? t.fields.standings
       : t.fields.schedule;
   const title = formatTournamentLabel(tournament, t);
+  const cancelReason = tournament.cancellationReason ?? event.cancellationReason;
 
   return (
     <Link
       to={`/tournaments/${tournament.id}`}
-      className={`${styles.row} ${isFinished ? styles.rowMuted : ''}`}
+      className={`${styles.row} ${isFinished || isCancelled ? styles.rowMuted : ''}`}
       aria-label={`${title} · ${label}`}
       data-testid={`directory-tournament-row-${tournament.id}`}
       data-tournament-date={tournament.date || event.startDate}
@@ -41,6 +44,7 @@ export function TournamentRow({ event, tournament }: DirectoryTournamentEntry) {
           <Text size="xs" weight="medium" tone="muted">
             {event.name}
           </Text>
+          {isCancelled && <Badge tone="danger">{t.common.cancelled}</Badge>}
           {tournament.registrationStatus === 'OPEN' && (
             <Badge tone="success">
               {remaining} {t.directory.spotsLeft}
@@ -56,6 +60,11 @@ export function TournamentRow({ event, tournament }: DirectoryTournamentEntry) {
           </Text>
         </Inline>
         <TournamentMeta event={event} tournament={tournament} compact />
+        {isCancelled && cancelReason && (
+          <Text size="xs" tone="danger">
+            {t.event.cancellationReasonPrefix}: {cancelReason}
+          </Text>
+        )}
       </div>
 
       <FontAwesomeIcon

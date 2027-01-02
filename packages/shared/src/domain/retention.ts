@@ -23,3 +23,17 @@ export function getEventDataPurgeDate(eventEndDate: string): string | null {
 export function getCancelledTournamentPurgeDate(cancelledAt: string): string | null {
   return addUtcCalendarMonths(cancelledAt, 3);
 }
+
+export function getEffectiveEventPurgeDate(
+  eventEndDate: string,
+  cancelledAt?: string,
+): string | null {
+  const endPurge = getEventDataPurgeDate(eventEndDate);
+  const cancelPurge = cancelledAt
+    ? getCancelledTournamentPurgeDate(cancelledAt)
+    : null;
+  if (endPurge && cancelPurge) {
+    return cancelPurge < endPurge ? cancelPurge : endPurge;
+  }
+  return cancelPurge ?? endPurge;
+}

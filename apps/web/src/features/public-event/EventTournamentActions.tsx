@@ -20,9 +20,14 @@ export function EventTournamentActions({
   registrationWindow: EventRegistrationWindowState;
 }) {
   const { t } = useI18n();
+  const isCancelled =
+    Boolean(tournament.cancelled) ||
+    tournament.registrationStatus === 'CANCELLED';
+
   return (
     <Inline gap={2} wrap>
-      {tournament.registrationOpen &&
+      {!isCancelled &&
+        tournament.registrationOpen &&
         !tournament.schedulePublished &&
         (registrationWindow.isOpen ? (
           <Link to={`/events/${eventId}/register?tournament=${tournament.id}`}>

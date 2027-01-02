@@ -37,6 +37,8 @@ import type {
 import type {
   ApiRegistrationDto,
   BatchConfirmRegistrationsResultDto,
+  CancelEventResultDto,
+  CancelTournamentResultDto,
   DeskRostersDto,
   DeskTournamentViewDto,
   InvitationPreviewDto,
@@ -544,6 +546,12 @@ export const organizerApi = {
       method: 'DELETE',
     }),
 
+  cancelEvent: (eventId: string, reason?: string) =>
+    apiRequest<CancelEventResultDto>(
+      `/api/organizer/events/${eventId}/cancellation`,
+      { method: 'POST', body: reason ? { reason } : {} },
+    ),
+
   inviteCoOrganizer: (eventId: string, email: string) =>
     apiRequest<OrganizerInvitationDto>(
       `/api/organizer/events/${eventId}/organizer-invitations`,
@@ -746,6 +754,12 @@ export const organizerApi = {
       method: 'DELETE',
     }),
 
+  cancelTournament: (tournamentId: string, reason?: string) =>
+    apiRequest<CancelTournamentResultDto>(
+      `/api/organizer/tournaments/${tournamentId}/cancellation`,
+      { method: 'POST', body: reason ? { reason } : {} },
+    ),
+
   listRegistrations: (tournamentId: string) =>
     apiRequest<{ items: ApiRegistrationDto[] }>(
       `/api/organizer/tournaments/${tournamentId}/registrations`,
@@ -774,6 +788,7 @@ export const organizerApi = {
       trainerName?: string;
       trainerEmail?: string;
       trainerPhone?: string;
+      refundProcessed?: boolean;
     },
   ) =>
     apiRequest<ApiRegistrationDto>(

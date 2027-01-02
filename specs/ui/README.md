@@ -10,7 +10,7 @@
 | **Public & Venue TV** | [01-public-and-tv-pages.md](./01-public-and-tv-pages.md) | `UI-01` – `UI-05` | **MVP** *(Auto-polling 10–15 s; `DE` only in MVP; WebSockets/SSE & additional languages → Release 2)* |
 | **Trainer & Volunteer Portals** | [02-trainer-and-volunteer-pages.md](./02-trainer-and-volunteer-pages.md) | `UI-06` – `UI-09` | **Trainer (`UI-06`, `UI-07`, `UI-07b`): MVP** · **Trainer Feedback Survey (`UI-07c`): Deferred — Release 2** · **Volunteer (`UI-08`, `UI-09`): Deferred — Release 3+** |
 | **Matchday Desk (Laptop)** | [03-matchday-desk-pages.md](./03-matchday-desk-pages.md) | `UI-10` – `UI-12` | **MVP** |
-| **Event Organizer Workspace** | [04-organizer-pages.md](./04-organizer-pages.md) | `UI-13` – `UI-20` | **MVP** *(except Event/Tournament cancellation, refund tracking & `UC-30` Feedback Survey tab → Release 2; `UI-16` Shift Plan → Release 3+)* |
+| **Event Organizer Workspace** | [04-organizer-pages.md](./04-organizer-pages.md) | `UI-13` – `UI-20` | **MVP** *(`UC-30` Feedback Survey tab → Release 2; `UI-16` Shift Plan → Release 3+)* |
 | **Platform Administration & Account Governance** | [05-platform-admin-pages.md](./05-platform-admin-pages.md) | `UI-21` – `UI-24` | **Pilot access (`UI-21`–`UI-22`) & Account Deletion (`UI-24`): MVP**; moderation (`UI-23`) → Release 2 |
 
 ---
@@ -102,9 +102,9 @@ flowchart TD
 | `UI-12b` | Client-Side Live Demo Mode (Hub, Scorekeeper, Speaker, TV) | Event Organizer, Scorekeeper, Speaker | `UC-17`, `UC-21`, `UC-27` | **MVP** |
 | `UI-13` | Unified Auth & My Events Dashboard | Event Organizer | `UC-01`, `UC-02` | **MVP** |
 | `UI-14` | Guided Event & Tournament Creation Wizards | Event Organizer | `UC-02`, `UC-03`, `UC-04` | **MVP** |
-| `UI-15` | Event Workspace — Overview, Day Planner, Activity Log, Regulations, Feedback Survey & Settings | Event Organizer | `UC-02`, `UC-04`, `UC-05`, `UC-06`, `UC-15`, `UC-30` | **MVP** *(Event cancellation & `UC-30` Feedback Survey → Release 2)* |
+| `UI-15` | Event Workspace — Overview, Day Planner, Activity Log, Regulations, Feedback Survey & Settings | Event Organizer | `UC-02`, `UC-04`, `UC-05`, `UC-06`, `UC-15`, `UC-30` | **MVP** *(`UC-30` Feedback Survey → Release 2)* |
 | `UI-16` | Event-Wide Shift Plan Manager | Event Organizer | `UC-22`, `UC-23`, `UC-25` | **Deferred — Release 3+** |
-| `UI-17` | Tournament — Registrations, Waitlist & Entry Fee | Event Organizer | `UC-09`, `UC-10` | **MVP** *(Tournament cancel & refund flags → Release 2)* |
+| `UI-17` | Tournament — Registrations, Waitlist & Entry Fee | Event Organizer | `UC-09`, `UC-10` | **MVP** |
 | `UI-18` | Tournament — Private Player Lists & Age Check | Event Organizer | `UC-12` | **MVP** |
 | `UI-19` | Tournament — Format, Groups & Schedule Builder | Event Organizer | `UC-03`, `UC-13`, `UC-14`, `UC-15` | **MVP** |
 | `UI-20` | Tournament — Rules & Matchday Control | Event Organizer | `UC-03`, `UC-04`, `UC-17` – `UC-20` | **MVP** |

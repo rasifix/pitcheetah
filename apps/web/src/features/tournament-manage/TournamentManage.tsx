@@ -25,6 +25,7 @@ import { FormatTab } from './FormatTab';
 import { ScheduleTab } from './ScheduleTab';
 import { RulesTab } from './RulesTab';
 import { MatchdayTab } from './MatchdayTab';
+import { TournamentCancelButton } from './TournamentCancelButton';
 
 type TournamentManageTab =
   | 'registrations'
@@ -62,6 +63,12 @@ export function TournamentManage({
   const [searchParams, setSearchParams] = useSearchParams();
   const model = useTournamentManagement(event, tournament);
   const { actionError } = model;
+  const isCancelled =
+    Boolean(event.cancelled) ||
+    Boolean(tournament.cancelled) ||
+    tournament.registrationStatus === 'CANCELLED';
+  const cancellationReason =
+    tournament.cancellationReason ?? event.cancellationReason;
   const tab = parseTournamentManageTab(searchParams.get('tab'));
   const showPlayersTab = tournament.playerListRequired;
   const showMatchdayTab = isTournamentMatchdayVisible(tournament);
@@ -98,23 +105,34 @@ export function TournamentManage({
               {tournament.confirmedTeamsCount} / {tournament.maxTeams}{' '}
               {t.registrationStatuses.CONFIRMED}
             </Badge>
-            {tournament.schedulePublished && (
-              <Badge tone="primary">
-                {t.organizer.schedulePublishedBadge}
-              </Badge>
+            {isCancelled ? (
+              <Badge tone="danger">{t.common.cancelled}</Badge>
+            ) : (
+              tournament.schedulePublished && (
+                <Badge tone="primary">
+                  {t.organizer.schedulePublishedBadge}
+                </Badge>
+              )
             )}
           </>
         }
         actions={
           <Inline gap={2} wrap>
-            <Link
-              to={`/demo?eventId=${encodeURIComponent(event.id)}&tournamentId=${encodeURIComponent(tournament.id)}`}
-            >
-              <Button variant="secondary" size="sm">
-                {t.demo.launchFromOrganizerBtn}
-              </Button>
-            </Link>
-            {tournament.schedulePublished && (
+            <TournamentCancelButton
+              event={event}
+              tournament={tournament}
+              registrations={registrations}
+            />
+            {!isCancelled && (
+              <Link
+                to={`/demo?eventId=${encodeURIComponent(event.id)}&tournamentId=${encodeURIComponent(tournament.id)}`}
+              >
+                <Button variant="secondary" size="sm">
+                  {t.demo.launchFromOrganizerBtn}
+                </Button>
+              </Link>
+            )}
+            {(tournament.schedulePublished || isCancelled) && event.published && (
               <Link to={`/tournaments/${tournament.id}`}>
                 <Button variant="secondary" size="sm">
                   {t.common.viewLive}
@@ -126,6 +144,14 @@ export function TournamentManage({
       />
       <Container size="lg">
         <Stack gap={5}>
+          {isCancelled && (
+            <Alert tone="danger" title={t.organizer.tournamentCancelledBannerTitle}>
+              {cancellationReason
+                ? `${t.organizer.cancellationReasonPrefix}: ${cancellationReason} — `
+                : ''}
+              {t.organizer.tournamentCancelledBannerDesc}
+            </Alert>
+          )}
           {actionError && <Alert tone="danger">{actionError}</Alert>}
 
         <Tabs
@@ -156,6 +182,7 @@ export function TournamentManage({
           statusFlags={{
             isFull: model.isFull,
             hasStarted: model.hasStarted,
+            isCancelled,
             capacityFullMsg: model.capacityFullMsg,
           }}
           mutations={{

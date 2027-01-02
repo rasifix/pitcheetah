@@ -111,7 +111,7 @@ async function buildOrganizerSurveyView(
   const tournamentMeta = tournaments.map(toTournamentMeta);
 
   const { eligibility } = computeSurveyRecipientsAndEligibility({
-    eventPublished: event.published,
+    eventPublished: event.published && !event.cancelled,
     surveyStatus: status,
     tournaments: tournamentMeta,
     registrations: registrations.map((r) => ({

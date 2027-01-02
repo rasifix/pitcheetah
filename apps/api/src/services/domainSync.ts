@@ -62,7 +62,7 @@ export function isRegistrationWindowOpenNow(
   event: EventDoc,
   now: Date = new Date(),
 ): boolean {
-  if (!event.published) return false;
+  if (!event.published || event.cancelled) return false;
   if (!event.registrationOpensAt || !event.registrationClosesAt) return false;
   const opensMs = Date.parse(event.registrationOpensAt);
   const closesMs = Date.parse(event.registrationClosesAt);
@@ -85,11 +85,15 @@ export function deriveStatusForDoc(
 ): RegistrationStatus {
   const pseudoEvent = {
     published: event.published,
+    cancelled: Boolean(event.cancelled),
     registrationOpensAt: event.registrationOpensAt,
     registrationClosesAt: event.registrationClosesAt,
   } as TournamentEvent;
   const pseudoTour = {
-    cancelled: Boolean(tour.cancelledAt) || tour.registrationStatus === 'CANCELLED',
+    cancelled:
+      Boolean(tour.cancelled) ||
+      Boolean(tour.cancelledAt) ||
+      tour.registrationStatus === 'CANCELLED',
     confirmedTeamsCount: tour.confirmedTeamsCount,
     maxTeams: tour.maxTeams,
     registrationOpen: tour.registrationOpen,
@@ -241,8 +245,23 @@ export function toRegistrationDto(reg: RegistrationDoc, event: EventDoc, tour: T
     ...(reg.cancellation
       ? {
           cancelledAt: reg.cancellation.cancelledAt,
+          ...(reg.cancellation.cancelledBy
+            ? { cancelledBy: reg.cancellation.cancelledBy }
+            : {}),
+          ...(reg.cancellation.reason
+            ? { cancellationReason: reg.cancellation.reason }
+            : {}),
           cancellationChargePercent: reg.cancellation.chargePercent,
           cancellationFeeChf: reg.cancellation.amountChf,
+          ...(reg.cancellation.refundRequired !== undefined
+            ? { refundRequired: reg.cancellation.refundRequired }
+            : {}),
+          ...(reg.cancellation.refundProcessed !== undefined
+            ? { refundProcessed: reg.cancellation.refundProcessed }
+            : {}),
+          ...(reg.cancellation.refundProcessedAt
+            ? { refundProcessedAt: reg.cancellation.refundProcessedAt }
+            : {}),
         }
       : {}),
     players: reg.eventId === event._id && reg.tournamentId === tour._id && rosterEnabled(event, tour) ? reg.players : [],
@@ -287,6 +306,13 @@ export function toOrganizerTournamentDto(
     schedulePublished: tour.schedulePublished,
     registrationOpen: tour.registrationOpen,
     registrationStatus: event ? deriveStatusForDoc(event, tour) : tour.registrationStatus,
+    ...(tour.cancelled || tour.registrationStatus === 'CANCELLED'
+      ? { cancelled: true }
+      : {}),
+    ...(tour.cancelledAt ? { cancelledAt: tour.cancelledAt } : {}),
+    ...(tour.cancellationReason
+      ? { cancellationReason: tour.cancellationReason }
+      : {}),
     ...(tour.activeRoundIndex !== undefined
       ? { activeRoundIndex: tour.activeRoundIndex }
       : {}),
@@ -359,6 +385,11 @@ export async function buildOrganizerEventDetailDto(
       ? { defaultEntryFeeChf: event.defaultEntryFeeChf }
       : {}),
     published: event.published,
+    ...(event.cancelled ? { cancelled: true } : {}),
+    ...(event.cancelledAt ? { cancelledAt: event.cancelledAt } : {}),
+    ...(event.cancellationReason
+      ? { cancellationReason: event.cancellationReason }
+      : {}),
     ...(event.registrationOpensAt
       ? { registrationOpensAt: event.registrationOpensAt }
       : {}),

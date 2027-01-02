@@ -102,6 +102,52 @@ export function RegistrationPortal({
               {cancelledCharge}
             </Alert>
           )}
+          {isCancelled && (
+            <Alert
+              tone={
+                registration.cancelledBy === 'EVENT_CANCELLED' ||
+                registration.cancelledBy === 'TOURNAMENT_CANCELLED'
+                  ? 'danger'
+                  : 'warning'
+              }
+              title={
+                registration.cancelledBy === 'EVENT_CANCELLED'
+                  ? t.organizer.cancelledByLabels.EVENT_CANCELLED
+                  : registration.cancelledBy === 'TOURNAMENT_CANCELLED'
+                    ? t.organizer.cancelledByLabels.TOURNAMENT_CANCELLED
+                    : t.registrationStatuses.CANCELLED
+              }
+            >
+              <Stack gap={2}>
+                <span>
+                  {registration.cancelledBy === 'EVENT_CANCELLED'
+                    ? t.trainerPortal.cancelledByEventNotice
+                    : registration.cancelledBy === 'TOURNAMENT_CANCELLED'
+                      ? t.trainerPortal.cancelledByTournamentNotice
+                      : registration.cancelledBy === 'ORGANIZER'
+                        ? t.trainerPortal.cancelledByOrganizerNotice
+                        : t.trainerPortal.cancelledByTrainerNotice}
+                </span>
+                {(registration.cancellationReason ??
+                  tournament.cancellationReason ??
+                  event.cancellationReason) && (
+                  <span>
+                    {t.organizer.cancellationReasonPrefix}:{' '}
+                    {registration.cancellationReason ??
+                      tournament.cancellationReason ??
+                      event.cancellationReason}
+                  </span>
+                )}
+                {registration.refundRequired && (
+                  <span>
+                    {registration.refundProcessed
+                      ? t.trainerPortal.refundProcessedNotice
+                      : t.trainerPortal.refundOpenNotice}
+                  </span>
+                )}
+              </Stack>
+            </Alert>
+          )}
 
           <RegistrationDetails activeEntry={activeEntry} />
           {tournament.playerListRequired && isPendingConfirmation && (

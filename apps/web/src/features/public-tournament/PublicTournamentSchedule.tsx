@@ -77,6 +77,12 @@ export function PublicTournamentSchedule({
       : activeTab;
 
   const isFinished = tournament.registrationStatus === 'FINISHED';
+  const isCancelled =
+    Boolean(tournament.cancelled) ||
+    tournament.registrationStatus === 'CANCELLED' ||
+    (Boolean(snapshot.event.cancelled) && !isFinished);
+  const cancelReason =
+    tournament.cancellationReason ?? snapshot.event.cancellationReason;
   const finalStandings = snapshot.finalStandings ?? [];
   const highlightedTeamId =
     selectedTeamId !== 'ALL' ? selectedTeamId : undefined;
@@ -88,6 +94,20 @@ export function PublicTournamentSchedule({
 
   return (
     <Stack gap={4}>
+      {isCancelled && (
+        <Alert
+          tone="danger"
+          title={
+            snapshot.event.cancelled
+              ? t.publicTournament.cancelledByEventBannerTitle
+              : t.publicTournament.cancelledBannerTitle
+          }
+        >
+          {cancelReason
+            ? `${t.event.cancellationReasonPrefix}: ${cancelReason}`
+            : t.publicTournament.cancelledBannerFallback}
+        </Alert>
+      )}
       {tabs.length > 1 && (
         <Tabs
           fullWidth

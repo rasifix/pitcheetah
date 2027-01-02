@@ -1,6 +1,6 @@
 # UI Specifications — Public & Venue TV Pages (`UI-01` – `UI-05`)
 
-> **Release Status**: **MVP** *(aligned with [mvp-scope.md](../mvp-scope.md); live refresh uses 10–15 s auto-polling in MVP; German `DE` only in MVP; WebSockets/SSE, additional languages, and Cancelled-tournament UI deferred to Release 2)*  
+> **Release Status**: **MVP** *(aligned with [mvp-scope.md](../mvp-scope.md); live refresh uses 10–15 s auto-polling in MVP; German `DE` only in MVP; WebSockets/SSE and additional languages deferred to Release 2)*  
 > **Access**: Zero login required across all pages in this section.  
 > **Privacy Guarantee**: Private player lists are **never** rendered or transferred on any page in this section.
 
@@ -32,7 +32,7 @@
   - **1. Prominent "Live Now" Spotlight** *(shown at the top whenever one or more published Tournaments are currently `LIVE`)*:
     - Highlighted live cards with signal-red accent border and a live `DateColumn` showing Day / Month without a year, SFV Category & Strength Level(s), `LIVE` badge, Event Name, Venue & Start Time, and primary **"Live Schedule"** CTA (`UI-03`).
   - **2. Upcoming Tournaments** *(non-live, non-finished published Tournaments no more than nine months in the future, sorted chronologically ascending by Date and Start Time; **`CANCELLED` tournaments are hidden by default**)*:
-    - The global registration toggles apply only to this section and never hide Live Now or Past Tournaments. **"Show cancelled"** (*Abgesagte anzeigen*, Yes/No, default **off**) remains **Deferred — Release 2**, alongside formal Event/Tournament Cancellation.
+    - The global registration toggles apply only to this section and never hide Live Now or Past Tournaments. A **"Show cancelled" (*Abgesagte anzeigen*)** toggle in the Filter panel (default **off**) reveals cancelled published Tournaments with a clear `Abgesagt` badge and optional reason.
     - Group matching tournaments by **Event and calendar day** into a chronological list of full-width event-day cards. Apply all filters before grouping; show only matching tournament rows and omit event-day cards with no matches. Each card shows one reusable **`DateColumn`** with Day / Month and no year, the Event Name and Organizing Club, and one Font Awesome location-pin icon before the Venue. Inside, show compact rows for matching Tournaments identified by a link on the short SFV Category (without the Junioren/Juniorinnen prefix) to the Tournament detail page. Show any assigned Strength Level and Playing Format as supporting details. Omit the custom Tournament Name in these public rows. Put Start Time first with a Font Awesome clock icon. For a logged-in Trainer, reserve a fixed inline slot next to the Category: show a compact, accessibly labelled checkmark there when at least one non-cancelled registration exists, linked to that registration. Keep the slot empty otherwise so tournament metadata stays aligned. Also show availability and a clear **Schedule / Standings** action to the Tournament detail page. Registration starts from the detail page and is offered there only when registration is open or the tournament is accepting waitlist entries. On wide screens, arrange rows in two columns inside each event-day card; use one column on smaller screens. Keep availability and its action visually grouped; show open places as a green dot and count, and **Waitlist** when full.
   - **3. Past Tournaments** *(completed `FINISHED` Tournaments from the previous three calendar months, shown in a separate section below Upcoming Tournaments and sorted reverse-chronologically so the most recently completed tournaments appear first)*:
     - Uses muted `DateColumn` showing Day / Month without a year and row styling to clearly distinguish completed tournaments from upcoming ones.
@@ -50,9 +50,9 @@
 - **Purpose**: Landing hub for a tournament weekend showing all its age-group Tournaments and key actions.
 
 ### Layout & Elements
-1. **Event Header & Description**: Event Name, Organizing Club, **SFV Regional Association (*Regionalverband*)**, Dates, Venue, Organizer Contact Email — followed by an optional **About this Event** card displaying the Organizer's multi-line Event Description *(venue notes, surface, catering, parking, highlights)* when provided.
+1. **Event Header & Description**: Event Name, Organizing Club, **SFV Regional Association (*Regionalverband*)**, Dates, Venue, Organizer Contact Email — followed by an optional **About this Event** card displaying the Organizer's multi-line Event Description *(venue notes, surface, catering, parking, highlights)* when provided. When the Event is **`CANCELLED`**, display a prominent **`Abgesagt` (`CANCELLED`)** alert banner with the optional cancellation reason above the tournament list and disable all registration actions.
 2. **Tournament List (by Date & Start Time)** *(only accessible when the Event is **Published**; Private Events return Not Found to non-organizers)*:
-   - For each Tournament: **SFV Category & Strength Level(s)**, Date & Start Time, Format summary *(e.g., `5 vs. 5 · Max. 9 players · 12 min · CHF 120.–`)*, Registration badge *(Opens `<date> <time>` / Open Spots / Waitlist / Registration Closed)*, and—when signed in as a Trainer who already registered one or more active teams—a clear **"1 Team registered" / "N Teams registered"** badge listing the registered team(s) with a direct management link.
+   - For each Tournament: **SFV Category & Strength Level(s)**, Date & Start Time, Format summary *(e.g., `5 vs. 5 · Max. 9 players · 12 min · CHF 120.–`)*, Registration badge *(Opens `<date> <time>` / Open Spots / Waitlist / Registration Closed / Cancelled)*, optional Tournament cancellation reason when individually cancelled, and—when signed in as a Trainer who already registered one or more active teams—a clear **"1 Team registered" / "N Teams registered"** badge listing the registered team(s) with a direct management link.
    - Actions per Tournament:
      - **Register Team** → `UI-06` *(enabled once `now >= registrationOpensAt`, `now < registrationClosesAt`, and Tournament registration is open or waitlist active; shows the opening time beforehand and a closed state at/after the Event deadline)*
      - **Schedule, Rules & Standings** → `UI-03` *(available immediately for every Tournament in a published Event, displaying placeholder matches until all `maxTeams` places are assigned)*
@@ -107,6 +107,7 @@
    - Quiet secondary link: **View *Turnierreglement* / Download PDF** → `UI-04` *(deliberately not competing with Matches & Standings)*.
 
 ### Key States
+- **Cancelled Tournament / Event**: Displays a prominent **`Abgesagt` (`CANCELLED`)** banner with the optional cancellation reason, disables the **Register** button, and presents schedule/regulations read-only (hiding live-match highlights).
 - **Unresolved Tie Notice**: Small note on table when group finishes in an unbreakable tie awaiting Organizer decision.
 
 ---
@@ -153,4 +154,4 @@
    - Crisp scannable **QR Code** linking directly to `UI-03` with short caption *"Live Schedule on Your Phone"*.
 4. **Auto-Refresh / Live Sync**:
    - Automatically reflects score/status updates via **10–15 s HTTP auto-polling** in MVP *(real-time WebSocket/SSE push **Deferred — Release 2**)*.
-   - Gracefully handles temporary venue Wi-Fi drops with silent automatic reconnect on next poll (never shows an ugly crash screen on the venue TV).
+   - **Cancelled State**: If the Tournament or parent Event is `CANCELLED`, displays a full-screen distance-readable **`TURNIER ABGESAGT`** notice with the optional cancellation reason and keeps the QR code visible.

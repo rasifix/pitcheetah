@@ -6,6 +6,7 @@ export const dashboardDe = {
       PRE_MATCHDAY: 'Vorbereitung Spieltag',
       MATCHDAY: 'Spieltag aktiv',
       POST_EVENT: 'Abgeschlossen',
+      CANCELLED: 'Abgesagt',
     },
     kpis: {
       capacityLabel: 'Belegung',
@@ -26,6 +27,7 @@ export const dashboardDe = {
       milestoneSchedules: 'Spielpläne {published}/{total}',
       milestoneLive: '{count} Turnier(e) live',
       milestoneFinished: 'Alle Turniere beendet',
+      milestoneCancelled: 'Anlass abgesagt',
     },
     severity: {
       urgent: 'Dringend',
@@ -125,6 +127,11 @@ export const dashboardDe = {
         desc: 'Alle Anlassdaten werden automatisch am {date} gelöscht — Spielerlisten können auch sofort gelöscht werden.',
         cta: 'Zu den Spielerlisten →',
       },
+      OPEN_REFUNDS: {
+        title: '{count} offene Rückzahlung(en)',
+        desc: 'Bereits bezahlte Teams wurden annulliert und warten auf eine Rückerstattung des Startgelds.',
+        cta: 'Rückzahlungen prüfen →',
+      },
     },
     matrix: {
       title: 'Turnier-Status',
@@ -140,6 +147,7 @@ export const dashboardDe = {
       schedulePublished: 'Veröffentlicht',
       scheduleLive: 'Live',
       scheduleFinished: 'Beendet',
+      scheduleCancelled: 'Abgesagt',
       notRequired: '–',
       paidRatio: '{paid}/{total} bezahlt',
       rosterRatio: '{submitted}/{total}',

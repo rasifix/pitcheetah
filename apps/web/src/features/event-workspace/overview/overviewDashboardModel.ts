@@ -20,7 +20,8 @@ export type EventLifecyclePhase =
   | 'REGISTRATION_OPEN'
   | 'PRE_MATCHDAY'
   | 'MATCHDAY'
-  | 'POST_EVENT';
+  | 'POST_EVENT'
+  | 'CANCELLED';
 
 export type ActionSeverity = 'urgent' | 'warning' | 'info' | 'success';
 
@@ -50,7 +51,8 @@ export type ActionKind =
   | 'SURVEY_READY_TO_SEND'
   | 'SURVEY_OPEN'
   | 'SURVEY_EXPORT'
-  | 'POST_EVENT_PURGE_ROSTERS';
+  | 'POST_EVENT_PURGE_ROSTERS'
+  | 'OPEN_REFUNDS';
 
 export interface DashboardActionItem {
   id: string;
@@ -82,6 +84,7 @@ export interface TournamentReadinessRow {
   rosterMissingCount: number;
   rosterWarningCount: number;
   unverifiedCoachCount: number;
+  openRefundsCount: number;
 }
 
 export interface OverviewKpis {
@@ -146,6 +149,7 @@ export function deriveEventLifecyclePhase(
   event: OrganizerEventDetailDto,
   nowMs: number,
 ): EventLifecyclePhase {
+  if (event.cancelled) return 'CANCELLED';
   if (!event.published) return 'DRAFT';
   const active = event.tournaments.filter(
     (t) => t.registrationStatus !== 'CANCELLED',
@@ -231,6 +235,14 @@ export function buildEventOverviewDashboard(params: {
     const unverifiedCoachCount = activeRegs.filter(
       (r) => !r.trainerEmailVerified,
     ).length;
+    const openRefundsCount = loadedRegs
+      ? loadedRegs.filter(
+          (r) =>
+            r.status === 'CANCELLED' &&
+            r.refundRequired === true &&
+            !r.refundProcessed,
+        ).length
+      : 0;
 
     return {
       tournament,
@@ -249,6 +261,7 @@ export function buildEventOverviewDashboard(params: {
       rosterMissingCount,
       rosterWarningCount,
       unverifiedCoachCount,
+      openRefundsCount,
     };
   });
 
@@ -287,6 +300,38 @@ export function buildEventOverviewDashboard(params: {
   };
 
   const actionItems: DashboardActionItem[] = [];
+
+  const openRefundRows = rows.filter((r) => r.openRefundsCount > 0);
+  const totalOpenRefunds = openRefundRows.reduce(
+    (sum, r) => sum + r.openRefundsCount,
+    0,
+  );
+  if (totalOpenRefunds > 0) {
+    actionItems.push({
+      id: 'open-refunds',
+      kind: 'OPEN_REFUNDS',
+      severity: 'urgent',
+      count: totalOpenRefunds,
+      tournamentIds: openRefundRows.map((r) => r.tournament.id),
+      target: {
+        type: 'tournament',
+        tournamentId: openRefundRows[0].tournament.id,
+        tab: 'registrations',
+      },
+    });
+  }
+
+  if (phase === 'CANCELLED') {
+    actionItems.sort(
+      (a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity],
+    );
+    return {
+      phase,
+      kpis,
+      actionItems,
+      rows,
+    };
+  }
 
   if (!event.contactEmailVerified) {
     actionItems.push({

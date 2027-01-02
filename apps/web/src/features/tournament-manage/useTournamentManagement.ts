@@ -32,11 +32,8 @@ import type {
 
 function formatMutationError(err: unknown, fallback: string): string | null {
   if (!err) return null;
-  return err instanceof HttpApiError
-    ? err.message
-    : err instanceof Error
-      ? err.message
-      : fallback;
+  if (err instanceof HttpApiError || err instanceof Error) return err.message;
+  return fallback;
 }
 
 export function useTournamentManagement(
@@ -65,15 +62,18 @@ export function useTournamentManagement(
     .replace('{max}', String(tournament.maxTeams));
 
   const handleApiError = (err: unknown) => {
-    setActionError(
-      err instanceof HttpApiError ? err.message : t.common.saveChangeError,
-    );
+    setActionError(err instanceof HttpApiError ? err.message : t.common.saveChangeError);
   };
 
-  const onUpdateTournament = (
-    patch: TournamentPatch,
-    callbacks?: MutationCallbacks,
-  ) => {
+  const withSavedFeedback = (onSuccess?: () => void) => ({
+    onSuccess: () => {
+      notifySuccess(t.common.changesSaved);
+      onSuccess?.();
+    },
+    onError: handleApiError,
+  });
+
+  const onUpdateTournament = (patch: TournamentPatch, callbacks?: MutationCallbacks) => {
     setActionError(null);
     updateTournament.mutate(
       { tournamentId: tournament.id, patch },
@@ -92,25 +92,12 @@ export function useTournamentManagement(
 
   const registrationActions: RegistrationMutationActions = {
     isPending: updateReg.isPending,
-    pendingRegId: updateReg.isPending
-      ? updateReg.variables?.registrationId
-      : undefined,
-    pendingStatus: updateReg.isPending
-      ? updateReg.variables?.patch.status
-      : undefined,
+    pendingRegId: updateReg.isPending ? updateReg.variables?.registrationId : undefined,
+    pendingStatus: updateReg.isPending ? updateReg.variables?.patch.status : undefined,
     error: formatMutationError(updateReg.error, t.common.actionFailed),
     onResetError: () => updateReg.reset(),
     onChangeStatus: (registrationId, status, onSuccess) =>
-      updateReg.mutate(
-        { registrationId, patch: { status } },
-        {
-          onSuccess: () => {
-            notifySuccess(t.common.changesSaved);
-            onSuccess?.();
-          },
-          onError: handleApiError,
-        },
-      ),
+      updateReg.mutate({ registrationId, patch: { status } }, withSavedFeedback(onSuccess)),
     onUpdateCoach: (registrationId, patch, onSuccess) =>
       updateReg.mutate(
         { registrationId, patch },
@@ -122,62 +109,43 @@ export function useTournamentManagement(
           onError: handleApiError,
         },
       ),
+    onToggleRefund: (registrationId, refundProcessed) =>
+      updateReg.mutate(
+        { registrationId, patch: { refundProcessed } },
+        {
+          onSuccess: () =>
+            notifySuccess(
+              refundProcessed
+                ? t.organizer.refundMarkedDoneFeedback
+                : t.organizer.refundReopenedFeedback,
+            ),
+          onError: handleApiError,
+        },
+      ),
     onError: handleApiError,
   };
 
   const manualAdd: ManualRegistrationActions = {
     isPending: addManualReg.isPending,
     error: formatMutationError(addManualReg.error, t.common.actionFailed),
-    onAdd: (input, onSuccess) =>
-      addManualReg.mutate(input, {
-        onSuccess: () => {
-          notifySuccess(t.common.changesSaved);
-          onSuccess?.();
-        },
-        onError: handleApiError,
-      }),
+    onAdd: (input, onSuccess) => addManualReg.mutate(input, withSavedFeedback(onSuccess)),
   };
 
   const purge: PurgePlayerListsActions = {
     isPending: purgePlayerLists.isPending,
     error: formatMutationError(purgePlayerLists.error, t.common.actionFailed),
-    onPurge: (onSuccess) =>
-      purgePlayerLists.mutate(undefined, {
-        onSuccess: () => {
-          notifySuccess(t.common.changesSaved);
-          onSuccess?.();
-        },
-        onError: handleApiError,
-      }),
+    onPurge: (onSuccess) => purgePlayerLists.mutate(undefined, withSavedFeedback(onSuccess)),
   };
 
   const scheduleActions: ScheduleTabActions = {
     isGenerating: generateSchedule.isPending,
     isPublishing: publishSchedule.isPending,
-    publishError: formatMutationError(
-      publishSchedule.error,
-      t.common.actionFailed,
-    ),
+    publishError: formatMutationError(publishSchedule.error, t.common.actionFailed),
     isReplacingGroups: replaceGroups.isPending,
-    onGenerate: () =>
-      generateSchedule.mutate(undefined, {
-        onSuccess: () => notifySuccess(t.common.changesSaved),
-        onError: handleApiError,
-      }),
+    onGenerate: () => generateSchedule.mutate(undefined, withSavedFeedback()),
     onResetPublishError: () => publishSchedule.reset(),
-    onPublish: (onSuccess) =>
-      publishSchedule.mutate(undefined, {
-        onSuccess: () => {
-          notifySuccess(t.common.changesSaved);
-          onSuccess?.();
-        },
-        onError: handleApiError,
-      }),
-    onReplaceGroups: (nextGroups) =>
-      replaceGroups.mutate(nextGroups, {
-        onSuccess: () => notifySuccess(t.common.changesSaved),
-        onError: handleApiError,
-      }),
+    onPublish: (onSuccess) => publishSchedule.mutate(undefined, withSavedFeedback(onSuccess)),
+    onReplaceGroups: (nextGroups) => replaceGroups.mutate(nextGroups, withSavedFeedback()),
   };
 
   const overrideActions: MatchOverrideActions = {

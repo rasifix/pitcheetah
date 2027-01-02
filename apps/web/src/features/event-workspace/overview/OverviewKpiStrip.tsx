@@ -78,6 +78,8 @@ export function OverviewKpiStrip({ phase, kpis }: OverviewKpiStripProps) {
       '{count}',
       String(kpis.liveTournamentsCount),
     );
+  } else if (phase === 'CANCELLED') {
+    milestoneSub = kd.milestoneCancelled;
   } else {
     milestoneSub = kd.milestoneFinished;
   }

@@ -260,6 +260,7 @@ export function buildRegistrationStatusEmail(opts: {
   eventName: string;
   tournamentName: string;
   status: string;
+  refundRequired?: boolean;
 }): OutgoingEmail {
   const link = `${opts.appBaseUrl.replace(/\/$/, '')}/trainer/registrations`;
   const labels: Record<string, string> = {
@@ -271,14 +272,114 @@ export function buildRegistrationStatusEmail(opts: {
     PENDING: 'Ausstehend',
   };
   const label = labels[opts.status] ?? opts.status;
+  const refundText = opts.refundRequired
+    ? '\n\nDa das Startgeld bereits bezahlt wurde, ist eine Rückzahlung durch den Veranstalter vorgemerkt.'
+    : '';
+  const refundHtml = opts.refundRequired
+    ? '<p>Da das Startgeld bereits bezahlt wurde, ist eine <strong>Rückzahlung durch den Veranstalter</strong> vorgemerkt.</p>'
+    : '';
   return {
     to: opts.to,
     subject: sanitizeSubject(
       `Pitcheetah — Status aktualisiert (${label}): ${opts.teamName}`,
     ),
-    textContent: `Der Anmeldestatus von ${opts.teamName} für ${opts.tournamentName} (${opts.eventName}) wurde auf «${label}» aktualisiert.\n\nDetails im Trainerbereich:\n${link}`,
-    htmlContent: `<p>Der Anmeldestatus von <strong>${escapeHtml(opts.teamName)}</strong> für <strong>${escapeHtml(opts.tournamentName)}</strong> (${escapeHtml(opts.eventName)}) wurde auf <strong>${escapeHtml(label)}</strong> aktualisiert.</p><p><a href="${escapeHtml(link)}">Zum Trainerbereich</a></p>`,
+    textContent: `Der Anmeldestatus von ${opts.teamName} für ${opts.tournamentName} (${opts.eventName}) wurde auf «${label}» aktualisiert.${refundText}\n\nDetails im Trainerbereich:\n${link}`,
+    htmlContent: `<p>Der Anmeldestatus von <strong>${escapeHtml(opts.teamName)}</strong> für <strong>${escapeHtml(opts.tournamentName)}</strong> (${escapeHtml(opts.eventName)}) wurde auf <strong>${escapeHtml(label)}</strong> aktualisiert.</p>${refundHtml}<p><a href="${escapeHtml(link)}">Zum Trainerbereich</a></p>`,
     meta: { status: opts.status, teamName: opts.teamName, link },
+  };
+}
+
+export function buildTournamentCancellationEmail(opts: {
+  appBaseUrl: string;
+  to: string;
+  eventName: string;
+  clubName: string;
+  contactEmail?: string;
+  tournamentName: string;
+  teams: Array<{ teamName: string; paid: boolean }>;
+  reason?: string;
+}): OutgoingEmail {
+  const link = `${opts.appBaseUrl.replace(/\/$/, '')}/trainer/registrations`;
+  const hasPaid = opts.teams.some((t) => t.paid);
+  const teamListText = opts.teams
+    .map((t) => `• ${t.teamName}${t.paid ? ' (bereits bezahlt — Rückzahlung vorgemerkt)' : ''}`)
+    .join('\n');
+  const teamListHtml = `<ul>${opts.teams
+    .map(
+      (t) =>
+        `<li><strong>${escapeHtml(t.teamName)}</strong>${t.paid ? ' — bereits bezahlt (Rückzahlung vorgemerkt)' : ''}</li>`,
+    )
+    .join('')}</ul>`;
+  const reasonText = opts.reason ? `\nBegründung des Veranstalters: ${opts.reason}\n` : '';
+  const reasonHtml = opts.reason
+    ? `<p><strong>Begründung des Veranstalters:</strong> ${escapeHtml(opts.reason)}</p>`
+    : '';
+  const refundText = hasPaid
+    ? `\nHinweis zur Rückzahlung: Bereits bezahlte Startgelder werden vom Veranstalter (${opts.clubName}) zurückerstattet.${opts.contactEmail ? ` Bei Fragen erreichst du das OK unter ${opts.contactEmail}.` : ''}\n`
+    : opts.contactEmail
+      ? `\nBei Fragen erreichst du das OK unter ${opts.contactEmail}.\n`
+      : '';
+  const refundHtml = hasPaid
+    ? `<p><strong>Rückzahlung:</strong> Bereits bezahlte Startgelder werden vom Veranstalter (${escapeHtml(opts.clubName)}) zurückerstattet.${opts.contactEmail ? ` Bei Fragen erreichst du das OK unter <a href="mailto:${escapeHtml(opts.contactEmail)}">${escapeHtml(opts.contactEmail)}</a>.` : ''}</p>`
+    : opts.contactEmail
+      ? `<p>Bei Fragen erreichst du das OK unter <a href="mailto:${escapeHtml(opts.contactEmail)}">${escapeHtml(opts.contactEmail)}</a>.</p>`
+      : '';
+
+  return {
+    to: opts.to,
+    subject: sanitizeSubject(
+      `Pitcheetah — Turnier abgesagt: ${opts.tournamentName} (${opts.eventName})`,
+    ),
+    textContent: `Das Turnier «${opts.tournamentName}» im Rahmen von «${opts.eventName}» (${opts.clubName}) wurde vom Veranstalter abgesagt.\n${reasonText}\nBetroffene Anmeldung(en):\n${teamListText}\n${refundText}\nÜbersicht im Trainerbereich:\n${link}`,
+    htmlContent: `<p>Das Turnier <strong>${escapeHtml(opts.tournamentName)}</strong> im Rahmen von <strong>${escapeHtml(opts.eventName)}</strong> (${escapeHtml(opts.clubName)}) wurde vom Veranstalter abgesagt.</p>${reasonHtml}<p>Betroffene Anmeldung(en):</p>${teamListHtml}${refundHtml}<p><a href="${escapeHtml(link)}">Zum Trainerbereich</a></p>`,
+    meta: { type: 'TOURNAMENT_CANCELLED', eventName: opts.eventName, tournamentName: opts.tournamentName, link },
+  };
+}
+
+export function buildEventCancellationEmail(opts: {
+  appBaseUrl: string;
+  to: string;
+  eventName: string;
+  clubName: string;
+  contactEmail?: string;
+  affectedTeams: Array<{ tournamentName: string; teamName: string; paid: boolean }>;
+  reason?: string;
+}): OutgoingEmail {
+  const link = `${opts.appBaseUrl.replace(/\/$/, '')}/trainer/registrations`;
+  const hasPaid = opts.affectedTeams.some((t) => t.paid);
+  const teamListText = opts.affectedTeams
+    .map(
+      (t) =>
+        `• ${t.teamName} (${t.tournamentName})${t.paid ? ' — bereits bezahlt (Rückzahlung vorgemerkt)' : ''}`,
+    )
+    .join('\n');
+  const teamListHtml = `<ul>${opts.affectedTeams
+    .map(
+      (t) =>
+        `<li><strong>${escapeHtml(t.teamName)}</strong> (${escapeHtml(t.tournamentName)})${t.paid ? ' — bereits bezahlt (Rückzahlung vorgemerkt)' : ''}</li>`,
+    )
+    .join('')}</ul>`;
+  const reasonText = opts.reason ? `\nBegründung des Veranstalters: ${opts.reason}\n` : '';
+  const reasonHtml = opts.reason
+    ? `<p><strong>Begründung des Veranstalters:</strong> ${escapeHtml(opts.reason)}</p>`
+    : '';
+  const refundText = hasPaid
+    ? `\nHinweis zur Rückzahlung: Bereits bezahlte Startgelder werden vom Veranstalter (${opts.clubName}) zurückerstattet.${opts.contactEmail ? ` Bei Fragen erreichst du das OK unter ${opts.contactEmail}.` : ''}\n`
+    : opts.contactEmail
+      ? `\nBei Fragen erreichst du das OK unter ${opts.contactEmail}.\n`
+      : '';
+  const refundHtml = hasPaid
+    ? `<p><strong>Rückzahlung:</strong> Bereits bezahlte Startgelder werden vom Veranstalter (${escapeHtml(opts.clubName)}) zurückerstattet.${opts.contactEmail ? ` Bei Fragen erreichst du das OK unter <a href="mailto:${escapeHtml(opts.contactEmail)}">${escapeHtml(opts.contactEmail)}</a>.` : ''}</p>`
+    : opts.contactEmail
+      ? `<p>Bei Fragen erreichst du das OK unter <a href="mailto:${escapeHtml(opts.contactEmail)}">${escapeHtml(opts.contactEmail)}</a>.</p>`
+      : '';
+
+  return {
+    to: opts.to,
+    subject: sanitizeSubject(`Pitcheetah — Anlass abgesagt: ${opts.eventName}`),
+    textContent: `Der Anlass «${opts.eventName}» (${opts.clubName}) wurde vom Veranstalter abgesagt.\n${reasonText}\nBetroffene Anmeldung(en):\n${teamListText}\n${refundText}\nÜbersicht im Trainerbereich:\n${link}`,
+    htmlContent: `<p>Der Anlass <strong>${escapeHtml(opts.eventName)}</strong> (${escapeHtml(opts.clubName)}) wurde vom Veranstalter abgesagt.</p>${reasonHtml}<p>Betroffene Anmeldung(en):</p>${teamListHtml}${refundHtml}<p><a href="${escapeHtml(link)}">Zum Trainerbereich</a></p>`,
+    meta: { type: 'EVENT_CANCELLED', eventName: opts.eventName, link },
   };
 }
 

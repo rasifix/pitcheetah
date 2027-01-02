@@ -258,6 +258,13 @@ export async function registerTrainerRoutes(
       if (!event || !event.published) {
         throw new ApiError(404, 'NOT_FOUND', 'Anlass nicht gefunden.');
       }
+      if (event.cancelled) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Dieser Anlass wurde abgesagt.',
+        );
+      }
       if (!isRegistrationWindowOpenNow(event)) {
         throw new ApiError(
           409,
@@ -282,7 +289,12 @@ export async function registerTrainerRoutes(
             `Turnier ${item.tournamentId} nicht gefunden.`,
           );
         }
-        if (!tour.registrationOpen || tour.schedulePublished) {
+        if (
+          tour.cancelled ||
+          tour.registrationStatus === 'CANCELLED' ||
+          !tour.registrationOpen ||
+          tour.schedulePublished
+        ) {
           throw new ApiError(
             409,
             'INVALID_STATE_TRANSITION',
@@ -425,6 +437,11 @@ export async function registerTrainerRoutes(
           ...(event.registrationClosesAt
             ? { registrationClosesAt: event.registrationClosesAt }
             : {}),
+          ...(event.cancelled ? { cancelled: true } : {}),
+          ...(event.cancelledAt ? { cancelledAt: event.cancelledAt } : {}),
+          ...(event.cancellationReason
+            ? { cancellationReason: event.cancellationReason }
+            : {}),
         },
         tournament: {
           id: tour._id,
@@ -440,6 +457,17 @@ export async function registerTrainerRoutes(
           registrationStatus: tour.registrationStatus,
           schedulePublished: tour.schedulePublished,
           showScoresPublicly: tour.showScoresPublicly,
+          ...(tour.cancelled || tour.registrationStatus === 'CANCELLED' || (event.cancelled && tour.registrationStatus !== 'FINISHED')
+            ? {
+                cancelled: true,
+                ...(tour.cancelledAt ?? event.cancelledAt
+                  ? { cancelledAt: tour.cancelledAt ?? event.cancelledAt }
+                  : {}),
+                ...(tour.cancellationReason ?? event.cancellationReason
+                  ? { cancellationReason: tour.cancellationReason ?? event.cancellationReason }
+                  : {}),
+              }
+            : {}),
         },
         registration: projectRegistrationForAuth(
           toRegistrationDto(reg, event, tour),
@@ -489,6 +517,11 @@ export async function registerTrainerRoutes(
           ...(event.registrationClosesAt
             ? { registrationClosesAt: event.registrationClosesAt }
             : {}),
+          ...(event.cancelled ? { cancelled: true } : {}),
+          ...(event.cancelledAt ? { cancelledAt: event.cancelledAt } : {}),
+          ...(event.cancellationReason
+            ? { cancellationReason: event.cancellationReason }
+            : {}),
         },
         tournament: {
           id: tour._id,
@@ -504,6 +537,17 @@ export async function registerTrainerRoutes(
           registrationStatus: tour.registrationStatus,
           schedulePublished: tour.schedulePublished,
           showScoresPublicly: tour.showScoresPublicly,
+          ...(tour.cancelled || tour.registrationStatus === 'CANCELLED' || (event.cancelled && tour.registrationStatus !== 'FINISHED')
+            ? {
+                cancelled: true,
+                ...(tour.cancelledAt ?? event.cancelledAt
+                  ? { cancelledAt: tour.cancelledAt ?? event.cancelledAt }
+                  : {}),
+                ...(tour.cancellationReason ?? event.cancellationReason
+                  ? { cancellationReason: tour.cancellationReason ?? event.cancellationReason }
+                  : {}),
+              }
+            : {}),
         },
         registration: projectRegistrationForAuth(
           toRegistrationDto(reg, event, tour),
@@ -530,6 +574,13 @@ export async function registerTrainerRoutes(
       const tour = await deps.db.tournaments.findById(reg.tournamentId);
       if (!tour) {
         throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
+      }
+      if (reg.status === 'CANCELLED' || tour.cancelled || tour.registrationStatus === 'CANCELLED') {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Eine annullierte Anmeldung kann nicht mehr bearbeitet werden.',
+        );
       }
       if (hasTournamentStarted(tour)) {
         throw new ApiError(

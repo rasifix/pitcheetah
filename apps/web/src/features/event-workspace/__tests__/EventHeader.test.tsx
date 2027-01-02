@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   deleteEventMutate: vi.fn(),
   unpublishEventMutate: vi.fn(),
   publishEventMutate: vi.fn(),
+  cancelEventMutate: vi.fn(),
 }));
 
 vi.mock('../../../api/queries', () => ({
@@ -29,6 +30,12 @@ vi.mock('../../../api/queries', () => ({
     isError: false,
     error: null,
     mutate: mocks.publishEventMutate,
+  }),
+  useCancelEvent: () => ({
+    isPending: false,
+    error: null,
+    reset: vi.fn(),
+    mutate: mocks.cancelEventMutate,
   }),
 }));
 
@@ -114,5 +121,19 @@ describe('EventHeader', () => {
       unpubDialog.getByRole('button', { name: /Auf Privat zurücksetzen/i }),
     );
     expect(mocks.unpublishEventMutate).toHaveBeenCalledTimes(1);
+    fireEvent.click(unpubDialog.getAllByRole('button', { name: /^Abbrechen$/i })[0]);
+
+    fireEvent.click(screen.getByRole('button', { name: /Anlass absagen/i }));
+    const cancelDialog = within(
+      screen.getByRole('dialog', { name: /Anlass endgültig absagen/i }),
+    );
+    fireEvent.change(cancelDialog.getByLabelText(/Begründung/i), {
+      target: { value: 'Hallensperrung' },
+    });
+    fireEvent.click(cancelDialog.getByRole('button', { name: /Anlass absagen/i }));
+    expect(mocks.cancelEventMutate).toHaveBeenCalledWith(
+      'Hallensperrung',
+      expect.any(Object),
+    );
   });
 });

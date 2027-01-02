@@ -190,6 +190,7 @@ export const domainDe = {
     allAssociations: 'Alle Regionalverbände',
     live: 'Live',
     finished: 'Beendet',
+    cancelled: 'Abgesagt',
     scheduled: 'Geplant',
     forfeit: 'Forfait',
     waitlist: 'Warteliste',

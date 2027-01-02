@@ -92,11 +92,15 @@ export function OrganizerDashboardPage() {
                           <Text as="h2" size="lg" weight="bold">
                             {ev.name}
                           </Text>
-                          <Badge tone={ev.published ? 'success' : 'warning'}>
-                            {ev.published
-                              ? t.organizer.publishedBadge
-                              : t.organizer.privateBadge}
-                          </Badge>
+                          {ev.cancelled ? (
+                            <Badge tone="danger">{t.common.cancelled}</Badge>
+                          ) : (
+                            <Badge tone={ev.published ? 'success' : 'warning'}>
+                              {ev.published
+                                ? t.organizer.publishedBadge
+                                : t.organizer.privateBadge}
+                            </Badge>
+                          )}
                         </Inline>
                         <Text size="sm" tone="muted">
                           {ev.clubName} · {ev.regionalAssociation} · {ev.venue} ·{' '}

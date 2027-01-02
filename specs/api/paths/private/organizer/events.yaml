@@ -117,6 +117,37 @@ paths:
         '403': { $ref: '../../../openapi.yaml#/components/responses/ForbiddenError' }
         '409': { $ref: '../../../openapi.yaml#/components/responses/ConflictError' }
 
+  /api/organizer/events/{eventId}/cancellation:
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Organizer Events]
+      summary: Cancel an Event and cascade cancellation to all non-finished Tournaments (UC-02 4c)
+      description: |
+        Requires a verified Organizer account email (`403 EMAIL_NOT_VERIFIED`) and cookie session (`oauthBearer` rejected with `403 INSUFFICIENT_SCOPE`).
+        Blocked with `409 INVALID_STATE_TRANSITION` if the Event is already `CANCELLED` or already `COMPLETED` (at least one Tournament exists and every non-cancelled Tournament is `FINISHED`).
+        Marks the Event as `CANCELLED` with optional `reason`, cascades cancellation to all non-`FINISHED`, non-`CANCELLED` Tournaments and their active registrations (`PENDING`, `WAITLISTED`, `CONFIRMED`, `PAID` -> `CANCELLED`, `0%` charge, `cancelledBy = 'EVENT_CANCELLED'`), sets `refundRequired = true` (`refundProcessed = false`) for previously `PAID` teams, sends one consolidated Brevo cancellation notice per unique affected coach email across the Event, logs `EVENT_CANCELLED`, and republishes public snapshots if the Event is published. Already-`FINISHED` Tournaments stay `FINISHED`.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '../../../openapi.yaml#/components/schemas/CancelReasonInput' }
+      responses:
+        '200':
+          description: Event cancelled, non-finished Tournaments and active registrations cascaded, affected coaches notified, and public snapshots refreshed
+          content:
+            application/json:
+              schema: { $ref: '../../../openapi.yaml#/components/schemas/CancelEventResult' }
+        '400': { $ref: '../../../openapi.yaml#/components/responses/ValidationError' }
+        '401': { $ref: '../../../openapi.yaml#/components/responses/UnauthorizedError' }
+        '403': { $ref: '../../../openapi.yaml#/components/responses/ForbiddenError' }
+        '404': { $ref: '../../../openapi.yaml#/components/responses/NotFoundError' }
+        '409': { $ref: '../../../openapi.yaml#/components/responses/ConflictError' }
+
   /api/organizer/events/{eventId}/organizer-invitations:
     parameters:
       - name: eventId

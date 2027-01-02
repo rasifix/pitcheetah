@@ -2,12 +2,14 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { HttpApiError } from '../../api/client';
 import {
+  useCancelTournament,
   useDeleteTournament,
   useEventTournamentRegistrations,
   useOrganizerEventSurvey,
 } from '../../api/queries';
 import { useI18n } from '../../i18n/I18nContext';
 import { formatTournamentLabel } from '../../components/domain/formatHelpers';
+import { CancellationConfirmDialog } from '../../components/domain/CancellationConfirmDialog';
 import type { WorkspaceTab } from './EventWorkspace';
 import {
   Button,
@@ -37,7 +39,10 @@ export function OverviewTab({
   const { t } = useI18n();
   const { notifySuccess } = useToast();
   const deleteTournament = useDeleteTournament(event.id);
+  const cancelTournament = useCancelTournament(event.id);
   const [deleteTarget, setDeleteTarget] =
+    useState<OrganizerTournamentDto | null>(null);
+  const [cancelTarget, setCancelTarget] =
     useState<OrganizerTournamentDto | null>(null);
 
   const activeTournaments = useMemo(
@@ -48,13 +53,14 @@ export function OverviewTab({
     [event.tournaments],
   );
   const registrationTourIds = useMemo(
-    () => (event.published ? activeTournaments.map((tour) => tour.id) : []),
-    [event.published, activeTournaments],
+    () => (event.published ? event.tournaments.map((tour) => tour.id) : []),
+    [event.published, event.tournaments],
   );
   const registrationQueries = useEventTournamentRegistrations(registrationTourIds);
 
   const allFinished =
     event.published &&
+    !event.cancelled &&
     activeTournaments.length > 0 &&
     activeTournaments.every((tour) => tour.registrationStatus === 'FINISHED');
   const surveyQuery = useOrganizerEventSurvey(event.id, allFinished);
@@ -112,6 +118,10 @@ export function OverviewTab({
           deleteTournament.reset();
           setDeleteTarget(tour);
         }}
+        onRequestCancel={(tour) => {
+          cancelTournament.reset();
+          setCancelTarget(tour);
+        }}
       />
 
       <ConfirmDialog
@@ -147,6 +157,71 @@ export function OverviewTab({
           )}
         </Text>
       </ConfirmDialog>
+
+      {cancelTarget && (() => {
+        const targetRegs = registrationsByTournament[cancelTarget.id] ?? [];
+        const activeCount = targetRegs.filter(
+          (r) => r.status !== 'CANCELLED' && r.status !== 'NO_SHOW',
+        ).length;
+        const paidCount = targetRegs.filter((r) => r.status === 'PAID').length;
+        const displayActiveCount =
+          targetRegs.length > 0
+            ? activeCount
+            : cancelTarget.confirmedTeamsCount +
+              (cancelTarget.pendingRegistrationsCount ?? 0) +
+              (cancelTarget.waitlistedRegistrationsCount ?? 0);
+        return (
+          <CancellationConfirmDialog
+            open={Boolean(cancelTarget)}
+            copy={{
+              title: t.organizer.cancelTournamentConfirmTitle,
+              body: t.organizer.cancelTournamentConfirmBody
+                .replace('{name}', formatTournamentLabel(cancelTarget, t))
+                .replace('{registrations}', String(displayActiveCount)),
+              confirmLabel: t.organizer.cancelTournamentBtn,
+              cancelLabel: t.actions.cancel,
+              reasonLabel: t.organizer.cancellationReasonLabel,
+              reasonPlaceholder: t.organizer.cancellationReasonPlaceholder,
+              warningText:
+                cancelTarget.registrationStatus === 'LIVE'
+                  ? t.organizer.cancelTournamentLiveWarning
+                  : undefined,
+              refundsNote:
+                paidCount > 0
+                  ? t.organizer.cancelTournamentRefundsNote.replace(
+                      '{count}',
+                      String(paidCount),
+                    )
+                  : undefined,
+            }}
+            state={{
+              busy: cancelTournament.isPending,
+              error: cancelTournament.error
+                ? cancelTournament.error instanceof HttpApiError
+                  ? cancelTournament.error.message
+                  : t.common.actionFailed
+                : null,
+            }}
+            onConfirm={(reason) => {
+              cancelTournament.mutate(
+                { tournamentId: cancelTarget.id, reason },
+                {
+                  onSuccess: (res) => {
+                    setCancelTarget(null);
+                    notifySuccess(
+                      t.organizer.cancelTournamentSuccess.replace(
+                        '{notified}',
+                        String(res.notifiedRecipientsCount),
+                      ),
+                    );
+                  },
+                },
+              );
+            }}
+            onClose={() => setCancelTarget(null)}
+          />
+        );
+      })()}
     </Stack>
   );
 }

@@ -34,6 +34,37 @@ paths:
         '204': { description: Deleted }
         '409': { $ref: '../../../openapi.yaml#/components/responses/ConflictError' }
 
+  /api/organizer/tournaments/{tournamentId}/cancellation:
+    parameters:
+      - name: tournamentId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [Organizer Tournaments]
+      summary: Cancel an individual Tournament and cascade to active registrations (UC-02 4c)
+      description: |
+        Requires a verified Organizer account email (`403 EMAIL_NOT_VERIFIED`) and cookie session (`oauthBearer` rejected with `403 INSUFFICIENT_SCOPE`).
+        Permitted in `UNSCHEDULED_DRAFT`, `SCHEDULED_DRAFT`, `SCHEDULE_PUBLISHED`, and `LIVE` (abort). Blocked with `409 INVALID_STATE_TRANSITION` if the Tournament is already `CANCELLED` or `FINISHED`, or if the parent Event is already `CANCELLED`.
+        Marks the Tournament as `CANCELLED` with optional `reason`, cascades all active registrations (`PENDING`, `WAITLISTED`, `CONFIRMED`, `PAID` -> `CANCELLED`, `0%` charge, `cancelledBy = 'TOURNAMENT_CANCELLED'`), sets `refundRequired = true` (`refundProcessed = false`) on previously `PAID` registrations, sends one consolidated Brevo cancellation notice per affected coach email, logs `TOURNAMENT_CANCELLED`, and republishes public snapshots when the parent Event is published.
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '../../../openapi.yaml#/components/schemas/CancelReasonInput' }
+      responses:
+        '200':
+          description: Tournament cancelled, active registrations cascaded, affected coaches notified, and public snapshots refreshed
+          content:
+            application/json:
+              schema: { $ref: '../../../openapi.yaml#/components/schemas/CancelTournamentResult' }
+        '400': { $ref: '../../../openapi.yaml#/components/responses/ValidationError' }
+        '401': { $ref: '../../../openapi.yaml#/components/responses/UnauthorizedError' }
+        '403': { $ref: '../../../openapi.yaml#/components/responses/ForbiddenError' }
+        '404': { $ref: '../../../openapi.yaml#/components/responses/NotFoundError' }
+        '409': { $ref: '../../../openapi.yaml#/components/responses/ConflictError' }
+
   /api/organizer/tournaments/{tournamentId}/registrations:
     parameters:
       - name: tournamentId
@@ -97,8 +128,8 @@ paths:
         schema: { type: string }
     patch:
       tags: [Organizer Tournaments]
-      summary: Update registration status (incl. PAID -> CONFIRMED undo and NO_SHOW forfeit UC-20) or Team Responsible Coach (UC-10)
-      description: Requires a verified Organizer account email (403 EMAIL_NOT_VERIFIED). Enforces strict capacity (CONFIRMED+PAID <= maxTeams) and state-machine invariants, including PAID -> CONFIRMED before kickoff to undo accidental payment marks (PAID -> WAITLISTED remains forbidden). Transitioning a confirmed/paid team to NO_SHOW requires schedulePublished === true (and Tournament not CANCELLED; permitted on matchday even before Round 1 starts) and automatically applies the Turnierreglement forfeit score to its scheduled/live matches while keeping the team visible in the schedule/standings without re-anonymizing the tournament.
+      summary: Update registration status (incl. PAID -> CONFIRMED undo and NO_SHOW forfeit UC-20), refund status, or Team Responsible Coach (UC-10)
+      description: Requires a verified Organizer account email (403 EMAIL_NOT_VERIFIED). Enforces strict capacity (CONFIRMED+PAID <= maxTeams) and state-machine invariants, including PAID -> CONFIRMED before kickoff to undo accidental payment marks (PAID -> WAITLISTED remains forbidden). Cancelling a `PAID` registration automatically flags `refundRequired = true` (`refundProcessed = false`). Transitioning a confirmed/paid team to NO_SHOW requires schedulePublished === true (and Tournament not CANCELLED; permitted on matchday even before Round 1 starts) and automatically applies the Turnierreglement forfeit score to its scheduled/live matches while keeping the team visible in the schedule/standings without re-anonymizing the tournament. Updating `refundProcessed` (`boolean`) is allowed exclusively on `CANCELLED` registrations with `refundRequired === true` — including when the Tournament or Event is `CANCELLED` or `FINISHED` — and logs `REFUND_PROCESSED` when marked `true`.
       security: [{ sessionCookie: [] }]
       requestBody:
         required: true
@@ -111,6 +142,7 @@ paths:
                 trainerName: { type: string, minLength: 2, maxLength: 120 }
                 trainerEmail: { type: string, format: email }
                 trainerPhone: { type: string, minLength: 5, maxLength: 40 }
+                refundProcessed: { type: boolean }
       responses:
         '429': { $ref: '../../../openapi.yaml#/components/responses/RateLimitedError' }
         '200':

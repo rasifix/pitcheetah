@@ -117,10 +117,6 @@ function PublicTournamentContent({
   );
   const canRegister =
     effectiveStatus === 'OPEN' || effectiveStatus === 'WAITLIST';
-  const showClosedBadge =
-    !canRegister &&
-    effectiveStatus !== 'LIVE' &&
-    effectiveStatus !== 'FINISHED';
   const tournamentForRules = {
     ...tournament,
     rules: snapshot.rules,
@@ -146,7 +142,9 @@ function PublicTournamentContent({
                   : t.publicTournament.registerAction}
               </Button>
             </Link>
-          ) : showClosedBadge ? (
+          ) : effectiveStatus === 'CANCELLED' ? (
+            <Badge tone="danger">{t.common.cancelled}</Badge>
+          ) : effectiveStatus !== 'LIVE' && effectiveStatus !== 'FINISHED' ? (
             <Badge tone="neutral">{t.common.closed}</Badge>
           ) : undefined
         }

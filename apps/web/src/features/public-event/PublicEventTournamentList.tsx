@@ -56,6 +56,9 @@ export function PublicEventTournamentList({
                       <Text as="h3" size="lg" weight="bold">
                         {formatTournamentLabel(tour, t)}
                       </Text>
+                      {effectiveStatus === 'CANCELLED' && (
+                        <Badge tone="danger">{t.common.cancelled}</Badge>
+                      )}
                       {effectiveStatus === 'LIVE' && (
                         <Badge tone="live">{t.common.live}</Badge>
                       )}
@@ -92,6 +95,13 @@ export function PublicEventTournamentList({
                         ? ` · ${formatEntryFeeChf(tour.entryFeeChf)}`
                         : ''}
                     </Text>
+                    {effectiveStatus === 'CANCELLED' &&
+                      (tour.cancellationReason ?? event.cancellationReason) && (
+                        <Text size="xs" tone="danger">
+                          {t.event.cancellationReasonPrefix}:{' '}
+                          {tour.cancellationReason ?? event.cancellationReason}
+                        </Text>
+                      )}
                   </Stack>
 
                   <EventTournamentActions

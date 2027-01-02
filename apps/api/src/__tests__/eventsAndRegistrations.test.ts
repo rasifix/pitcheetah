@@ -1226,4 +1226,516 @@ describe('Events, Tournaments & Trainer Registrations API', () => {
     expect(clearedTour.statusCode).toBe(200);
     expect(clearedTour.json().entryFeeChf).toBeUndefined();
   });
+
+  it('cancels an individual tournament with registration cascade, refund flags, consolidated coach emails, and public snapshots', async () => {
+    const org = await createVerifiedUser(app, emailService, db, {
+      firstName: 'Cancel',
+      lastName: 'Organizer',
+      email: 'cancel-org@example.ch',
+      password: 'bergsee-alpenhorn-2027-pass',
+    });
+    const coachA = await createVerifiedUser(app, emailService, db, {
+      firstName: 'Coach',
+      lastName: 'Alpha',
+      email: 'coach-alpha@club.ch',
+      password: 'bergsee-alpenhorn-2027-pass',
+    });
+    const coachB = await createVerifiedUser(app, emailService, db, {
+      firstName: 'Coach',
+      lastName: 'Beta',
+      email: 'coach-beta@club.ch',
+      password: 'bergsee-alpenhorn-2027-pass',
+    });
+
+    const createdEvent = await app.inject({
+      method: 'POST',
+      url: '/api/organizer/events',
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: {
+        name: 'Winter Cup Absage',
+        clubName: 'FC Test',
+        regionalAssociation: 'FVBJ',
+        venue: 'Sporthalle',
+        contactEmail: 'cancel-org@example.ch',
+        tournamentDays: ['2027-06-12'],
+        defaultEntryFeeChf: 120,
+      },
+    });
+    expect(createdEvent.statusCode).toBe(201);
+    const eventId = createdEvent.json().id as string;
+
+    const baseTourPayload = {
+      customName: 'Junioren E · 2. Stärkeklasse',
+      sfvCategory: 'JUNIOREN_E',
+      strengthLevels: ['LEVEL_2'],
+      date: '2027-06-12',
+      startTime: '09:00',
+      maxTeams: 6,
+      groupCount: 1,
+      fieldCount: 2,
+      playersOnPitch: '5v5',
+      maxSquadSize: 9,
+      withReferee: true,
+      entryFeeChf: 120,
+      playingMode: 'GROUP_ONLY',
+      includeLowerPlacementGames: false,
+      playTimeMinutes: 10,
+      pauseMinutes: 2,
+      tiebreakers: ['POINTS', 'GOAL_DIFFERENCE', 'GOALS_SCORED'],
+      showScoresPublicly: true,
+      playerListRequired: true,
+      rules: createDefaultTournamentRules(BUILTIN_TEMPLATE_IDS.SFV_INDOOR_FUTSAL),
+    };
+
+    const tour1Res = await app.inject({
+      method: 'POST',
+      url: `/api/organizer/events/${eventId}/tournaments`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: baseTourPayload,
+    });
+    expect(tour1Res.statusCode).toBe(201);
+    const tour1Id = tour1Res.json().id as string;
+
+    const tour2Res = await app.inject({
+      method: 'POST',
+      url: `/api/organizer/events/${eventId}/tournaments`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { ...baseTourPayload, customName: 'Junioren F · offen', sfvCategory: 'JUNIOREN_F', startTime: '13:00' },
+    });
+    expect(tour2Res.statusCode).toBe(201);
+    const tour2Id = tour2Res.json().id as string;
+
+    // Publish event with open registration window
+    const publishRes = await app.inject({
+      method: 'PUT',
+      url: `/api/organizer/events/${eventId}/publication`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: {
+        registrationOpensAt: '2026-01-01T08:00:00.000Z',
+        registrationClosesAt: '2027-06-01T18:00:00.000Z',
+      },
+    });
+    expect(publishRes.statusCode).toBe(200);
+
+    // Coach Alpha registers 2 teams in tour1 (one will become PAID, one stays PENDING)
+    const regAlpha = await app.inject({
+      method: 'POST',
+      url: `/api/events/${eventId}/registrations`,
+      headers: { ...CSRF, cookie: coachA.cookie },
+      payload: {
+        trainerName: 'Coach Alpha',
+        trainerEmail: 'coach-alpha@club.ch',
+        trainerPhone: '+41 79 111 22 33',
+        teams: [
+          { tournamentId: tour1Id, clubName: 'FC Alpha', teamSuffix: 'a' },
+          { tournamentId: tour1Id, clubName: 'FC Alpha', teamSuffix: 'b' },
+        ],
+      },
+    });
+    expect(regAlpha.statusCode).toBe(201);
+    const [alphaPaidReg, alphaPendingReg] = regAlpha.json().items as Array<{ id: string }>;
+
+    // Coach Beta registers 1 team in tour1 (becomes CONFIRMED, unpaid)
+    const regBeta = await app.inject({
+      method: 'POST',
+      url: `/api/events/${eventId}/registrations`,
+      headers: { ...CSRF, cookie: coachB.cookie },
+      payload: {
+        trainerName: 'Coach Beta',
+        trainerEmail: 'coach-beta@club.ch',
+        trainerPhone: '+41 79 444 55 66',
+        teams: [{ tournamentId: tour1Id, clubName: 'FC Beta' }],
+      },
+    });
+    expect(regBeta.statusCode).toBe(201);
+    const [betaReg] = regBeta.json().items as Array<{ id: string }>;
+
+    // Confirm and mark Paid for Alpha a; Confirm Beta
+    expect(
+      (
+        await app.inject({
+          method: 'PATCH',
+          url: `/api/organizer/registrations/${alphaPaidReg.id}`,
+          headers: { ...CSRF, cookie: org.cookie },
+          payload: { status: 'CONFIRMED' },
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect(
+      (
+        await app.inject({
+          method: 'PATCH',
+          url: `/api/organizer/registrations/${alphaPaidReg.id}`,
+          headers: { ...CSRF, cookie: org.cookie },
+          payload: { status: 'PAID' },
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect(
+      (
+        await app.inject({
+          method: 'PATCH',
+          url: `/api/organizer/registrations/${betaReg.id}`,
+          headers: { ...CSRF, cookie: org.cookie },
+          payload: { status: 'CONFIRMED' },
+        })
+      ).statusCode,
+    ).toBe(200);
+
+    const emailsBeforeCancel = emailService.sent.length;
+    const cancelRes = await app.inject({
+      method: 'POST',
+      url: `/api/organizer/tournaments/${tour1Id}/cancellation`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { reason: 'Zu wenige Anmeldungen in dieser Kategorie.' },
+    });
+    expect(cancelRes.statusCode).toBe(200);
+    expect(cancelRes.json()).toMatchObject({
+      cancelledRegistrationsCount: 3,
+      refundsFlaggedCount: 1,
+      notifiedRecipientsCount: 2,
+      tournament: {
+        id: tour1Id,
+        cancelled: true,
+        cancellationReason: 'Zu wenige Anmeldungen in dieser Kategorie.',
+        registrationStatus: 'CANCELLED',
+        registrationOpen: false,
+        confirmedTeamsCount: 0,
+      },
+    });
+
+    // Verify consolidated emails (1 for Coach Alpha covering both teams + refund notice, 1 for Coach Beta)
+    const cancelEmails = emailService.sent.slice(emailsBeforeCancel);
+    expect(cancelEmails).toHaveLength(2);
+    const alphaEmail = cancelEmails.find((m) => m.to === 'coach-alpha@club.ch');
+    expect(alphaEmail?.textContent).toContain('FC Alpha a');
+    expect(alphaEmail?.textContent).toContain('FC Alpha b');
+    expect(alphaEmail?.textContent).toContain('Rückzahlung');
+    expect(alphaEmail?.textContent).toContain('Zu wenige Anmeldungen');
+    const betaEmail = cancelEmails.find((m) => m.to === 'coach-beta@club.ch');
+    expect(betaEmail?.textContent).toContain('FC Beta');
+    expect(betaEmail?.textContent).not.toContain('Bereits bezahlte Startgelder');
+
+    // Verify registrations state & refund flags
+    const regsAfter = await app.inject({
+      method: 'GET',
+      url: `/api/organizer/tournaments/${tour1Id}/registrations`,
+      headers: { cookie: org.cookie },
+    });
+    expect(regsAfter.statusCode).toBe(200);
+    const byId = new Map(
+      (regsAfter.json().items as Array<Record<string, unknown>>).map((r) => [r.id as string, r]),
+    );
+    expect(byId.get(alphaPaidReg.id)).toMatchObject({
+      status: 'CANCELLED',
+      cancelledBy: 'TOURNAMENT_CANCELLED',
+      cancellationChargePercent: 0,
+      cancellationFeeChf: 0,
+      refundRequired: true,
+      refundProcessed: false,
+    });
+    expect(byId.get(alphaPendingReg.id)).toMatchObject({
+      status: 'CANCELLED',
+      cancelledBy: 'TOURNAMENT_CANCELLED',
+    });
+    expect(byId.get(alphaPendingReg.id)?.refundRequired).toBeUndefined();
+
+    // Mark refund as processed even though tournament is CANCELLED
+    const refundDone = await app.inject({
+      method: 'PATCH',
+      url: `/api/organizer/registrations/${alphaPaidReg.id}`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { refundProcessed: true },
+    });
+    expect(refundDone.statusCode).toBe(200);
+    expect(refundDone.json()).toMatchObject({
+      refundRequired: true,
+      refundProcessed: true,
+    });
+    expect(refundDone.json().refundProcessedAt).toBeTruthy();
+
+    // Non-refund mutations on cancelled tournament are blocked
+    expect(
+      (
+        await app.inject({
+          method: 'PATCH',
+          url: `/api/organizer/registrations/${betaReg.id}`,
+          headers: { ...CSRF, cookie: org.cookie },
+          payload: { refundProcessed: true },
+        })
+      ).statusCode,
+    ).toBe(409);
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url: `/api/organizer/tournaments/${tour1Id}/cancellation`,
+          headers: { ...CSRF, cookie: org.cookie },
+          payload: {},
+        })
+      ).statusCode,
+    ).toBe(409);
+    expect(
+      (
+        await app.inject({
+          method: 'PATCH',
+          url: `/api/organizer/tournaments/${tour1Id}`,
+          headers: { ...CSRF, cookie: org.cookie },
+          payload: { playTimeMinutes: 12 },
+        })
+      ).statusCode,
+    ).toBe(409);
+
+    // Public snapshots reflect cancelled tournament while sibling tournament stays open
+    const dirSnap = (await app.inject({ method: 'GET', url: '/snapshots/directory.json' })).json();
+    const dirEvent = dirSnap.items.find((item: { id: string }) => item.id === eventId);
+    const dirTour1 = dirEvent.tournaments.find((t: { id: string }) => t.id === tour1Id);
+    const dirTour2 = dirEvent.tournaments.find((t: { id: string }) => t.id === tour2Id);
+    expect(dirTour1).toMatchObject({
+      cancelled: true,
+      registrationStatus: 'CANCELLED',
+      cancellationReason: 'Zu wenige Anmeldungen in dieser Kategorie.',
+    });
+    expect(dirTour2.registrationStatus).toBe('OPEN');
+
+    const tourSnap = (
+      await app.inject({ method: 'GET', url: `/snapshots/tournaments/${tour1Id}.json` })
+    ).json();
+    expect(tourSnap.tournament).toMatchObject({
+      cancelled: true,
+      registrationStatus: 'CANCELLED',
+      cancellationReason: 'Zu wenige Anmeldungen in dieser Kategorie.',
+    });
+
+    // Activity log records TOURNAMENT_CANCELLED and REFUND_PROCESSED under CANCELLATIONS
+    const actsRes = await app.inject({
+      method: 'GET',
+      url: `/api/organizer/events/${eventId}/activities?category=CANCELLATIONS`,
+      headers: { cookie: org.cookie },
+    });
+    const actTypes = (actsRes.json().items as Array<{ type: string }>).map((a) => a.type);
+    expect(actTypes).toContain('TOURNAMENT_CANCELLED');
+    expect(actTypes).toContain('REFUND_PROCESSED');
+  });
+
+  it('cancels an entire event cascading to non-finished tournaments while preserving finished ones and tracking refunds', async () => {
+    const org = await createVerifiedUser(app, emailService, db, {
+      firstName: 'Event',
+      lastName: 'Canceller',
+      email: 'event-cancel-org@example.ch',
+      password: 'bergsee-alpenhorn-2027-pass',
+    });
+    const coach = await createVerifiedUser(app, emailService, db, {
+      firstName: 'Multi',
+      lastName: 'Coach',
+      email: 'multi-coach@club.ch',
+      password: 'bergsee-alpenhorn-2027-pass',
+    });
+
+    const createdEvent = await app.inject({
+      method: 'POST',
+      url: '/api/organizer/events',
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: {
+        name: 'Hallen-Weekend Absage',
+        clubName: 'FC Test',
+        regionalAssociation: 'FVRZ',
+        venue: 'Dreifachhalle',
+        contactEmail: 'event-cancel-org@example.ch',
+        tournamentDays: ['2027-06-12', '2027-06-13'],
+        defaultEntryFeeChf: 100,
+      },
+    });
+    const eventId = createdEvent.json().id as string;
+
+    const baseTour = {
+      customName: 'Junioren E',
+      sfvCategory: 'JUNIOREN_E',
+      strengthLevels: ['LEVEL_1'],
+      date: '2027-06-12',
+      startTime: '09:00',
+      maxTeams: 6,
+      groupCount: 1,
+      fieldCount: 2,
+      playersOnPitch: '5v5',
+      maxSquadSize: 9,
+      withReferee: true,
+      entryFeeChf: 100,
+      playingMode: 'GROUP_ONLY',
+      includeLowerPlacementGames: false,
+      playTimeMinutes: 10,
+      pauseMinutes: 2,
+      tiebreakers: ['POINTS', 'GOAL_DIFFERENCE', 'GOALS_SCORED'],
+      showScoresPublicly: true,
+      playerListRequired: false,
+      rules: createDefaultTournamentRules(BUILTIN_TEMPLATE_IDS.SFV_INDOOR_FUTSAL),
+    };
+
+    const tFinishedId = (
+      await app.inject({
+        method: 'POST',
+        url: `/api/organizer/events/${eventId}/tournaments`,
+        headers: { ...CSRF, cookie: org.cookie },
+        payload: { ...baseTour, customName: 'Samstag Turnier' },
+      })
+    ).json().id as string;
+    const tActiveId = (
+      await app.inject({
+        method: 'POST',
+        url: `/api/organizer/events/${eventId}/tournaments`,
+        headers: { ...CSRF, cookie: org.cookie },
+        payload: { ...baseTour, customName: 'Sonntag Turnier', date: '2027-06-13' },
+      })
+    ).json().id as string;
+
+    await app.inject({
+      method: 'PUT',
+      url: `/api/organizer/events/${eventId}/publication`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: {
+        registrationOpensAt: '2026-01-01T08:00:00.000Z',
+        registrationClosesAt: '2027-06-01T18:00:00.000Z',
+      },
+    });
+
+    // Mark Saturday tournament as FINISHED
+    await db.tournaments.update(tFinishedId, {
+      registrationStatus: 'FINISHED',
+      schedulePublished: true,
+      registrationOpen: false,
+      matches: [
+        {
+          id: 'm1',
+          tournamentId: tFinishedId,
+          stage: 'GROUP',
+          fieldNumber: 1,
+          kickoffTime: '09:00',
+          homeSlot: { type: 'TEAM', teamId: 'a' },
+          awaySlot: { type: 'TEAM', teamId: 'b' },
+          status: 'FINISHED',
+          regularScore: { home: 2, away: 1 },
+        },
+      ],
+    });
+
+    // Coach registers in Sunday tournament and pays
+    const regRes = await app.inject({
+      method: 'POST',
+      url: `/api/events/${eventId}/registrations`,
+      headers: { ...CSRF, cookie: coach.cookie },
+      payload: {
+        trainerName: 'Multi Coach',
+        trainerEmail: 'multi-coach@club.ch',
+        trainerPhone: '+41 79 999 00 11',
+        teams: [{ tournamentId: tActiveId, clubName: 'FC Sonntag' }],
+      },
+    });
+    const regId = regRes.json().items[0].id as string;
+    await app.inject({
+      method: 'PATCH',
+      url: `/api/organizer/registrations/${regId}`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { status: 'CONFIRMED' },
+    });
+    await app.inject({
+      method: 'PATCH',
+      url: `/api/organizer/registrations/${regId}`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { status: 'PAID' },
+    });
+
+    const beforeEmails = emailService.sent.length;
+    const cancelEvRes = await app.inject({
+      method: 'POST',
+      url: `/api/organizer/events/${eventId}/cancellation`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { reason: 'Hallensperrung wegen Wasserschaden.' },
+    });
+    expect(cancelEvRes.statusCode).toBe(200);
+    expect(cancelEvRes.json()).toMatchObject({
+      cancelledTournamentsCount: 1,
+      cancelledRegistrationsCount: 1,
+      refundsFlaggedCount: 1,
+      notifiedRecipientsCount: 1,
+      event: {
+        id: eventId,
+        cancelled: true,
+        cancellationReason: 'Hallensperrung wegen Wasserschaden.',
+      },
+    });
+
+    // Finished tournament remains FINISHED; active tournament is CANCELLED
+    const toursAfter = cancelEvRes.json().event.tournaments as Array<{
+      id: string;
+      registrationStatus: string;
+    }>;
+    expect(toursAfter.find((t) => t.id === tFinishedId)?.registrationStatus).toBe('FINISHED');
+    expect(toursAfter.find((t) => t.id === tActiveId)?.registrationStatus).toBe('CANCELLED');
+
+    const sent = emailService.sent.slice(beforeEmails);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].subject).toContain('Anlass abgesagt');
+    expect(sent[0].textContent).toContain('Hallensperrung wegen Wasserschaden');
+    expect(sent[0].textContent).toContain('Rückzahlung');
+
+    // Event snapshot reflects cancelled banner; edits & registrations are blocked
+    const evSnap = (await app.inject({ method: 'GET', url: `/snapshots/events/${eventId}.json` })).json();
+    expect(evSnap).toMatchObject({
+      cancelled: true,
+      cancellationReason: 'Hallensperrung wegen Wasserschaden.',
+    });
+    expect(
+      (
+        await app.inject({
+          method: 'PATCH',
+          url: `/api/organizer/events/${eventId}`,
+          headers: { ...CSRF, cookie: org.cookie },
+          payload: { name: 'Neuer Name' },
+        })
+      ).statusCode,
+    ).toBe(409);
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url: `/api/organizer/events/${eventId}/cancellation`,
+          headers: { ...CSRF, cookie: org.cookie },
+          payload: {},
+        })
+      ).statusCode,
+    ).toBe(409);
+
+    // Refund toggle still works on cancelled event
+    const refundRes = await app.inject({
+      method: 'PATCH',
+      url: `/api/organizer/registrations/${regId}`,
+      headers: { ...CSRF, cookie: org.cookie },
+      payload: { refundProcessed: true },
+    });
+    expect(refundRes.statusCode).toBe(200);
+    expect(refundRes.json()).toMatchObject({
+      cancelledBy: 'EVENT_CANCELLED',
+      refundRequired: true,
+      refundProcessed: true,
+    });
+
+    // Trainer sees cancelled event/tournament & refund status on GET /api/trainer/registrations
+    const trainerRegs = (
+      await app.inject({
+        method: 'GET',
+        url: '/api/trainer/registrations',
+        headers: { cookie: coach.cookie },
+      })
+    ).json().items;
+    expect(trainerRegs[0]).toMatchObject({
+      event: { cancelled: true, cancellationReason: 'Hallensperrung wegen Wasserschaden.' },
+      tournament: { cancelled: true, registrationStatus: 'CANCELLED' },
+      registration: {
+        status: 'CANCELLED',
+        cancelledBy: 'EVENT_CANCELLED',
+        refundRequired: true,
+        refundProcessed: true,
+      },
+    });
+  });
 });

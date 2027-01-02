@@ -7,7 +7,7 @@
 
 | Area | Document | Use Cases | Target Release |
 |---|---|---|---|
-| **A. Event & Tournament Setup** | [01-event-and-tournament-setup.md](./01-event-and-tournament-setup.md) | `UC-01` – `UC-06`, `UC-30` | **MVP** *(Event/Tournament cancellation & `UC-30` Trainer Feedback Survey → Release 2; optional Volunteer survey track → Release 3+)* |
+| **A. Event & Tournament Setup** | [01-event-and-tournament-setup.md](./01-event-and-tournament-setup.md) | `UC-01` – `UC-06`, `UC-30` | **MVP** *(`UC-30` Trainer Feedback Survey → Release 2; optional Volunteer survey track → Release 3+)* |
 | **B. Team Registration & Player Lists** | [02-team-registration-and-player-lists.md](./02-team-registration-and-player-lists.md) | `UC-07` – `UC-12b` | **MVP** *(Unified Account mandatory)* |
 | **C. Groups & Match Schedule** | [03-groups-and-schedule.md](./03-groups-and-schedule.md) | `UC-13` – `UC-15` | **MVP** *(Schedule-published broadcast email deferred to Release 2)* |
 | **D. Matchday Operations** | [04-matchday-operations.md](./04-matchday-operations.md) | `UC-16` – `UC-21` | **MVP** |
@@ -20,7 +20,7 @@
 | ID | Use Case | Primary Actor(s) | Target Release |
 |---|---|---|---|
 | `UC-01` | Unified Account Registration & Sign-In *(Organizer & Trainer)* | Event Organizer, Team Coach / Trainer | **MVP** |
-| `UC-02` | Create & Manage Event *(Cancellation & refund cascade → Release 2)* | Event Organizer | **MVP** |
+| `UC-02` | Create & Manage Event *(incl. Event/Tournament cancellation & refund cascade)* | Event Organizer | **MVP** |
 | `UC-03` | Create & Configure Age-Group Tournament | Event Organizer | **MVP** |
 | `UC-04` | Build Guided *Turnierreglement* (Tournament Regulations) *(DE in MVP; FR/EN → Release 2)* | Event Organizer | **MVP** |
 | `UC-05` | Invite & Manage Co-Organizers | Event Organizer | **MVP** |
@@ -66,7 +66,7 @@
 | `UC-08` | Team Coach / Trainer | Registration confirmation (`PENDING` or `WAITLISTED`) linking to Coach Workspace | **MVP** |
 | `UC-10` | Team Coach / Trainer | Registration status change (`CONFIRMED`, Promoted from `WAITLISTED`, `PAID`, or `CANCELLED`) | **MVP** |
 | `UC-11` | Event Organizers | Notification when a Trainer self-cancels a team registration (including applicable cancellation fee tier) | **MVP** |
-| `UC-02` | All Affected Team Coaches | Event/Tournament cancellation & refund notice | **Deferred — Release 2** |
+| `UC-02` | All Affected Team Coaches | Event/Tournament cancellation & refund notice (consolidated per coach email) | **MVP** |
 | `UC-15` | All Confirmed Team Coaches | Automatic broadcast email when match schedule is published | **Deferred — Release 2** |
 | `UC-29` | Event Organizer | Admin-triggered account recovery email | **Deferred — Release 2** |
 | `UC-23` | Volunteer / Support Staff | Direct shift assignment details + `.ics` calendar attachment + private personal link to acknowledge (`UI-09`) | **Deferred — Release 3+** |

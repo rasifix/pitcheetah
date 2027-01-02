@@ -10,7 +10,7 @@
 ```mermaid
 flowchart LR
     MVP["MVP — Pilot Release<br/>(1–3 Swiss Clubs, DE)<br/>Areas A, B, C, D, F + G Pilot Access Slice<br/>Unified Account · Invitations · Auto-Polling"]
-    R2["Release 2 — Swiss Public Beta<br/>DE + FR + EN<br/>Event/Tournament Cancellation & Refunds<br/>Post-Tournament Feedback Survey (Trainers)<br/>WebSocket/SSE Live Push · Platform Moderation"]
+    R2["Release 2 — Swiss Public Beta<br/>DE + FR + EN<br/>Post-Tournament Feedback Survey (Trainers)<br/>WebSocket/SSE Live Push · Platform Moderation"]
     R3["Release 3+ — Full Club Operations<br/>Event-Wide Shift & Volunteer Planning (E)<br/>Volunteer Feedback Track · Schedule Emails & Extras"]
 
     MVP --> R2 --> R3
@@ -34,7 +34,7 @@ To keep the MVP lean, reliable on matchday, and fast to build without compromisi
 3. **Auto-Polling for Live Views (10–15 s)**
    - Public Live Tournament pages (`UI-03`), Speaker Console (`UI-12`), and Venue TV Display (`UI-05`) refresh via lightweight **HTTP auto-polling (every 10–15 seconds)** rather than WebSockets/SSE — resilient against intermittent indoor hall Wi-Fi drops.
 4. **Action-Triggered Core Emails Only**
-   - Standard transactional emails only: account verification, password reset, pilot access invitation, co-organizer invitation, account deletion handover invitation, registration received, registration status updates (confirmed / waitlisted), and trainer self-cancellation notification to organizers.
+   - Standard transactional emails only: account verification, password reset, pilot access invitation, co-organizer invitation, account deletion handover invitation, registration received, registration status updates (confirmed / waitlisted / cancelled), trainer self-cancellation notification to organizers, and Event/Tournament cancellation & refund notice to affected coaches.
 
 ---
 
@@ -54,7 +54,7 @@ To keep the MVP lean, reliable on matchday, and fast to build without compromisi
 | Invite & manage Co-Organizers (`UC-05`) | **Yes** | — | Equal permissions per Event |
 | Event-scoped Shared Desk Login (`UC-06`) | **Yes** | — | Event Code + rotatable Desk Password |
 | Event Activity Log (*Ereignisliste*) | **Yes** | — | Chronological filterable audit log in Organizer Workspace |
-| Formal Event / Tournament Cancellation with mass email & refund tracking | No | **Release 2** | Handled manually by OK during pilot if needed |
+| Formal Event / Tournament Cancellation with mass email & refund tracking (`UC-02` 4c, `UC-10`) | **Yes** | — | Individual Tournament or cascading Event cancellation with optional reason, automatic `PAID` refund flags, coach notification emails, public cancelled banners & +3-month retention purge |
 | Post-Tournament Feedback Survey for Trainers (`UC-30`) | No | **Release 2** | One-shot Event-wide survey for verified assigned Team Coaches once all non-cancelled Tournaments finish, with anonymous decoupled responses, per-tournament breakdown, and PDF/CSV debrief export *(optional Volunteer track → Release 3+)* |
 
 ### Area B — Public Directory, Team Registration & Player Lists (`UC-07` – `UC-12`)
@@ -125,5 +125,5 @@ To keep the MVP lean, reliable on matchday, and fast to build without compromisi
 |---|---|---|
 | **Languages** | German (`DE`) only — single `DE` dictionary (UI, SFV labels, PDFs, emails) | French (`FR`) & English (`EN`) in Release 2 |
 | **Live Refresh** | Auto-polling every 10–15 seconds | WebSockets / SSE in Release 2 |
-| **Transactional Emails** | Account verification, Password reset, Pilot Access invite, Co-Organizer invite, Account deletion handover invite, Registration received, Status changed (Confirmed / Waitlisted), Trainer self-cancellation notification to organizers | Schedule-published broadcast email, Event/Tournament cancellation & Refund notifications, Volunteer shift emails, Post-tournament feedback survey invite (`UC-30`) |
+| **Transactional Emails** | Account verification, Password reset, Pilot Access invite, Co-Organizer invite, Account deletion handover invite, Registration received, Status changed (Confirmed / Waitlisted / Cancelled), Trainer self-cancellation notification to organizers, Event/Tournament cancellation & refund notice | Schedule-published broadcast email, Volunteer shift emails, Post-tournament feedback survey invite (`UC-30`) |
 | **Explicit Permanent v1 Non-Goals** | Unchanged from [vision.md](./vision.md): no online payments/invoicing, no multi-week leagues, no in-app chat, no scheduled reminder emails, no parallel/overlapping tournaments inside one Event, no manual single-match swapping, no matchday mass time-shifting, no Club Admin hierarchy, no TV sponsor overlays | — |

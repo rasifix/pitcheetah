@@ -9,6 +9,7 @@ import {
   canOrganizerForfeitMatch,
   canOrganizerModifyMatchResults,
   canTransitionRegistrationStatus,
+  cancelReasonBodySchema,
   createEventBodySchema,
   createEventRegulationsFromTemplate,
   createOrganizerInvitationBodySchema,
@@ -59,6 +60,7 @@ import {
   buildCoOrganizerInvitationEmail,
   buildRegistrationStatusEmail,
 } from '../services/email.js';
+import { cancelEvent, cancelTournament } from '../services/cancellation.js';
 import { purgeEventPlayers, savePlayers, updateTournamentPolicy } from '../services/rosters.js';
 import { generateTournamentScheduleDraft } from '../services/scheduleGeneration.js';
 import {
@@ -220,6 +222,11 @@ export async function registerOrganizerRoutes(
           endDate: ev.endDate,
           tournamentDays: ev.tournamentDays,
           published: ev.published,
+          ...(ev.cancelled ? { cancelled: true } : {}),
+          ...(ev.cancelledAt ? { cancelledAt: ev.cancelledAt } : {}),
+          ...(ev.cancellationReason
+            ? { cancellationReason: ev.cancellationReason }
+            : {}),
           ...(ev.registrationOpensAt
             ? { registrationOpensAt: ev.registrationOpensAt }
             : {}),
@@ -341,6 +348,13 @@ export async function registerOrganizerRoutes(
         user._id,
       );
       assertDraftAllowedForOAuth(auth.authType, event);
+      if (event.cancelled) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Ein abgesagter Anlass kann nicht mehr bearbeitet werden.',
+        );
+      }
       const body = parseWithSchema(updateEventBodySchema, request.body);
 
       const patch: Partial<Omit<EventDoc, '_id'>> = {
@@ -476,6 +490,13 @@ export async function registerOrganizerRoutes(
       if (event.retentionPurgePending) {
         throw new ApiError(409, 'INVALID_STATE_TRANSITION', 'Dieser Anlass wird gelöscht.');
       }
+      if (event.cancelled) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Ein abgesagter Anlass kann nicht mehr veröffentlicht werden.',
+        );
+      }
       if (!event.contactEmailVerified) {
         throw new ApiError(
           403,
@@ -567,6 +588,13 @@ export async function registerOrganizerRoutes(
         request.params.eventId,
         user._id,
       );
+      if (event.cancelled) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Ein abgesagter Anlass kann nicht auf Privat zurückgesetzt werden.',
+        );
+      }
       const totalRegs = await deps.db.registrations.countByEventId(event._id);
       if (totalRegs > 0) {
         throw new ApiError(
@@ -593,6 +621,21 @@ export async function registerOrganizerRoutes(
       await deps.db.events.update(event._id, { snapshotSyncPending: undefined });
 
       return reply.code(204).send();
+    },
+  );
+
+  // POST /api/organizer/events/:eventId/cancellation (UC-02 4c)
+  app.post<{ Params: { eventId: string } }>(
+    '/api/organizer/events/:eventId/cancellation',
+    async (request) => {
+      const user = await requireVerifiedUser(request, deps);
+      const event = await requireEventOrganizer(
+        deps,
+        request.params.eventId,
+        user._id,
+      );
+      const body = parseWithSchema(cancelReasonBodySchema, request.body ?? {});
+      return cancelEvent(deps, event, body.reason);
     },
   );
 
@@ -824,7 +867,10 @@ export async function registerOrganizerRoutes(
 
         const tournamentRegistrations =
           await deps.db.registrations.listByTournamentId(tour._id);
-        const tourCancelled = tour.registrationStatus === 'CANCELLED';
+        const tourCancelled =
+          Boolean(event.cancelled) ||
+          Boolean(tour.cancelled) ||
+          tour.registrationStatus === 'CANCELLED';
         const allowed = canTransitionRegistrationStatus(
           {
             maxTeams: tour.maxTeams,
@@ -937,6 +983,13 @@ export async function registerOrganizerRoutes(
         user._id,
       );
       assertDraftAllowedForOAuth(auth.authType, event);
+      if (event.cancelled) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'In einem abgesagten Anlass können keine neuen Turniere hinzugefügt werden.',
+        );
+      }
       if (event.published) {
         throw new ApiError(
           409,
@@ -1049,6 +1102,17 @@ export async function registerOrganizerRoutes(
       }
       const event = await requireEventOrganizer(deps, tour.eventId, user._id);
       assertDraftAllowedForOAuth(auth.authType, event);
+      if (
+        event.cancelled ||
+        tour.cancelled ||
+        tour.registrationStatus === 'CANCELLED'
+      ) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Ein abgesagtes Turnier kann nicht mehr bearbeitet werden.',
+        );
+      }
       if (
         request.body !== null &&
         typeof request.body === 'object' &&
@@ -1205,6 +1269,23 @@ export async function registerOrganizerRoutes(
     },
   );
 
+  // POST /api/organizer/tournaments/:tournamentId/cancellation (UC-02 4c)
+  app.post<{ Params: { tournamentId: string } }>(
+    '/api/organizer/tournaments/:tournamentId/cancellation',
+    async (request) => {
+      const user = await requireVerifiedUser(request, deps);
+      const tour = await deps.db.tournaments.findById(
+        request.params.tournamentId,
+      );
+      if (!tour) {
+        throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
+      }
+      const event = await requireEventOrganizer(deps, tour.eventId, user._id);
+      const body = parseWithSchema(cancelReasonBodySchema, request.body ?? {});
+      return cancelTournament(deps, event, tour, body.reason);
+    },
+  );
+
   // GET /api/organizer/tournaments/:tournamentId/registrations
   app.get<{ Params: { tournamentId: string } }>(
     '/api/organizer/tournaments/:tournamentId/registrations',
@@ -1234,6 +1315,17 @@ export async function registerOrganizerRoutes(
         throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
       }
       const event = await requireEventOrganizer(deps, tour.eventId, user._id);
+      if (
+        event.cancelled ||
+        tour.cancelled ||
+        tour.registrationStatus === 'CANCELLED'
+      ) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Für ein abgesagtes Turnier können keine Teams mehr angemeldet werden.',
+        );
+      }
       if (event.published && !isRegistrationWindowOpenNow(event)) {
         throw new ApiError(
           409,
@@ -1334,10 +1426,29 @@ export async function registerOrganizerRoutes(
         organizerUpdateRegistrationBodySchema,
         request.body,
       );
+      const nowIso = new Date().toISOString();
+      const isCancelledContext =
+        Boolean(event.cancelled) ||
+        Boolean(tour.cancelled) ||
+        tour.registrationStatus === 'CANCELLED';
 
       const patch: Partial<Omit<RegistrationDoc, '_id'>> = {
-        updatedAt: new Date().toISOString(),
+        updatedAt: nowIso,
       };
+
+      const mutatesCoachOrStatus =
+        body.trainerName !== undefined ||
+        body.trainerEmail !== undefined ||
+        body.trainerPhone !== undefined ||
+        body.status !== undefined;
+
+      if (isCancelledContext && mutatesCoachOrStatus) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Bei einem abgesagten Turnier kann nur der Rückzahlungsstatus bearbeitet werden.',
+        );
+      }
 
       if (body.trainerName !== undefined) patch.trainerName = body.trainerName;
       if (body.trainerPhone !== undefined) {
@@ -1359,6 +1470,7 @@ export async function registerOrganizerRoutes(
       }
 
       let statusChanged = false;
+      let organizerCancelledPaid = false;
       if (body.status !== undefined && body.status !== reg.status) {
         if (body.status === 'NO_SHOW' && !canOrganizerForfeitMatch(tour)) {
           throw new ApiError(
@@ -1368,12 +1480,11 @@ export async function registerOrganizerRoutes(
           );
         }
         const allRegs = await deps.db.registrations.listByTournamentId(tour._id);
-        const tourCancelled = tour.registrationStatus === 'CANCELLED';
         const started = hasTournamentStarted(tour);
         const allowed = canTransitionRegistrationStatus(
           {
             maxTeams: tour.maxTeams,
-            cancelled: tourCancelled,
+            cancelled: isCancelledContext,
             hasStarted: started,
             registrations: allRegs,
           },
@@ -1388,7 +1499,7 @@ export async function registerOrganizerRoutes(
               item.status === 'NO_SHOW',
           ).length;
           const isCapacityFailure =
-            !tourCancelled &&
+            !isCancelledContext &&
             (reg.status === 'PENDING' || reg.status === 'WAITLISTED') &&
             body.status === 'CONFIRMED' &&
             occupiedSlotsCount >= tour.maxTeams;
@@ -1408,6 +1519,46 @@ export async function registerOrganizerRoutes(
         }
         patch.status = body.status;
         statusChanged = true;
+        if (body.status === 'CANCELLED') {
+          const wasPaid = reg.status === 'PAID';
+          organizerCancelledPaid = wasPaid;
+          patch.cancellation = {
+            previousStatus: reg.status,
+            cancelledAt: nowIso,
+            cancelledBy: 'ORGANIZER',
+            chargePercent: 0,
+            amountChf: 0,
+            ...(wasPaid
+              ? { refundRequired: true, refundProcessed: false }
+              : {}),
+            notified: true,
+          };
+        }
+      }
+
+      let refundMarkedProcessed = false;
+      if (body.refundProcessed !== undefined) {
+        const effectiveStatus = patch.status ?? reg.status;
+        const effectiveCancellation = patch.cancellation ?? reg.cancellation;
+        if (
+          effectiveStatus !== 'CANCELLED' ||
+          !effectiveCancellation?.refundRequired
+        ) {
+          throw new ApiError(
+            409,
+            'INVALID_STATE_TRANSITION',
+            'Rückzahlungsstatus kann nur für annullierte bezahlte Anmeldungen mit offener Rückzahlung geändert werden.',
+          );
+        }
+        const wasProcessed = Boolean(effectiveCancellation.refundProcessed);
+        patch.cancellation = {
+          ...effectiveCancellation,
+          refundProcessed: body.refundProcessed,
+          refundProcessedAt: body.refundProcessed ? nowIso : undefined,
+        };
+        if (body.refundProcessed && !wasProcessed) {
+          refundMarkedProcessed = true;
+        }
       }
 
       if (triggerCoachVerification) await reserveSecurityEmail(deps, patch.trainerEmail!);
@@ -1436,7 +1587,9 @@ export async function registerOrganizerRoutes(
       }
 
       const freshTour = (await deps.db.tournaments.findById(tour._id))!;
-      await syncTournamentFromRegistrations(deps.db, event, freshTour);
+      if (statusChanged) {
+        await syncTournamentFromRegistrations(deps.db, event, freshTour);
+      }
 
       if (triggerCoachVerification) {
         await issueVerificationToken(deps, {
@@ -1444,6 +1597,16 @@ export async function registerOrganizerRoutes(
           targetId: updatedReg._id,
           email: updatedReg.trainerEmail,
           contextName: `${updatedReg.teamName} (${event.name})`,
+        });
+      }
+
+      if (refundMarkedProcessed) {
+        await logEventActivity(deps.db, {
+          eventId: event._id,
+          tournamentId: tour._id,
+          type: 'REFUND_PROCESSED',
+          detail: `${updatedReg.teamName} — ${tour.customName}`,
+          actionLink: `/organizer/events/${event._id}/tournaments/${tour._id}`,
         });
       }
 
@@ -1476,11 +1639,12 @@ export async function registerOrganizerRoutes(
             eventName: event.name,
             tournamentName: tour.customName,
             status: body.status,
+            refundRequired: organizerCancelledPaid,
           }),
         );
       }
 
-      if (event.published) {
+      if (statusChanged && event.published) {
         await deps.snapshots.publishEvent(event._id);
         await deps.snapshots.publishDirectory();
         if (freshTour.matches.length > 0) {
@@ -1545,6 +1709,17 @@ export async function registerOrganizerRoutes(
       }
       const event = await requireEventOrganizer(deps, tour.eventId, user._id);
       assertDraftAllowedForOAuth(auth.authType, event);
+      if (
+        event.cancelled ||
+        tour.cancelled ||
+        tour.registrationStatus === 'CANCELLED'
+      ) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Für ein abgesagtes Turnier kann kein Spielplan generiert werden.',
+        );
+      }
       if (tour.schedulePublished || hasTournamentStarted(tour)) {
         throw new ApiError(
           409,
@@ -1575,6 +1750,17 @@ export async function registerOrganizerRoutes(
         throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
       }
       const event = await requireEventOrganizer(deps, tour.eventId, user._id);
+      if (
+        event.cancelled ||
+        tour.cancelled ||
+        tour.registrationStatus === 'CANCELLED'
+      ) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Für ein abgesagtes Turnier können keine Gruppen geändert werden.',
+        );
+      }
       if (hasTournamentStarted(tour)) {
         throw new ApiError(
           409,
@@ -1659,6 +1845,17 @@ export async function registerOrganizerRoutes(
         throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
       }
       const event = await requireEventOrganizer(deps, tour.eventId, user._id);
+      if (
+        event.cancelled ||
+        tour.cancelled ||
+        tour.registrationStatus === 'CANCELLED'
+      ) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Für ein abgesagtes Turnier können keine Gruppen geändert werden.',
+        );
+      }
       const body = parseWithSchema(updateGroupOrderBodySchema, request.body);
 
       const groupIdx = tour.groups.findIndex(
@@ -1696,6 +1893,17 @@ export async function registerOrganizerRoutes(
         throw new ApiError(404, 'NOT_FOUND', 'Turnier nicht gefunden.');
       }
       const event = await requireEventOrganizer(deps, tour.eventId, user._id);
+      if (
+        event.cancelled ||
+        tour.cancelled ||
+        tour.registrationStatus === 'CANCELLED'
+      ) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Ein abgesagtes Turnier kann nicht veröffentlicht werden.',
+        );
+      }
       if (tour.matches.length === 0) {
         throw new ApiError(
           409,
@@ -1752,6 +1960,17 @@ export async function registerOrganizerRoutes(
       const event = await requireEventOrganizer(deps, tour.eventId, user._id);
       const body = parseWithSchema(organizerMatchUpdateBodySchema, request.body);
 
+      if (
+        event.cancelled ||
+        tour.cancelled ||
+        tour.registrationStatus === 'CANCELLED'
+      ) {
+        throw new ApiError(
+          409,
+          'INVALID_STATE_TRANSITION',
+          'Resultate eines abgesagten Turniers können nicht bearbeitet werden.',
+        );
+      }
       if (!canOrganizerForfeitMatch(tour)) {
         throw new ApiError(
           409,

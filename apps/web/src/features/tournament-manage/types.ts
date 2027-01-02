@@ -63,6 +63,7 @@ export interface RegistrationMutationActions {
     patch: CoachUpdatePatch,
     onSuccess?: () => void,
   ) => void;
+  onToggleRefund: (registrationId: string, refundProcessed: boolean) => void;
   onError: (err: unknown) => void;
 }
 
@@ -122,6 +123,7 @@ export interface MatchdayTabActions {
 export interface TournamentStatusFlags {
   isFull: boolean;
   hasStarted: boolean;
+  isCancelled: boolean;
   capacityFullMsg: string;
 }
 

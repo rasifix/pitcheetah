@@ -18,6 +18,11 @@ import type {
   OrganizerTournamentDto,
 } from '../../api/types';
 import type { RegistrationMutationActions } from './types';
+import {
+  CancelledRegistrationBadges,
+  CancelledRegistrationDetails,
+  RefundToggleAction,
+} from './CancelledRegistrationMeta';
 
 function regTone(status: TeamRegistrationStatus): BadgeTone {
   switch (status) {
@@ -45,13 +50,14 @@ export function RegistrationCard({
   flags: {
     isFull: boolean;
     hasStarted: boolean;
+    isCancelled: boolean;
   };
   tournament: OrganizerTournamentDto;
   reg: ApiRegistrationDto;
   actions: RegistrationMutationActions;
   onEdit: (reg: ApiRegistrationDto) => void;
 }) {
-  const { isFull, hasStarted } = flags;
+  const { isFull, hasStarted, isCancelled } = flags;
   const { t } = useI18n();
   const resendVerification = useRequestEmailVerification();
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -66,6 +72,7 @@ export function RegistrationCard({
     actions.onChangeStatus(reg.id, status);
 
   const canResendCoachVerification =
+    !isCancelled &&
     !reg.trainerEmailVerified &&
     reg.status !== 'CANCELLED' &&
     reg.status !== 'NO_SHOW';
@@ -82,6 +89,7 @@ export function RegistrationCard({
               <Badge tone={regTone(reg.status)}>
                 {t.registrationStatuses[reg.status]}
               </Badge>
+              <CancelledRegistrationBadges reg={reg} />
               {!reg.trainerEmailVerified && (
                 <Badge tone="warning">{t.trainerPortal.unverifiedCoach}</Badge>
               )}
@@ -101,12 +109,22 @@ export function RegistrationCard({
                 ? ` · ${t.registration.registeredByLabel}: ${reg.registeredByName}`
                 : ''}
             </Text>
+            <CancelledRegistrationDetails reg={reg} />
           </Stack>
 
           <Inline gap={2} wrap>
-            <Button variant="ghost" size="sm" onClick={() => onEdit(reg)}>
-              {t.trainerPortal.editResponsibleBtn}
-            </Button>
+            <RefundToggleAction
+              reg={reg}
+              busy={actions.isPending && actions.pendingRegId === reg.id}
+              onToggle={(nextProcessed) =>
+                actions.onToggleRefund(reg.id, nextProcessed)
+              }
+            />
+            {!isCancelled && (
+              <Button variant="ghost" size="sm" onClick={() => onEdit(reg)}>
+                {t.trainerPortal.editResponsibleBtn}
+              </Button>
+            )}
 
             {canResendCoachVerification && (
               <Button

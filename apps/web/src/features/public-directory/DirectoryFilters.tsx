@@ -31,9 +31,9 @@ export function DirectoryFilters({
   associationCounts,
   actions,
 }: DirectoryFiltersProps) {
-  const { query, selectedAssociations, selectedCategories, selectedStrengthLevels, onlyOpenRegistration, includeWaitlist } = values;
+  const { query, selectedAssociations, selectedCategories, selectedStrengthLevels, onlyOpenRegistration, includeWaitlist, showCancelled } = values;
   const { isStandardClubAssociationDefaultActive, standardClubAssociation, isTrainerDefaultFilterActive, trainerCategories } = defaults;
-  const { setQuery, setSelectedAssociations, setSelectedCategories, setSelectedStrengthLevels, setOnlyOpenRegistration, setIncludeWaitlist } = actions;
+  const { setQuery, setSelectedAssociations, setSelectedCategories, setSelectedStrengthLevels, setOnlyOpenRegistration, setIncludeWaitlist, setShowCancelled } = actions;
   const { t } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
   const panelId = useId();
@@ -61,7 +61,8 @@ export function DirectoryFilters({
     selectedCategories.length +
     selectedStrengthLevels.length +
     Number(onlyOpenRegistration) +
-    Number(!includeWaitlist);
+    Number(!includeWaitlist) +
+    Number(showCancelled);
 
   return (
     <Card>
@@ -176,6 +177,11 @@ export function DirectoryFilters({
                   checked={includeWaitlist}
                   onChange={(e) => setIncludeWaitlist(e.target.checked)}
                 />
+                <Checkbox
+                  label={t.directory.showCancelled}
+                  checked={showCancelled}
+                  onChange={(e) => setShowCancelled(e.target.checked)}
+                />
               </div>
 
             </div>
@@ -251,12 +257,14 @@ export function DirectoryFilters({
                   </Button>
                 )}
                 {!includeWaitlist && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setIncludeWaitlist(true)}
-                  >
+                  <Button variant="ghost" size="sm" onClick={() => setIncludeWaitlist(true)}>
                     <span>{t.directory.excludeWaitlist}</span>
+                    <span aria-hidden="true">×</span>
+                  </Button>
+                )}
+                {showCancelled && (
+                  <Button variant="ghost" size="sm" onClick={() => setShowCancelled(false)}>
+                    <span>{t.directory.showCancelled}</span>
                     <span aria-hidden="true">×</span>
                   </Button>
                 )}

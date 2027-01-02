@@ -73,6 +73,11 @@ export function TvDisplayView({
   }, [canRotateStandings, paused]);
 
   const { event, tournament } = snapshot;
+  const isCancelled =
+    Boolean(tournament.cancelled) ||
+    tournament.registrationStatus === 'CANCELLED' ||
+    (Boolean(event.cancelled) && tournament.registrationStatus !== 'FINISHED');
+  const cancelReason = tournament.cancellationReason ?? event.cancellationReason;
   const liveMatches = useMemo(
     () =>
       resolvedMatches
@@ -108,7 +113,16 @@ export function TvDisplayView({
 
       <div className={styles.main}>
         <div className={styles.mainContent}>
-          {effectiveSlide === 'matches' ? (
+          {isCancelled ? (
+            <div className={`${styles.tvCard} ${styles.emptyLiveCard}`}>
+              <strong>{t.tv.cancelledTitle}</strong>
+              <div>
+                {cancelReason
+                  ? `${t.event.cancellationReasonPrefix}: ${cancelReason}`
+                  : t.tv.cancelledSubtitle}
+              </div>
+            </div>
+          ) : effectiveSlide === 'matches' ? (
             <>
               <div className={styles.sectionTitle}>{t.tv.liveNow}</div>
               {liveMatches.length === 0 ? (

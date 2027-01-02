@@ -532,6 +532,30 @@ export function canTransitionRegistrationStatus(
  * For CONFIRMED or PAID, explicit confirmation of the cancellation policy is required
  * and the Organizer is notified immediately by email.
  */
+export function canCancelTournament(
+  event: Pick<TournamentEvent, 'cancelled'>,
+  tournament: Pick<Tournament, 'cancelled' | 'registrationStatus'>,
+): boolean {
+  if (event.cancelled) return false;
+  if (tournament.cancelled || tournament.registrationStatus === 'CANCELLED') {
+    return false;
+  }
+  return tournament.registrationStatus !== 'FINISHED';
+}
+
+export function canCancelEvent(
+  event: Pick<TournamentEvent, 'cancelled'>,
+  tournaments: Array<Pick<Tournament, 'cancelled' | 'registrationStatus'>>,
+): boolean {
+  if (event.cancelled) return false;
+  if (tournaments.length === 0) return true;
+  const nonCancelled = tournaments.filter(
+    (t) => !t.cancelled && t.registrationStatus !== 'CANCELLED',
+  );
+  if (nonCancelled.length === 0) return true;
+  return !nonCancelled.every((t) => t.registrationStatus === 'FINISHED');
+}
+
 export function canTrainerCancelRegistration(
   status: TeamRegistrationStatus,
   hasStarted: boolean = false,
@@ -556,7 +580,16 @@ export function deriveTournamentRegistrationStatus(
   tournament: Tournament,
   now: Date = new Date(),
 ): Tournament['registrationStatus'] {
-  if (event.cancelled || tournament.cancelled) return 'CANCELLED';
+  if (tournament.cancelled) return 'CANCELLED';
+  const isAllMatchesFinished =
+    tournament.matches.length > 0 &&
+    tournament.matches.every(
+      (m) => m.status === 'FINISHED' || m.status === 'FORFEITED',
+    );
+  if (isAllMatchesFinished) {
+    return 'FINISHED';
+  }
+  if (event.cancelled) return 'CANCELLED';
   const hasDoneMatch = tournament.matches.some(
     (m) => m.status === 'FINISHED' || m.status === 'FORFEITED',
   );
@@ -568,14 +601,6 @@ export function deriveTournamentRegistrationStatus(
     (hasDoneMatch && hasPendingMatch)
   ) {
     return 'LIVE';
-  }
-  if (
-    tournament.matches.length > 0 &&
-    tournament.matches.every(
-      (m) => m.status === 'FINISHED' || m.status === 'FORFEITED',
-    )
-  ) {
-    return 'FINISHED';
   }
   if (
     !tournament.registrationOpen ||
@@ -612,13 +637,13 @@ export function deriveEffectivePublicRegistrationStatus(
   >,
   now: Date = new Date(),
 ): Tournament['registrationStatus'] {
+  if (tournament.registrationStatus === 'FINISHED') {
+    return 'FINISHED';
+  }
   if (event.cancelled || tournament.registrationStatus === 'CANCELLED') {
     return 'CANCELLED';
   }
-  if (
-    tournament.registrationStatus === 'LIVE' ||
-    tournament.registrationStatus === 'FINISHED'
-  ) {
+  if (tournament.registrationStatus === 'LIVE') {
     return tournament.registrationStatus;
   }
   if (

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Pitcheetah MVP API & Public Snapshot Contracts
-  version: 0.9.0-v22
+  version: 0.9.0-v23
   description: |
     Resource-oriented REST API (strictly noun-only URIs, standard HTTP methods/statuses)
     and Public Static Snapshot JSON specification for Pitcheetah.
@@ -104,6 +104,8 @@ paths:
     $ref: './paths/private/organizer/events.yaml#/paths/~1api~1organizer~1events~1{eventId}'
   "/api/organizer/events/{eventId}/activities":
     $ref: './paths/private/organizer/events.yaml#/paths/~1api~1organizer~1events~1{eventId}~1activities'
+  "/api/organizer/events/{eventId}/cancellation":
+    $ref: './paths/private/organizer/events.yaml#/paths/~1api~1organizer~1events~1{eventId}~1cancellation'
   "/api/organizer/events/{eventId}/desk-credentials":
     $ref: './paths/private/organizer/events.yaml#/paths/~1api~1organizer~1events~1{eventId}~1desk-credentials'
   "/api/organizer/events/{eventId}/organizer-invitations":
@@ -150,6 +152,8 @@ paths:
     $ref: './paths/private/organizer/tournaments.yaml#/paths/~1api~1organizer~1registrations~1{registrationId}~1players'
   "/api/organizer/tournaments/{tournamentId}":
     $ref: './paths/private/organizer/tournaments.yaml#/paths/~1api~1organizer~1tournaments~1{tournamentId}'
+  "/api/organizer/tournaments/{tournamentId}/cancellation":
+    $ref: './paths/private/organizer/tournaments.yaml#/paths/~1api~1organizer~1tournaments~1{tournamentId}~1cancellation'
   "/api/organizer/tournaments/{tournamentId}/groups":
     $ref: './paths/private/organizer/tournaments.yaml#/paths/~1api~1organizer~1tournaments~1{tournamentId}~1groups'
   "/api/organizer/tournaments/{tournamentId}/groups/{groupId}":
@@ -597,8 +601,13 @@ components:
         status: { $ref: '#/components/schemas/TeamRegistrationStatus' }
         createdAt: { type: string, format: date-time }
         cancelledAt: { type: string, format: date-time }
+        cancelledBy: { type: string, enum: [TRAINER, ORGANIZER, TOURNAMENT_CANCELLED, EVENT_CANCELLED] }
+        cancellationReason: { type: string }
         cancellationChargePercent: { type: integer, enum: [0, 50, 100] }
         cancellationFeeChf: { type: number, minimum: 0 }
+        refundRequired: { type: boolean }
+        refundProcessed: { type: boolean }
+        refundProcessedAt: { type: string, format: date-time }
         playerCount:
           type: integer
           minimum: 0
@@ -627,6 +636,9 @@ components:
               type: string
               format: date-time
               description: Event registration deadline used to compute whether self-cancellation is free (0%) or subject to the 50%/100% fee tiers.
+            cancelled: { type: boolean }
+            cancelledAt: { type: string, format: date-time }
+            cancellationReason: { type: string }
         tournament:
           type: object
           required: [id, customName, sfvCategory, date, startTime, maxSquadSize, playerListRequired, registrationStatus, schedulePublished, showScoresPublicly]
@@ -642,6 +654,9 @@ components:
             registrationStatus: { $ref: '#/components/schemas/RegistrationStatus' }
             schedulePublished: { type: boolean }
             showScoresPublicly: { type: boolean }
+            cancelled: { type: boolean }
+            cancelledAt: { type: string, format: date-time }
+            cancellationReason: { type: string }
         registration: { $ref: '#/components/schemas/TeamRegistration' }
 
     PaymentReceipt:
@@ -1057,6 +1072,9 @@ components:
             schedulePublished: { type: boolean }
             registrationOpen: { type: boolean }
             registrationStatus: { $ref: '#/components/schemas/RegistrationStatus' }
+            cancelled: { type: boolean }
+            cancelledAt: { type: string, format: date-time }
+            cancellationReason: { type: string }
             activeRoundIndex: { type: integer }
             teams:
               type: array
@@ -1083,6 +1101,9 @@ components:
           type: array
           items: { type: string, format: date }
         published: { type: boolean }
+        cancelled: { type: boolean }
+        cancelledAt: { type: string, format: date-time }
+        cancellationReason: { type: string }
         registrationOpensAt: { type: string, format: date-time }
         registrationClosesAt: { type: string, format: date-time }
         tournamentsCount: { type: integer }
@@ -1128,6 +1149,9 @@ components:
         dayEndTime: { type: string }
         defaultEntryFeeChf: { type: number, minimum: 0, maximum: 200 }
         published: { type: boolean }
+        cancelled: { type: boolean }
+        cancelledAt: { type: string, format: date-time }
+        cancellationReason: { type: string }
         registrationOpensAt: { type: string, format: date-time }
         registrationClosesAt: { type: string, format: date-time }
         organizers:
@@ -1147,6 +1171,33 @@ components:
         tournaments:
           type: array
           items: { $ref: '#/components/schemas/OrganizerTournament' }
+
+    CancelReasonInput:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+          description: Optional Organizer cancellation reason shown on public banners, trainer views, and cancellation emails.
+
+    CancelTournamentResult:
+      type: object
+      required: [tournament, cancelledRegistrationsCount, refundsFlaggedCount, notifiedRecipientsCount]
+      properties:
+        tournament: { $ref: '#/components/schemas/OrganizerTournament' }
+        cancelledRegistrationsCount: { type: integer, minimum: 0 }
+        refundsFlaggedCount: { type: integer, minimum: 0 }
+        notifiedRecipientsCount: { type: integer, minimum: 0 }
+
+    CancelEventResult:
+      type: object
+      required: [event, cancelledTournamentsCount, cancelledRegistrationsCount, refundsFlaggedCount, notifiedRecipientsCount]
+      properties:
+        event: { $ref: '#/components/schemas/OrganizerEventDetail' }
+        cancelledTournamentsCount: { type: integer, minimum: 0 }
+        cancelledRegistrationsCount: { type: integer, minimum: 0 }
+        refundsFlaggedCount: { type: integer, minimum: 0 }
+        notifiedRecipientsCount: { type: integer, minimum: 0 }
 
     DeskTournamentView:
       type: object
@@ -1196,6 +1247,9 @@ components:
         schedulePublished: { type: boolean }
         registrationOpen: { type: boolean }
         registrationStatus: { $ref: '#/components/schemas/RegistrationStatus' }
+        cancelled: { type: boolean }
+        cancelledAt: { type: string, format: date-time }
+        cancellationReason: { type: string }
 
     PublicDirectorySnapshot:
       type: object
@@ -1220,6 +1274,9 @@ components:
                 items: { type: string, format: date }
               registrationOpensAt: { type: string, format: date-time }
               registrationClosesAt: { type: string, format: date-time }
+              cancelled: { type: boolean }
+              cancelledAt: { type: string, format: date-time }
+              cancellationReason: { type: string }
               tournaments:
                 type: array
                 items: { $ref: '#/components/schemas/PublicTournamentSummary' }
@@ -1243,6 +1300,9 @@ components:
           items: { type: string, format: date }
         registrationOpensAt: { type: string, format: date-time }
         registrationClosesAt: { type: string, format: date-time }
+        cancelled: { type: boolean }
+        cancelledAt: { type: string, format: date-time }
+        cancellationReason: { type: string }
         regulations: { $ref: '#/components/schemas/PublicEventRegulations' }
         tournaments:
           type: array
@@ -1272,6 +1332,9 @@ components:
             venue: { type: string }
             registrationOpensAt: { type: string, format: date-time }
             registrationClosesAt: { type: string, format: date-time }
+            cancelled: { type: boolean }
+            cancelledAt: { type: string, format: date-time }
+            cancellationReason: { type: string }
         tournament: { $ref: '#/components/schemas/PublicTournamentSummary' }
         rules: { $ref: '#/components/schemas/PublicTournamentRules' }
         teams:

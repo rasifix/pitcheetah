@@ -10,6 +10,7 @@ import type {
   PlayingFormat,
   PlayingMode,
   PrivatePlayer,
+  RegistrationCancellationSource,
   RegistrationStatus,
   SfvCategory,
   SfvRegionalAssociation,
@@ -141,6 +142,9 @@ export interface EventDoc {
   dayEndTime: string;
   defaultEntryFeeChf?: number;
   published: boolean;
+  cancelled?: boolean;
+  cancelledAt?: string;
+  cancellationReason?: string;
   snapshotSyncPending?: boolean;
   retentionPurgePending?: boolean;
   registrationOpensAt?: string;
@@ -197,7 +201,9 @@ export interface TournamentDoc {
   schedulePublished: boolean;
   registrationOpen: boolean;
   registrationStatus: RegistrationStatus;
+  cancelled?: boolean;
   cancelledAt?: string;
+  cancellationReason?: string;
   activeRoundIndex?: number;
   rules: TournamentRules;
   teams: PublicTeamRef[];
@@ -229,6 +235,11 @@ export interface RegistrationDoc {
     amountChf: number;
     previousStatus: TeamRegistrationStatus;
     cancelledAt: string;
+    cancelledBy?: RegistrationCancellationSource;
+    reason?: string;
+    refundRequired?: boolean;
+    refundProcessed?: boolean;
+    refundProcessedAt?: string;
     notified?: boolean;
   };
   players: PrivatePlayer[];

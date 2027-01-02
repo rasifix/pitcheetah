@@ -95,7 +95,12 @@ describe('RegistrationsTab', () => {
           active
           tournament={makeTournament()}
           list={{ items: regs, isLoading: false }}
-          statusFlags={{ isFull: false, hasStarted: false, capacityFullMsg: '' }}
+          statusFlags={{
+            isFull: false,
+            hasStarted: false,
+            isCancelled: false,
+            capacityFullMsg: '',
+          }}
           mutations={{
             manualAdd: { isPending: false, error: null, onAdd: vi.fn() },
             registration: {
@@ -104,6 +109,7 @@ describe('RegistrationsTab', () => {
               onResetError: vi.fn(),
               onChangeStatus,
               onUpdateCoach: vi.fn(),
+              onToggleRefund: vi.fn(),
               onError: vi.fn(),
             },
           }}
@@ -130,5 +136,65 @@ describe('RegistrationsTab', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: /Annulliert/i }));
     expect(screen.getByText('FC Cancelled')).toBeTruthy();
+  });
+
+  it('defaults to Cancelled tab on a cancelled tournament and toggles offline refund status', () => {
+    const onToggleRefund = vi.fn();
+    const cancelledRegs: ApiRegistrationDto[] = [
+      {
+        id: 'reg-refund',
+        eventId: 'ev-1',
+        tournamentId: 'tour-1',
+        teamName: 'FC Rückzahlung',
+        clubName: 'FC Test',
+        trainerName: 'Anna Coach',
+        trainerEmail: 'anna@test.ch',
+        trainerEmailVerified: true,
+        trainerPhone: '+41 79 333 44 55',
+        status: 'CANCELLED',
+        cancelledBy: 'TOURNAMENT_CANCELLED',
+        cancellationReason: 'Zu wenige Anmeldungen',
+        refundRequired: true,
+        refundProcessed: false,
+        createdAt: '2027-01-01T10:00:00Z',
+        players: [],
+      },
+    ];
+
+    render(
+      <I18nProvider>
+        <RegistrationsTab
+          active
+          tournament={{ ...makeTournament(), registrationStatus: 'CANCELLED', cancelled: true }}
+          list={{ items: cancelledRegs, isLoading: false }}
+          statusFlags={{
+            isFull: false,
+            hasStarted: false,
+            isCancelled: true,
+            capacityFullMsg: '',
+          }}
+          mutations={{
+            manualAdd: { isPending: false, error: null, onAdd: vi.fn() },
+            registration: {
+              isPending: false,
+              error: null,
+              onResetError: vi.fn(),
+              onChangeStatus: vi.fn(),
+              onUpdateCoach: vi.fn(),
+              onToggleRefund,
+              onError: vi.fn(),
+            },
+          }}
+        />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByText('FC Rückzahlung')).toBeTruthy();
+    expect(screen.getByText('Turnier abgesagt')).toBeTruthy();
+    expect(screen.getByText('Rückzahlung offen')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Team manuell hinzufügen/i })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /Rückzahlung erledigt/i }));
+    expect(onToggleRefund).toHaveBeenCalledWith('reg-refund', true);
   });
 });

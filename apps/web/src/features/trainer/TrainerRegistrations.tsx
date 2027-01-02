@@ -85,6 +85,18 @@ export function TrainerRegistrations({
                   <Badge tone={regTone(registration.status)}>
                     {t.registrationStatuses[registration.status]}
                   </Badge>
+                  {registration.status === 'CANCELLED' &&
+                    registration.refundRequired && (
+                      <Badge
+                        tone={
+                          registration.refundProcessed ? 'success' : 'warning'
+                        }
+                      >
+                        {registration.refundProcessed
+                          ? t.trainerPortal.refundProcessedBadge
+                          : t.trainerPortal.refundOpenBadge}
+                      </Badge>
+                    )}
                 </Inline>
                 <Text size="xs" tone="muted" tabular>
                   {event.name}

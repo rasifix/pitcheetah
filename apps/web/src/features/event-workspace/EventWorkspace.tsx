@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Alert, Container, Stack } from '../../components/ui';
+import { useI18n } from '../../i18n/I18nContext';
 import type { OrganizerEventDetailDto } from '../../api/types';
 import { EventHeader } from './EventHeader';
 import { ContactVerification } from './ContactVerification';
@@ -32,12 +33,21 @@ export function EventWorkspace({
   tab: WorkspaceTab;
   handleTabChange: (tab: WorkspaceTab) => void;
 }) {
+  const { t } = useI18n();
   const [actionError, setActionError] = useState<string | null>(null);
   return (
     <>
       <EventHeader event={event} setActionError={setActionError} />
       <Container size="lg">
         <Stack gap={5}>
+          {event.cancelled && (
+            <Alert tone="danger" title={t.organizer.eventCancelledBannerTitle}>
+              {event.cancellationReason
+                ? `${t.organizer.cancellationReasonPrefix}: ${event.cancellationReason} — `
+                : ''}
+              {t.organizer.eventCancelledBannerDesc}
+            </Alert>
+          )}
           {actionError && <Alert tone="danger">{actionError}</Alert>}
           <ContactVerification event={event} />
 

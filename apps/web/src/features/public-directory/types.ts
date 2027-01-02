@@ -24,6 +24,7 @@ export interface DirectoryFilterValues {
   selectedStrengthLevels: StrengthLevel[];
   onlyOpenRegistration: boolean;
   includeWaitlist: boolean;
+  showCancelled: boolean;
 }
 
 export interface DirectoryFilterDefaults {
@@ -40,6 +41,7 @@ export interface DirectoryFilterActions {
   setSelectedStrengthLevels: (next: SetStateAction<StrengthLevel[]>) => void;
   setOnlyOpenRegistration: (next: boolean) => void;
   setIncludeWaitlist: (next: boolean) => void;
+  setShowCancelled: (next: boolean) => void;
 }
 
 export interface DirectoryFiltersProps {
@@ -54,6 +56,7 @@ export interface DirectoryResultEntries {
   allUpcoming: DirectoryTournamentEntry[];
   filteredUpcoming: DirectoryTournamentEntry[];
   past: DirectoryTournamentEntry[];
+  cancelled: DirectoryTournamentEntry[];
 }
 
 export interface DirectoryResultsProps {

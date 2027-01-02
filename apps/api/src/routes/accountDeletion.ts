@@ -44,6 +44,7 @@ async function getHandoverRequirements(
   const organizerEvents = await deps.db.events.listByOrganizerUserId(user._id);
 
   for (const event of organizerEvents) {
+    if (event.cancelled) continue;
     // Another verified Co-Organizer already preserves continuity -> no handover needed
     if (event.organizerUserIds.some((id) => id !== user._id)) continue;
     const tournaments = await deps.db.tournaments.listByEventId(event._id);
@@ -77,6 +78,7 @@ async function getHandoverRequirements(
       if (!event) continue;
       eventsById.set(event._id, event);
     }
+    if (event.cancelled) continue;
     requirements.set(`${event._id}:TRAINER`, {
       scopeId: event._id,
       scopeName: event.name,

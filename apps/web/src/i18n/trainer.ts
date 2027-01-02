@@ -78,6 +78,20 @@ export const trainerDe = {
     cancelAccept: 'Ich akzeptiere die Annullierungsbedingungen des Turnierreglements.',
     cancelCharge: 'Annullierungsgebühr',
     cancelSuccess: 'Anmeldung annulliert',
+    cancelledByTournamentNotice:
+      'Dieses Turnier wurde vom Veranstalter abgesagt. Deine Anmeldung wurde automatisch annulliert.',
+    cancelledByEventNotice:
+      'Dieser Anlass wurde vom Veranstalter abgesagt. Deine Anmeldung wurde automatisch annulliert.',
+    cancelledByOrganizerNotice:
+      'Diese Anmeldung wurde vom Veranstalter annulliert.',
+    cancelledByTrainerNotice:
+      'Diese Anmeldung wurde durch die Teamverantwortung annulliert.',
+    refundOpenNotice:
+      'Rückzahlung offen: Bereits bezahltes Startgeld wird vom Veranstalter zurückerstattet.',
+    refundProcessedNotice:
+      'Rückzahlung erledigt: Der Veranstalter hat die Rückerstattung als erledigt markiert.',
+    refundOpenBadge: 'Rückzahlung offen',
+    refundProcessedBadge: 'Rückzahlung erledigt',
     playerListMissingWarning:
       'Für dieses Turnier ist eine Spielerliste obligatorisch. Bitte vor Turnierbeginn erfassen.',
     privacyBanner:

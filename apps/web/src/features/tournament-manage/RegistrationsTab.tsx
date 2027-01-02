@@ -48,8 +48,10 @@ export function RegistrationsTab({
   const { t } = useI18n();
   const { items: registrations, isLoading: registrationsLoading } = list;
   const { registration: registrationActions, manualAdd } = mutations;
-  const { isFull, hasStarted, capacityFullMsg } = statusFlags;
-  const [regFilter, setRegFilter] = useState<RegistrationFilter>('ACTIVE');
+  const { isFull, hasStarted, isCancelled, capacityFullMsg } = statusFlags;
+  const [regFilter, setRegFilter] = useState<RegistrationFilter>(() =>
+    isCancelled ? 'CANCELLED' : 'ACTIVE',
+  );
   const [manualOpen, setManualOpen] = useState(false);
   const [editing, setEditing] = useState<ApiRegistrationDto | null>(null);
 
@@ -114,16 +116,20 @@ export function RegistrationsTab({
                 },
               ]}
             />
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => setManualOpen(true)}
-            >
-              {t.organizer.addTeamManualBtn}
-            </Button>
+            {!isCancelled && (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => setManualOpen(true)}
+              >
+                {t.organizer.addTeamManualBtn}
+              </Button>
+            )}
           </Inline>
 
-          {isFull && <Alert tone="warning">{capacityFullMsg}</Alert>}
+          {!isCancelled && isFull && (
+            <Alert tone="warning">{capacityFullMsg}</Alert>
+          )}
 
           {registrationsLoading ? (
             <Text tone="muted">{t.common.loadingRegistrations}</Text>
@@ -134,7 +140,7 @@ export function RegistrationsTab({
               {filteredRegs.map((reg) => (
                 <RegistrationCard
                   key={reg.id}
-                  flags={{ isFull, hasStarted }}
+                  flags={{ isFull, hasStarted, isCancelled }}
                   tournament={tournament}
                   reg={reg}
                   actions={registrationActions}

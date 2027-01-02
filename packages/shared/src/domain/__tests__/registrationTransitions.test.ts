@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  canCancelEvent,
+  canCancelTournament,
   canTransitionRegistrationStatus,
   type TournamentCapacityCheckInput,
 } from '../sfv.js';
@@ -84,5 +86,28 @@ describe('canTransitionRegistrationStatus (B-7)', () => {
     };
     expect(canTransitionRegistrationStatus(fullWithNoShow, 'WAITLISTED', 'CONFIRMED')).toBe(false);
     expect(canTransitionRegistrationStatus(fullWithNoShow, 'PENDING', 'CONFIRMED')).toBe(false);
+  });
+
+  it('evaluates event and tournament cancellation eligibility guards', () => {
+    expect(canCancelTournament({ cancelled: false }, { registrationStatus: 'OPEN' })).toBe(true);
+    expect(canCancelTournament({ cancelled: false }, { registrationStatus: 'LIVE' })).toBe(true);
+    expect(canCancelTournament({ cancelled: false }, { registrationStatus: 'FINISHED' })).toBe(false);
+    expect(canCancelTournament({ cancelled: false }, { registrationStatus: 'CANCELLED' })).toBe(false);
+    expect(canCancelTournament({ cancelled: true }, { registrationStatus: 'OPEN' })).toBe(false);
+
+    expect(canCancelEvent({ cancelled: false }, [])).toBe(true);
+    expect(
+      canCancelEvent({ cancelled: false }, [
+        { registrationStatus: 'FINISHED' },
+        { registrationStatus: 'OPEN' },
+      ]),
+    ).toBe(true);
+    expect(
+      canCancelEvent({ cancelled: false }, [
+        { registrationStatus: 'FINISHED' },
+        { registrationStatus: 'CANCELLED' },
+      ]),
+    ).toBe(false);
+    expect(canCancelEvent({ cancelled: true }, [{ registrationStatus: 'OPEN' }])).toBe(false);
   });
 });

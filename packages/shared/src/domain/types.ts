@@ -197,6 +197,12 @@ export type TeamRegistrationStatus =
   | 'CANCELLED'
   | 'NO_SHOW';
 
+export type RegistrationCancellationSource =
+  | 'TRAINER'
+  | 'ORGANIZER'
+  | 'TOURNAMENT_CANCELLED'
+  | 'EVENT_CANCELLED';
+
 export interface TeamRegistration {
   id: string;
   tournamentId: string;
@@ -217,7 +223,9 @@ export interface TeamRegistration {
   refundRequired?: boolean;
   /** Marked true by the Organizer once the offline refund has been processed */
   refundProcessed?: boolean;
-  cancelledBy?: 'TRAINER' | 'ORGANIZER' | 'TOURNAMENT_CANCELLED';
+  refundProcessedAt?: string;
+  cancelledBy?: RegistrationCancellationSource;
+  cancellationReason?: string;
   createdAt: string;
   players: PrivatePlayer[];
 }
@@ -423,6 +431,7 @@ export interface Tournament {
   registrationOpen: boolean;
   registrationStatus: RegistrationStatus;
   cancelled?: boolean;
+  cancelledAt?: string;
   cancellationReason?: string;
   rules: TournamentRules;
   registrations: TeamRegistration[];
@@ -453,6 +462,7 @@ export interface TournamentEvent {
   defaultEntryFeeChf?: number; // Optional default entry fee in CHF for tournaments in this Event
   published: boolean; // Newly created events start private (false); only published events are visible to non-organizers
   cancelled?: boolean;
+  cancelledAt?: string;
   cancellationReason?: string;
   registrationOpensAt?: string; // ISO datetime set on publish (may be "now" or future date/time)
   registrationClosesAt?: string; // ISO datetime deadline; registration is closed at or after this instant

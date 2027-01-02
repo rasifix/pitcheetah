@@ -11,6 +11,7 @@ import type {
   PrivatePlayer,
   PublicEventRegulations,
   PublicTournamentRules,
+  RegistrationCancellationSource,
   RegistrationStatus,
   RuleTemplateCatalog,
   ScorePair,
@@ -77,6 +78,9 @@ export interface PublicTournamentSummaryDto {
   schedulePublished: boolean;
   registrationOpen: boolean;
   registrationStatus: RegistrationStatus;
+  cancelled?: boolean;
+  cancelledAt?: string;
+  cancellationReason?: string;
 }
 
 export interface PublicDirectoryEventDto {
@@ -90,6 +94,9 @@ export interface PublicDirectoryEventDto {
   tournamentDays: string[];
   registrationOpensAt?: string;
   registrationClosesAt?: string;
+  cancelled?: boolean;
+  cancelledAt?: string;
+  cancellationReason?: string;
   tournaments: PublicTournamentSummaryDto[];
 }
 
@@ -112,6 +119,9 @@ export interface PublicEventSnapshotDto {
   tournamentDays: string[];
   registrationOpensAt?: string;
   registrationClosesAt?: string;
+  cancelled?: boolean;
+  cancelledAt?: string;
+  cancellationReason?: string;
   regulations: PublicEventRegulations;
   tournaments: Array<PublicTournamentSummaryDto & { rules: PublicTournamentRules }>;
 }
@@ -126,6 +136,9 @@ export interface PublicTournamentSnapshotDto {
     venue: string;
     registrationOpensAt?: string;
     registrationClosesAt?: string;
+    cancelled?: boolean;
+    cancelledAt?: string;
+    cancellationReason?: string;
   };
   tournament: PublicTournamentSummaryDto;
   rules: PublicTournamentRules;
@@ -150,6 +163,14 @@ export interface ApiRegistrationDto {
   registeredByEmail?: string;
   status: TeamRegistrationStatus;
   createdAt: string;
+  cancelledAt?: string;
+  cancelledBy?: RegistrationCancellationSource;
+  cancellationReason?: string;
+  cancellationChargePercent?: 0 | 50 | 100;
+  cancellationFeeChf?: number;
+  refundRequired?: boolean;
+  refundProcessed?: boolean;
+  refundProcessedAt?: string;
   players: PrivatePlayer[];
 }
 
@@ -172,6 +193,9 @@ export interface TrainerRegistrationEntryDto {
     startDate: string;
     endDate: string;
     registrationClosesAt?: string;
+    cancelled?: boolean;
+    cancelledAt?: string;
+    cancellationReason?: string;
   };
   tournament: {
     id: string;
@@ -185,6 +209,9 @@ export interface TrainerRegistrationEntryDto {
     registrationStatus: RegistrationStatus;
     schedulePublished: boolean;
     showScoresPublicly: boolean;
+    cancelled?: boolean;
+    cancelledAt?: string;
+    cancellationReason?: string;
   };
   registration: ApiRegistrationDto;
 }
@@ -248,6 +275,9 @@ export interface OrganizerTournamentDto {
   schedulePublished: boolean;
   registrationOpen: boolean;
   registrationStatus: RegistrationStatus;
+  cancelled?: boolean;
+  cancelledAt?: string;
+  cancellationReason?: string;
   activeRoundIndex?: number;
   rules: TournamentRules;
   teams: PublicTeamDto[];
@@ -265,6 +295,9 @@ export interface OrganizerEventSummaryDto {
   endDate: string;
   tournamentDays: string[];
   published: boolean;
+  cancelled?: boolean;
+  cancelledAt?: string;
+  cancellationReason?: string;
   registrationOpensAt?: string;
   registrationClosesAt?: string;
   tournamentsCount: number;
@@ -287,6 +320,9 @@ export interface OrganizerEventDetailDto {
   dayEndTime: string;
   defaultEntryFeeChf?: number;
   published: boolean;
+  cancelled?: boolean;
+  cancelledAt?: string;
+  cancellationReason?: string;
   registrationOpensAt?: string;
   registrationClosesAt?: string;
   organizers: OrganizerMemberDto[];
@@ -296,6 +332,21 @@ export interface OrganizerEventDetailDto {
   regulations: EventRegulations;
   shiftSummary?: ShiftCoverageSummary;
   tournaments: OrganizerTournamentDto[];
+}
+
+export interface CancelTournamentResultDto {
+  tournament: OrganizerTournamentDto;
+  cancelledRegistrationsCount: number;
+  refundsFlaggedCount: number;
+  notifiedRecipientsCount: number;
+}
+
+export interface CancelEventResultDto {
+  event: OrganizerEventDetailDto;
+  cancelledTournamentsCount: number;
+  cancelledRegistrationsCount: number;
+  refundsFlaggedCount: number;
+  notifiedRecipientsCount: number;
 }
 
 export interface DeskTournamentViewDto {

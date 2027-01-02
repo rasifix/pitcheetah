@@ -152,13 +152,15 @@ export const organizerUpdateRegistrationBodySchema = z
     trainerName: personName(2, 120).optional(),
     trainerEmail: trimmedEmail.optional(),
     trainerPhone: requiredPhone.optional(),
+    refundProcessed: z.boolean().optional(),
   })
   .refine(
     (v) =>
       v.status !== undefined ||
       v.trainerName !== undefined ||
       v.trainerEmail !== undefined ||
-      v.trainerPhone !== undefined,
+      v.trainerPhone !== undefined ||
+      v.refundProcessed !== undefined,
     { message: 'At least one registration field must be provided.' },
   );
 

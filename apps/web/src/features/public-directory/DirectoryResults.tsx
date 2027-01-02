@@ -27,6 +27,7 @@ export function DirectoryResults({
     allUpcoming: allUpcomingEntries,
     filteredUpcoming: filteredUpcomingEntries,
     past: pastEntries,
+    cancelled: cancelledEntries,
   } = entries;
   const { t } = useI18n();
   const renderTournamentRow = (entry: DirectoryTournamentEntry) => (
@@ -90,6 +91,22 @@ export function DirectoryResults({
 
             <div className={styles.board}>
               {pastEntries.map(renderTournamentRow)}
+            </div>
+          </Stack>
+        </section>
+      )}
+      {cancelledEntries.length > 0 && (
+        <section data-testid="directory-cancelled-section">
+          <Stack gap={3}>
+            <div className={styles.sectionHeader}>
+              <Text as="h2" size="lg" weight="bold" tone="muted">
+                {t.directory.cancelledTournamentsHeading}
+              </Text>
+              <Badge tone="danger">{cancelledEntries.length}</Badge>
+            </div>
+
+            <div className={styles.board}>
+              {cancelledEntries.map(renderTournamentRow)}
             </div>
           </Stack>
         </section>

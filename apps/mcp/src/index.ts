@@ -18,6 +18,9 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error('Failed to start Pitcheetah MCP server:', err);
+  console.error(
+    'Failed to start Pitcheetah MCP server:',
+    err instanceof Error ? err.name : 'Unknown error',
+  );
   process.exit(1);
 });

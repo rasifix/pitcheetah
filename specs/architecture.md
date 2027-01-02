@@ -63,6 +63,11 @@ flowchart TB
 
 > **Pilot Budget Alert**: Configure a **GCP Billing Budget Alert** for CHF 20/month with notifications at 50%, 75%, 90%, and 100% of the budget. Budget notifications are not a spending cap. Cap each Cloud Run service at `--max=2` and keep `--min=0`.
 
+### Browser Security Headers & Startup Logging
+
+- Firebase Hosting serves the SPA with an enforced Content Security Policy: same-origin scripts and connections, same-origin/Google Fonts styles and fonts, and same-origin/data images. Keep framing, plugin content, and base URL restrictions enforced. Add `Strict-Transport-Security: max-age=31536000` to hosted responses; do not include subdomains without confirming every subdomain is HTTPS-only.
+- API and MCP process startup failures log only the error type, not the full error message or attached configuration values.
+
 ---
 
 ## 3. Monorepo Structure
